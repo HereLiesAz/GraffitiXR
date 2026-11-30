@@ -19,7 +19,7 @@ buildscript {
         // which R8 then reports as missing rather than merely unused. 18.11.0 also still
         // satisfies play-services-location (needs 18.9.0), the other basement consumer on this
         // classpath.
-        "com.google.android.gms:play-services-basement:18.12.0",
+        "com.google.android.gms:play-services-basement:18.12.1",
         // Bouncy Castle: 1.79 (transitive, via the build + app classpaths) is vulnerable to
         // a covert timing channel (HIGH), LDAP injection, and a risky-crypto-algo issue in
         // bcpkix — all first patched in 1.84. Forced here to 1.86 (a later release that still
