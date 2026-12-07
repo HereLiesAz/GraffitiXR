@@ -327,10 +327,11 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
       from the progress denominator, like paper (`updatePaintGrid`). Test: outline round the figure raises progress,
       outline round bare wall gives 0. With every cell excluded the last value stands (total == 0 publishes nothing).
 - [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
-- [ ] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op), TELEOLOGICAL_SLAM (mask).
+- [x] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op, v9), TELEOLOGICAL_SLAM (mask).
 
 Requirement (Az): a project needs a doodle, an outline, or both; neither alone is optional. Gate fingerprint
 creation / "ready to paint" on `doodle != null || surfaceOutline.size >= 3`, with a clear prompt when neither exists.
+DONE: `hasTrackingTarget` (MainActivity) hides the "not locked" overlay when either exists; test `HasTrackingTargetTest`.
 
 - [ ] 8a. PRIMARY (Az): position is CALCULATED, not integrated. Attitude (compass/gyro/gravity, earth-frame record)
       fixes rotation; each outline corner/edge seen at a pixel is a world ray; >=2 corners give camera position by
