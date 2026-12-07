@@ -419,6 +419,8 @@ public:
     int lastRelocMapVisible() const { return mLastRelocMapVisible.load(std::memory_order_relaxed); }
     int lastRelocMapCorr() const { return mLastRelocMapCorr.load(std::memory_order_relaxed); }
     /// 1 = the last attempt gated the map by a sensor guess (no fresh pose), 0 = by a measured pose, -1 = no pose gate.
+    /** Frames whose map growth came from the standing pose (vouched for by known marks), not a lock. */
+    int mapGrowthsFromPose() const { return mLastRelocMapGrewFromPose.load(std::memory_order_relaxed); }
     int lastRelocSensorPrior() const { return mLastRelocSensorPrior.load(std::memory_order_relaxed); }
 
     /**
@@ -619,6 +621,13 @@ public:
     bool getWallNormalEnu(float out3[3]) const;
     /** Seed the wall normal (e.g. the project's saved one); null forgets it. */
     void setWallNormalEnu(const float* n3);
+    /**
+     * The last lock's earth<-doodle rotation (row-major 9) then camera centre (3) into out12; false
+     * when none. Persisted with the project so a cold start still has a compass guess.
+     */
+    bool getEarthFrame(float out12[12]) const;
+    /** Seed it (the project's saved one); null, non-finite or non-rotation input forgets it. */
+    void setEarthFrame(const float* v12);
 
     /**
      * How much of the registered design the wall now answers for: a PROGRESS measurement, on the
@@ -751,6 +760,20 @@ public:
     static bool wallNormalFromLock(const std::vector<cv::Point3f>& pts, const cv::Matx33d& camFromFpR,
                                    const cv::Vec3d& camFromFpT, const cv::Matx33d& earthFromCam,
                                    cv::Vec3d& outEnu);
+
+    /**
+     * Whether a standing pose ([camFromFp], column-major 4x4, the camera's pose from the doodle
+     * frame) agrees with what this frame sees of the KNOWN wall: of the correspondences
+     * ([objPts] in the doodle frame, [imgPts] where this frame found them), at least [minAgree] reproject
+     * within [tolPx] of where the pose predicts and they are at least [minFraction] of all that lie
+     * in front of the camera. It is what lets the persistent map grow into new wall from a frame that
+     * did not lock: the pose is vouched for by the known marks in view, so features around them can be
+     * placed on the wall by it. [K4] = fx, fy, cx, cy. Pure.
+     */
+    static bool poseAgreesWithCorrespondences(const float* camFromFp, const double K4[4],
+                                              const std::vector<cv::Point3f>& objPts,
+                                              const std::vector<cv::Point2f>& imgPts,
+                                              double tolPx, int minAgree, double minFraction);
 
     /** Why the last autoFitDesign() returned false (or kAutoFitOk). Diagnostic only. */
     enum AutoFitResult {
@@ -974,6 +997,10 @@ private:
     bool mHasSensorPrior = false;
     /// Map points tried per solve when no usable prior pose exists (the whole map, capped).
     static constexpr int kMapUngatedMax = 4000;
+    /// Growing the map from a frame that did not lock: the standing pose must agree with the known marks in view.
+    static constexpr double kGrowAgreePx = 4.0;
+    static constexpr int kGrowAgreeMin = 6;
+    static constexpr double kGrowAgreeFraction = 0.6;
     /** A reloc pose older than this is not a prior for gating (the camera has moved, or was lost). */
     static constexpr int kRelocPriorMaxAgeMs = 1500;
     /** Map points must have been re-observed, or carry real confidence, to join a reloc solve. */
@@ -1285,6 +1312,7 @@ private:
     // correspondences appended to PnP). -1 = the map path did not run this attempt.
     std::atomic<int>        mLastRelocMapVisible{-1};
     std::atomic<int>        mLastRelocMapCorr{-1};
+    std::atomic<int>        mLastRelocMapGrewFromPose{0}; // frames that grew the map from the standing pose, not a lock
     std::atomic<int>        mLastRelocSensorPrior{-1};
     // IMPLEMENTATION.md 4.6 — the corroboration match's counts and the radius it used. All -1 for
     // "no gated attempt has run", following the same rule as the trio above: zero predicted is a

@@ -792,6 +792,71 @@ TEST(MobileGSSensorTurn, ALostLookUpRelocksThroughTheTurnAndTheLockTeachesTheNor
     g.destroy();
 }
 
+// The earth-frame record (earth<-doodle + camera centre) is what lets a cold start still have a
+// compass guess: it must round-trip exactly, forget on null, and refuse anything that is not a rotation.
+TEST(MobileGSEarthFrame, RoundTripsAndRefusesCorruptRecords) {
+    MobileGS g;
+    g.initialize(1280, 720);
+    float out[12];
+    EXPECT_FALSE(g.getEarthFrame(out)) << "nothing learned yet";
+    // A quarter turn about Z, camera centre (0.1, -0.2, 1.5).
+    const float good[12] = {0, -1, 0, 1, 0, 0, 0, 0, 1, 0.1f, -0.2f, 1.5f};
+    g.setEarthFrame(good);
+    ASSERT_TRUE(g.getEarthFrame(out));
+    for (int i = 0; i < 12; ++i) EXPECT_FLOAT_EQ(good[i], out[i]) << i;
+    // A reflection (det -1) is not a rotation: refused, and the old record is forgotten, not kept.
+    const float mirror[12] = {-1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
+    g.setEarthFrame(mirror);
+    EXPECT_FALSE(g.getEarthFrame(out));
+    // Non-finite and scaled matrices are refused too.
+    g.setEarthFrame(good);
+    float nan12[12]; memcpy(nan12, good, sizeof(good)); nan12[4] = NAN;
+    g.setEarthFrame(nan12);
+    EXPECT_FALSE(g.getEarthFrame(out));
+    float scaled[12]; memcpy(scaled, good, sizeof(good)); for (int i = 0; i < 9; ++i) scaled[i] *= 2.f;
+    g.setEarthFrame(scaled);
+    EXPECT_FALSE(g.getEarthFrame(out));
+    // Null forgets a good one.
+    g.setEarthFrame(good);
+    g.setEarthFrame(nullptr);
+    EXPECT_FALSE(g.getEarthFrame(out));
+    // A cleared doodle forgets it: it belonged to that wall.
+    g.setEarthFrame(good);
+    g.clearWallDoodle();
+    EXPECT_FALSE(g.getEarthFrame(out));
+    g.destroy();
+}
+
+// Map growth beyond the lock: a standing pose may place a frame's other features on the wall only when
+// the known marks in view agree with it.
+TEST(MobileGSMapGrowth, APoseIsTrustedOnlyWhenKnownMarksInViewAgreeWithIt) {
+    const double K[4] = {800, 800, 640, 360};
+    // Camera 1 m in front of the wall: camFromFp = translation (0,0,1), column-major.
+    float P[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,1,1};
+    std::vector<cv::Point3f> obj;
+    std::vector<cv::Point2f> img;
+    for (int i = 0; i < 10; ++i) {
+        const cv::Point3f X(-0.3f + 0.06f * i, 0.05f * (i % 4) - 0.1f, 0.f);
+        obj.push_back(X);
+        img.emplace_back((float)(K[0] * X.x / 1.0 + K[2]), (float)(K[1] * X.y / 1.0 + K[3]));
+    }
+    EXPECT_TRUE(MobileGS::poseAgreesWithCorrespondences(P, K, obj, img, 4.0, 6, 0.6));
+    // A pose that is off by 3 cm (about 24 px here): the marks do not vouch for it.
+    float off[16]; memcpy(off, P, sizeof(P)); off[12] = 0.03f;
+    EXPECT_FALSE(MobileGS::poseAgreesWithCorrespondences(off, K, obj, img, 4.0, 6, 0.6));
+    // Too few known marks in view: nothing vouches for it, however well they fit.
+    std::vector<cv::Point3f> fewObj(obj.begin(), obj.begin() + 4);
+    std::vector<cv::Point2f> fewImg(img.begin(), img.begin() + 4);
+    EXPECT_FALSE(MobileGS::poseAgreesWithCorrespondences(P, K, fewObj, fewImg, 4.0, 6, 0.6));
+    // Mostly wrong correspondences (clutter): agreement is a fraction, not a count.
+    std::vector<cv::Point2f> noisy = img;
+    for (int i = 0; i < 7; ++i) noisy[i].x += 60.f;
+    EXPECT_FALSE(MobileGS::poseAgreesWithCorrespondences(P, K, obj, noisy, 4.0, 3, 0.6));
+    // Empty or mismatched input never agrees.
+    EXPECT_FALSE(MobileGS::poseAgreesWithCorrespondences(P, K, {}, {}, 4.0, 1, 0.1));
+    EXPECT_FALSE(MobileGS::poseAgreesWithCorrespondences(nullptr, K, obj, img, 4.0, 1, 0.1));
+}
+
 // C10: the per-feature confirmation counts ride with the paint grid, applied to the same design on
 // reload (artwork rows at once, each filter's rows once built) and dropped for another design.
 TEST(MobileGSTeleological, ConfirmationCountsSurviveAReload) {

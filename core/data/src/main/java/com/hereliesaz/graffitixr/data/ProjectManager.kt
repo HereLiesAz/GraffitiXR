@@ -208,6 +208,7 @@ class ProjectManager @Inject constructor(
                     // an older whole-object writer that never saw it must not clear it.
                     doodleWallNormalEnu =
                         projectData.doodleWallNormalEnu.ifEmpty { existing.doodleWallNormalEnu },
+                    doodleEarthFrame = projectData.doodleEarthFrame.ifEmpty { existing.doodleEarthFrame },
                     // Captured with the doodle, in the same frame as the view matrix above.
                     captureEnvironment = projectData.captureEnvironment ?: existing.captureEnvironment,
                     // Preserve the legacy target-doodle references too, so no save without them

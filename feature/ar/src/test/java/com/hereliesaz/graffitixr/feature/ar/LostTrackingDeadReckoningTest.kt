@@ -56,4 +56,23 @@ class LostTrackingDeadReckoningTest {
         val x = out[0] * 0f + out[4] * 0f + out[8] * -2f + out[12]
         assertEquals(2.0 * Math.sin(Math.toRadians(10.0)), Math.abs(x).toDouble(), 0.05)
     }
+
+    /** Row-major rotation of the camera about its optical (OpenCV +Z) axis by [deg]: a roll. */
+    private fun roll(deg: Double): FloatArray {
+        val a = Math.toRadians(deg); val c = Math.cos(a).toFloat(); val s = Math.sin(a).toFloat()
+        return floatArrayOf(c, -s, 0f, s, c, 0f, 0f, 0f, 1f)
+    }
+
+    @Test
+    fun aDisplayRotationWithoutMovingThePhoneKeepsWhatIsAheadAhead() {
+        // The phone lies still while the display turns a quarter: the camera frame the attitude is
+        // expressed in rolls 90 degrees about the optical axis. The wall point dead ahead stays dead
+        // ahead -- the delta is a pure roll, so it needs no special case for a display change.
+        val out = FloatArray(16)
+        LostTrackingDeadReckoning.apply(identity4, identity3, roll(90.0), out)
+        val x = out[8] * -2f + out[12]
+        val y = out[9] * -2f + out[13]
+        assertEquals(0.0, x.toDouble(), 1e-4)
+        assertEquals(0.0, y.toDouble(), 1e-4)
+    }
 }

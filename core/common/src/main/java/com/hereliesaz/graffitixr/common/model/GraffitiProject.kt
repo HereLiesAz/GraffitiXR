@@ -362,6 +362,13 @@ data class GraffitiProject(
     @SerialName("fingerprintWallNormalEnu")
     val doodleWallNormalEnu: List<Float> = emptyList(),
 
+    // The last good lock's earth<-doodle rotation (9, row-major) then the camera's centre in the
+    // doodle frame (3), learned by MobileGS. With the phone's attitude it gives a sensor-only guess of
+    // where the wall is, so a cold start (app killed, phone pocketed for hours) still has a compass
+    // guess before the first lock. Empty until learned; cleared with a new target.
+    @SerialName("fingerprintEarthFrame")
+    val doodleEarthFrame: List<Float> = emptyList(),
+
     // The AR design quad's half-width in metres, fixed at its first placement in this project. The
     // first placement fits the quad to the screen at the anchor's distance; persisting the result
     // keeps the mural the same real-world size on every later visit instead of re-fitting to wherever

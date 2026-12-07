@@ -544,6 +544,7 @@ class ArViewModel @Inject constructor(
         val project = projectRepository.currentProject.value
         project?.paintMarks?.takeIf { it.pointCount > 0 }?.let { slamManager.restorePaintMarks(it) }
         slamManager.setWallNormalEnu(project?.doodleWallNormalEnu?.takeIf { it.size == 3 }?.toFloatArray())
+        slamManager.setEarthFrame(project?.doodleEarthFrame?.takeIf { it.size == 12 }?.toFloatArray())
         slamManager.captureAnchorCam = spatialFrame.doodleFromWall.toFloatArray()
     }
 
@@ -3532,6 +3533,7 @@ class ArViewModel @Inject constructor(
                             sphereSlamFingerprint = standaloneFingerprint,
                             // A new target may be another wall: its normal is learned afresh.
                             doodleWallNormalEnu = emptyList(),
+                            doodleEarthFrame = emptyList(),
                             sphereSlamFingerprintFrameVersion =
                                 com.hereliesaz.graffitixr.common.model.SPHERE_SLAM_FINGERPRINT_FRAME_VERSION,
                             // Precision target replacement never resets the base photosphere. Attach
@@ -3555,6 +3557,7 @@ class ArViewModel @Inject constructor(
                 if (transformApplied) {
                     // A new target: its wall normal is learned afresh.
                     slamManager.setWallNormalEnu(null)
+                    slamManager.setEarthFrame(null)
                     projectManager.deleteSphereSlamReference(
                         appContext,
                         projectId,
@@ -4107,7 +4110,10 @@ class ArViewModel @Inject constructor(
             Timber.d("Wall map save skipped: native state is not (yet) project $projectId's")
             return
         }
-        if (outgoing == null) saveWallNormalIfChanged(projectId, currentProject)
+        if (outgoing == null) {
+            saveWallNormalIfChanged(projectId, currentProject)
+            saveEarthFrameIfChanged(projectId, currentProject)
+        }
 
         val map = slamManager.getWallFeatureMap()?.takeIf { it.pointCount > 0 }
 
@@ -4201,6 +4207,22 @@ class ArViewModel @Inject constructor(
         }
         projectRepository.updateProject { project ->
             if (project.id == projectId) project.copy(doodleWallNormalEnu = normal.toList()) else project
+        }
+    }
+
+    /**
+     * Persist the earth-frame record MobileGS learned at its last good lock
+     * ([SlamManager.getEarthFrame]) when it is new or its rotation has moved more than a couple of
+     * degrees, so a cold start still has a compass guess of where the wall is.
+     */
+    private suspend fun saveEarthFrameIfChanged(
+        projectId: String,
+        currentProject: com.hereliesaz.graffitixr.common.model.GraffitiProject,
+    ) {
+        val frame = slamManager.getEarthFrame() ?: return
+        if (!com.hereliesaz.graffitixr.feature.ar.EarthFrameRecord.worthSaving(currentProject.doodleEarthFrame, frame)) return
+        projectRepository.updateProject { project ->
+            if (project.id == projectId) project.copy(doodleEarthFrame = frame.toList()) else project
         }
     }
 
@@ -4834,6 +4856,7 @@ class ArViewModel @Inject constructor(
             slamManager.setWallNormalEnu(
                 project.doodleWallNormalEnu.takeIf { it.size == 3 }?.toFloatArray(),
             )
+            slamManager.setEarthFrame(project.doodleEarthFrame.takeIf { it.size == 12 }?.toFloatArray())
         }
         // Last step: native now holds this project's state. The caller's `finally` claims ownership.
         reportExit(NativeStateOwner.LoadExit.LOADED)
