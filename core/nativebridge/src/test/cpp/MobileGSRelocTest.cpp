@@ -138,6 +138,33 @@ TEST(MobileGSReloc, LocksOnTheDoodledWallAndPublishesTheLiveCamera) {
     g.destroy();
 }
 
+// The doodle is expected but built upon: marks get painted over as the mural grows, and the lock must
+// keep solving from whatever survives. Cover a growing share of the wall (flat dark paint, as a
+// sprayed fill would) and require the lock to hold on the remaining marks, at the true pose.
+TEST(MobileGSReloc, LockSurvivesPartOfTheDoodleBeingPaintedOver) {
+    const cv::Mat full = makeWall(800, 600);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    for (float covered : {0.30f, 0.50f}) {
+        MobileGS g;
+        g.initialize(0, 0);
+        doodleFrontalWall(g, full, K);
+        cv::Mat live = full.clone();
+        cv::rectangle(live, cv::Rect(0, 0, (int)(full.cols * covered), full.rows),
+                      cv::Scalar(25, 25, 25), cv::FILLED);
+        g.setLiveIntrinsics(K);
+        g.setEvalSyncReloc(true, 1);
+        g.scheduleRelocCheck(live);
+        ASSERT_EQ(MobileGS::kRelocOk, g.lastRelocReject()) << "covered " << covered;
+        float out[35];
+        g.getRelocResult(out, false);
+        EXPECT_NEAR(0.f, out[12], 0.03f) << "covered " << covered;
+        EXPECT_NEAR(0.f, out[13], 0.03f) << "covered " << covered;
+        EXPECT_NEAR(0.f, out[14], 0.03f) << "covered " << covered;
+        g.setEvalSyncReloc(false, 1);
+        g.destroy();
+    }
+}
+
 // The standalone (SphereSLAM) doodle frame: points on the centred page plane z = 0, Y up, an
 // identity doodle anchor — no capture camera. A live camera square-on to the page must lock
 // and report camera_from_doodle in that frame: page x → image right, page y (up) → image down,
