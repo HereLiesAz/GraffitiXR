@@ -1014,3 +1014,50 @@ TEST(MobileGSTeleological, TheUnsupportedMarginOfAShiftedCleanWallPhotoIsNoData)
     EXPECT_GT(partial, 0.6f);
     g.destroy();
 }
+
+// ---- Surface outline: the progress area ---------------------------------------------------------------
+//
+// Cells whose centre is on the wall but outside the outline leave the progress measure, like paper.
+namespace {
+float smokyProgressWithOutline(const float* outline, int nVerts) {
+    MobileGS g;
+    g.initialize(0, 0);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    const cv::Mat bare = makeWall(800, 600, 0x51de);
+    const cv::Mat design = makeSmokyFigure(800, 600);
+    doodleFrontalWall(g, bare, K);
+    g.setCaptureImage(bare, K);
+    g.setArtworkDoodle(design, nullptr, 0, 0, 0, nullptr, nullptr);
+    const float hw = 800.f / (2.0f * K[0]), hh = 600.f / (2.0f * K[1]);
+    const float place[16] = {1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0.0f, 0.0f, 1.0f, 1};
+    g.setDesignPlacement(place, hw, hh);
+    if (outline) EXPECT_TRUE(g.setSurfaceOutline(outline, nVerts));
+    cv::Mat live = bare.clone(), blur; cv::GaussianBlur(design, blur, cv::Size(0, 0), 1.5);
+    for (int y = 0; y < live.rows; ++y) for (int x = 0; x < live.cols; ++x) {
+        const float a = std::min(1.f, std::max(0.f, (150.f - blur.at<cv::Vec3b>(y, x)[0]) / 60.f));
+        cv::Vec3b& px = live.at<cv::Vec3b>(y, x);
+        for (int c = 0; c < 3; ++c) px[c] = (uchar)(px[c] * (1.f - a) + 20.f * a);
+    }
+    g.setLiveIntrinsics(K);
+    g.setEvalSyncReloc(true, 1);
+    for (int i = 0; i < 6; ++i) g.scheduleRelocCheck(live);
+    const float p = g.getPaintingProgress();
+    g.setEvalSyncReloc(false, 1);
+    g.destroy();
+    return p;
+}
+}
+
+TEST(MobileGSTeleological, AnOutlineAroundThePaintedPartRaisesProgressAndOneAroundBareWallZeroesIt) {
+    const float base = smokyProgressWithOutline(nullptr, 0);
+    ASSERT_GT(base, 0.15f) << "the painted wall did not count";
+    // Design u in [0.15, 0.75] (the figure) -> doodle-frame x in [-0.4, 0.29] (hw = 0.571), full height.
+    const float around[12] = {-0.4f, -0.5f, 1.f,  0.29f, -0.5f, 1.f,  0.29f, 0.5f, 1.f,  -0.4f, 0.5f, 1.f};
+    // The right strip (u in [0.88, 1.0]) holds no paint at all.
+    const float bareStrip[12] = {0.46f, -0.5f, 1.f,  0.58f, -0.5f, 1.f,  0.58f, 0.5f, 1.f,  0.46f, 0.5f, 1.f};
+    const float tight = smokyProgressWithOutline(around, 4);
+    const float empty = smokyProgressWithOutline(bareStrip, 4);
+    std::fprintf(stderr, "outline progress: none %.3f, around the figure %.3f, bare strip %.3f\n", base, tight, empty);
+    EXPECT_GT(tight, 1.15f * base) << "cells off the surface still sat in the denominator";
+    EXPECT_LT(empty, 0.5f * base) << "an outline with no paint inside must not report the whole design's progress";
+}
