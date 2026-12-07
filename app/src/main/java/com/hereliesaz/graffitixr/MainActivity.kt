@@ -1670,27 +1670,9 @@ class MainActivity : AppCompatActivity() {
                             // With a doodle there is nothing to add here: the rail's guidance callout
                             // (gx.hasDoodle -> gx.arReady) is the one "now open a design" instruction.
 
-                            val showProgress = editorUiState.editorMode == EditorMode.AR
-                                    && arUiState.isAnchorEstablished
-                                    && arUiState.paintingProgress > 0.01f
-                                    && !mainUiState.isCapturingDoodle
-                                    && !showLibrary && !showSettings
-                            if (showProgress) {
-                                // TopEnd is RelocStatusBadge's corner (below), and both can be visible
-                                // at once (this gates on paintingProgress > 0.01, that on
-                                // isAnchorEstablished alone) — they used to render stacked at the
-                                // identical TopEnd/16dp/16dp position, showing the same number under
-                                // two different labels. It then moved to BottomEnd, where it sat on top of
-                                // the Adjustments panel's redo button (device session 2026-12-07,
-                                // screenshots 4-10). It now hangs one badge-height below RelocStatusBadge:
-                                // the top band is read-only HUD, the bottom band is the thumb's.
-                                PaintingProgressIndicator(
-                                    progress = arUiState.paintingProgress,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = PROGRESS_PILL_TOP_PADDING, end = 16.dp)
-                                )
-                            }
+                            // No second progress pill: the same paintingProgress already shows as
+                            // "n% painted" in RelocStatusBadge at TopEnd (below). A separate bar used to
+                            // sit at BottomEnd, on the redo button (device session 2026-12-07).
 
                             if (editorUiState.editorMode == EditorMode.AR && arUiState.measure.active &&
                                 !showLibrary && !showSettings
@@ -4409,59 +4391,6 @@ private fun SyncingBadge(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
         )
-    }
-}
-
-/**
- * Renders [progress] as a colored bar. [progress] IS a genuine progress signal (fraction of the
- * design's descriptors the wall has ever corroborated — see MobileGS.cpp's mPaintingProgress
- * producer comment, which explicitly separates it from mCorroborationConfidence's instantaneous
- * confidence). Explicitly labelled "Progress": unlabelled next to a traffic-light color scheme it
- * still reads correctly as progress, but a bare number invites confusion with the *other*,
- * genuinely confidence-flavored numbers elsewhere on screen (RelocStatusBadge, the diagnostic
- * overlay's Corrob/Spread/Reproj rows).
- */
-/** RelocStatusBadge's 16 dp top padding plus its own height (~30 dp) plus a 6 dp gap. */
-private val PROGRESS_PILL_TOP_PADDING = 52.dp
-
-@Composable
-private fun PaintingProgressIndicator(
-    progress: Float,
-    modifier: Modifier = Modifier
-) {
-    val pct = (progress * 100f).toInt().coerceIn(0, 100)
-    val barColor = when {
-        // Painting progress is never an error: early is simply "under way".
-        pct >= 80 -> com.hereliesaz.graffitixr.design.theme.StatusOk
-        else      -> com.hereliesaz.graffitixr.design.theme.StatusWarn
-    }
-    Box(
-        modifier = modifier
-            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(DesignR.string.hud_progress),
-                color = Color.White.copy(alpha = 0.7f),
-                style = MaterialTheme.typography.labelLarge
-            )
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.width(90.dp),
-                color = barColor,
-                trackColor = Color.White.copy(alpha = 0.2f)
-            )
-            Text(
-                text = "$pct%",
-                color = Color.White,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
     }
 }
 
