@@ -146,6 +146,34 @@ cv::Mat applyUnchecked(int id, const cv::Mat& design) {
         return out;
     }
     case kStencil3: return stencilLayers(design, 3);
+    case kColor8: {
+        // RGB332: 3 bits of red and green, 2 of blue, each snapped to the middle of its bin, then
+        // read as grey. Flats that differ only slightly in colour merge; different colours stay apart.
+        cv::Mat q = bgr.clone();
+        for (int y = 0; y < q.rows; ++y) {
+            uint8_t* row = q.ptr<uint8_t>(y);
+            for (int x = 0; x < q.cols; ++x) {
+                row[3 * x]     = (uint8_t)((row[3 * x] >> 6) * 85);                          // B: 4 levels
+                row[3 * x + 1] = (uint8_t)(((row[3 * x + 1] >> 5) * 255 + 3) / 7);           // G: 8 levels
+                row[3 * x + 2] = (uint8_t)(((row[3 * x + 2] >> 5) * 255 + 3) / 7);           // R: 8 levels
+            }
+        }
+        cv::Mat out;
+        cv::cvtColor(q, out, cv::COLOR_BGR2GRAY);
+        return out;
+    }
+    case kSaturation: {
+        cv::Mat hsv, ch[3], out;
+        cv::cvtColor(bgr, hsv, cv::COLOR_BGR2HSV);
+        cv::split(hsv, ch);
+        cv::normalize(ch[1], out, 0, 255, cv::NORM_MINMAX);
+        return out;
+    }
+    case kContrast: {
+        cv::Mat out;
+        cv::createCLAHE(3.0, cv::Size(8, 8))->apply(gray, out);
+        return out;
+    }
     default: break;
     }
     return cv::Mat();
