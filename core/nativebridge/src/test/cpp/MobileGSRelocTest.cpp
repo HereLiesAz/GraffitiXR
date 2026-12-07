@@ -857,6 +857,43 @@ TEST(MobileGSMapGrowth, APoseIsTrustedOnlyWhenKnownMarksInViewAgreeWithIt) {
     EXPECT_FALSE(MobileGS::poseAgreesWithCorrespondences(nullptr, K, obj, img, 4.0, 1, 0.1));
 }
 
+// Map growth end to end: a frame whose marks are in view grows the map into the frame's other
+// features; a frame with nothing known in view teaches it nothing (no marks vouch, so nothing is
+// placed). The pose-agreement path itself -- a standing pose, too few marks to lock -- is pinned by
+// the predicate test above: a synthetic wall cannot make marks that match yet fail to lock.
+TEST(MobileGSMapGrowth, AFrameGrowsTheMapOnlyWhereKnownMarksAreInView) {
+    const cv::Mat full = makeWall(800, 600);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    for (int side : {100, 60}) {
+        const bool marksInView = side >= 100;
+        const cv::Rect patch(330, 250, side, side);
+        MobileGS g;
+        g.initialize(0, 0);
+        doodleFrontalWall(g, full, K);
+        g.setMapRelocEnabled(true);
+        g.setMapBuildEnabled(true);
+        g.setLiveIntrinsics(K);
+        g.setEvalSyncReloc(true, 1);
+        g.setTrackingPoseValid(true);
+        g.scheduleRelocCheck(full);                            // a clean lock: the standing pose
+        ASSERT_EQ(MobileGS::kRelocOk, g.lastRelocReject());
+        const int before = g.getMapPointCount();
+        cv::Mat live(full.size(), full.type(), cv::Scalar(150, 150, 150));
+        full(patch).copyTo(live(patch));                       // some marks, the rest blank
+        g.scheduleRelocCheck(live);
+        if (marksInView) {
+            EXPECT_EQ(MobileGS::kRelocOk, g.lastRelocReject());
+            EXPECT_GT(g.getMapPointCount(), before) << "marks in view must extend the map";
+        } else {
+            EXPECT_NE(MobileGS::kRelocOk, g.lastRelocReject());
+            EXPECT_EQ(before, g.getMapPointCount()) << "nothing known in view must not extend the map";
+            EXPECT_EQ(0, g.mapGrowthsFromPose());
+        }
+        g.setEvalSyncReloc(false, 1);
+        g.destroy();
+    }
+}
+
 // C10: the per-feature confirmation counts ride with the paint grid, applied to the same design on
 // reload (artwork rows at once, each filter's rows once built) and dropped for another design.
 TEST(MobileGSTeleological, ConfirmationCountsSurviveAReload) {
