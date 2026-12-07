@@ -161,10 +161,14 @@ the real (non-stub) tracker is packaged.
     `page_from_artwork`).
 *   `HybridKpmPage.kt`: the persisted form of a hybrid KPM page (raw luma, pixel size, metric width,
     `page_from_artwork`) with validation; DPI/geometry are recomputed on restore, never stored.
-*   `anchor/WallMeasure.kt`: pure two-tap wall measurement — screen ray, intersection with the
-    drawn wall plane in wall-local metres, range/obliquity/rigidity gates (AR Measure).
-*   `anchor/WallWidthPersistence.kt`: writes a Measure result to the project it was taken in;
-    reports unsaved on a write failure or a project switch.
+*   `anchor/WallMeasure.kt`: pure wall geometry — screen ray, intersection with the drawn wall plane
+    in wall-local metres, range/obliquity/rigidity gates (used by the surface outline).
+*   `anchor/SurfaceOutline.kt`: pure polygon geometry for the outline — validity, area, edge lengths,
+    point-in-polygon, nearest-corner pick. `anchor/OutlineEditor.kt`: its place/close/grab/move/remove/
+    undo state machine. `anchor/OutlineProjection.kt`: corners to normalised screen coordinates.
+*   `anchor/SurfaceOutlinePersistence.kt`: writes an outline to the project it was drawn in; reports
+    unsaved on a write failure, a project switch or a cancelled session.
+*   `anchor/WallWidthPersistence.kt`: legacy writer for the old Measure result; no caller left.
 *   `anchor/PoseFusion.kt`: stores drift fixes as one anchor-local correction over the ARCore
     backbone. The MobileGS PnP path is its own; the timestamp-aligned hybrid KPM path delegates to
     SphereSLAM `sidecar.HybridAnchorFusion` (repeated-observation agreement before a large move)

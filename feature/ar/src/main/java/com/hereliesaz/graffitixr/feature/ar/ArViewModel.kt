@@ -36,7 +36,6 @@ import com.google.ar.core.exceptions.CameraNotAvailableException
 import com.google.ar.core.exceptions.UnavailableException
 import com.hereliesaz.graffitixr.common.model.CameraTargetFps
 import com.hereliesaz.graffitixr.common.model.ArUiState
-import com.hereliesaz.graffitixr.common.model.MeasureUi
 import com.hereliesaz.graffitixr.common.model.TapMark
 import com.hereliesaz.graffitixr.common.model.ScanPhase
 import com.hereliesaz.graffitixr.common.sensor.Vec3
@@ -4936,7 +4935,7 @@ class ArViewModel @Inject constructor(
         // that never scanned. Sixth field to be cleared in one place and not its sibling.
         _uiState.update {
             it.copy(
-                isAnchorEstablished = false, backboneTooSmall = false, measure = MeasureUi(),
+                isAnchorEstablished = false, backboneTooSmall = false,
                 outline = com.hereliesaz.graffitixr.common.model.OutlineUi(),
             )
         }
@@ -6368,122 +6367,6 @@ class ArViewModel @Inject constructor(
         }.getOrNull()
     }
 
-    // ── AR Measure (BACKLOG Phase 6 step 1) ─────────────────────────────────────────────────────
-    // Points of the in-progress measurement in the unfused anchor frame, parallel to MeasureUi.points.
-    // Main-thread only (tap handler, its viewModelScope continuation, rail clicks).
-    private val measureLocalPoints = mutableListOf<FloatArray>()
-    // The first tap's wall plane (anchor-local); the second tap is intersected with it.
-    private var measurePlaneLocal: FloatArray? = null
-    private var measureJob: kotlinx.coroutines.Job? = null
-    private var measureSaveJob: kotlinx.coroutines.Job? = null
-    // Bumped whenever the on-screen reading is discarded (start/Redo/cancel); a save checks it inside
-    // the persistence transform so a stale width can't be written after a newer one.
-    private val measureGeneration = java.util.concurrent.atomic.AtomicInteger(0)
-
-    /** Toggle Measure. Starting requires an established anchor (the wall frame to measure in). */
-    fun toggleMeasure() {
-        if (_uiState.value.measure.active) {
-            cancelMeasure()
-            return
-        }
-        if (!_uiState.value.isAnchorEstablished) return
-        measureJob?.cancel()
-        measureSaveJob?.cancel()
-        measureGeneration.incrementAndGet()
-        measureLocalPoints.clear()
-        measurePlaneLocal = null
-        _uiState.update { it.copy(measure = MeasureUi(active = true)) }
-    }
-
-    fun cancelMeasure() {
-        measureJob?.cancel()
-        measureSaveJob?.cancel()
-        measureGeneration.incrementAndGet()
-        measureLocalPoints.clear()
-        measurePlaneLocal = null
-        _uiState.update { it.copy(measure = MeasureUi()) }
-    }
-
-    /** Start over without leaving Measure (the "Redo" action). */
-    fun redoMeasure() {
-        measureJob?.cancel()
-        measureSaveJob?.cancel()
-        measureGeneration.incrementAndGet()
-        measureLocalPoints.clear()
-        measurePlaneLocal = null
-        _uiState.update { it.copy(measure = MeasureUi(active = true)) }
-    }
-
-    /** A screen tap while Measure is active. Ignored once two points are in or one is resolving. */
-    fun onMeasureTap(nx: Float, ny: Float) {
-        val state = _uiState.value.measure
-        if (!state.active || state.points.size >= 2 || measureJob?.isActive == true) return
-        val r = renderer ?: return
-        measureJob = viewModelScope.launch {
-            val point = kotlinx.coroutines.withTimeoutOrNull(MEASURE_TAP_TIMEOUT_MS) {
-                r.requestWallPoint(nx, ny, measurePlaneLocal).await()
-            }
-            if (!_uiState.value.measure.active) return@launch
-            if (point == null) {
-                _uiState.update { it.copy(measure = it.measure.copy(failed = true)) }
-                return@launch
-            }
-            if (measureLocalPoints.isEmpty()) measurePlaneLocal = point.planeLocal
-            measureLocalPoints += point.local
-            val points = _uiState.value.measure.points + TapMark(nx, ny, -1f)
-            val width = if (measureLocalPoints.size == 2) {
-                com.hereliesaz.graffitixr.feature.ar.anchor.WallMeasure
-                    .widthMeters(measureLocalPoints[0], measureLocalPoints[1])
-            } else {
-                null
-            }
-            if (measureLocalPoints.size == 2 && width == null) {
-                // Out of the plausible range (too close together, or beyond 100 m): keep the first
-                // point and ask for the second again.
-                measureLocalPoints.removeAt(1)
-                _uiState.update { it.copy(measure = it.measure.copy(failed = true)) }
-                return@launch
-            }
-            _uiState.update {
-                it.copy(measure = it.measure.copy(points = points, resultMeters = width, failed = false))
-            }
-        }
-    }
-
-    /**
-     * Persist the finished measurement as the project's wall width, and leave Measure only once it
-     * is saved. On failure (write error, or the project changed underneath) the reading stays on
-     * screen and the artist is told, so it can be saved again rather than silently lost.
-     *
-     * In co-op the saved width is also published as [com.hereliesaz.graffitixr.common.model.Op.WallWidth],
-     * for either role: a host's goes to its guests; a guest's (the usual case — the guest is the one
-     * walking the wall) goes to the host, which persists it to the real project and rebroadcasts it.
-     * Nothing here depends on the device or input the artist used, so a glasses-driven session
-     * behaves the same.
-     */
-    fun saveMeasure() {
-        val width = _uiState.value.measure.resultMeters ?: return
-        val projectId = projectRepository.currentProject.value?.id ?: return
-        val generation = measureGeneration.get()
-        measureSaveJob?.cancel()
-        measureSaveJob = viewModelScope.launch {
-            val saved = withContext(dispatchers.io) {
-                com.hereliesaz.graffitixr.feature.ar.anchor.WallWidthPersistence
-                    .save(projectRepository, projectId, width) { measureGeneration.get() == generation }
-            }
-            if (measureGeneration.get() != generation) return@launch // Redo/cancel superseded it
-            if (saved) {
-                // Outside a session this has nowhere to go and is dropped by the manager.
-                collaborationManager.submitOp(com.hereliesaz.graffitixr.common.model.Op.WallWidth(width))
-                cancelMeasure()
-            } else {
-                _feedback.tryEmit(
-                    com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(appContext.getString(DesignR.string.ar_feedback_wall_width_save_failed)),
-                )
-            }
-        }
-    }
-
     // ── Surface outline (replaces Measure) ──────────────────────────────────────────────────────
     // The artist aims the screen-centre crosshair at each corner of the wall or canvas and presses the
     // capture button. Corners are stored in the overlay base frame's local x/y. Main-thread only.
@@ -6561,7 +6444,7 @@ class ArViewModel @Inject constructor(
         val r = renderer ?: return
         val generation = outlineGeneration.get()
         outlineJob = viewModelScope.launch {
-            val point = kotlinx.coroutines.withTimeoutOrNull(MEASURE_TAP_TIMEOUT_MS) {
+            val point = kotlinx.coroutines.withTimeoutOrNull(WALL_POINT_TIMEOUT_MS) {
                 r.requestWallPoint(0.5f, 0.5f, outlinePlaneLocal).await()
             }
             if (outlineGeneration.get() != generation) return@launch
@@ -6874,8 +6757,8 @@ class ArViewModel @Inject constructor(
         private const val PROGRESS_SAVE_FAILURE_NOTICE_MS = 60_000L
         /** cos 2°: a learned wall normal is saved again only once it has moved more than this. */
         private const val WALL_NORMAL_RESAVE_COS = 0.99939f
-        /** How long a Measure tap waits for the GL thread to resolve it. */
-        private const val MEASURE_TAP_TIMEOUT_MS = 1_000L
+        /** How long a capture-button press waits for the GL thread to resolve it to a wall point. */
+        private const val WALL_POINT_TIMEOUT_MS = 1_000L
         /** Quiet period after the last glow-intensity slider tick before it is written to DataStore. */
         private const val COVERAGE_GLOW_PERSIST_DEBOUNCE_MS = 250L
         private const val OPAQUE_ALPHA = 0xFF000000.toInt()

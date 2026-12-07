@@ -611,14 +611,6 @@
         <item>Use as ferramentas de Editar para ajustar, inverter, contornar ou isolar o design. Belisque e arraste na tela para redimensioná-lo e posicioná-lo.</item>
         <item>Quando estiver do jeito certo, escolha como usá-lo: \"Traçar\" para transformar seu celular em uma mesa de luz, \"Maquete\" para visualizar em uma foto, ou \"AR\" para projetá-lo em uma parede.</item>
     </string-array>
-    <string name="nav_measure">Medir</string>
-    <string name="nav_measure_info">Meça a parede real: toque numa borda e depois na outra, na parede onde está o design. A largura fica salva no projeto: medida, não estimada.</string>
-    <string name="measure_tap_first">Toque na primeira borda da parede</string>
-    <string name="measure_tap_second">Toque na outra borda</string>
-    <string name="measure_save">Salvar</string>
-    <string name="measure_redo">Refazer</string>
-    <string name="measure_failed">Não foi possível colocar esse ponto na parede. Aponte mais de frente e toque novamente.</string>
-    <string name="measure_wall_width">Largura da parede</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Giro</string>
     <string name="nav_gyro_info">No tripé, mantém o design parado na parede contra pequenas vibrações usando o sensor de movimento. Ative com o telefone já posicionado; ele solta se o telefone for movido.</string>
@@ -741,6 +733,20 @@
     <string name="ar_feedback_camera_no_frames">A câmera não está entregando quadros — saia do AR e tente novamente</string>
     <string name="ar_feedback_camera_recovery_timeout">A recuperação da câmera do AR expirou com segurança — saia do AR e entre novamente</string>
     <string name="ar_feedback_target_prepare_failed">Não foi possível preparar o alvo capturado. Tente novamente.</string>
+    <string name="nav_surface_outline">Contorno da superfície</string>
+    <string name="nav_surface_outline_info">Contorne a superfície real: aponte a mira para cada canto da parede ou da tela e toque no botão. Toque no primeiro canto de novo para fechar a forma. Depois aponte para um canto e toque para pegá-lo, e toque outra vez para soltá-lo. O contorno limita o que o app aprende da parede e o que conta como pintado.</string>
+    <string name="outline_aim_first">Aponte para um canto e toque</string>
+    <string name="outline_aim_next">Aponte para o próximo canto e toque</string>
+    <string name="outline_close_hint">Toque no primeiro canto para fechar a forma</string>
+    <string name="outline_closed">Fechado. Aponte para um canto e toque para movê-lo</string>
+    <string name="outline_holding">Aponte para o novo ponto e toque para soltar</string>
+    <string name="outline_save">Salvar</string>
+    <string name="outline_undo">Desfazer</string>
+    <string name="outline_clear">Limpar</string>
+    <string name="outline_remove">Remover canto</string>
+    <string name="outline_failed">Não foi possível colocar esse canto. Aponte para a superfície e toque de novo.</string>
+    <string name="outline_area">Área</string>
+    <string name="outline_place_cd">Colocar canto</string>
     <string name="ar_feedback_outline_save_failed">Não foi possível salvar o contorno da superfície. Tente salvar novamente.</string>
     <string name="ar_feedback_wall_width_save_failed">Não foi possível salvar a largura da parede. Tente salvar novamente.</string>
     <string name="ar_feedback_unknown_error">erro desconhecido</string>
@@ -791,6 +797,10 @@
     <string name="cv_pass_warm_luma">Luz quente</string>
     <string name="cv_pass_stencil3">Estêncil</string>
     <string name="cv_pass_change">Mudança</string>
+    <string name="cv_pass_fill">Preenchimento</string>
+    <string name="cv_pass_color8">8 cores</string>
+    <string name="cv_pass_saturation">Saturação</string>
+    <string name="cv_pass_contrast">Contraste</string>
     <string name="doodle_tap_grid_hint">Toque no seu Rabisco para capturá-lo.</string>
     <string name="doodle_blank_wall_hint">Se a superfície estiver vazia, tire uma foto.</string>
     <string name="doodle_blank_wall_saved_hint">Superfície vazia salva. Agora toque no seu Rabisco.</string>

@@ -309,7 +309,7 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
       (corners → screen), renderer `setOutlineOverlay`/`onOutlineScreen`, `OutlineUi`, ArViewModel session
       (`startOutline`/`onOutlineShutter`/undo/clear/remove/`saveOutline`/`deleteOutline`/`cancelOutline`, emits
       `Op.SurfaceOutline`). Measure untouched.
-- [ ] 3b. Replace Measure in the UI: capture button = `ShutterButton` from the doodle capture (made public),
+- [x] 3b. (done) Replace Measure in the UI: capture button = `ShutterButton` from the doodle capture (made public),
       rail id `mode.ar.outline`, panel with edge lengths/area, remove `MeasurePanel`/`MeasureUi`/VM measure flow.
 - [ ] 3. (spec) UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
       vertical plane). Tap adds a vertex; tap near the first vertex closes; after closing, tap a corner to grab

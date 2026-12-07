@@ -627,14 +627,6 @@
     <string name="guidance_open_via_design_ar">Tap \'Design\' on the rail, then \'Open\', to add your design — it projects onto the surface using the anchor you just set.</string>
 
     <!-- Additional Tutorial Strings from TutorialDefinitions.kt -->
-    <string name="nav_measure">Measure</string>
-    <string name="nav_measure_info">Measure the real surface: tap one edge, then the other, on the surface the design sits on. The width is saved with the project so scale is measured, not guessed.</string>
-    <string name="measure_tap_first">Tap the first edge of the surface</string>
-    <string name="measure_tap_second">Tap the other edge</string>
-    <string name="measure_save">Save</string>
-    <string name="measure_redo">Redo</string>
-    <string name="measure_failed">Couldn\'t place that point on the surface. Aim more squarely and tap again.</string>
-    <string name="measure_wall_width">Surface width</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">On a tripod, holds the design still on the surface against small vibrations using the motion sensor. Turn on once the phone is set; it lets go if the phone is moved.</string>
@@ -761,6 +753,20 @@
     <string name="ar_feedback_camera_no_frames">Camera isn\'t delivering frames — exit AR and try again</string>
     <string name="ar_feedback_camera_recovery_timeout">AR camera recovery timed out safely — exit and re-enter AR</string>
     <string name="ar_feedback_target_prepare_failed">Couldn\'t prepare the captured target. Try again.</string>
+    <string name="nav_surface_outline">Surface outline</string>
+    <string name="nav_surface_outline_info">Outline the real surface: aim the crosshair at each corner of the wall or canvas and press the button. Press the first corner again to close the shape. Then aim at a corner and press to pick it up, and press again to drop it. The outline limits what the app learns from the wall and what counts as painted.</string>
+    <string name="outline_aim_first">Aim at a corner and press</string>
+    <string name="outline_aim_next">Aim at the next corner and press</string>
+    <string name="outline_close_hint">Press the first corner to close the shape</string>
+    <string name="outline_closed">Closed. Aim at a corner and press to move it</string>
+    <string name="outline_holding">Aim at the new spot and press to drop it</string>
+    <string name="outline_save">Save</string>
+    <string name="outline_undo">Undo</string>
+    <string name="outline_clear">Clear</string>
+    <string name="outline_remove">Remove corner</string>
+    <string name="outline_failed">Couldn\'t place that corner. Aim at the surface and press again.</string>
+    <string name="outline_area">Area</string>
+    <string name="outline_place_cd">Place corner</string>
     <string name="ar_feedback_outline_save_failed">Couldn\'t save the surface outline. Try Save again.</string>
     <string name="ar_feedback_wall_width_save_failed">Couldn\'t save the surface width. Try Save again.</string>
     <string name="ar_feedback_unknown_error">unknown error</string>
@@ -816,6 +822,10 @@
     <string name="cv_pass_warm_luma">Warm light</string>
     <string name="cv_pass_stencil3">Stencil</string>
     <string name="cv_pass_change">Change</string>
+    <string name="cv_pass_fill">Fill</string>
+    <string name="cv_pass_color8">8 colours</string>
+    <string name="cv_pass_saturation">Saturation</string>
+    <string name="cv_pass_contrast">Contrast</string>
     <string name="update_title">Update available</string>
     <string name="update_body_play">A newer version is on the Play Store.</string>
     <string name="update_body_github">Version %1$s is on GitHub.</string>

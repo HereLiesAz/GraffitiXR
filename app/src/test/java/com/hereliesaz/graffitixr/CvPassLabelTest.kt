@@ -21,7 +21,7 @@ class CvPassLabelTest {
         val filters = source("core/nativebridge/src/main/cpp/include/DesignFilters.h")
         val names = Regex("""return "([\w-]+)";""").findAll(passEvidence + filters)
             .map { it.groupValues[1] }.filter { it != "unknown" }.toSet()
-        assertEquals("expected the 12 pass names, got $names", 12, names.size)
+        assertEquals("expected the 16 pass names, got $names", 16, names.size)
         names.forEach { assertNotNull("no localized label for pass '$it'", cvPassLabelRes(it)) }
     }
 
