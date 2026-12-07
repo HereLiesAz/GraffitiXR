@@ -72,6 +72,23 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
         borderDirty = true
     }
 
+    private var localToBaseHandle = 0
+    private var clipCountHandle = 0
+    private var clipPolyHandle = 0
+    private var clipPoly = FloatArray(0)
+    private val clipLocalToBase = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+
+    /**
+     * Clips the artwork to the artist's surface outline: [polyXY] is the outline's x/y pairs in the overlay
+     * base frame, [localToBase] the placement (pan, rotation, scale) from the artwork's own frame into it.
+     * Fewer than three corners, or more than [OutlineClip.MAX_VERTICES], draws unclipped.
+     */
+    fun setClip(polyXY: FloatArray?, localToBase: FloatArray) {
+        val n = (polyXY?.size ?: 0) / 2
+        clipPoly = if (polyXY != null && n in 3..OutlineClip.MAX_VERTICES) polyXY.copyOf(n * 2) else FloatArray(0)
+        System.arraycopy(localToBase, 0, clipLocalToBase, 0, 16)
+    }
+
     fun createOnGlThread() {
         // A (re)created surface means a fresh EGL context; any names still held belong to a dead one.
         onGlContextLost()
@@ -90,6 +107,9 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
         mvpMatrixHandle = GLES30.glGetUniformLocation(program, "u_MvpMatrix")
         contentRotationHandle = GLES30.glGetUniformLocation(program, "u_ContentRotation")
         textureHandle = GLES30.glGetUniformLocation(program, "u_Texture")
+        localToBaseHandle = GLES30.glGetUniformLocation(program, "u_LocalToBase")
+        clipCountHandle = GLES30.glGetUniformLocation(program, "u_ClipCount")
+        clipPolyHandle = GLES30.glGetUniformLocation(program, "u_ClipPoly")
 
         GLES30.glGenTextures(1, textureIds, 0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[0])
@@ -227,6 +247,9 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
         GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, mvpMatrix, 0)
         GLES30.glUniformMatrix4fv(contentRotationHandle, 1, false,
             contentRotation ?: IDENTITY_MATRIX, 0)
+        GLES30.glUniformMatrix4fv(localToBaseHandle, 1, false, clipLocalToBase, 0)
+        GLES30.glUniform1i(clipCountHandle, clipPoly.size / 2)
+        if (clipPoly.isNotEmpty()) GLES30.glUniform2fv(clipPolyHandle, clipPoly.size / 2, clipPoly, 0)
 
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[0])
@@ -382,11 +405,13 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
         private const val VERTEX_SHADER = """#version 300 es
             uniform mat4 u_MvpMatrix;
             uniform mat4 u_ContentRotation;
+            uniform mat4 u_LocalToBase;
             in vec3 a_Position;
             in vec2 a_TexCoord;
             in float a_Weight;
             out vec2 v_TexCoord;
             out float v_Weight;
+            out vec2 v_BaseXY;
             void main() {
                 // Apply 2D perspective rotation to the content (matching Compose's
                 // graphicsLayer rotationX/Y), then normalize W so the MVP pipeline
@@ -396,6 +421,7 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
                 rotated.xyz /= rotated.w;
                 rotated.w = 1.0;
                 gl_Position = u_MvpMatrix * rotated;
+                v_BaseXY = (u_LocalToBase * rotated).xy;
                 v_TexCoord = a_TexCoord;
                 v_Weight = a_Weight;
             }
@@ -406,8 +432,26 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
             uniform sampler2D u_Texture;
             in vec2 v_TexCoord;
             in float v_Weight;
+            in vec2 v_BaseXY;
+            uniform int u_ClipCount;
+            uniform vec2 u_ClipPoly[64];
             out vec4 FragColor;
             void main() {
+                // Even-odd point-in-polygon against the surface outline (same rule as OutlineClip.contains).
+                if (u_ClipCount >= 3) {
+                    bool inside = false;
+                    int j = u_ClipCount - 1;
+                    for (int i = 0; i < u_ClipCount; i++) {
+                        vec2 a = u_ClipPoly[i];
+                        vec2 b = u_ClipPoly[j];
+                        if ((a.y > v_BaseXY.y) != (b.y > v_BaseXY.y) &&
+                            v_BaseXY.x < (b.x - a.x) * (v_BaseXY.y - a.y) / (b.y - a.y) + a.x) {
+                            inside = !inside;
+                        }
+                        j = i;
+                    }
+                    if (!inside) discard;
+                }
                 vec4 tex = texture(u_Texture, v_TexCoord);
                 // Modulate alpha by weight to show "uncertain" areas as faded
                 FragColor = vec4(tex.rgb, tex.a * v_Weight);
