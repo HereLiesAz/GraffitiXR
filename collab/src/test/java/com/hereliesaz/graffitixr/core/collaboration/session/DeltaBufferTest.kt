@@ -166,6 +166,18 @@ class DeltaBufferTest {
     }
 
     @Test
+    fun `a surface outline keeps only the newest and survives a design replacement`() {
+        val buf = DeltaBuffer()
+        val a = Op.SurfaceOutline(listOf(0f, 0f, 1f, 0f, 1f, 1f))
+        val b = Op.SurfaceOutline(listOf(0f, 0f, 2f, 0f, 2f, 2f))
+        buf.append(1, a, 10)
+        buf.append(2, b, 10)
+        val replacement = Op.DesignReplace(Layer(id = "d", name = "design"))
+        buf.append(3, replacement, 10)
+        assertEquals(listOf<Pair<Long, Op>>(2L to b, 3L to replacement), buf.opsAfter(0))
+    }
+
+    @Test
     fun `replacing the design does not supersede an independent ModeTransform`() {
         // ModeTransform lives on ModeAdjustment, not on the design layer DesignReplace swaps out
         // (see Op.ModeTransform's kdoc) — it is the on-wall placement for one editor mode, and a

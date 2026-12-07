@@ -382,6 +382,14 @@ data class GraffitiProject(
      */
     val wallWidthMeters: Float? = null,
 
+    /**
+     * The artist's outline of the surface being painted (wall or canvas): corners on the plane the design
+     * is drawn on, in that frame's local metres, flat `[x0, y0, x1, y1, ...]`, closed implicitly. Empty =
+     * none drawn (a project needs a doodle, an outline, or both). Validated by `SurfaceOutline.validate`.
+     * See tasks/todo.md "Surface outline".
+     */
+    val surfaceOutline: List<Float> = emptyList(),
+
     // How and where the device was held when this project's target was captured — attitude,
     // ARCore's three poses, the frame rotations, and a location fix. Null on projects saved before
     // the app collected any of it. See CaptureEnvironment for why each group is independently

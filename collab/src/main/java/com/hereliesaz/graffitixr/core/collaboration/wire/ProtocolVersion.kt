@@ -30,7 +30,10 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  * v8 writes [com.hereliesaz.graffitixr.common.model.WallFeatureMap]'s per-point arrays in project.json
  * as Base64 strings. A v7 peer expects number lists and would fail decoding the bulk transfer only
  * after the handshake — hence another hard version break.
+ *
+ * v9 adds [com.hereliesaz.graffitixr.common.model.Op.SurfaceOutline]. A v8 peer cannot decode that
+ * sealed-class variant, so the outline would be lost mid-session — hence another hard version break.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 8
+    const val CURRENT: Int = 9
 }

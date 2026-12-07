@@ -45,6 +45,15 @@ sealed class Op {
     @Serializable
     data class WallWidth(val meters: Float) : Op()
 
+    /**
+     * The artist's surface outline (`GraffitiProject.surfaceOutline`) was saved or cleared: wall-plane
+     * metres, flat `[x0, y0, x1, y1, ...]`, empty = cleared. Metric and plane-local, so it means the same
+     * on every peer whatever its tracking backend (protocol v9). Sent by host or guest; the host persists
+     * a guest's and rebroadcasts it, like [WallWidth].
+     */
+    @Serializable
+    data class SurfaceOutline(val points: List<Float>) : Op()
+
     @Serializable
     data class DesignProps(val props: LayerProps) : Op()
 

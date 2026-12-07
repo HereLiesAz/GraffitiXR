@@ -22,6 +22,12 @@ class CollaborationManagerProtocolTest {
     }
 
     @Test
+    fun `surface outline ops are a v9 protocol feature`() {
+        // Op.SurfaceOutline is undecodable by a v8 peer, so the version must exclude v8 sessions.
+        assertTrue(ProtocolVersion.CURRENT >= 9)
+    }
+
+    @Test
     fun `old QR is rejected locally as version mismatch before socket connect`() = runBlocking {
         val manager = CollaborationManager()
         val qr = QrPayload(

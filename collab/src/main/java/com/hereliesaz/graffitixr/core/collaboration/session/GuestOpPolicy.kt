@@ -28,6 +28,9 @@ import com.hereliesaz.graffitixr.common.model.Op
  * (0, [MAX_WALL_WIDTH_M]]), the same bound the Measure tool itself enforces; it is a metric length,
  * so unlike an AR placement it is valid between any two backends or devices.
  *
+ * [Op.SurfaceOutline] is accepted when [plausibleOutline]; like the width it is metric and plane-local, so it
+ * is valid between any two backends or devices.
+ *
  * Everything else is design state or a non-AR mode's screen-space adjustment, which mean the same
  * thing on both devices.
  */
@@ -37,11 +40,27 @@ internal object GuestOpPolicy {
             op.mode != AR_MODE || (hostBackend != null && hostBackend == guestBackend)
         is Op.StrokeComplete, is Op.TextContentChange, is Op.DesignReplace, is Op.DesignBitmapReplace -> false
         is Op.WallWidth -> op.meters.isFinite() && op.meters > 0f && op.meters <= MAX_WALL_WIDTH_M
+        is Op.SurfaceOutline -> plausibleOutline(op.points)
         is Op.DesignTransform, is Op.DesignProps -> true
     }
 
     /** `WallMeasure.MAX_WIDTH_M`; the collab module does not depend on the AR feature. */
     const val MAX_WALL_WIDTH_M = 100f
+
+    /** Most corners an outline may carry, and the largest coordinate (m) a corner may have. */
+    const val MAX_OUTLINE_VERTICES = 64
+    const val MAX_OUTLINE_COORD_M = 1_000f
+
+    /**
+     * An outline is empty (cleared) or at least three finite, bounded corners as x, y pairs. Whether the
+     * polygon is simple and a sane size is `SurfaceOutline.validate`'s job on the device that drew it;
+     * this only keeps garbage and oversized payloads out of the host's project.
+     */
+    internal fun plausibleOutline(points: List<Float>): Boolean =
+        points.isEmpty() || (
+            points.size % 2 == 0 && points.size >= 6 && points.size <= 2 * MAX_OUTLINE_VERTICES &&
+                points.all { it.isFinite() && kotlin.math.abs(it) <= MAX_OUTLINE_COORD_M }
+            )
 
     /** `EditorMode.AR.name`; the collab module does not depend on the editor's enum. */
     const val AR_MODE = "AR"
