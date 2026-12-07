@@ -327,7 +327,7 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
       from the progress denominator, like paper (`updatePaintGrid`). Test: outline round the figure raises progress,
       outline round bare wall gives 0. With every cell excluded the last value stands (total == 0 publishes nothing).
 - [x] 6a. Overlay clip to the outline: fragment-shader even-odd test (`OutlineClip`, `OverlayRenderer.setClip`); no outline or <3 / >64 corners draws unclipped.
-- [ ] 6b. Later: corner homography + one real edge length for scale/rectified view.
+- [~] 6b. Corner homography + one real edge length: pure geometry done (`OutlineRectify`: rectified size, 4-corner homography, scale from one edge; 5 tests). NOT wired: no rectified-view consumer exists, and applying a real length to the world (not just the outline) needs a decision (persisted scale field vs rescaling the map).
 - [x] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op, v9), TELEOLOGICAL_SLAM (mask).
 
 Requirement (Az): a project needs a doodle, an outline, or both; neither alone is optional. Gate fingerprint
