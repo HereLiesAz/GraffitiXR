@@ -595,6 +595,122 @@ TEST(MobileGSTeleological, ARepeatingDesignFailsTheBaselineMargin) {
     g.destroy();
 }
 
+// ---- A soft, smoky design painted in hard black spray (device session 2026-12-07) --------------------
+//
+// The reported failure: a photographic, low-texture design (fog, gradients, a dark figure) was painted
+// on the wall with opaque black spray, closely following the overlay, and progress stayed at ~4%.
+// This reproduces that shape of input: the design is a blurred figure on a pale gradient, the wall is
+// the textured one the Doodle was taken from, and the "paint" is that figure in near-black with soft
+// spray edges, replacing the wall's texture where it lands.
+namespace {
+cv::Mat makeSmokyFigure(int w, int h) {
+    cv::Mat gray(h, w, CV_32F);
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) gray.at<float>(y, x) = 225.f - 40.f * y / h;
+    cv::Mat dark = cv::Mat::zeros(h, w, CV_32F);
+    cv::ellipse(dark, cv::Point(w * 62 / 100, h * 22 / 100), cv::Size(w / 9, h / 11), 0, 0, 360, 1.0, cv::FILLED);   // head
+    cv::line(dark, cv::Point(w * 60 / 100, h * 30 / 100), cv::Point(w * 66 / 100, h * 60 / 100), 1.0, w / 14);       // neck/torso
+    cv::line(dark, cv::Point(w * 36 / 100, h * 95 / 100), cv::Point(w * 38 / 100, h * 58 / 100), 1.0, w / 16);       // forearm
+    cv::ellipse(dark, cv::Point(w * 36 / 100, h * 52 / 100), cv::Size(w / 12, h / 12), 0, 0, 360, 1.0, cv::FILLED);  // palm
+    for (int i = 0; i < 5; ++i)                                                                                       // fingers
+        cv::line(dark, cv::Point(w * (30 + 3 * i) / 100, h * 48 / 100), cv::Point(w * (18 + 5 * i) / 100, h * (30 + 2 * i) / 100), 1.0, w / 40);
+    cv::GaussianBlur(dark, dark, cv::Size(0, 0), w / 90.0);
+    cv::Mat out(h, w, CV_8UC3);
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+        const float v = std::max(15.f, gray.at<float>(y, x) * (1.f - 0.92f * dark.at<float>(y, x)));
+        out.at<cv::Vec3b>(y, x) = cv::Vec3b((uchar)v, (uchar)v, (uchar)v);
+    }
+    return out;
+}
+}
+
+TEST(MobileGSTeleological, ASoftDesignPaintedInBlackSprayRegistersAsProgress) {
+    MobileGS g;
+    g.initialize(0, 0);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    const cv::Mat bare = makeWall(800, 600, 0x51de);
+    const cv::Mat design = makeSmokyFigure(800, 600);
+    doodleFrontalWall(g, bare, K);
+    g.setCaptureImage(bare, K);   // the Doodle's photo: the bare wall the grid's colour baseline comes from
+    g.setArtworkDoodle(design, nullptr, 0, 0, 0, nullptr, nullptr);
+    const float hw = 800.f / (2.0f * K[0]), hh = 600.f / (2.0f * K[1]);
+    const float place[16] = {1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0.0f, 0.0f, 1.0f, 1};
+    g.setDesignPlacement(place, hw, hh);
+    // Live frame: the wall with the figure sprayed on. Where the design is dark the wall is covered.
+    cv::Mat live = bare.clone();
+    cv::Mat blur; cv::GaussianBlur(design, blur, cv::Size(0, 0), 1.5);
+    for (int y = 0; y < live.rows; ++y) for (int x = 0; x < live.cols; ++x) {
+        const float a = std::min(1.f, std::max(0.f, (150.f - blur.at<cv::Vec3b>(y, x)[0]) / 60.f));   // 1 = dark paint
+        cv::Vec3b& px = live.at<cv::Vec3b>(y, x);
+        for (int c = 0; c < 3; ++c) px[c] = (uchar)(px[c] * (1.f - a) + 20.f * a);
+    }
+    // What share of the design's area is actually paint (dark) -- the most a cell-by-cell measure can
+    // honestly report, since the pale fog is the bare wall and never changes.
+    int darkPx = 0;
+    for (int y = 0; y < blur.rows; ++y) for (int x = 0; x < blur.cols; ++x) if (blur.at<cv::Vec3b>(y, x)[0] < 120) ++darkPx;
+    const float paintShare = (float)darkPx / (float)(blur.rows * blur.cols);
+    g.setLiveIntrinsics(K);
+    g.setEvalSyncReloc(true, 1);
+    for (int i = 0; i < 6; ++i) g.scheduleRelocCheck(live);
+    ASSERT_EQ(MobileGS::kRelocOk, g.lastRelocReject());
+    ASSERT_EQ(MobileGS::kCorrobGated, g.corrobGateReason());
+    std::fprintf(stderr, "smoky: dark (paint) share of the design = %.3f\n", paintShare);
+    long feat[5], colour[5], change[5];
+    g.getPassStats(passes::kPassFeatures, feat);
+    g.getPassStats(passes::kPassColour, colour);
+    g.getPassStats(passes::kPassChange, change);
+    std::fprintf(stderr, "smoky: matched %d / %d, progress %.3f, featureProgress %.3f | features judged %ld seen %ld | colour judged %ld seen %ld | change judged %ld seen %ld\n",
+                 g.corrobMatched(), g.corrobPredicted(), g.getPaintingProgress(), g.getFeatureProgress(),
+                 feat[1], feat[2], colour[1], colour[2], change[1], change[2]);
+    for (int f = 0; f < designfilters::kCount; ++f) {
+        long fs[5];
+        g.getPassStats(passes::kPassFilterBase + f, fs);
+        std::fprintf(stderr, "smoky: filter %-10s rows %zu judged %ld seen %ld\n", designfilters::name(f),
+                     MobileGSTestPeer::targetSetRows(g, f), fs[1], fs[2]);
+    }
+    // Pale fog is paper (bare wall, nothing to paint) and is outside the measure, so the sprayed figure
+    // reads as a real share of what there is to paint rather than as its share of the whole picture.
+    EXPECT_GT(g.getPaintingProgress(), 1.5f * paintShare) << "paper cells still dilute the progress of a painted figure";
+    g.setEvalSyncReloc(false, 1);
+    g.destroy();
+}
+
+// Progress is what the wall shows now: paint that is covered or gone stops counting (a shadow or a hand
+// counts only while it is there), and a frame that cannot judge a cell leaves it as it was.
+TEST(MobileGSTeleological, ProgressFollowsWhatTheWallShowsNowNotWhatItOnceShowed) {
+    MobileGS g;
+    g.initialize(0, 0);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    const cv::Mat bare = makeWall(800, 600, 0x51de);
+    const cv::Mat design = makeSmokyFigure(800, 600);
+    doodleFrontalWall(g, bare, K);
+    g.setCaptureImage(bare, K);
+    g.setArtworkDoodle(design, nullptr, 0, 0, 0, nullptr, nullptr);
+    const float hw = 800.f / (2.0f * K[0]), hh = 600.f / (2.0f * K[1]);
+    const float place[16] = {1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0.0f, 0.0f, 1.0f, 1};
+    g.setDesignPlacement(place, hw, hh);
+    cv::Mat painted = bare.clone(), blur; cv::GaussianBlur(design, blur, cv::Size(0, 0), 1.5);
+    for (int y = 0; y < painted.rows; ++y) for (int x = 0; x < painted.cols; ++x) {
+        const float a = std::min(1.f, std::max(0.f, (150.f - blur.at<cv::Vec3b>(y, x)[0]) / 60.f));
+        cv::Vec3b& px = painted.at<cv::Vec3b>(y, x);
+        for (int c = 0; c < 3; ++c) px[c] = (uchar)(px[c] * (1.f - a) + 20.f * a);
+    }
+    g.setLiveIntrinsics(K);
+    g.setEvalSyncReloc(true, 1);
+    for (int i = 0; i < 6; ++i) g.scheduleRelocCheck(painted);
+    const float withPaint = g.getPaintingProgress();
+    ASSERT_GT(withPaint, 0.15f) << "the painted wall did not count";
+    for (int i = 0; i < 6; ++i) g.scheduleRelocCheck(bare);   // the paint is gone (covered, or a hand moved off)
+    std::fprintf(stderr, "live: with paint %.3f, after it went %.3f (reloc %d, gate %d)\n", withPaint, g.getPaintingProgress(),
+                 (int)g.lastRelocReject(), (int)g.corrobGateReason());
+    for (int pidx : {(int)passes::kPassFeatures, (int)passes::kPassColour, (int)passes::kPassFill}) {
+        long ps[5]; g.getPassStats(pidx, ps);
+        std::fprintf(stderr, "live: pass %d lastObserved %ld lastPresent %ld\n", pidx, ps[3], ps[4]);
+    }
+    EXPECT_LT(g.getPaintingProgress(), 0.5f * withPaint) << "paint that is no longer there still counted";
+    g.setEvalSyncReloc(false, 1);
+    g.destroy();
+}
+
 // ---- Pass B: change against the clean wall, judged by shape ------------------------------------------
 
 namespace {
