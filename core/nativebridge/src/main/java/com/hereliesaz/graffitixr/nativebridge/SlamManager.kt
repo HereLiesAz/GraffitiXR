@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
  * grew, and `NativeMethodAritySignatureTest` asserts this constant against the array literal in
  * GraffitiJNI.cpp, so a fifth drift fails a test instead of just a comment.
  */
-const val RELOC_DIAGNOSTICS_ARRAY_SIZE = 14
+const val RELOC_DIAGNOSTICS_ARRAY_SIZE = 17
 
 @Singleton
 class SlamManager @Inject constructor(
@@ -371,6 +371,9 @@ class SlamManager @Inject constructor(
             growOutcome = if (v.size > 13) {
                 GrowOutcome.entries.getOrElse(v[13]) { GrowOutcome.UNKNOWN }
             } else GrowOutcome.NOT_RUN,
+            mapVisible = if (v.size > 14) v[14] else -1,
+            mapCorrespondences = if (v.size > 15) v[15] else -1,
+            sensorPrior = if (v.size > 16) v[16] else -1,
         )
     }
 

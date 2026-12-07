@@ -3665,6 +3665,14 @@ private fun RelocDiagnosticsOverlay(
                 androidx.compose.ui.graphics.Color.White
             },
         )
+        // The persistent wall map and the compass guess: what was tried and what it contributed.
+        DiagnosticRow(
+            "Wall map",
+            if (d.mapVisible < 0) "not used" else
+                "${d.mapVisible} tried → ${d.mapCorrespondences} matched" +
+                    when (d.sensorPrior) { 1 -> " · compass guess"; 0 -> " · pose"; else -> " · whole map" },
+            if (d.mapCorrespondences > 0) androidx.compose.ui.graphics.Color.Green else androidx.compose.ui.graphics.Color.LightGray,
+        )
         DiagnosticRow("FP pts", doodlePoints.toString(), androidx.compose.ui.graphics.Color.Cyan)
 
         // Pose fusion: what is actually happening to the overlay, and when nothing is, WHY.

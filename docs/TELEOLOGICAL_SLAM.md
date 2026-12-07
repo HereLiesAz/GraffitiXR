@@ -192,6 +192,10 @@ at the loss and draws `view_now = D · view_ref`, `D` the camera's rotation sinc
 Rotation only: the camera centre is held, so it is exact for turning in place and a guess after the phone has
 been carried. It is a stand-in; a relock (made against this same view) or ARCore regaining tracking replaces it.
 
+The diagnostic overlay's **Wall map** row reads `N tried → M matched · compass guess | pose | whole map`:
+how many persistent-map points the last solve tried, how many correspondences they added, and what gated them
+(`RelocDiagnostics.mapVisible`, `mapCorrespondences`, `sensorPrior`).
+
 After a loss, PoseFusion snaps to a spread-gated relock with at least
 `COLD_SNAP_MIN_INLIERS` inliers instead of easing in. A weak fix that disagrees
 with the standing correction still needs `DIVERGED_AGREEMENT` agreeing fixes

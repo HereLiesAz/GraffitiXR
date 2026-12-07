@@ -722,6 +722,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // run publishes "not measured" (-1) rather than the previous attempt's numbers.
     mLastRelocMapVisible.store(-1, std::memory_order_relaxed);
     mLastRelocMapCorr.store(-1, std::memory_order_relaxed);
+    mLastRelocSensorPrior.store(sensorPrior ? 1 : (priorFresh ? 0 : -1), std::memory_order_relaxed);
     // Same rule for the reprojection residual (IMPLEMENTATION.md 4.3): it is only meaningful
     // for the attempt that produced it, and the search radius reads it as a drift measurement.
     // Leaving a previous lock's value in place would widen or narrow the corroboration search

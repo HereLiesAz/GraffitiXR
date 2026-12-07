@@ -418,6 +418,8 @@ public:
     // sphere carrying the lock — above all when the doodle marks are off-frame.
     int lastRelocMapVisible() const { return mLastRelocMapVisible.load(std::memory_order_relaxed); }
     int lastRelocMapCorr() const { return mLastRelocMapCorr.load(std::memory_order_relaxed); }
+    /// 1 = the last attempt gated the map by a sensor guess (no fresh pose), 0 = by a measured pose, -1 = no pose gate.
+    int lastRelocSensorPrior() const { return mLastRelocSensorPrior.load(std::memory_order_relaxed); }
 
     /**
      * IMPLEMENTATION.md 4.6 — the corroboration match's own counts, so the effect Phase 4 claims can
@@ -1283,6 +1285,7 @@ private:
     // correspondences appended to PnP). -1 = the map path did not run this attempt.
     std::atomic<int>        mLastRelocMapVisible{-1};
     std::atomic<int>        mLastRelocMapCorr{-1};
+    std::atomic<int>        mLastRelocSensorPrior{-1};
     // IMPLEMENTATION.md 4.6 — the corroboration match's counts and the radius it used. All -1 for
     // "no gated attempt has run", following the same rule as the trio above: zero predicted is a
     // real reading (the artist is not looking at the design) and cannot double as the default.
