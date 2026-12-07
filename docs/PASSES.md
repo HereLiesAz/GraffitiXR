@@ -33,6 +33,7 @@ collects each pass's verdict per opaque design cell and combines them; the conse
 
 | 2 to 10 | `sketch`, `mosaic`, `posterize2`, `posterize4`, `cartoon`, `blobs`, `invert`, `warm-luma`, `stencil3` | design features at places the matching design filter points to (below) |
 | 11 | `change` | cells that changed since the clean-wall photo, in the shape of the design (optional; see Pass B below) |
+| 12 | `fill` | the cell has gone dark by at least half the way from its own bare-wall level to the design's hard tone layer (see Fill below) |
 
 ### Filter passes
 
@@ -69,6 +70,33 @@ design, or a Doodle captured over paint) its rows are paint. With a clean-wall p
 bare wall (a feature the clean-wall photo has at the same place, uniquely) is dropped before
 matching, so the wall's own texture can neither answer for the design nor make real paint look
 ambiguous.
+
+## Fill (`fill`, id 12): is the square filled?
+
+The direct test. The design's four-tone posterize (flat fills, no gradients) gives each cell an expected tone,
+as a ratio to the paper's (`PaintGrid::expect`; cells with under `kFillMinContrast` of contrast are not
+judged). Each tick, every visible cell's luma is read from five points across it (median) through the lock's
+pose and compared with that cell's OWN bare wall from the capture photo (`baseLuma`), scaled by the lighting
+now (the visible paper cells' level now over their level in the photo). Filled when it has gone at least
+`kFillShare` of the way to the expected tone. No keypoints are involved, so flat black counts. Without a photo
+baseline it falls back to the wall's general level (the paper cells now).
+
+**Progress is live.** A cell counts while it is seen painted and stops counting when it is seen not to be.
+A verdict takes `kGridConfirm` agreeing ticks either way, and a tick that judges nothing (out of view, no
+reference, no lock) changes nothing. Confirmed feature corroborations step down one level on an observed miss
+for the same reason. A shadow or a hand counts only while it is there; paint that is covered stops counting.
+Host test: `ProgressFollowsWhatTheWallShowsNowNotWhatItOnceShowed`.
+
+## Paper: what progress is measured against
+
+Progress is painted cells over the cells that have something to paint. A cell whose design tone is as
+light as bare wall (within `kPaperBand` of the design's 90th-percentile cell, and at least
+`kPaperMinDesignLuma`) is **paper**: the pale fog around a dark figure. It needs no paint, so it is outside
+both numerator and denominator (`PaintGrid::paper`, set in `buildPaintGridLocked`). Before this, a design
+that was mostly pale could not read above its own dark share however well it was painted (device session
+2026-12-07: a painted figure read 4%). Paper is only assumed on a light wall (capture-photo mean luma at least
+`kPaperMinWallLuma`, or no photo); on a dark wall nothing is paper, because there the light cells are the work.
+The three thresholds are unmeasured. Host test: `ASoftDesignPaintedInBlackSprayRegistersAsProgress`.
 
 ## Guards on every set
 
