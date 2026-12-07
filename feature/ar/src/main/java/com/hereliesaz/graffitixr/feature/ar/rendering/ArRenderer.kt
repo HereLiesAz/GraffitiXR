@@ -3203,6 +3203,17 @@ class ArRenderer(
                                 height = image.height,
                                 rowStride = planes[0].rowStride,
                                 timestampNs = frame.timestamp,
+                                // The attitude of this raw sensor buffer (not the display-upright
+                                // one the reloc feed uses): while lost, the tracker searches the
+                                // anticipated views the compass points at.
+                                earthFromCamera = relocAttitude?.invoke()
+                                    ?.takeIf { it.ageNs(android.os.SystemClock.elapsedRealtimeNanos()) <= com.hereliesaz.graffitixr.feature.ar.RelocAttitude.MAX_AGE_NS }
+                                    ?.let {
+                                        com.hereliesaz.graffitixr.feature.ar.RelocAttitude.earthFromCvCamera(
+                                            it.quaternion,
+                                            com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDevice(sensorOrientation),
+                                        )
+                                    },
                             )
                             // The frame's work so far stands for this renderer's load; this runs every
                             // SPHERESLAM_FEED_DIVISOR frames, so that many frames' worth per interval.
