@@ -315,4 +315,15 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
 - [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
 - [ ] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op), TELEOLOGICAL_SLAM (mask).
 
+Requirement (Az): a project needs a doodle, an outline, or both; neither alone is optional. Gate fingerprint
+creation / "ready to paint" on `doodle != null || surfaceOutline.size >= 3`, with a clear prompt when neither exists.
+
+- [ ] 8. Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
+      earth-frame record (compass/gyro attitude) and the last lock's camera centre the sensor prior can project the
+      outline into the live view, giving (a) a much tighter anticipated-view window for SphereSLAM, (b) a wall-extent
+      constraint on the PnP/plane solve, (c) depth from the known plane + corner geometry (triangulation across the
+      taps) to seed scale. Caveat to verify on a device: a corner is a geometric landmark, not a descriptor, so it
+      narrows and validates the guess (and can be refined by edge/corner detection near the projected corner) but does
+      not replace feature matching for the final lock.
+
 Open: standalone SphereSLAM has no wall plane, so the outline is ARCore-only until it can use the page plane.
