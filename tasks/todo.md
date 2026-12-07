@@ -248,3 +248,9 @@ reading source; nothing here was measured on a device, and the container has no 
 
 - 8 first (smallest, safest, JVM-checkable): `PaintingProgressIndicator` is `BottomEnd` +16 dp and the
   Adjustments panel's `UndoRedoRow` fills the width, so the pill sits on redo.
+- [x] 8a. Two pills showed the same `paintingProgress`: the TopEnd "n% painted" `RelocStatusBadge` and a
+      "PROGRESS n%" bar at BottomEnd on top of redo. Removed the bar (`PaintingProgressIndicator`); the badge is
+      the one readout. Guard: `ProgressPillPlacementSourceTest`. Verified only by an equivalent Python string
+      check; Gradle cannot run here (no Android SDK). Trade: while the doodle search card replaces the badge
+      (tracking lost) no percent is shown. `hud_progress` strings are now unused.
+- [ ] 8b. "DESIGN" label clipped on the left: needs the rail font/inset source (AzNavRail library); not touched.
