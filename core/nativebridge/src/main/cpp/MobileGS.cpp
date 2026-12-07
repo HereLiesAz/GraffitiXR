@@ -357,6 +357,29 @@ bool MobileGS::getWallNormalEnu(float out3[3]) const {
     return true;
 }
 
+bool MobileGS::getEarthFrame(float out12[12]) const {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (!mHasSensorPrior) return false;
+    memcpy(out12, mEarthFromDoodle, 9 * sizeof(float));
+    memcpy(out12 + 9, mLockCamCentre, 3 * sizeof(float));
+    return true;
+}
+
+void MobileGS::setEarthFrame(const float* v12) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    mHasSensorPrior = false;
+    if (!v12) return;
+    for (int i = 0; i < 12; ++i) if (!std::isfinite(v12[i])) return;
+    // earth <- doodle must be a rotation: reject a corrupt record rather than steer by it.
+    const cv::Matx33d R((double)v12[0], v12[1], v12[2], v12[3], v12[4], v12[5], v12[6], v12[7], v12[8]);
+    if (std::abs(cv::determinant(R) - 1.0) > 1e-2) return;
+    const cv::Matx33d should = R * R.t();
+    for (int i = 0; i < 9; ++i) if (std::abs(should.val[i] - (i % 4 == 0 ? 1.0 : 0.0)) > 1e-2) return;
+    memcpy(mEarthFromDoodle, v12, 9 * sizeof(float));
+    memcpy(mLockCamCentre, v12 + 9, 3 * sizeof(float));
+    mHasSensorPrior = true;
+}
+
 void MobileGS::setWallNormalEnu(const float* n3) {
     std::lock_guard<std::mutex> lock(mMutex);
     mHasWallNormalEnu = false;
@@ -617,6 +640,24 @@ void relocPerfMaybeLog(bool locked, int backoffMs) {
 }
 }  // namespace
 
+bool MobileGS::poseAgreesWithCorrespondences(const float* camFromFp, const double K4[4],
+                                              const std::vector<cv::Point3f>& objPts,
+                                              const std::vector<cv::Point2f>& imgPts,
+                                              double tolPx, int minAgree, double minFraction) {
+    if (!camFromFp || objPts.size() != imgPts.size() || objPts.empty()) return false;
+    const glm::mat4 P = glm::make_mat4(camFromFp);
+    int inFront = 0, agree = 0;
+    for (size_t i = 0; i < objPts.size(); ++i) {
+        const glm::vec4 pc = P * glm::vec4(objPts[i].x, objPts[i].y, objPts[i].z, 1.0f);
+        if (!(pc.z > 0.05f)) continue;
+        ++inFront;
+        const double u = K4[0] * pc.x / pc.z + K4[2];
+        const double v = K4[1] * pc.y / pc.z + K4[3];
+        if (std::hypot(u - imgPts[i].x, v - imgPts[i].y) <= tolPx) ++agree;
+    }
+    return inFront > 0 && agree >= minAgree && (double)agree >= minFraction * (double)inFront;
+}
+
 void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude) {
     cv::Mat wallDescs;
     std::vector<cv::Point3f> wallKps3d;
@@ -635,6 +676,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     long mapPriorSeq = 0;
     bool priorFresh = false;
     bool sensorPrior = false;   // mapPriorPose is a sensor guess, not a measured pose
+    bool grewFromLock = false;  // growMapFromReloc already ran for this frame (a lock)
     std::vector<float> mapConf;
     std::vector<int> mapObs;
     std::vector<uint8_t> wallCovered;   // 1 = a mark under the design whose cell is painted over
@@ -1399,11 +1441,26 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         }
                     }
                     // Phase 3 passive build: grow the feature map from this locked frame (default OFF).
-                    if (mMapBuildEnabled.load(std::memory_order_relaxed))
+                    if (mMapBuildEnabled.load(std::memory_order_relaxed)) {
                         growMapFromReloc(pnpMat, baseKps, baseDescs, fx, fy, cx, cy);
+                        grewFromLock = true;
+                    }
                 }
             }
         }
+    }
+
+    // Map growth beyond the lock: a frame that did not lock can still extend the map into NEW wall when
+    // the standing pose (fresh: tracking has held since the last lock) is vouched for by the known marks
+    // in view -- the doodle's and the map's own. The pose places this frame's other features on the
+    // wall plane; without this the map only ever grew where a lock happened, so looking along the wall
+    // at fresh surroundings taught it nothing. Never from a sensor guess, never when too few known
+    // marks vouch for the pose.
+    if (!grewFromLock && priorFresh && !sensorPrior && mMapBuildEnabled.load(std::memory_order_relaxed) &&
+        !baseDescs.empty() && !baseKps.empty() &&
+        poseAgreesWithCorrespondences(mapPriorPose, liveK, objPts, imgPts, kGrowAgreePx, kGrowAgreeMin, kGrowAgreeFraction)) {
+        growMapFromReloc(glm::make_mat4(mapPriorPose), baseKps, baseDescs, liveK[0], liveK[1], liveK[2], liveK[3]);
+        mLastRelocMapGrewFromPose.fetch_add(1, std::memory_order_relaxed);
     }
 
     // Teleological gatekeeper: update painting-progress from how much of the artwork base the clean
@@ -2566,6 +2623,7 @@ void MobileGS::clearWallDoodle() {
     // The wall's normal belongs to this wall; the next project may be another.
     mHasWallNormalEnu = false;
     mWallNormalDisagree = 0;
+    mHasSensorPrior = false; // the compass guess is this wall's too
     // The last PnP result was solved against THIS doodle; see invalidateRelocResultLocked.
     invalidateRelocResultLocked();
 
@@ -2802,6 +2860,7 @@ void MobileGS::alignToDoodle(const uint8_t* data, size_t size) {
         // Nor does this device's last wall's normal: the host's wall is learned from the first locks.
         mHasWallNormalEnu = false;
         mWallNormalDisagree = 0;
+        mHasSensorPrior = false;
         mWallDescriptors = descs.clone();
         // A peer's blob has no boundary between captured and grown rows: all of it counts as captured.
         mDoodleBaseCount = (size_t)mWallDescriptors.rows;

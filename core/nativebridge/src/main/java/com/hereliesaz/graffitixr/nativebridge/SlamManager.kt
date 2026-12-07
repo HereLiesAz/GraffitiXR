@@ -851,6 +851,12 @@ class SlamManager @Inject constructor(
     /** Seed the wall's normal (the project's saved one); null forgets it. */
     fun setWallNormalEnu(normal: FloatArray?) = nativeSetWallNormalEnu(normal)
 
+    /** The last lock's earth←doodle rotation (9, row-major) then camera centre (3); null when none. */
+    fun getEarthFrame(): FloatArray? = FloatArray(12).takeIf { nativeGetEarthFrame(it) }
+
+    /** Seed the earth-frame record from the project's saved one (12 floats); null forgets it. */
+    fun setEarthFrame(frame: FloatArray?) = nativeSetEarthFrame(frame)
+
     fun updateCamera(
         viewMatrix: FloatArray,
         projectionMatrix: FloatArray,
@@ -1206,6 +1212,8 @@ class SlamManager @Inject constructor(
     private external fun nativeSetCameraAttitude(earthFromCamera: FloatArray?)
     private external fun nativeGetWallNormalEnu(out: FloatArray): Boolean
     private external fun nativeSetWallNormalEnu(normal: FloatArray?)
+    private external fun nativeGetEarthFrame(out: FloatArray): Boolean
+    private external fun nativeSetEarthFrame(frame: FloatArray?)
     private external fun nativeFeedYuvFrame(
         yBuffer: ByteBuffer,
         uBuffer: ByteBuffer,

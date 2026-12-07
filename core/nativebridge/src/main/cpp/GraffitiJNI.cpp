@@ -450,6 +450,31 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetWallNormalEnu(J
     gSlamEngine->setWallNormalEnu(n);
 }
 
+// The last lock's earth<-doodle (9) and camera centre (3) into out[0..11]; false when unknown.
+JNIEXPORT jboolean JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetEarthFrame(JNIEnv* env, jobject thiz, jfloatArray out) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine || !out || env->GetArrayLength(out) < 12) return JNI_FALSE;
+    float v[12];
+    if (!gSlamEngine->getEarthFrame(v)) return JNI_FALSE;
+    env->SetFloatArrayRegion(out, 0, 12, v);
+    return JNI_TRUE;
+}
+
+// Seed the earth frame record; null or short forgets it.
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetEarthFrame(JNIEnv* env, jobject thiz, jfloatArray v) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return;
+    if (!v || env->GetArrayLength(v) < 12) {
+        gSlamEngine->setEarthFrame(nullptr);
+        return;
+    }
+    float f[12];
+    env->GetFloatArrayRegion(v, 0, 12, f);
+    gSlamEngine->setEarthFrame(f);
+}
+
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeUpdateCamera(
         JNIEnv* env, jobject thiz,

@@ -271,3 +271,20 @@ The real problem: progress read 4% on a painted figure. Host repro
 - [ ] More filters on the design side: hard-edged colour layers (8-bit palette), saturation/contrast boosts.
 - [ ] Device cut still unexplained: sim reads ~75% of painted area, device read far less. Needs the corroboration
       counts (predicted/matched, margin result) surfaced in the overlay.
+
+## Pocket / persistence follow-ups (2026-12-07)
+
+- [x] SphereSLAM 0.28.0: `submitFrame(…, earthFromCamera)` ranks anticipated views by the compass while lost;
+      GraffitiXR passes the raw-sensor-buffer attitude (`DeviceCameraRotation.cameraFromDevice(sensorOrientation)`).
+- [x] (b) Earth-frame record saved with the project (`doodleEarthFrame`, 12 floats) and seeded on load;
+      `MobileGS::getEarthFrame/setEarthFrame` (refuses non-rotations); `EarthFrameRecord.worthSaving`.
+      Guards: `MobileGSEarthFrame.RoundTripsAndRefusesCorruptRecords`, `EarthFrameRecordTest`.
+- [x] (c) Map growth from frames that did not lock, when known marks in view vouch for the standing pose
+      (`poseAgreesWithCorrespondences`; `MobileGSMapGrowth.*`). Only the agreement test is pinned; the growth
+      itself rides the existing `growMapFromReloc`. Unproven on a device: watch `mapGrowthsFromPose()`.
+- [x] Display rotation between last tracked frame and return: a pure roll, already correct; pinned by
+      `LostTrackingDeadReckoningTest.aDisplayRotationWithoutMovingThePhoneKeepsWhatIsAheadAhead`.
+- [ ] Overlay jump when ARCore regains tracking after KPM-corrected dead reckoning: no evidence it happens, and a
+      blend would touch the fused/mapping views the fusion reads. Needs a device log of the first tracked frame.
+- [ ] Progress residual (sim ~7%, device cut 4%): needs the corroboration counts on screen; not touched.
+- [ ] More design-side filters (8-bit colour layers, saturation/contrast): not touched.

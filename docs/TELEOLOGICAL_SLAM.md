@@ -203,6 +203,23 @@ sensor buffer's, via `DeviceCameraRotation.cameraFromDevice(sensorOrientation)`)
 tracker the wall's attitude in the earth frame; while lost, only the anticipated views nearest the compass's
 prediction are searched.
 
+The compass guess survives the app being killed. The last good lock's earth←doodle rotation and camera centre (the
+"earth frame", `MobileGS::getEarthFrame` / `setEarthFrame`) are saved with the project beside the wall normal
+(`GraffitiProject.doodleEarthFrame`, 12 floats; rewritten only when the rotation moves more than ~2° or the centre
+more than 0.25 — `EarthFrameRecord.worthSaving`) and seeded back when the project loads, so even the first solve of
+a session, with no lock yet, can ask which map points the compass says are in view. A record that is not a rotation
+is refused; a new target clears it.
+
+The map also grows from frames that did not lock. When tracking has held since the last lock (the standing pose is
+fresh, never a sensor guess) and the known marks in view — the doodle's and the map's own — vouch for that pose (at
+least 6 reproject within 4 px, and at least 60% of those in front of the camera: `poseAgreesWithCorrespondences`),
+the pose places the frame's other features on the wall plane and they enter the map. Looking along the wall at fresh
+surroundings therefore teaches the map something even when nothing locks. `mapGrowthsFromPose()` counts such frames.
+
+A display rotation between the last tracked frame and the return needs no special case in dead-reckoning: the delta
+is a rotation between two camera frames, so a quarter-turn of the display with the phone still is a pure roll about
+the optical axis and leaves what is dead ahead dead ahead (pinned by `LostTrackingDeadReckoningTest`).
+
 The diagnostic overlay's **Wall map** row reads `N tried → M matched · compass guess | pose | whole map`:
 how many persistent-map points the last solve tried, how many correspondences they added, and what gated them
 (`RelocDiagnostics.mapVisible`, `mapCorrespondences`, `sensorPrior`).

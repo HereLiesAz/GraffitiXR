@@ -368,6 +368,8 @@ class MainViewModel @Inject constructor(
                             sphereSlamFingerprint = doodle,
                             // A new target may be another wall: its normal is learned afresh.
                             doodleWallNormalEnu = emptyList(),
+                    doodleEarthFrame = emptyList(),
+                            doodleEarthFrame = emptyList(),
                             sphereSlamFingerprintFrameVersion =
                                 com.hereliesaz.graffitixr.common.model.SPHERE_SLAM_FINGERPRINT_FRAME_VERSION,
                             sphereSlamMapFromFingerprint = placement.mapFromFingerprint.toList(),
@@ -404,6 +406,7 @@ class MainViewModel @Inject constructor(
                 // Only a committed target's patch reaches the native wall matcher.
                 slamManager.setWallPatchBytes(patch, PATCH_SIZE)
                 slamManager.setWallNormalEnu(null) // a new target: its wall normal is learned afresh
+            slamManager.setEarthFrame(null)
                 projectManager.deleteDoodleImages(baseDoodleUris - doodleUris.toSet())
 
                 // The previous target stays on disk until native KPM accepts the candidate: a candidate
@@ -700,6 +703,7 @@ class MainViewModel @Inject constructor(
             val patch = grayPatchBytes(sensorBmp)
             slamManager.setWallPatchBytes(patch, PATCH_SIZE)
             slamManager.setWallNormalEnu(null) // a new target: its wall normal is learned afresh
+            slamManager.setEarthFrame(null)
 
             // Target capture is a writer of the SAME project.json as the editor's design-layer save and
             // AR's wall-feature-map save. A raw whole-object saveProject here (as this used to be) would
@@ -741,6 +745,7 @@ class MainViewModel @Inject constructor(
                     doodleCaptureRotationDeg = if (coreg != null) unrotateDeg else -1,
                     // A new target may be another wall: its normal is learned afresh.
                     doodleWallNormalEnu = emptyList(),
+                    doodleEarthFrame = emptyList(),
                     doodleImageUris = updatedDoodleUris,
                     arCoreCaptureImageUri = updatedDoodleUris.lastOrNull(),
                 )
@@ -910,6 +915,7 @@ class MainViewModel @Inject constructor(
             val patch = grayPatchBytes(bitmap)
             slamManager.setWallPatchBytes(patch, PATCH_SIZE)
             slamManager.setWallNormalEnu(null) // a new target: its wall normal is learned afresh
+            slamManager.setEarthFrame(null)
 
             // Target capture is a writer of the SAME project.json as the editor's design-layer save and
             // AR's wall-feature-map save. A raw whole-object saveProject here (as this used to be) would
@@ -960,6 +966,7 @@ class MainViewModel @Inject constructor(
                     doodleCaptureRotationDeg = rotationDeg,
                     // A new target may be another wall: its normal is learned afresh.
                     doodleWallNormalEnu = emptyList(),
+                    doodleEarthFrame = emptyList(),
                     // The full record of how and where the device was held at capture. The
                     // doodle's geometry is frozen at that instant, so these are the conditions
                     // any later attribution has to work from — and they exist nowhere else.
