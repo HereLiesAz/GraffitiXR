@@ -193,6 +193,14 @@ north-referenced attitude is absolute across any gap) and draws `view_now = D ·
 Rotation only: the camera centre is held, so it is exact for turning in place and a guess after the phone has
 been carried. It is a stand-in; a relock (made against this same view) or ARCore regaining tracking replaces it.
 
+**SphereSLAM's KPM sidecar corrects while ARCore is lost.** Its frames were already fed during a loss, but
+its decision needed `isTracking` and its pose history only recorded tracked frames, so a match made while ARCore
+was blind was thrown away. While the view is dead-reckoned, the history now records the dead-reckoned RAW-camera
+pose (`mapping_dr = mapping_ref · view_ref⁻¹ · view_dr`, from the last tracked frame's pair of views) and the
+decision may run, so a page match drives the anchor through the same agreement-gated fusion as when tracked.
+SphereSLAM 0.27.5's `SphereSlamTracker.submitFrame` takes no attitude, so passing the compass to the matcher
+itself needs a library change.
+
 The diagnostic overlay's **Wall map** row reads `N tried → M matched · compass guess | pose | whole map`:
 how many persistent-map points the last solve tried, how many correspondences they added, and what gated them
 (`RelocDiagnostics.mapVisible`, `mapCorrespondences`, `sensorPrior`).
