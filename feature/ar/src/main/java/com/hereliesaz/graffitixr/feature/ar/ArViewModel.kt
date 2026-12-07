@@ -6535,7 +6535,8 @@ class ArViewModel @Inject constructor(
     ) = com.hereliesaz.graffitixr.common.model.OutlineUi(
         active = true,
         points = e.points.toList(),
-        screen = _uiState.value.outline.screen,
+        // Nothing left to project once the shape is empty (the renderer stops publishing then).
+        screen = if (e.vertexCount == 0) emptyList() else _uiState.value.outline.screen,
         closed = e.isClosed,
         grabbed = e.grabbed ?: -1,
         areaM2 = e.areaM2,
@@ -6605,6 +6606,11 @@ class ArViewModel @Inject constructor(
     }
 
     fun clearOutline() {
+        // A press still waiting for the GL thread, or a save still writing, belongs to the shape
+        // being discarded: it must not add a corner to, or close, the restarted one.
+        outlineJob?.cancel()
+        outlineSaveJob?.cancel()
+        outlineGeneration.incrementAndGet()
         outlineEditor?.clear()
         outlinePlaneLocal = null
         publishOutline()
