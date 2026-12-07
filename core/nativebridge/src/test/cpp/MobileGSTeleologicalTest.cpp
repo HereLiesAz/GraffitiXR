@@ -348,6 +348,56 @@ TEST(DesignFilters, PosterizeKeepsTwoAndFourTones) {
     }
 }
 
+// Ids saved with a project index the target sets: the original filters must keep their numbers.
+TEST(DesignFilters, OriginalFilterIdsAreStable) {
+    EXPECT_EQ(0, designfilters::kSketch);
+    EXPECT_EQ(8, designfilters::kStencil3);
+    EXPECT_EQ(9, designfilters::kColor8);
+    EXPECT_EQ(10, designfilters::kSaturation);
+    EXPECT_EQ(11, designfilters::kContrast);
+}
+
+TEST(DesignFilters, Color8MergesNearColoursAndKeepsDistinctOnesApart) {
+    cv::Mat d(64, 128, CV_8UC3, cv::Scalar(0, 0, 0));
+    d(cv::Rect(0, 0, 32, 64)).setTo(cv::Scalar(100, 100, 100));    // a grey
+    d(cv::Rect(32, 0, 32, 64)).setTo(cv::Scalar(103, 102, 101));   // the same grey, a hair off
+    d(cv::Rect(64, 0, 32, 64)).setTo(cv::Scalar(30, 200, 40));     // a green
+    d(cv::Rect(96, 0, 32, 64)).setTo(cv::Scalar(220, 60, 60));     // a blue
+    const cv::Mat out = designfilters::apply(designfilters::kColor8, d);
+    ASSERT_FALSE(out.empty());
+    EXPECT_EQ(out.at<uchar>(10, 10), out.at<uchar>(10, 40)) << "near colours should land in the same bin";
+    EXPECT_NE(out.at<uchar>(10, 10), out.at<uchar>(10, 80));
+    EXPECT_NE(out.at<uchar>(10, 80), out.at<uchar>(10, 110));
+    EXPECT_NE(out.at<uchar>(10, 10), out.at<uchar>(10, 110));
+}
+
+TEST(DesignFilters, SaturationSeparatesColourFromGreyAndIsBlindToBrightness) {
+    cv::Mat d(64, 128, CV_8UC3, cv::Scalar(120, 120, 120));
+    d(cv::Rect(64, 0, 64, 64)).setTo(cv::Scalar(30, 40, 200));     // red paint on a grey wall
+    const cv::Mat out = designfilters::apply(designfilters::kSaturation, d);
+    ASSERT_FALSE(out.empty());
+    EXPECT_LT(out.at<uchar>(32, 20), 10);
+    EXPECT_GT(out.at<uchar>(32, 100), 245);
+    cv::Mat darker = d * 0.5;                                      // half the light, same colours
+    const cv::Mat out2 = designfilters::apply(designfilters::kSaturation, darker);
+    EXPECT_LT(out2.at<uchar>(32, 20), 10);
+    EXPECT_GT(out2.at<uchar>(32, 100), 245);
+}
+
+TEST(DesignFilters, ContrastSpreadsAFaintTexture) {
+    cv::RNG rng(7);
+    cv::Mat g(192, 192, CV_8UC1);
+    rng.fill(g, cv::RNG::UNIFORM, 112, 128);                      // a faint texture: 16 levels wide
+    cv::Mat d;
+    cv::cvtColor(g, d, cv::COLOR_GRAY2BGR);
+    const cv::Mat out = designfilters::apply(designfilters::kContrast, d);
+    ASSERT_FALSE(out.empty());
+    cv::Scalar m0, s0, m1, s1;
+    cv::meanStdDev(g, m0, s0);
+    cv::meanStdDev(out, m1, s1);
+    EXPECT_GT(s1[0], 2.0 * s0[0]) << "a faint texture should be spread out";
+}
+
 TEST(DesignFilters, StencilLayersHaveAtMostTheRequestedTonesAndAreRepeatable) {
     const cv::Mat design = makeWall(640, 480, 0x31);
     for (int tones = 2; tones <= 5; ++tones) {

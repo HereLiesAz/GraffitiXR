@@ -31,15 +31,21 @@ collects each pass's verdict per opaque design cell and combines them; the conse
 | 0 | `features` | design features confirmed on the wall: descriptors from the design composite matched near their predicted position (`tryUpdateDoodle`, gated by the lock's pose) |
 | 1 | `colour` | a cell that has left the bare wall and matches the paint its design colour was painted with. Hue-free: purple in the design may be yellow on the wall. The bare wall comes from the capture photo, or the first AR sighting |
 
-| 2 to 10 | `sketch`, `mosaic`, `posterize2`, `posterize4`, `cartoon`, `blobs`, `invert`, `warm-luma`, `stencil3` | design features at places the matching design filter points to (below) |
-| 11 | `change` | cells that changed since the clean-wall photo, in the shape of the design (optional; see Pass B below) |
-| 12 | `fill` | the cell has gone dark by at least half the way from its own bare-wall level to the design's hard tone layer (see Fill below) |
+| 2 to 13 | `sketch`, `mosaic`, `posterize2`, `posterize4`, `cartoon`, `blobs`, `invert`, `warm-luma`, `stencil3`, `color8`, `saturation`, `contrast` | design features at places the matching design filter points to (below) |
+| 14 | `change` | cells that changed since the clean-wall photo, in the shape of the design (optional; see Pass B below) |
+| 15 | `fill` | the cell has gone dark by at least half the way from its own bare-wall level to the design's hard tone layer (see Fill below) |
 
 ### Filter passes
 
 The `stencilN` filters are the app's old stencil tool (`StencilProcessor`, removed with the design
 surface in 49710f90e), ported: median-blur the value channel, K-means it into N tones, close each
 layer 5x5 as a cut sheet would be. N is 3 here: black, grey, white (the stencil tool the app offers uses the same three).
+
+`color8` snaps each pixel to 3-3-2 bits per channel (RGB332) and reads the result as grey, so flats that
+differ by a hair merge and different colours stay apart. `saturation` is the HSV S channel stretched to
+the full range: paint on a grey wall, blind to brightness. `contrast` is CLAHE on the luminance, which
+makes faint detail findable. They sit after `stencil3` in the enum, so ids saved with a project (target
+sets are stored by index) keep their meaning.
 
 `DesignFilters.h` holds the bank. Each filter turns the design (offscreen, once, when it is
 registered) into another picture of itself, and `locations` picks up to 300 corner-like places on it.
@@ -50,7 +56,7 @@ filter (a stencil, a posterised fill, a sketch). Then the filtered picture is th
 
 **Built cheapest first, off the calling thread.** Making the targets takes time, so design
 registration returns at once and a worker builds them in `designfilters::kBuildOrder`: invert,
-posterize 2, posterize 4, warm-luma, mosaic, sketch, cartoon, blobs, stencil3 (measured: the first
+posterize 2, posterize 4, warm-luma, color8, saturation, contrast, mosaic, sketch, cartoon, blobs, stencil3 (measured: the first
 ones cost a millisecond or two, the stencil about 70 ms). Each filter's targets are installed the
 moment they are ready, and a pass whose targets are not there yet has no data. Filters run on a copy
 at most 800 px on the long side. With SuperPoint, ONE forward pass over the design serves every
@@ -157,7 +163,7 @@ while on. Passes whose targets are still being built simply have no dots yet.
 ## Planned
 
 1. **More filters**: watercolor, Kuwahara, halftone, Voronoi, colour
-   shifts. (The first eight are in; see above.)
+   shifts. (The first twelve are in; see above.)
 2. Per-pass diagnostics in the overlay.
 
 Passes judge progress and how much to trust a lock. They do not localize until one has earned trust
