@@ -62,6 +62,15 @@ class OpCodecTest {
     }
 
     @Test
+    fun `Delta and GuestOp round-trip with SurfaceOutline op, empty included`() {
+        val pts = listOf(0f, 0f, 4f, 0f, 4f, 3f, 0f, 3f)
+        val delta = DeltaPayload(seq = 8L, op = Op.SurfaceOutline(pts))
+        assertEquals(delta, OpCodec.decode<DeltaPayload>(OpCodec.encode(delta)))
+        val cleared = GuestOpPayload(guestInstance = "g1", guestSeq = 4L, op = Op.SurfaceOutline(emptyList()))
+        assertEquals(cleared, OpCodec.decode<GuestOpPayload>(OpCodec.encode(cleared)))
+    }
+
+    @Test
     fun `Bye round-trips with each reason`() {
         CoopSessionState.EndReason.entries.forEach { reason ->
             val original = ByePayload(reason)

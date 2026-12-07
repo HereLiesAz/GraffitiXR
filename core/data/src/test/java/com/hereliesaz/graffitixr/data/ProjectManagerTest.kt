@@ -465,6 +465,22 @@ class ProjectManagerTest {
         assertNull(manager.loadProjectMetadata(mockContext, "ww_clear")?.wallWidthMeters)
     }
 
+    @Test
+    fun `stale whole-object save keeps the surface outline`() = runTest {
+        val outline = listOf(0f, 0f, 4f, 0f, 4f, 3f, 0f, 3f)
+        manager.saveProject(mockContext, GraffitiProject(id = "so", name = "Wall", surfaceOutline = outline))
+        manager.saveProject(mockContext, GraffitiProject(id = "so", name = "Renamed"))
+        assertEquals(outline, manager.loadProjectMetadata(mockContext, "so")?.surfaceOutline)
+    }
+
+    @Test
+    fun `exact save can clear the surface outline`() = runTest {
+        manager.saveProject(mockContext, GraffitiProject(id = "so_clear", name = "Wall",
+            surfaceOutline = listOf(0f, 0f, 4f, 0f, 4f, 3f)))
+        manager.saveProjectExact(mockContext, GraffitiProject(id = "so_clear", name = "Wall"))
+        assertEquals(emptyList<Float>(), manager.loadProjectMetadata(mockContext, "so_clear")?.surfaceOutline)
+    }
+
     private fun doodle(rows: Int) = com.hereliesaz.graffitixr.common.model.Doodle(
         keypoints = emptyList(), points3d = emptyList(), descriptorsData = ByteArray(rows),
         descriptorsRows = rows, descriptorsCols = 1, descriptorsType = 0,

@@ -334,6 +334,8 @@ class ProjectManager @Inject constructor(
                     // Artist-measured; a stale whole-object writer must not erase it. A deliberate
                     // clear goes through updateProject (saveProjectExact), which bypasses this merge.
                     wallWidthMeters = projectData.wallWidthMeters ?: existing.wallWidthMeters,
+                    // Same rule: a stale whole-object writer must not erase the artist's outline.
+                    surfaceOutline = projectData.surfaceOutline.ifEmpty { existing.surfaceOutline },
                 )
             } else projectData
         } else projectData

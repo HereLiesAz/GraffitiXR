@@ -51,6 +51,21 @@ class GuestOpPolicyTest {
     }
 
     @Test
+    fun `a surface outline crosses between any backends if it is empty or a plausible polygon`() {
+        val ok = listOf(0f, 0f, 4f, 0f, 4f, 3f)
+        assertTrue(GuestOpPolicy.allows(Op.SurfaceOutline(ok), ARCORE, SPHERESLAM))
+        assertTrue(GuestOpPolicy.allows(Op.SurfaceOutline(ok), null, ARCORE))
+        assertTrue("clearing is allowed", GuestOpPolicy.allows(Op.SurfaceOutline(emptyList()), ARCORE, ARCORE))
+        assertFalse("two corners", GuestOpPolicy.allows(Op.SurfaceOutline(listOf(0f, 0f, 1f, 1f)), ARCORE, ARCORE))
+        assertFalse("odd length", GuestOpPolicy.allows(Op.SurfaceOutline(ok + 1f), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(Op.SurfaceOutline(listOf(0f, 0f, 4f, 0f, Float.NaN, 3f)), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(
+            Op.SurfaceOutline(listOf(0f, 0f, 4f, 0f, GuestOpPolicy.MAX_OUTLINE_COORD_M + 1f, 3f)), ARCORE, ARCORE))
+        val tooMany = List(2 * (GuestOpPolicy.MAX_OUTLINE_VERTICES + 1)) { it.toFloat() }
+        assertFalse(GuestOpPolicy.allows(Op.SurfaceOutline(tooMany), ARCORE, ARCORE))
+    }
+
+    @Test
     fun `authoring ops this app ignores are not sent`() {
         assertFalse(GuestOpPolicy.allows(Op.StrokeComplete(BrushStroke(points = listOf(1f))), ARCORE, ARCORE))
         assertFalse(GuestOpPolicy.allows(Op.TextContentChange("x"), ARCORE, ARCORE))

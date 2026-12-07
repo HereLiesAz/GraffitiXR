@@ -611,7 +611,7 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   buffer at enqueue); 15 s socket read timeouts; guests re-sync on host `sessionId` change; bounded
   pre-handler spectator-op buffering. Import/spectator load is hardened against Zip-Slip.
 - **Ops:** design replace/transform/props/bitmap, per-mode adjustments and the measured wall width
-  (`Op.WallWidth`, protocol v5) stream as `Op`s and apply with no active-layer side effects.
+  (`Op.WallWidth`, protocol v5; `Op.SurfaceOutline`, protocol v9) stream as `Op`s and apply with no active-layer side effects.
 - **Tripod stream (protocol v7):** the host is the camera device (tripod) and keeps all tracking and
   progress detection. A guest can act as its display: Link ▸ view (rail cycler, guest only) switches
   between the guest's own AR view and the tripod's. Choosing the tripod sends `VIDEO_WANT(true)`; the

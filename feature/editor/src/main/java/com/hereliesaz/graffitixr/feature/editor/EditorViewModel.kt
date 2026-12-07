@@ -1665,6 +1665,10 @@ class EditorViewModel @Inject constructor(
             persistWallWidth(op.meters) { opEmitter.emit(op) }
             return
         }
+        if (op is Op.SurfaceOutline) {
+            persistSurfaceOutline(op.points) { opEmitter.emit(op) }
+            return
+        }
         if (op is Op.ModeTransform && op.mode == EditorMode.AR.name && hostedArStandalone != standaloneArBackendActive) {
             persistHiddenArSlot(op.adjustment, standalone = hostedArStandalone)
             opEmitter.emit(op)
@@ -1691,7 +1695,18 @@ class EditorViewModel @Inject constructor(
      * guest's spectator copy). The AR screen reads `wallWidthMeters` from the project flow, so this
      * is all a peer's Measure result needs to show up. [onWritten] runs only if it was written.
      */
-    private fun persistWallWidth(meters: Float, onWritten: () -> Unit = {}) {
+    private fun persistWallWidth(meters: Float, onWritten: () -> Unit = {}) =
+        persistProjectField("wall width", onWritten) { it.copy(wallWidthMeters = meters) }
+
+    /** Write a co-op [Op.SurfaceOutline] into the current project; same contract as [persistWallWidth]. */
+    private fun persistSurfaceOutline(points: List<Float>, onWritten: () -> Unit = {}) =
+        persistProjectField("surface outline", onWritten) { it.copy(surfaceOutline = points) }
+
+    private fun persistProjectField(
+        label: String,
+        onWritten: () -> Unit,
+        edit: (com.hereliesaz.graffitixr.common.model.GraffitiProject) -> com.hereliesaz.graffitixr.common.model.GraffitiProject,
+    ) {
         val projectId = _uiState.value.projectId ?: return
         viewModelScope.launch(dispatchers.main) {
             var applied = false
@@ -1703,13 +1718,13 @@ class EditorViewModel @Inject constructor(
                                 current
                             } else {
                                 applied = true
-                                current.copy(wallWidthMeters = meters, lastModified = System.currentTimeMillis())
+                                edit(current).copy(lastModified = System.currentTimeMillis())
                             }
                         }
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         applied = false
-                        android.util.Log.e("EditorViewModel", "co-op wall width save failed", e)
+                        android.util.Log.e("EditorViewModel", "co-op $label save failed", e)
                     }
                 }
             }
@@ -1782,6 +1797,10 @@ class EditorViewModel @Inject constructor(
             is Op.WallWidth -> {
                 persistWallWidth(op.meters, onApplied)
                 return // onApplied runs once the width is written
+            }
+            is Op.SurfaceOutline -> {
+                persistSurfaceOutline(op.points, onApplied)
+                return // onApplied runs once the outline is written
             }
             is Op.DesignBitmapReplace -> {
                 if (_uiState.value.design == null) return

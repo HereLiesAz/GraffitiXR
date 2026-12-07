@@ -302,7 +302,7 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
 
 - [x] 1. Pure geometry + tests (`anchor/SurfaceOutline.kt`): polygon validity (≥3 vertices, simple/non-self-
       intersecting, area bounds), point-in-polygon, edge lengths, area, nearest-vertex pick (for grab/delete).
-- [ ] 2. Persistence: `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
+- [x] 2. Persistence (field, merge, op, protocol v9, policy, supersession; emitting the op comes with the UI in step 3): `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
       `ProjectManager` merge (keep existing when incoming is empty), co-op `Op.SurfaceOutline` (protocol bump) like
       `Op.WallWidth`; round-trip tests.
 - [ ] 3. UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real

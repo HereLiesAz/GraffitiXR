@@ -9,14 +9,15 @@ import com.hereliesaz.graffitixr.common.model.Op
  * ([GuestOutbox]) so both coalesce by the same rules — see [DeltaBuffer]'s supersede doc for why
  * each rule is what it is (absolute-state ops keep only the newest; ModeTransform per mode;
  * DesignReplace never subsumes ModeTransform
- * or WallWidth, which are project state rather than design state; strokes are incremental).
+ * WallWidth or SurfaceOutline, which are project state rather than design state; strokes are incremental).
  */
 internal fun subsumedBy(incoming: Op): ((Op) -> Boolean)? = when (incoming) {
-    is Op.DesignReplace -> { op -> op !is Op.ModeTransform && op !is Op.WallWidth }
+    is Op.DesignReplace -> { op -> op !is Op.ModeTransform && op !is Op.WallWidth && op !is Op.SurfaceOutline }
     is Op.DesignBitmapReplace -> { op -> op is Op.DesignBitmapReplace || op is Op.StrokeComplete }
     is Op.DesignTransform -> { op -> op is Op.DesignTransform }
     is Op.DesignProps -> { op -> op is Op.DesignProps }
     is Op.WallWidth -> { op -> op is Op.WallWidth }
+    is Op.SurfaceOutline -> { op -> op is Op.SurfaceOutline }
     is Op.ModeTransform -> { op -> op is Op.ModeTransform && op.mode == incoming.mode }
     is Op.StrokeComplete, is Op.TextContentChange -> null
 }
