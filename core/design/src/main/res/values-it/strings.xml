@@ -741,6 +741,7 @@
     <string name="ar_feedback_camera_no_frames">La fotocamera non sta fornendo fotogrammi: esci da AR e riprova</string>
     <string name="ar_feedback_camera_recovery_timeout">Il ripristino della fotocamera AR è scaduto in modo sicuro: esci da AR e rientra</string>
     <string name="ar_feedback_target_prepare_failed">Impossibile preparare il target acquisito. Riprova.</string>
+    <string name="ar_feedback_outline_save_failed">Impossibile salvare il contorno della superficie. Riprova a salvare.</string>
     <string name="ar_feedback_wall_width_save_failed">Impossibile salvare la larghezza della parete. Riprova a salvare.</string>
     <string name="ar_feedback_unknown_error">errore sconosciuto</string>
     <string name="reloc_looking">Ricerca del tuo Scarabocchio…</string>

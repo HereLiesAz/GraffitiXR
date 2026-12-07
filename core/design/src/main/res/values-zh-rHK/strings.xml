@@ -746,6 +746,7 @@
     <string name="ar_feedback_camera_no_frames">相機沒有輸出畫面，請結束 AR 後重試</string>
     <string name="ar_feedback_camera_recovery_timeout">AR 相機復原已安全逾時，請結束 AR 後重新進入</string>
     <string name="ar_feedback_target_prepare_failed">無法準備已擷取的目標，請重試。</string>
+    <string name="ar_feedback_outline_save_failed">無法儲存表面輪廓，請再次嘗試儲存。</string>
     <string name="ar_feedback_wall_width_save_failed">無法儲存牆面寬度，請再次嘗試儲存。</string>
     <string name="ar_feedback_unknown_error">未知錯誤</string>
     <string name="reloc_looking">正在尋找你的隨手畫…</string>

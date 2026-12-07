@@ -265,6 +265,38 @@ class ArRenderer(
         }
     }
 
+    // --- Surface outline overlay ---------------------------------------------------------------
+    // Corners (flat frame-local x/y) the UI wants projected to screen each frame. [outlinePlaneLocal]
+    // non-null = an in-progress session's plane, carried through the unfused backbone; null = the drawn
+    // overlay base frame (a saved outline). Delivered on the GL thread, throttled, only while set.
+    @Volatile private var outlinePoints: FloatArray = FloatArray(0)
+    @Volatile private var outlinePlaneLocal: FloatArray? = null
+    @Volatile var onOutlineScreen: ((FloatArray) -> Unit)? = null
+
+    fun setOutlineOverlay(points: FloatArray, planeLocal: FloatArray?) {
+        outlinePoints = points.copyOf()
+        outlinePlaneLocal = planeLocal?.copyOf()
+    }
+
+    /** GL thread, after [overlayBaseScratch] is final for this frame. */
+    private fun publishOutlineScreen(view: FloatArray, proj: FloatArray, wallReady: Boolean) {
+        val pts = outlinePoints
+        val cb = onOutlineScreen
+        if (pts.isEmpty() || cb == null || frameCount % 2 != 0) return
+        val screen = if (!wallReady) {
+            FloatArray(pts.size) { Float.NaN }
+        } else {
+            val plane = outlinePlaneLocal
+            val frame = if (plane != null) {
+                com.hereliesaz.sphereslam.math.RigidMath.multiply(backboneScratch, plane)
+            } else {
+                overlayBaseScratch
+            }
+            com.hereliesaz.graffitixr.feature.ar.anchor.OutlineProjection.toScreen(pts, frame, view, proj)
+        }
+        cb(screen)
+    }
+
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
     private fun drainWallPointQueue(view: FloatArray, proj: FloatArray, wallReady: Boolean) {
         while (true) {
@@ -3427,6 +3459,7 @@ class ArRenderer(
                 overlayRotationCorrectionApplied && !overlayRotationCorrectionPending
             wallMeasureAvailable = anchorEstablished && anchorNormalIsWall && overlayRotationCorrectionApplied
             drainWallPointQueue(viewMatrix, projMatrix, wallReady = wallReady)
+            publishOutlineScreen(viewMatrix, projMatrix, wallReady)
 
             // Center the overlay on the matched-marks centroid instead of the screen-center anchor.
             // overlayMarkCenterLocal is the centroid in the doodle anchor's frame; reconstruct

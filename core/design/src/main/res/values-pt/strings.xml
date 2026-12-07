@@ -741,6 +741,7 @@
     <string name="ar_feedback_camera_no_frames">A câmera não está entregando quadros — saia do AR e tente novamente</string>
     <string name="ar_feedback_camera_recovery_timeout">A recuperação da câmera do AR expirou com segurança — saia do AR e entre novamente</string>
     <string name="ar_feedback_target_prepare_failed">Não foi possível preparar o alvo capturado. Tente novamente.</string>
+    <string name="ar_feedback_outline_save_failed">Não foi possível salvar o contorno da superfície. Tente salvar novamente.</string>
     <string name="ar_feedback_wall_width_save_failed">Não foi possível salvar a largura da parede. Tente salvar novamente.</string>
     <string name="ar_feedback_unknown_error">erro desconhecido</string>
     <string name="reloc_looking">Procurando seu Rabisco…</string>

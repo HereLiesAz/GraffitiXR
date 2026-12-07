@@ -2073,6 +2073,7 @@ class ArViewModel @Inject constructor(
                                 ?: com.hereliesaz.graffitixr.common.model.SPHERE_SLAM_FINGERPRINT_FRAME_VERSION,
                         sphereSlamAtlasPages = project?.sphereSlamAtlasPages.orEmpty(),
                         wallWidthMeters = project?.wallWidthMeters,
+                        surfaceOutline = project?.surfaceOutline.orEmpty(),
                     )
                 }
                 if (
@@ -4934,8 +4935,13 @@ class ArViewModel @Inject constructor(
         // tracking frame (updateAutoMapping gates on it) and report scanPhase COMPLETE on a session
         // that never scanned. Sixth field to be cleared in one place and not its sibling.
         _uiState.update {
-            it.copy(isAnchorEstablished = false, backboneTooSmall = false, measure = MeasureUi())
+            it.copy(
+                isAnchorEstablished = false, backboneTooSmall = false, measure = MeasureUi(),
+                outline = com.hereliesaz.graffitixr.common.model.OutlineUi(),
+            )
         }
+        outlineEditor = null
+        outlinePlaneLocal = null
         // The scan progression (visited yaw sectors, the COMPLETE latch) belongs to this session too.
         resetScanProgress()
     }
@@ -6473,6 +6479,166 @@ class ArViewModel @Inject constructor(
             } else {
                 _feedback.tryEmit(
                     com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(appContext.getString(DesignR.string.ar_feedback_wall_width_save_failed)),
+                )
+            }
+        }
+    }
+
+    // ── Surface outline (replaces Measure) ──────────────────────────────────────────────────────
+    // The artist aims the screen-centre crosshair at each corner of the wall or canvas and presses the
+    // capture button. Corners are stored in the overlay base frame's local x/y. Main-thread only.
+    private var outlineEditor: com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor? = null
+    // The first press's wall plane (anchor-local); later presses are intersected with it.
+    private var outlinePlaneLocal: FloatArray? = null
+    private var outlineJob: kotlinx.coroutines.Job? = null
+    private var outlineSaveJob: kotlinx.coroutines.Job? = null
+    // Bumped whenever the shape on screen is discarded; a save checks it inside the persistence
+    // transform so a cancelled session can't write.
+    private val outlineGeneration = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** Begin (or resume editing) the surface outline. Needs an established anchor. */
+    fun startOutline() {
+        if (_uiState.value.outline.active) return
+        if (!_uiState.value.isAnchorEstablished) return
+        val saved = _uiState.value.surfaceOutline.toFloatArray()
+        val editor = com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor(saved, closed = saved.isNotEmpty())
+        outlineJob?.cancel()
+        outlineSaveJob?.cancel()
+        outlineGeneration.incrementAndGet()
+        outlineEditor = editor
+        outlinePlaneLocal = null
+        renderer?.let { r ->
+            r.onOutlineScreen = { screen ->
+                _uiState.update { st ->
+                    if (st.outline.active) st.copy(outline = st.outline.copy(screen = screen.toList())) else st
+                }
+            }
+            r.setOutlineOverlay(editor.points, null)
+        }
+        _uiState.update { it.copy(outline = outlineUiOf(editor, failed = false)) }
+    }
+
+    /** Leave the outline session, discarding unsaved changes. */
+    fun cancelOutline() {
+        outlineJob?.cancel()
+        outlineSaveJob?.cancel()
+        outlineGeneration.incrementAndGet()
+        outlineEditor = null
+        outlinePlaneLocal = null
+        renderer?.let { it.onOutlineScreen = null; it.setOutlineOverlay(FloatArray(0), null) }
+        _uiState.update { it.copy(outline = com.hereliesaz.graffitixr.common.model.OutlineUi()) }
+    }
+
+    private fun outlineUiOf(
+        e: com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor,
+        failed: Boolean,
+    ) = com.hereliesaz.graffitixr.common.model.OutlineUi(
+        active = true,
+        points = e.points.toList(),
+        screen = _uiState.value.outline.screen,
+        closed = e.isClosed,
+        grabbed = e.grabbed ?: -1,
+        areaM2 = e.areaM2,
+        edgeLengthsM = if (e.isClosed) e.edgeLengths().toList() else emptyList(),
+        canSave = e.canSave,
+        failed = failed,
+    )
+
+    private fun publishOutline(failed: Boolean = false) {
+        val e = outlineEditor ?: return
+        renderer?.setOutlineOverlay(e.points, outlinePlaneLocal)
+        _uiState.update { it.copy(outline = outlineUiOf(e, failed)) }
+    }
+
+    /**
+     * The capture button: resolve the screen centre to a point on the wall and hand it to the editor
+     * (adds a corner, closes the shape, grabs a corner, or drops the grabbed one). Ignored while a
+     * previous press is still resolving.
+     */
+    fun onOutlineShutter() {
+        val editor = outlineEditor ?: return
+        if (!_uiState.value.outline.active || outlineJob?.isActive == true) return
+        val r = renderer ?: return
+        val generation = outlineGeneration.get()
+        outlineJob = viewModelScope.launch {
+            val point = kotlinx.coroutines.withTimeoutOrNull(MEASURE_TAP_TIMEOUT_MS) {
+                r.requestWallPoint(0.5f, 0.5f, outlinePlaneLocal).await()
+            }
+            if (outlineGeneration.get() != generation) return@launch
+            val xy = point?.let {
+                com.hereliesaz.graffitixr.feature.ar.anchor.WallMeasure.toFrameLocal(it.local, it.planeLocal)
+            }
+            if (point == null || xy == null) {
+                publishOutline(failed = true)
+                return@launch
+            }
+            if (outlinePlaneLocal == null) outlinePlaneLocal = point.planeLocal
+            val outcome = editor.place(xy[0], xy[1])
+            publishOutline(
+                failed = when (outcome) {
+                    com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor.Outcome.REFUSED_CROSSES,
+                    com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor.Outcome.REFUSED_INVALID,
+                    com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor.Outcome.NOTHING_NEAR,
+                    com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor.Outcome.BAD_INPUT -> true
+                    else -> false
+                },
+            )
+        }
+    }
+
+    /** Drop the grabbed corner back where it was picked up from (no move). */
+    fun releaseOutlineCorner() {
+        outlineEditor?.release()
+        publishOutline()
+    }
+
+    /** Delete the grabbed corner (the shape must stay valid). */
+    fun removeOutlineCorner() {
+        val e = outlineEditor ?: return
+        val outcome = e.removeGrabbed()
+        publishOutline(failed = outcome != com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor.Outcome.REMOVED)
+    }
+
+    fun undoOutline() {
+        val e = outlineEditor ?: return
+        publishOutline(failed = !e.undo())
+    }
+
+    fun clearOutline() {
+        outlineEditor?.clear()
+        outlinePlaneLocal = null
+        publishOutline()
+    }
+
+    /**
+     * Persist the closed outline and leave the session only once it is saved; on failure the shape
+     * stays on screen and the artist is told. In co-op the outline is also sent as
+     * [com.hereliesaz.graffitixr.common.model.Op.SurfaceOutline] (outside a session it is dropped).
+     */
+    fun saveOutline() = persistOutline(outlineEditor?.takeIf { it.canSave }?.points)
+
+    /** Remove the project's saved outline. */
+    fun deleteOutline() = persistOutline(FloatArray(0))
+
+    private fun persistOutline(points: FloatArray?) {
+        if (points == null) return
+        val projectId = projectRepository.currentProject.value?.id ?: return
+        val generation = outlineGeneration.get()
+        outlineSaveJob?.cancel()
+        outlineSaveJob = viewModelScope.launch {
+            val saved = withContext(dispatchers.io) {
+                com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence
+                    .save(projectRepository, projectId, points) { outlineGeneration.get() == generation }
+            }
+            if (outlineGeneration.get() != generation) return@launch
+            if (saved) {
+                collaborationManager.submitOp(com.hereliesaz.graffitixr.common.model.Op.SurfaceOutline(points.toList()))
+                cancelOutline()
+            } else {
+                _feedback.tryEmit(
+                    com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(
+                        appContext.getString(DesignR.string.ar_feedback_outline_save_failed),
+                    ),
                 )
             }
         }

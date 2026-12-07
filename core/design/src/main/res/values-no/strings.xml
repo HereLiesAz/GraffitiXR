@@ -741,6 +741,7 @@
     <string name="ar_feedback_camera_no_frames">Kameraet leverer ingen bilder – gå ut av AR og prøv igjen</string>
     <string name="ar_feedback_camera_recovery_timeout">Gjenopprettingen av AR-kameraet ble trygt tidsavbrutt – gå ut av AR og inn igjen</string>
     <string name="ar_feedback_target_prepare_failed">Kunne ikke klargjøre det opptatte målet. Prøv igjen.</string>
+    <string name="ar_feedback_outline_save_failed">Kunne ikke lagre omrisset av flaten. Prøv å lagre igjen.</string>
     <string name="ar_feedback_wall_width_save_failed">Kunne ikke lagre veggbredden. Prøv å lagre igjen.</string>
     <string name="ar_feedback_unknown_error">ukjent feil</string>
     <string name="reloc_looking">Leter etter Krusedullen din…</string>
