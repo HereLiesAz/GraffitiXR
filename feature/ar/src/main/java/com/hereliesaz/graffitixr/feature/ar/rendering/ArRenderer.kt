@@ -3597,6 +3597,8 @@ class ArRenderer(
             // graphicsLayer rotationX/Y. The quad stays flat on the wall; only the content
             // appearance tilts. Camera distance scales with half-extent for consistent feel.
             val contentRot = buildContentRotation(overlayRotationX, overlayRotationY)
+            // The artwork stops at the artist's surface outline, when there is one.
+            overlayRenderer.setClip(surfaceOutlineProvider?.invoke()?.toFloatArray(), overlayLocalScratch)
 
             overlayRenderer.draw(viewMatrix, projMatrix, overlayComposedScratch,
                 if (hasMeshData) meshVerticesBuffer else null,

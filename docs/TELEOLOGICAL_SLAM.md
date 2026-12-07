@@ -363,6 +363,7 @@ the overlay base frame and converted to the doodle frame by the renderer; native
   not restore pruned points.
 - **Progress area.** `updatePaintGrid` excludes cells outside the outline like paper; if every cell is
   excluded, the last progress value stands.
+- **Overlay clip.** The artwork is clipped to the outline in the overlay fragment shader (`OutlineClip` is its CPU twin); outlines of fewer than 3 or more than 64 corners draw unclipped.
 - **Requirement.** A project needs a doodle, an outline, or both (`hasTrackingTarget`).
 
 The overlay-base vs anchor rotation residual is covered only by the 5 cm margin; it needs a device check.

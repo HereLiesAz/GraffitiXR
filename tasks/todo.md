@@ -326,7 +326,8 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
 - [x] 5. Progress area: design cells whose centre is on the wall outside the outline are excluded from judging and
       from the progress denominator, like paper (`updatePaintGrid`). Test: outline round the figure raises progress,
       outline round bare wall gives 0. With every cell excluded the last value stands (total == 0 publishes nothing).
-- [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
+- [x] 6a. Overlay clip to the outline: fragment-shader even-odd test (`OutlineClip`, `OverlayRenderer.setClip`); no outline or <3 / >64 corners draws unclipped.
+- [ ] 6b. Later: corner homography + one real edge length for scale/rectified view.
 - [x] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op, v9), TELEOLOGICAL_SLAM (mask).
 
 Requirement (Az): a project needs a doodle, an outline, or both; neither alone is optional. Gate fingerprint
