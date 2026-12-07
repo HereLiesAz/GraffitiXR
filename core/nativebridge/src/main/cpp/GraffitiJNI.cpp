@@ -1847,7 +1847,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetRelocDiagnostic
     static constexpr jint kRelocUnknownOrdinal = 7;
     // [12] and [13] default to the "not run" ordinals (kCorrobNotRun = 6, kGrowNotRun = 0) rather
     // than -1: they are enums, and with no engine nothing ran, which is exactly what those say.
-    jint vals[14] = {kRelocUnknownOrdinal, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, 0};
+    jint vals[17] = {kRelocUnknownOrdinal, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, 0, -1, -1, -1};
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
     if (gSlamEngine) {
         vals[0] = gSlamEngine->lastRelocReject();
@@ -1864,8 +1864,11 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetRelocDiagnostic
         vals[11] = gSlamEngine->corrobLoneSkips();
         vals[12] = gSlamEngine->corrobGateReason();
         vals[13] = gSlamEngine->growOutcome();
+        vals[14] = gSlamEngine->lastRelocMapVisible();
+        vals[15] = gSlamEngine->lastRelocMapCorr();
+        vals[16] = gSlamEngine->lastRelocSensorPrior();
     }
-    jintArray out = env->NewIntArray(14);
+    jintArray out = env->NewIntArray(17);
     if (!out) return nullptr;
     env->SetIntArrayRegion(out, 0, 14, vals);
     return out;
