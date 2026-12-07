@@ -288,3 +288,31 @@ The real problem: progress read 4% on a painted figure. Host repro
       blend would touch the fused/mapping views the fusion reads. Needs a device log of the first tracked frame.
 - [ ] Progress residual (sim ~7%, device cut 4%): needs the corroboration counts on screen; not touched.
 - [ ] More design-side filters (8-bit colour layers, saturation/contrast): not touched.
+
+## Surface outline (2026-12-07) — replaces Measure
+
+Decided with Az: crosshair at screen centre, tap to drop a vertex (room-area-tool style); closing the shape
+makes corners movable; optional; first use is the feature mask + progress area; Measure goes away (edge lengths
+come from the outline).
+
+Vertices are points on the wall plane (the overlay base frame, z = 0) in that frame's local x/y, taken with the
+existing `WallMeasure` ray/plane code, stored relative to the unfused anchor like Measure's points.
+
+- [ ] 1. Pure geometry + tests (`anchor/SurfaceOutline.kt`): polygon validity (≥3 vertices, simple/non-self-
+      intersecting, area bounds), point-in-polygon, edge lengths, area, nearest-vertex pick (for grab/delete).
+- [ ] 2. Persistence: `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
+      `ProjectManager` merge (keep existing when incoming is empty), co-op `Op.SurfaceOutline` (protocol bump) like
+      `Op.WallWidth`; round-trip tests.
+- [ ] 3. UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
+      vertical plane). Tap adds a vertex; tap near the first vertex closes; after closing, tap a corner to grab
+      (crosshair carries it, next tap drops), long-press/Delete removes; Undo last vertex; Clear; edge lengths shown
+      in Settings units. `MeasureUi`/`WallMeasure` two-tap flow and `wallWidthMeters` read paths removed or derived
+      from the outline's longest edge (keep the saved field readable for old projects).
+- [ ] 4. Native mask: `MobileGS::setSurfaceOutline(plane-local polygon, doodle_from_design)`; drop wall/map feature
+      candidates outside it in `generateDoodle`, `growMapFromReloc`, and the reloc/corroboration sets; no outline =
+      today's behaviour (regression-pinned). Host tests for inside/outside/none.
+- [ ] 5. Progress area: paint-grid cells outside the outline leave the denominator (`MobileGSTeleological` tests).
+- [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
+- [ ] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op), TELEOLOGICAL_SLAM (mask).
+
+Open: standalone SphereSLAM has no wall plane, so the outline is ARCore-only until it can use the page plane.
