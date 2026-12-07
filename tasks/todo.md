@@ -290,3 +290,47 @@ The real problem: progress read 4% on a painted figure. Host repro
       blend would touch the fused/mapping views the fusion reads. Needs a device log of the first tracked frame.
 - [ ] Progress residual (sim ~7%, device cut 4%): the Corrob row (matched/predicted, gate, radius) is already on the diagnostics overlay; needs a device reading.
 - [x] More design-side filters: `color8`, `saturation`, `contrast` (ids 9-11, appended; `DesignFilters.*` tests). Pass ids for `change`/`fill` moved to 14/15.
+
+## Surface outline (2026-12-07) — replaces Measure
+
+Decided with Az: crosshair at screen centre, tap to drop a vertex (room-area-tool style); closing the shape
+makes corners movable; optional; first use is the feature mask + progress area; Measure goes away (edge lengths
+come from the outline).
+
+Vertices are points on the wall plane (the overlay base frame, z = 0) in that frame's local x/y, taken with the
+existing `WallMeasure` ray/plane code, stored relative to the unfused anchor like Measure's points.
+
+- [x] 1. Pure geometry + tests (`anchor/SurfaceOutline.kt`): polygon validity (≥3 vertices, simple/non-self-
+      intersecting, area bounds), point-in-polygon, edge lengths, area, nearest-vertex pick (for grab/delete).
+- [ ] 2. Persistence: `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
+      `ProjectManager` merge (keep existing when incoming is empty), co-op `Op.SurfaceOutline` (protocol bump) like
+      `Op.WallWidth`; round-trip tests.
+- [ ] 3. UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
+      vertical plane). Tap adds a vertex; tap near the first vertex closes; after closing, tap a corner to grab
+      (crosshair carries it, next tap drops), long-press/Delete removes; Undo last vertex; Clear; edge lengths shown
+      in Settings units. `MeasureUi`/`WallMeasure` two-tap flow and `wallWidthMeters` read paths removed or derived
+      from the outline's longest edge (keep the saved field readable for old projects).
+- [ ] 4. Native mask: `MobileGS::setSurfaceOutline(plane-local polygon, doodle_from_design)`; drop wall/map feature
+      candidates outside it in `generateDoodle`, `growMapFromReloc`, and the reloc/corroboration sets; no outline =
+      today's behaviour (regression-pinned). Host tests for inside/outside/none.
+- [ ] 5. Progress area: paint-grid cells outside the outline leave the denominator (`MobileGSTeleological` tests).
+- [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
+- [ ] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op), TELEOLOGICAL_SLAM (mask).
+
+Requirement (Az): a project needs a doodle, an outline, or both; neither alone is optional. Gate fingerprint
+creation / "ready to paint" on `doodle != null || surfaceOutline.size >= 3`, with a clear prompt when neither exists.
+
+- [ ] 8a. PRIMARY (Az): position is CALCULATED, not integrated. Attitude (compass/gyro/gravity, earth-frame record)
+      fixes rotation; each outline corner/edge seen at a pixel is a world ray; >=2 corners give camera position by
+      linear least squares (1 corner + the wall plane also constrains it). Find each corner by searching a small
+      window around its sensor-predicted pixel. Cross-check with quad PnP when all corners are in frame. Fallback
+      when the outline is out of frame: wall-feature matching as today. Device report: lock rate in-frame vs not.
+- [ ] 8. Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
+      earth-frame record (compass/gyro attitude) and the last lock's camera centre the sensor prior can project the
+      outline into the live view, giving (a) a much tighter anticipated-view window for SphereSLAM, (b) a wall-extent
+      constraint on the PnP/plane solve, (c) depth from the known plane + corner geometry (triangulation across the
+      taps) to seed scale. Caveat to verify on a device: a corner is a geometric landmark, not a descriptor, so it
+      narrows and validates the guess (and can be refined by edge/corner detection near the projected corner) but does
+      not replace feature matching for the final lock.
+
+Open: standalone SphereSLAM has no wall plane, so the outline is ARCore-only until it can use the page plane.
