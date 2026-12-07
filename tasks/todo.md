@@ -318,6 +318,11 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
 Requirement (Az): a project needs a doodle, an outline, or both; neither alone is optional. Gate fingerprint
 creation / "ready to paint" on `doodle != null || surfaceOutline.size >= 3`, with a clear prompt when neither exists.
 
+- [ ] 8a. PRIMARY (Az): position is CALCULATED, not integrated. Attitude (compass/gyro/gravity, earth-frame record)
+      fixes rotation; each outline corner/edge seen at a pixel is a world ray; >=2 corners give camera position by
+      linear least squares (1 corner + the wall plane also constrains it). Find each corner by searching a small
+      window around its sensor-predicted pixel. Cross-check with quad PnP when all corners are in frame. Fallback
+      when the outline is out of frame: wall-feature matching as today. Device report: lock rate in-frame vs not.
 - [ ] 8. Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
       earth-frame record (compass/gyro attitude) and the last lock's camera centre the sensor prior can project the
       outline into the live view, giving (a) a much tighter anticipated-view window for SphereSLAM, (b) a wall-extent
