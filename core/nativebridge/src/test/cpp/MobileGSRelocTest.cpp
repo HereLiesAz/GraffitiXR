@@ -138,6 +138,126 @@ TEST(MobileGSReloc, LocksOnTheDoodledWallAndPublishesTheLiveCamera) {
     g.destroy();
 }
 
+// The doodle is expected but built upon: marks get painted over as the mural grows, and the lock must
+// keep solving from whatever survives. Cover a growing share of the wall (flat dark paint, as a
+// sprayed fill would) and require the lock to hold on the remaining marks, at the true pose.
+TEST(MobileGSReloc, LockSurvivesPartOfTheDoodleBeingPaintedOver) {
+    const cv::Mat full = makeWall(800, 600);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    for (float covered : {0.30f, 0.50f}) {
+        MobileGS g;
+        g.initialize(0, 0);
+        doodleFrontalWall(g, full, K);
+        cv::Mat live = full.clone();
+        cv::rectangle(live, cv::Rect(0, 0, (int)(full.cols * covered), full.rows),
+                      cv::Scalar(25, 25, 25), cv::FILLED);
+        g.setLiveIntrinsics(K);
+        g.setEvalSyncReloc(true, 1);
+        g.scheduleRelocCheck(live);
+        ASSERT_EQ(MobileGS::kRelocOk, g.lastRelocReject()) << "covered " << covered;
+        float out[35];
+        g.getRelocResult(out, false);
+        EXPECT_NEAR(0.f, out[12], 0.03f) << "covered " << covered;
+        EXPECT_NEAR(0.f, out[13], 0.03f) << "covered " << covered;
+        EXPECT_NEAR(0.f, out[14], 0.03f) << "covered " << covered;
+        g.setEvalSyncReloc(false, 1);
+        g.destroy();
+    }
+}
+
+// Out of the pocket the frame is dark and noisy (auto-exposure has not settled), the phone
+// is somewhere else, and part of the doodle is painted over. Every one of these must still lock.
+TEST(MobileGSReloc, PocketReturnConditionsSweep) {
+    const cv::Mat full = makeWall(800, 600);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    struct Case { const char* name; float gain; float noise; float scale; float rotDeg; float covered; };
+    const Case cases[] = {
+        {"same view", 1.0f, 0, 1.0f, 0, 0},
+        {"dark 0.5", 0.5f, 4, 1.0f, 0, 0},
+        {"dark 0.25 noisy", 0.25f, 8, 1.0f, 0, 0},
+        {"scale 0.8", 1.0f, 0, 0.8f, 0, 0},
+        {"scale 0.6", 1.0f, 0, 0.6f, 0, 0},
+        {"rot 15", 1.0f, 0, 1.0f, 15, 0},
+        {"rot 30", 1.0f, 0, 1.0f, 30, 0},
+        {"dark.4+scale.8+rot10+cov.3", 0.4f, 6, 0.8f, 10, 0.3f},
+        {"dark.3+scale.7+rot20+cov.4", 0.3f, 8, 0.7f, 20, 0.4f},
+    };
+    for (const auto& c : cases) {
+        MobileGS g;
+        g.initialize(0, 0);
+        doodleFrontalWall(g, full, K);
+        cv::Mat live = full.clone();
+        if (c.covered > 0)
+            cv::rectangle(live, cv::Rect(0, 0, (int)(full.cols * c.covered), full.rows),
+                          cv::Scalar(25, 25, 25), cv::FILLED);
+        cv::Mat M = cv::getRotationMatrix2D(cv::Point2f(400.f, 300.f), c.rotDeg, c.scale);
+        cv::warpAffine(live, live, M, live.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar(20, 20, 20));
+        live.convertTo(live, -1, c.gain, 0);
+        if (c.noise > 0) {
+            cv::Mat n(live.size(), CV_8SC3);
+            cv::randn(n, 0, c.noise);
+            cv::Mat l16; live.convertTo(l16, CV_16SC3); l16 += cv::Mat_<cv::Vec3s>(n);
+            l16.convertTo(live, CV_8UC3);
+        }
+        g.setLiveIntrinsics(K);
+        g.setEvalSyncReloc(true, 1);
+        g.scheduleRelocCheck(live);
+        printf("[pocket] %-28s reject=%d matches=%d inliers=%d\n", c.name,
+               g.lastRelocReject(), g.lastRelocMatches(), g.lastRelocInliers());
+        EXPECT_EQ(MobileGS::kRelocOk, g.lastRelocReject()) << c.name;
+        EXPECT_GE(g.lastRelocInliers(), 20) << c.name;
+        g.setEvalSyncReloc(false, 1);
+        g.destroy();
+    }
+}
+
+// Out of the pocket the doodle's own marks may be covered or out of frame, and the standing pose is
+// stale. What the artist's marks were grown into -- the persistent wall map -- must still carry the
+// lock: tried whole when there is no pose at all, and gated by the sensors' guess when a lock once
+// recorded the wall's orientation in the earth frame.
+TEST(MobileGSReloc, MapCarriesTheLockWhenTheDoodleIsCoveredAndThePoseIsStale) {
+    const cv::Mat full = makeWall(800, 600);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    const cv::Rect patch(250, 200, 300, 200);
+    cv::Mat doodleImg(full.size(), full.type(), cv::Scalar(150, 150, 150));
+    full(patch).copyTo(doodleImg(patch));
+
+    // The map: ORB over the whole wall, points on the Z = 1 wall plane of the capture camera.
+    cv::Mat gray; cv::cvtColor(full, gray, cv::COLOR_BGR2GRAY);
+    std::vector<cv::KeyPoint> kps; cv::Mat descs;
+    cv::ORB::create(1500)->detectAndCompute(gray, cv::noArray(), kps, descs);
+    std::vector<cv::Point3f> pts; for (auto& k : kps)
+        pts.emplace_back((k.pt.x - K[2]) / K[0], (k.pt.y - K[3]) / K[1], 1.0f);
+
+    cv::Mat live = full.clone();
+    cv::rectangle(live, patch, cv::Scalar(25, 25, 25), cv::FILLED);   // the marks, painted over
+
+    for (bool withEarlierLock : {false, true}) {
+        MobileGS g;
+        g.initialize(0, 0);
+        doodleFrontalWall(g, doodleImg, K);
+        g.setMapRelocEnabled(true);
+        MobileGSTestPeer::setMap(g, pts, descs, std::vector<float>(pts.size(), 0.5f),
+                                 std::vector<int>(pts.size(), 3));
+        g.setLiveIntrinsics(K);
+        g.setEvalSyncReloc(true, 1);
+        const float att[9] = {1,0,0, 0,1,0, 0,0,1};
+        if (withEarlierLock) {
+            g.setCameraAttitude(att);
+            g.setTrackingPoseValid(true);
+            g.scheduleRelocCheck(doodleImg);               // a clean lock records earth <- doodle
+            ASSERT_EQ(MobileGS::kRelocOk, g.lastRelocReject());
+        }
+        g.setTrackingPoseValid(false);                       // the pocket: nothing fresh
+        g.setCameraAttitude(withEarlierLock ? att : nullptr);
+        g.scheduleRelocCheck(live);
+        EXPECT_EQ(MobileGS::kRelocOk, g.lastRelocReject()) << "earlier lock " << withEarlierLock;
+        EXPECT_GE(g.lastRelocInliers(), 20) << "earlier lock " << withEarlierLock;
+        g.setEvalSyncReloc(false, 1);
+        g.destroy();
+    }
+}
+
 // The standalone (SphereSLAM) doodle frame: points on the centred page plane z = 0, Y up, an
 // identity doodle anchor — no capture camera. A live camera square-on to the page must lock
 // and report camera_from_doodle in that frame: page x → image right, page y (up) → image down,

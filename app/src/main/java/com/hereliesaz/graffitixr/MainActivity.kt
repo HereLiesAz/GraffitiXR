@@ -126,6 +126,7 @@ import com.hereliesaz.graffitixr.common.model.FusionState
 import com.hereliesaz.graffitixr.common.model.RelocReject
 import com.hereliesaz.graffitixr.common.model.RelocState
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHint
+import com.hereliesaz.graffitixr.feature.ar.LowLightWarningPolicy
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHintMath
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhase
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhaseTracker
@@ -1670,24 +1671,9 @@ class MainActivity : AppCompatActivity() {
                             // With a doodle there is nothing to add here: the rail's guidance callout
                             // (gx.hasDoodle -> gx.arReady) is the one "now open a design" instruction.
 
-                            val showProgress = editorUiState.editorMode == EditorMode.AR
-                                    && arUiState.isAnchorEstablished
-                                    && arUiState.paintingProgress > 0.01f
-                                    && !mainUiState.isCapturingDoodle
-                                    && !showLibrary && !showSettings
-                            if (showProgress) {
-                                // TopEnd is RelocStatusBadge's corner (below), and both can be visible
-                                // at once (this gates on paintingProgress > 0.01, that on
-                                // isAnchorEstablished alone) — they used to render stacked at the
-                                // identical TopEnd/16dp/16dp position, showing the same number under
-                                // two different labels. BottomEnd is otherwise unused by this Box.
-                                PaintingProgressIndicator(
-                                    progress = arUiState.paintingProgress,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(bottom = 16.dp, end = 16.dp)
-                                )
-                            }
+                            // No second progress pill: the same paintingProgress already shows as
+                            // "n% painted" in RelocStatusBadge at TopEnd (below). A separate bar used to
+                            // sit at BottomEnd, on the redo button (device session 2026-12-07).
 
                             if (editorUiState.editorMode == EditorMode.AR && arUiState.measure.active &&
                                 !showLibrary && !showSettings
@@ -1803,6 +1789,30 @@ class MainActivity : AppCompatActivity() {
                                             .padding(top = 16.dp, end = 16.dp),
                                         strings = strings
                                     )
+                                }
+                            }
+
+                            // Low-light warning: darkness starves tracking (device session 2026-12-07: loss
+                            // clustered in the dark frames) and nothing outside the scan phase said so.
+                            // Read-only badge, so top band (docs/UI_UX.md "Thumb Range Only").
+                            if (editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings) {
+                                var lowLight by remember { mutableStateOf(false) }
+                                LaunchedEffect(arUiState.lightLevel) {
+                                    lowLight = LowLightWarningPolicy.next(lowLight, arUiState.lightLevel)
+                                }
+                                if (lowLight) {
+                                    Row(
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .padding(top = 16.dp)
+                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
+                                        Text(strings.ar.scanHintTooDark, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                    }
                                 }
                             }
 
@@ -3655,6 +3665,14 @@ private fun RelocDiagnosticsOverlay(
                 androidx.compose.ui.graphics.Color.White
             },
         )
+        // The persistent wall map and the compass guess: what was tried and what it contributed.
+        DiagnosticRow(
+            "Wall map",
+            if (d.mapVisible < 0) "not used" else
+                "${d.mapVisible} tried → ${d.mapCorrespondences} matched" +
+                    when (d.sensorPrior) { 1 -> " · compass guess"; 0 -> " · pose"; else -> " · whole map" },
+            if (d.mapCorrespondences > 0) androidx.compose.ui.graphics.Color.Green else androidx.compose.ui.graphics.Color.LightGray,
+        )
         DiagnosticRow("FP pts", doodlePoints.toString(), androidx.compose.ui.graphics.Color.Cyan)
 
         // Pose fusion: what is actually happening to the overlay, and when nothing is, WHY.
@@ -4406,56 +4424,6 @@ private fun SyncingBadge(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp
         )
-    }
-}
-
-/**
- * Renders [progress] as a colored bar. [progress] IS a genuine progress signal (fraction of the
- * design's descriptors the wall has ever corroborated — see MobileGS.cpp's mPaintingProgress
- * producer comment, which explicitly separates it from mCorroborationConfidence's instantaneous
- * confidence). Explicitly labelled "Progress": unlabelled next to a traffic-light color scheme it
- * still reads correctly as progress, but a bare number invites confusion with the *other*,
- * genuinely confidence-flavored numbers elsewhere on screen (RelocStatusBadge, the diagnostic
- * overlay's Corrob/Spread/Reproj rows).
- */
-@Composable
-private fun PaintingProgressIndicator(
-    progress: Float,
-    modifier: Modifier = Modifier
-) {
-    val pct = (progress * 100f).toInt().coerceIn(0, 100)
-    val barColor = when {
-        // Painting progress is never an error: early is simply "under way".
-        pct >= 80 -> com.hereliesaz.graffitixr.design.theme.StatusOk
-        else      -> com.hereliesaz.graffitixr.design.theme.StatusWarn
-    }
-    Box(
-        modifier = modifier
-            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(DesignR.string.hud_progress),
-                color = Color.White.copy(alpha = 0.7f),
-                style = MaterialTheme.typography.labelLarge
-            )
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier.width(90.dp),
-                color = barColor,
-                trackColor = Color.White.copy(alpha = 0.2f)
-            )
-            Text(
-                text = "$pct%",
-                color = Color.White,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
     }
 }
 

@@ -29,7 +29,8 @@ enum PassId : int {
     kPassColour = 1,     //!< left the bare wall and matches the paint its design colour was painted with
     kPassFilterBase = 2,   //!< pass kPassFilterBase + f looks where design filter f (DesignFilters.h) points
     kPassChange = kPassFilterBase + designfilters::kCount,   //!< changed since the clean-wall photo, in the shape of a design patch
-    kPassCount = kPassChange + 1,
+    kPassFill = kPassChange + 1,   //!< the cell is as dark as the design's hard tone layer says, against the wall's own paper
+    kPassCount = kPassFill + 1,
 };
 
 inline const char* passName(int id) {
@@ -37,6 +38,7 @@ inline const char* passName(int id) {
         case kPassFeatures: return "features";
         case kPassColour:   return "colour";
         case kPassChange:   return "change";
+        case kPassFill:     return "fill";
         default:
             if (id >= kPassFilterBase && id < kPassCount) return designfilters::name(id - kPassFilterBase);
             return "unknown";

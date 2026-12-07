@@ -177,6 +177,36 @@ worker's own pace is the real rate. Frames keep coming while ARCore has lost
 tracking (out of a pocket, after screen-off), which is when the Doodle has to
 find the wall.
 
+**After a pocket the map and the compass still work.** A lock records the wall's orientation in the earth
+frame (earth <- doodle) and where the camera stood. With no fresh pose (pocket, long loss) the next solve
+builds a sensor guess of camera_from_doodle from the phone's attitude now and that record: rotation from
+the sensors, position assumed near the last look. The guess only gates which persistent-map points are
+tried (frame-sized margin all round); every correspondence still has to survive the ratio test and PnP.
+With no attitude or no earlier lock the eligible map is tried whole (capped at `kMapUngatedMax`). Before
+this the map was skipped whenever the pose was stale, which is exactly when the original marks are least
+likely to be enough. Host test: `MapCarriesTheLockWhenTheDoodleIsCoveredAndThePoseIsStale`.
+
+**The overlay follows the compass while ARCore is lost.** ARCore's camera pose freezes on a loss, which
+glued the overlay to the screen. With an anchor and a fresh attitude, `ArRenderer` keeps the view and attitude
+of the last TRACKED frame (rolling, because the attitude sensor stops with the screen and the
+north-referenced attitude is absolute across any gap) and draws `view_now = D · view_ref`, `D` the camera's rotation since (`LostTrackingDeadReckoning`).
+Rotation only: the camera centre is held, so it is exact for turning in place and a guess after the phone has
+been carried. It is a stand-in; a relock (made against this same view) or ARCore regaining tracking replaces it.
+
+**SphereSLAM's KPM sidecar corrects while ARCore is lost.** Its frames were already fed during a loss, but
+its decision needed `isTracking` and its pose history only recorded tracked frames, so a match made while ARCore
+was blind was thrown away. While the view is dead-reckoned, the history now records the dead-reckoned RAW-camera
+pose (`mapping_dr = mapping_ref · view_ref⁻¹ · view_dr`, from the last tracked frame's pair of views) and the
+decision may run, so a page match drives the anchor through the same agreement-gated fusion as when tracked.
+SphereSLAM 0.28.0's `SphereSlamTracker.submitFrame` takes the camera's `earthFromCamera` attitude (here: the raw
+sensor buffer's, via `DeviceCameraRotation.cameraFromDevice(sensorOrientation)`). Each direct match teaches the
+tracker the wall's attitude in the earth frame; while lost, only the anticipated views nearest the compass's
+prediction are searched.
+
+The diagnostic overlay's **Wall map** row reads `N tried → M matched · compass guess | pose | whole map`:
+how many persistent-map points the last solve tried, how many correspondences they added, and what gated them
+(`RelocDiagnostics.mapVisible`, `mapCorrespondences`, `sensorPrior`).
+
 After a loss, PoseFusion snaps to a spread-gated relock with at least
 `COLD_SNAP_MIN_INLIERS` inliers instead of easing in. A weak fix that disagrees
 with the standing correction still needs `DIVERGED_AGREEMENT` agreeing fixes
