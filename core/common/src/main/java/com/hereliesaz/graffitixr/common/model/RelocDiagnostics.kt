@@ -106,6 +106,12 @@ data class RelocDiagnostics(
      * identical — one of which is simply the switch being off, as intended.
      */
     val growOutcome: GrowOutcome = GrowOutcome.NOT_RUN,
+    /** Persistent-map points tried in the last attempt (in view by the pose or sensor guess, or the whole capped map), -1 when the map did not run. */
+    val mapVisible: Int = -1,
+    /** Correspondences the persistent map added to the last solve, -1 when the map did not run. */
+    val mapCorrespondences: Int = -1,
+    /** 1 = the map was gated by a compass/attitude guess (no fresh pose), 0 = by a measured pose, -1 = no pose gate. */
+    val sensorPrior: Int = -1,
 ) {
     /** Inlier ratio of the last attempt, or 0 when it produced no correspondences. */
     val inlierRatio: Float get() = if (matches > 0) inliers.toFloat() / matches else 0f
