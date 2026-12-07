@@ -961,6 +961,17 @@ private:
     std::atomic<int> mPnpPaintInliers{0};
     /** When the current reloc pose was published, for priorFresh. Guarded by mMutex. */
     std::chrono::steady_clock::time_point mPnpPublishTime{};
+    // The last well-supported lock's orientation in the EARTH frame (earth <- doodle, row-major) and
+    // where the camera stood in the doodle frame (centre). With the phone's attitude now they give a
+    // sensor-only guess of camera_from_doodle for when the lock is long gone (out of a pocket):
+    // rotation is read straight off the compass/gravity sensors, position is assumed to be near where
+    // the artist last looked from. A guess, never a measurement: it only steers which map points are
+    // tried, and every correspondence still has to survive the ratio test and PnP.
+    float mEarthFromDoodle[9] = {1,0,0, 0,1,0, 0,0,1};
+    float mLockCamCentre[3] = {0,0,0};
+    bool mHasSensorPrior = false;
+    /// Map points tried per solve when no usable prior pose exists (the whole map, capped).
+    static constexpr int kMapUngatedMax = 4000;
     /** A reloc pose older than this is not a prior for gating (the camera has moved, or was lost). */
     static constexpr int kRelocPriorMaxAgeMs = 1500;
     /** Map points must have been re-observed, or carry real confidence, to join a reloc solve. */

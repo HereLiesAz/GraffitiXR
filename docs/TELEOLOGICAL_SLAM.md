@@ -177,6 +177,15 @@ worker's own pace is the real rate. Frames keep coming while ARCore has lost
 tracking (out of a pocket, after screen-off), which is when the Doodle has to
 find the wall.
 
+**After a pocket the map and the compass still work.** A lock records the wall's orientation in the earth
+frame (earth <- doodle) and where the camera stood. With no fresh pose (pocket, long loss) the next solve
+builds a sensor guess of camera_from_doodle from the phone's attitude now and that record: rotation from
+the sensors, position assumed near the last look. The guess only gates which persistent-map points are
+tried (frame-sized margin all round); every correspondence still has to survive the ratio test and PnP.
+With no attitude or no earlier lock the eligible map is tried whole (capped at `kMapUngatedMax`). Before
+this the map was skipped whenever the pose was stale, which is exactly when the original marks are least
+likely to be enough. Host test: `MapCarriesTheLockWhenTheDoodleIsCoveredAndThePoseIsStale`.
+
 After a loss, PoseFusion snaps to a spread-gated relock with at least
 `COLD_SNAP_MIN_INLIERS` inliers instead of easing in. A weak fix that disagrees
 with the standing correction still needs `DIVERGED_AGREEMENT` agreeing fixes

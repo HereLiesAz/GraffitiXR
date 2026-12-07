@@ -634,6 +634,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     float mapPriorPose[16];
     long mapPriorSeq = 0;
     bool priorFresh = false;
+    bool sensorPrior = false;   // mapPriorPose is a sensor guess, not a measured pose
     std::vector<float> mapConf;
     std::vector<int> mapObs;
     std::vector<uint8_t> wallCovered;   // 1 = a mark under the design whose cell is painted over
@@ -664,6 +665,21 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         // with tracking in between. Out of a pocket the last pose is from before the loss.
         priorFresh = mapPriorSeq > 0 && mHasTrackingPose.load(std::memory_order_relaxed) &&
             (std::chrono::steady_clock::now() - mPnpPublishTime) < std::chrono::milliseconds(kRelocPriorMaxAgeMs);
+        // Out of a pocket the standing pose is stale, but the sensors still say which way the camera
+        // faces. Rotation from the attitude and the last lock's earth <- doodle, position from where
+        // that lock stood: a guess good enough to ask "which map points are roughly in view".
+        if (!priorFresh && hasAttitude && mHasSensorPrior) {
+            const cv::Matx33d eD((double)mEarthFromDoodle[0], mEarthFromDoodle[1], mEarthFromDoodle[2],
+                                 mEarthFromDoodle[3], mEarthFromDoodle[4], mEarthFromDoodle[5],
+                                 mEarthFromDoodle[6], mEarthFromDoodle[7], mEarthFromDoodle[8]);
+            const cv::Matx33d Rg = earthFromCam.t() * eD;                  // cam <- doodle
+            const cv::Vec3d ctr(mLockCamCentre[0], mLockCamCentre[1], mLockCamCentre[2]);
+            const cv::Vec3d tg = -(Rg * ctr);
+            glm::mat4 P(1.0f);                                              // column-major
+            for (int r = 0; r < 3; ++r) { for (int k = 0; k < 3; ++k) P[k][r] = (float)Rg(r, k); P[3][r] = (float)tg[r]; }
+            memcpy(mapPriorPose, glm::value_ptr(P), 16 * sizeof(float));
+            sensorPrior = true;
+        }
         mapConf = mMapConfidence;
         mapObs = mMapObs;
         // Marks under the design (INSIDE / BAND) stay in the global solve until the paint grid has
@@ -1026,8 +1042,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // matching descriptor type. Default-off, so this is inert until device-validated.
     // Only with a FRESH prior (see priorFresh): out of a pocket the last pose is from before the loss,
     // and gating with it matches a small, wrong subset whose ratio test is weak.
-    if (mMapRelocEnabled.load(std::memory_order_relaxed) && !mapDescs.empty() && priorFresh
+    // Without a fresh pose the map is NOT dropped: a sensor guess gates it with a wide margin, and with
+    // no guess at all the eligible map is tried whole (capped). The surroundings the artist's marks
+    // were grown into are exactly what is left to see when the marks are covered or out of frame.
+    if (mMapRelocEnabled.load(std::memory_order_relaxed) && !mapDescs.empty()
             && mapDescs.type() == wallDescs.type() && mapKps3d.size() == (size_t)mapDescs.rows) {
+        const bool gateByPose = priorFresh || sensorPrior;
         glm::mat4 camFromFp = glm::make_mat4(mapPriorPose);
         // The gate asks "which map points land in THIS frame", so it projects with this frame's
         // camera -- the same K the prior pose was solved with -- not the doodle capture's.
@@ -1039,11 +1059,23 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             // A point seen once and never again is as likely clutter as wall: wait for it to be
             // re-observed (or to carry real confidence) before it can steer a solve.
             if (haveConf && mapObs[(size_t)i] < kMapMinObsForReloc && mapConf[(size_t)i] < kMapMinConfForReloc) continue;
+            if (!gateByPose) { visible.push_back(i); continue; }
             glm::vec4 pc = camFromFp * glm::vec4(mapKps3d[i].x, mapKps3d[i].y, mapKps3d[i].z, 1.0f);
             if (pc.z <= 0.05f) continue; // behind / too close to the camera
             float u = (float)(gfx * pc.x / pc.z + gcx);
             float v = (float)(gfy * pc.y / pc.z + gcy);
-            if (u >= 0.f && u < gray.cols && v >= 0.f && v < gray.rows) visible.push_back(i);
+            // A guessed pose is only roughly right: a frame-sized margin all round.
+            const float mx = priorFresh ? 0.f : (float)gray.cols, my = priorFresh ? 0.f : (float)gray.rows;
+            if (u >= -mx && u < gray.cols + mx && v >= -my && v < gray.rows + my) visible.push_back(i);
+        }
+        if (!gateByPose && (int)visible.size() > kMapUngatedMax) {
+            // Keep the best-vouched points: most-observed, then most confident.
+            std::stable_sort(visible.begin(), visible.end(), [&](int a, int b) {
+                const int oa = mapObs.size() == mapKps3d.size() ? mapObs[(size_t)a] : 0;
+                const int ob = mapObs.size() == mapKps3d.size() ? mapObs[(size_t)b] : 0;
+                return oa > ob;
+            });
+            visible.resize((size_t)kMapUngatedMax);
         }
         mLastRelocMapVisible.store((int)visible.size(), std::memory_order_relaxed);
         if (visible.size() >= 8) {
@@ -1335,6 +1367,15 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         cv::Vec3d n;
                         const cv::Matx33d Rm = (cv::Matx33d)R;
                         const cv::Vec3d tv(tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2));
+                        {
+                            // earth <- doodle = (earth <- cam)(cam <- doodle); camera centre = -R^T t.
+                            const cv::Matx33d eD = earthFromCam * Rm;
+                            const cv::Vec3d ctr = -(Rm.t() * tv);
+                            std::lock_guard<std::mutex> lock(mMutex);
+                            for (int i = 0; i < 9; ++i) mEarthFromDoodle[i] = (float)eD.val[i];
+                            for (int i = 0; i < 3; ++i) mLockCamCentre[i] = (float)ctr[i];
+                            mHasSensorPrior = true;
+                        }
                         if (wallNormalFromLock(wallKps3d, Rm, tv, earthFromCam, n)) {
                             std::lock_guard<std::mutex> lock(mMutex);
                             const cv::Vec3d prev(mWallNormalEnu[0], mWallNormalEnu[1], mWallNormalEnu[2]);
