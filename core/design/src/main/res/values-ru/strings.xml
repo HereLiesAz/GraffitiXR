@@ -746,6 +746,7 @@
     <string name="ar_feedback_camera_no_frames">Камера не передаёт кадры — выйдите из AR и повторите попытку</string>
     <string name="ar_feedback_camera_recovery_timeout">Время восстановления камеры AR безопасно истекло — выйдите из AR и войдите снова</string>
     <string name="ar_feedback_target_prepare_failed">Не удалось подготовить снятую цель. Повторите попытку.</string>
+    <string name="ar_feedback_outline_save_failed">Не удалось сохранить контур поверхности. Повторите сохранение.</string>
     <string name="ar_feedback_wall_width_save_failed">Не удалось сохранить ширину стены. Повторите сохранение.</string>
     <string name="ar_feedback_unknown_error">неизвестная ошибка</string>
     <string name="reloc_looking">Поиск ваших Каракулей…</string>

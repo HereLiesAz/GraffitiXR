@@ -456,6 +456,7 @@
     <string name="ar_feedback_camera_no_frames">Hindi nagpapadala ng mga frame ang camera — lumabas sa AR at subukan muli</string>
     <string name="ar_feedback_camera_recovery_timeout">Ligtas na nag-time out ang pagbawi ng AR camera — lumabas sa AR at muling pumasok</string>
     <string name="ar_feedback_target_prepare_failed">Hindi nahanda ang nakuhang target. Subukan muli.</string>
+    <string name="ar_feedback_outline_save_failed">Hindi na-save ang balangkas ng ibabaw. Subukang mag-save ulit.</string>
     <string name="ar_feedback_wall_width_save_failed">Hindi na-save ang lapad ng pader. Subukang mag-save ulit.</string>
     <string name="ar_feedback_unknown_error">hindi kilalang error</string>
     <string name="reloc_looking">Hinahanap ang iyong Guhit-guhit…</string>

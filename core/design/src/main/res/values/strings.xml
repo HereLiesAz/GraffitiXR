@@ -761,6 +761,7 @@
     <string name="ar_feedback_camera_no_frames">Camera isn\'t delivering frames — exit AR and try again</string>
     <string name="ar_feedback_camera_recovery_timeout">AR camera recovery timed out safely — exit and re-enter AR</string>
     <string name="ar_feedback_target_prepare_failed">Couldn\'t prepare the captured target. Try again.</string>
+    <string name="ar_feedback_outline_save_failed">Couldn\'t save the surface outline. Try Save again.</string>
     <string name="ar_feedback_wall_width_save_failed">Couldn\'t save the surface width. Try Save again.</string>
     <string name="ar_feedback_unknown_error">unknown error</string>
     <string name="reloc_looking">Looking for your Doodle…</string>

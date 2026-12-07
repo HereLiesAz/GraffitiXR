@@ -37,6 +37,24 @@ data class MeasureUi(
     val failed: Boolean = false,
 )
 
+/**
+ * Surface outline session (replaces Measure). [points] are the corners in the overlay base frame's
+ * local x/y (flat [x0, y0, ...], metres); [screen] is the same corners projected to normalised screen
+ * coordinates (flat [nx0, ny0, ...], NaN where a corner is behind the camera). [grabbed] is the corner
+ * picked up for moving, or -1. [failed] flags the last press as unresolvable or refused.
+ */
+data class OutlineUi(
+    val active: Boolean = false,
+    val points: List<Float> = emptyList(),
+    val screen: List<Float> = emptyList(),
+    val closed: Boolean = false,
+    val grabbed: Int = -1,
+    val areaM2: Float = 0f,
+    val edgeLengthsM: List<Float> = emptyList(),
+    val canSave: Boolean = false,
+    val failed: Boolean = false,
+)
+
 data class ArUiState(
     val isScanning: Boolean = false,
     val splatCount: Int = 0,
@@ -51,6 +69,10 @@ data class ArUiState(
      * applied), so Measure can be offered. False on depth/feature-point/fallback anchors.
      */
     val measureAvailable: Boolean = false,
+    /** Surface outline session state; see [OutlineUi]. */
+    val outline: OutlineUi = OutlineUi(),
+    /** The project's saved surface outline (flat x/y, metres), mirrored for display; empty = none. */
+    val surfaceOutline: List<Float> = emptyList(),
     /** The project's saved wall width (m), mirrored for display; null = never measured. */
     val wallWidthMeters: Float? = null,
     // First-run onboarding signals. isArReady flips true the first frame ARCore reports TRACKING

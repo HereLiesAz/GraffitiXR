@@ -746,6 +746,7 @@
     <string name="ar_feedback_camera_no_frames">A kamera nem ad képkockákat – lépj ki az AR-ból, és próbáld újra</string>
     <string name="ar_feedback_camera_recovery_timeout">Az AR-kamera helyreállítása biztonságosan időtúllépést kapott – lépj ki az AR-ból, majd lépj be újra</string>
     <string name="ar_feedback_target_prepare_failed">Nem sikerült előkészíteni a rögzített célpontot. Próbáld újra.</string>
+    <string name="ar_feedback_outline_save_failed">Nem sikerült elmenteni a felület körvonalát. Próbáld újra a mentést.</string>
     <string name="ar_feedback_wall_width_save_failed">Nem sikerült elmenteni a fal szélességét. Próbáld újra a mentést.</string>
     <string name="ar_feedback_unknown_error">ismeretlen hiba</string>
     <string name="reloc_looking">A Firkád keresése…</string>

@@ -741,6 +741,7 @@
     <string name="ar_feedback_camera_no_frames">Die Kamera liefert keine Bilder – verlasse AR und versuche es erneut</string>
     <string name="ar_feedback_camera_recovery_timeout">Die Wiederherstellung der AR-Kamera ist sicher abgelaufen – verlasse AR und öffne es erneut</string>
     <string name="ar_feedback_target_prepare_failed">Das erfasste Ziel konnte nicht vorbereitet werden. Versuche es erneut.</string>
+    <string name="ar_feedback_outline_save_failed">Die Umrisse der Fläche konnten nicht gespeichert werden. Versuche es erneut mit „Speichern“.</string>
     <string name="ar_feedback_wall_width_save_failed">Die Wandbreite konnte nicht gespeichert werden. Versuche es erneut mit „Speichern“.</string>
     <string name="ar_feedback_unknown_error">unbekannter Fehler</string>
     <string name="reloc_looking">Suche nach deiner Kritzelei…</string>

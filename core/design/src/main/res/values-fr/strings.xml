@@ -477,6 +477,7 @@
     <string name="ar_feedback_camera_no_frames">La caméra ne fournit aucune image : quittez l\'AR et réessayez</string>
     <string name="ar_feedback_camera_recovery_timeout">La récupération de la caméra AR a expiré sans risque : quittez l\'AR puis rouvrez-la</string>
     <string name="ar_feedback_target_prepare_failed">Impossible de préparer la cible capturée. Réessayez.</string>
+    <string name="ar_feedback_outline_save_failed">Impossible d\'enregistrer le contour de la surface. Réessayez d\'enregistrer.</string>
     <string name="ar_feedback_wall_width_save_failed">Impossible d\'enregistrer la largeur du mur. Réessayez d\'enregistrer.</string>
     <string name="ar_feedback_unknown_error">erreur inconnue</string>
     <string name="reloc_looking">Recherche de votre Gribouillis…</string>

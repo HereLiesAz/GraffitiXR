@@ -305,7 +305,13 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
 - [x] 2. Persistence (field, merge, op, protocol v9, policy, supersession; emitting the op comes with the UI in step 3): `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
       `ProjectManager` merge (keep existing when incoming is empty), co-op `Op.SurfaceOutline` (protocol bump) like
       `Op.WallWidth`; round-trip tests.
-- [ ] 3. UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
+- [ ] 3a. (done, additive) `OutlineEditor` state machine, `SurfaceOutlinePersistence`, `OutlineProjection`
+      (corners → screen), renderer `setOutlineOverlay`/`onOutlineScreen`, `OutlineUi`, ArViewModel session
+      (`startOutline`/`onOutlineShutter`/undo/clear/remove/`saveOutline`/`deleteOutline`/`cancelOutline`, emits
+      `Op.SurfaceOutline`). Measure untouched.
+- [ ] 3b. Replace Measure in the UI: capture button = `ShutterButton` from the doodle capture (made public),
+      rail id `mode.ar.outline`, panel with edge lengths/area, remove `MeasurePanel`/`MeasureUi`/VM measure flow.
+- [ ] 3. (spec) UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
       vertical plane). Tap adds a vertex; tap near the first vertex closes; after closing, tap a corner to grab
       (crosshair carries it, next tap drops), long-press/Delete removes; Undo last vertex; Clear; edge lengths shown
       in Settings units. `MeasureUi`/`WallMeasure` two-tap flow and `wallWidthMeters` read paths removed or derived

@@ -750,6 +750,7 @@
     <string name="ar_feedback_camera_no_frames">カメラからフレームが届いていません。AR を終了して、もう一度試してください</string>
     <string name="ar_feedback_camera_recovery_timeout">AR カメラの復旧は安全にタイムアウトしました。AR を終了して、もう一度入ってください</string>
     <string name="ar_feedback_target_prepare_failed">撮影したターゲットを準備できませんでした。もう一度お試しください。</string>
+    <string name="ar_feedback_outline_save_failed">面の輪郭を保存できませんでした。もう一度保存をお試しください。</string>
     <string name="ar_feedback_wall_width_save_failed">壁の幅を保存できませんでした。もう一度保存をお試しください。</string>
     <string name="ar_feedback_unknown_error">不明なエラー</string>
     <string name="reloc_looking">らくがきを探しています…</string>

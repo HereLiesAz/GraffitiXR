@@ -1,0 +1,41 @@
+package com.hereliesaz.graffitixr.feature.ar.anchor
+
+import com.hereliesaz.graffitixr.domain.repository.ProjectRepository
+import timber.log.Timber
+
+/** Writes a finished surface outline to the project it was drawn in. */
+object SurfaceOutlinePersistence {
+    /**
+     * Set [points] (flat x/y, metres, overlay base frame) as project [projectId]'s surface outline.
+     * An empty array clears it. Refuses anything [SurfaceOutline.validate] rejects (an empty array
+     * is the one exception). True only when that project was the one written; false when the write
+     * threw, a different project was current by the time the transform ran, or [isCurrent] went
+     * false (the session was cancelled or restarted) — the caller keeps the shape and tells the artist.
+     */
+    suspend fun save(
+        repository: ProjectRepository,
+        projectId: String,
+        points: FloatArray,
+        isCurrent: () -> Boolean = { true },
+    ): Boolean {
+        if (points.isNotEmpty() && SurfaceOutline.validate(points) != SurfaceOutline.Validity.OK) return false
+        val list = points.toList()
+        var applied = false
+        return try {
+            repository.updateProject {
+                if (it.id == projectId && isCurrent()) {
+                    applied = true
+                    it.copy(surfaceOutline = list)
+                } else {
+                    applied = false
+                    it
+                }
+            }
+            applied
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Timber.e(e, "Surface outline save failed")
+            false
+        }
+    }
+}

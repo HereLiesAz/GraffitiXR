@@ -741,6 +741,7 @@
     <string name="ar_feedback_camera_no_frames">La cámara no está entregando fotogramas: sal de AR e inténtalo de nuevo</string>
     <string name="ar_feedback_camera_recovery_timeout">La recuperación de la cámara de AR agotó el tiempo de forma segura: sal de AR y vuelve a entrar</string>
     <string name="ar_feedback_target_prepare_failed">No se pudo preparar el objetivo capturado. Inténtalo de nuevo.</string>
+    <string name="ar_feedback_outline_save_failed">No se pudo guardar el contorno de la superficie. Vuelve a probar Guardar.</string>
     <string name="ar_feedback_wall_width_save_failed">No se pudo guardar el ancho de la pared. Vuelve a probar Guardar.</string>
     <string name="ar_feedback_unknown_error">error desconocido</string>
     <string name="reloc_looking">Buscando tu Garabato…</string>

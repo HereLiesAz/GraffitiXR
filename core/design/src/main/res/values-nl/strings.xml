@@ -746,6 +746,7 @@
     <string name="ar_feedback_camera_no_frames">De camera levert geen beelden – verlaat AR en probeer het opnieuw</string>
     <string name="ar_feedback_camera_recovery_timeout">Het herstel van de AR-camera is veilig verlopen – verlaat AR en ga opnieuw naar AR</string>
     <string name="ar_feedback_target_prepare_failed">Het vastgelegde doel kon niet worden voorbereid. Probeer het opnieuw.</string>
+    <string name="ar_feedback_outline_save_failed">De omtrek van het oppervlak kon niet worden opgeslagen. Probeer opnieuw op te slaan.</string>
     <string name="ar_feedback_wall_width_save_failed">De muurbreedte kon niet worden opgeslagen. Probeer opnieuw op te slaan.</string>
     <string name="ar_feedback_unknown_error">onbekende fout</string>
     <string name="reloc_looking">Je Krabbel zoeken…</string>
