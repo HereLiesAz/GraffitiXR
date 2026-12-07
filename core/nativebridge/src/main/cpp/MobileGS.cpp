@@ -658,6 +658,125 @@ bool MobileGS::poseAgreesWithCorrespondences(const float* camFromFp, const doubl
     return inFront > 0 && agree >= minAgree && (double)agree >= minFraction * (double)inFront;
 }
 
+bool MobileGS::positionFromRays(const std::vector<cv::Vec3d>& pts, const std::vector<cv::Vec3d>& dirs,
+                                cv::Vec3d& centre, double& rmsM) {
+    const size_t n = pts.size();
+    if (n < 2 || dirs.size() != n) return false;
+    cv::Matx33d A = cv::Matx33d::zeros();
+    cv::Vec3d b(0, 0, 0);
+    for (size_t i = 0; i < n; ++i) {
+        const cv::Vec3d& d = dirs[i];
+        const double len = std::sqrt(d.dot(d));
+        if (!std::isfinite(len) || std::abs(len - 1.0) > 1e-3) return false;
+        for (int k = 0; k < 3; ++k) if (!std::isfinite(pts[i][k])) return false;
+        const cv::Matx33d M = cv::Matx33d::eye() - cv::Matx33d(d[0]*d[0], d[0]*d[1], d[0]*d[2],
+                                                               d[1]*d[0], d[1]*d[1], d[1]*d[2],
+                                                               d[2]*d[0], d[2]*d[1], d[2]*d[2]);
+        A += M;
+        b += M * pts[i];
+    }
+    // Near-parallel rays leave the position along them undetermined: the smallest eigenvalue of A
+    // is then ~0. Each ray contributes at most 1 to every direction across it.
+    cv::Mat w, u, vt;
+    cv::SVD::compute(cv::Mat(A), w, u, vt);
+    if (!(w.at<double>(2) > 0.05)) return false;
+    cv::Matx33d Ainv;
+    cv::invert(A, Ainv, cv::DECOMP_SVD);
+    centre = Ainv * b;
+    double ss = 0.0;
+    for (size_t i = 0; i < n; ++i) {
+        const cv::Vec3d r = pts[i] - centre;
+        const double along = r.dot(dirs[i]);
+        if (!(along > 0.05)) return false;                 // the point is at or behind the camera
+        const cv::Vec3d perp = r - along * dirs[i];
+        ss += perp.dot(perp);
+    }
+    rmsM = std::sqrt(ss / (double)n);
+    return std::isfinite(rmsM);
+}
+
+bool MobileGS::snapToCorner(const cv::Mat& gray, const cv::Point2f& predicted, float radiusPx,
+                            cv::Point2f& found) {
+    if (gray.empty() || gray.type() != CV_8UC1 || !(radiusPx >= 4.0f)) return false;
+    const cv::Rect roi = cv::Rect((int)std::floor(predicted.x - radiusPx), (int)std::floor(predicted.y - radiusPx),
+                                  (int)std::ceil(2 * radiusPx), (int)std::ceil(2 * radiusPx)) &
+                         cv::Rect(0, 0, gray.cols, gray.rows);
+    if (roi.width < 8 || roi.height < 8) return false;
+    std::vector<cv::Point2f> cs;
+    cv::goodFeaturesToTrack(gray(roi), cs, 12, 0.05, 4.0, cv::noArray(), 5);
+    float best = std::numeric_limits<float>::max();
+    bool any = false;
+    for (const cv::Point2f& p : cs) {
+        const cv::Point2f g(p.x + (float)roi.x, p.y + (float)roi.y);
+        const float d = std::hypot(g.x - predicted.x, g.y - predicted.y);
+        if (d <= radiusPx && d < best) { best = d; found = g; any = true; }
+    }
+    if (!any) return false;
+    std::vector<cv::Point2f> refine{found};
+    const cv::Rect whole(0, 0, gray.cols, gray.rows);
+    if (whole.contains(cv::Point((int)found.x - 6, (int)found.y - 6)) &&
+        whole.contains(cv::Point((int)found.x + 6, (int)found.y + 6))) {
+        cv::cornerSubPix(gray, refine, cv::Size(5, 5), cv::Size(-1, -1),
+                         cv::TermCriteria(cv::TermCriteria::EPS | cv::TermCriteria::COUNT, 20, 0.03));
+        if (std::hypot(refine[0].x - found.x, refine[0].y - found.y) < 3.0f) found = refine[0];
+    }
+    return true;
+}
+
+bool MobileGS::refinePriorFromOutline(const cv::Mat& gray, const double K4[4],
+                                      const std::vector<cv::Point3f>& cornersFp, float* camFromFp,
+                                      int& used, double& rmsM) {
+    used = 0;
+    if (!camFromFp || cornersFp.size() < 3 || gray.empty() || !(K4[0] > 0) || !(K4[1] > 0)) return false;
+    const glm::mat4 P = glm::make_mat4(camFromFp);
+    cv::Matx33d R;
+    for (int r = 0; r < 3; ++r) for (int k = 0; k < 3; ++k) R(r, k) = P[k][r];
+    const cv::Vec3d t(P[3][0], P[3][1], P[3][2]);
+    const cv::Matx33d Rt = R.t();
+    const cv::Vec3d priorCentre = -(Rt * t);
+    const float diag = std::sqrt((float)(gray.cols * gray.cols + gray.rows * gray.rows));
+    const float radius = 0.10f * diag;                       // ~5 deg of attitude error at a phone's field of view
+
+    std::vector<cv::Vec3d> pts, dirs;
+    std::vector<cv::Point3f> objPts; std::vector<cv::Point2f> imgPts;
+    for (const cv::Point3f& c : cornersFp) {
+        const cv::Vec3d pc = R * cv::Vec3d(c.x, c.y, c.z) + t;
+        if (!(pc[2] > 0.1)) continue;
+        const cv::Point2f pred((float)(K4[0] * pc[0] / pc[2] + K4[2]), (float)(K4[1] * pc[1] / pc[2] + K4[3]));
+        if (pred.x < -radius || pred.y < -radius || pred.x > gray.cols + radius || pred.y > gray.rows + radius) continue;
+        cv::Point2f px;
+        if (!snapToCorner(gray, pred, radius, px)) continue;
+        cv::Vec3d ray(((double)px.x - K4[2]) / K4[0], ((double)px.y - K4[3]) / K4[1], 1.0);
+        ray /= std::sqrt(ray.dot(ray));
+        dirs.push_back(Rt * ray);                            // doodle-frame direction from the camera
+        pts.emplace_back(c.x, c.y, c.z);
+        objPts.push_back(c); imgPts.push_back(px);
+    }
+    used = (int)pts.size();
+    if (used < 2) return false;
+    cv::Vec3d centre;
+    if (!positionFromRays(pts, dirs, centre, rmsM) || rmsM > kOutlineFixMaxRmsM) return false;
+    const cv::Vec3d shift = centre - priorCentre;
+    if (std::sqrt(shift.dot(shift)) > kOutlineFixMaxShiftM) return false;
+    // Cross-check: with every corner of a quad (or more) in frame, an independent PnP must put the
+    // camera where the rays did. Two agreeing methods are evidence; one is a guess.
+    if (used >= 4 && used == (int)cornersFp.size()) {
+        const cv::Mat K = (cv::Mat_<double>(3, 3) << K4[0], 0, K4[2], 0, K4[1], K4[3], 0, 0, 1);
+        cv::Mat rvec;
+        cv::Rodrigues(cv::Mat(R), rvec);
+        cv::Mat tvec = cv::Mat(-(R * centre));
+        if (!cv::solvePnP(objPts, imgPts, K, cv::noArray(), rvec, tvec, true, cv::SOLVEPNP_ITERATIVE)) return false;
+        cv::Mat Rm; cv::Rodrigues(rvec, Rm);
+        const cv::Vec3d tp(tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2));
+        const cv::Vec3d pnpCentre = -(cv::Matx33d(Rm).t() * tp);
+        const cv::Vec3d dd = pnpCentre - centre;
+        if (std::sqrt(dd.dot(dd)) > kOutlineFixPnpAgreeM) return false;
+    }
+    const cv::Vec3d tn = -(R * centre);
+    for (int r = 0; r < 3; ++r) camFromFp[12 + r] = (float)tn[r];
+    return true;
+}
+
 void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude) {
     cv::Mat wallDescs;
     std::vector<cv::Point3f> wallKps3d;
@@ -676,6 +795,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     long mapPriorSeq = 0;
     bool priorFresh = false;
     bool sensorPrior = false;   // mapPriorPose is a sensor guess, not a measured pose
+    std::vector<cv::Point3f> outlineCorners;   // the surface outline in the doodle frame (empty = none)
     bool grewFromLock = false;  // growMapFromReloc already ran for this frame (a lock)
     std::vector<float> mapConf;
     std::vector<int> mapObs;
@@ -721,6 +841,10 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             for (int r = 0; r < 3; ++r) { for (int k = 0; k < 3; ++k) P[k][r] = (float)Rg(r, k); P[3][r] = (float)tg[r]; }
             memcpy(mapPriorPose, glm::value_ptr(P), 16 * sizeof(float));
             sensorPrior = true;
+            for (const cv::Point2f& q : mOutline2D) {
+                const glm::vec3 w = mOutlineO + mOutlineU * q.x + mOutlineV * q.y;
+                outlineCorners.emplace_back(w.x, w.y, w.z);
+            }
         }
         mapConf = mMapConfidence;
         mapObs = mMapObs;
@@ -858,6 +982,18 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // describe the doodle IMAGE only (the rectification homography's K_fp side).
     double liveK[4];
     const bool liveKReal = relocCameraIntrinsics(liveIntrinsics, fpIntrinsics, gray.cols, gray.rows, liveK);
+
+    // Out of a pocket the sensor prior's rotation is trustworthy but its position is only "where the
+    // artist last stood". With the outline in view, the corners fix the position by calculation: each
+    // is a world ray (attitude gives the rotation), and two or more rays intersect at the camera.
+    // Anything that does not check out leaves the prior exactly as it was.
+    if (sensorPrior && liveKReal && outlineCorners.size() >= 3) {
+        int used = 0; double rms = 0.0;
+        if (refinePriorFromOutline(gray, liveK, outlineCorners, mapPriorPose, used, rms)) {
+            mLastRelocSensorPrior.store(2, std::memory_order_relaxed);
+            __android_log_print(ANDROID_LOG_INFO, "MobileGS", "outline fix: %d corners, rms %.3f m", used, rms);
+        }
+    }
 
     // SuperPoint usable when loaded and the wall doodle is float-typed (or empty).
     const bool spOk = mSuperPoint.isLoaded() &&

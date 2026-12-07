@@ -778,6 +778,43 @@ public:
      * did not lock: the pose is vouched for by the known marks in view, so features around them can be
      * placed on the wall by it. [K4] = fx, fy, cx, cy. Pure.
      */
+    /**
+     * Camera position by linear least squares from known world points and the world-space directions
+     * from the camera toward them: C minimises the sum of squared perpendicular distances from each
+     * point to its ray, C = (sum I - d d^T)^-1 (sum (I - d d^T) p). The rotation is not solved here, it
+     * comes from the phone's attitude. [rmsM] is the RMS perpendicular distance of the points from
+     * their rays at C. False for fewer than 2 rays, a non-unit or non-finite direction, rays that are
+     * (near) parallel (the position along them is undetermined), or a point at or behind the camera.
+     * Pure.
+     */
+    static bool positionFromRays(const std::vector<cv::Vec3d>& pts, const std::vector<cv::Vec3d>& dirs,
+                                 cv::Vec3d& centre, double& rmsM);
+
+    /**
+     * The corner nearest [predicted] within [radiusPx] in [gray] (Shi-Tomasi, sub-pixel), or false when
+     * the window holds none. A corner of the outline is a geometric landmark with no descriptor, so
+     * this only proposes a pixel; the caller checks it (residual, quad PnP) before trusting it. Pure.
+     */
+    static bool snapToCorner(const cv::Mat& gray, const cv::Point2f& predicted, float radiusPx,
+                             cv::Point2f& found);
+
+    /**
+     * Steers a sensor-only prior ([camFromFp], column-major 4x4, rotation from the attitude) with the
+     * outline: each outline corner ([cornersFp], doodle frame) is projected by the prior, snapped to
+     * the nearest image corner, turned into a doodle-frame ray, and the camera position is calculated
+     * from the rays (positionFromRays) and written back into [camFromFp]'s translation (rotation kept).
+     * Accepted only with >= 2 corners found, an RMS under kOutlineFixMaxRmsM, a centre within
+     * kOutlineFixMaxShiftM of the prior's, and, when all of >= 4 corners were found, agreement with a
+     * quad PnP centre to kOutlineFixPnpAgreeM. [used] is the corners that stood. False leaves
+     * [camFromFp] untouched. Pure.
+     */
+    static bool refinePriorFromOutline(const cv::Mat& gray, const double K4[4],
+                                       const std::vector<cv::Point3f>& cornersFp, float* camFromFp,
+                                       int& used, double& rmsM);
+    static constexpr double kOutlineFixMaxRmsM = 0.10;
+    static constexpr double kOutlineFixMaxShiftM = 15.0;
+    static constexpr double kOutlineFixPnpAgreeM = 0.5;
+
     static bool poseAgreesWithCorrespondences(const float* camFromFp, const double K4[4],
                                               const std::vector<cv::Point3f>& objPts,
                                               const std::vector<cv::Point2f>& imgPts,

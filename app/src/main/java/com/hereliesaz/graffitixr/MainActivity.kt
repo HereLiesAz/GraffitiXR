@@ -3671,7 +3671,7 @@ private fun RelocDiagnosticsOverlay(
             "Wall map",
             if (d.mapVisible < 0) "not used" else
                 "${d.mapVisible} tried → ${d.mapCorrespondences} matched" +
-                    when (d.sensorPrior) { 1 -> " · compass guess"; 0 -> " · pose"; else -> " · whole map" },
+                    when (d.sensorPrior) { 2 -> " · compass + outline"; 1 -> " · compass guess"; 0 -> " · pose"; else -> " · whole map" },
             if (d.mapCorrespondences > 0) androidx.compose.ui.graphics.Color.Green else androidx.compose.ui.graphics.Color.LightGray,
         )
         DiagnosticRow("FP pts", doodlePoints.toString(), androidx.compose.ui.graphics.Color.Cyan)
