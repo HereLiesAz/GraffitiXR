@@ -893,8 +893,8 @@ class ArRenderer(
     // thread, which is the one thread whose pauses the artist sees as the overlay stuttering
     // against the wall. Owned by onDrawFrame; not safe to read from another thread.
     private val viewMatrixScratch = FloatArray(16)
-    // Rotation-only dead reckoning while ARCore is lost: the view and attitude at the loss, and scratch.
-    private var deadReckonRefView: FloatArray? = null
+    // Rotation-only dead reckoning while ARCore is lost: the view and attitude at the last TRACKED frame, and scratch.
+    private val deadReckonRefView = FloatArray(16)
     private var deadReckonRefAttitude: FloatArray? = null
     private val deadReckonOut = FloatArray(16)
     private val projMatrixScratch = FloatArray(16)
@@ -2110,22 +2110,29 @@ class ArRenderer(
             // regaining tracking replaces it.
             run {
                 val tracking = poseMeta?.isTracking ?: (frame.camera.trackingState == TrackingState.TRACKING)
-                if (tracking || !anchorEstablished) { deadReckonRefView = null; return@run }
                 val att = relocAttitude?.invoke()
                     ?.takeIf { it.ageNs(android.os.SystemClock.elapsedRealtimeNanos()) <= com.hereliesaz.graffitixr.feature.ar.RelocAttitude.MAX_AGE_NS }
-                    ?: return@run
-                val earthFromCv = com.hereliesaz.graffitixr.feature.ar.RelocAttitude.earthFromCvCamera(
-                    att.quaternion,
-                    com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDeviceForDisplayFrame(displayRotationHelper.getRotation() * 90),
-                )
-                val refView = deadReckonRefView
-                val refAtt = deadReckonRefAttitude
-                if (refView == null || refAtt == null) {
-                    deadReckonRefView = viewMatrix.copyOf(); deadReckonRefAttitude = earthFromCv
-                } else {
-                    com.hereliesaz.graffitixr.feature.ar.LostTrackingDeadReckoning.apply(refView, refAtt, earthFromCv, deadReckonOut)
-                    System.arraycopy(deadReckonOut, 0, viewMatrix, 0, 16)
+                val earthFromCv = att?.let {
+                    com.hereliesaz.graffitixr.feature.ar.RelocAttitude.earthFromCvCamera(
+                        it.quaternion,
+                        com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDeviceForDisplayFrame(displayRotationHelper.getRotation() * 90),
+                    )
                 }
+                if (tracking) {
+                    // The reference is the LAST TRACKED frame, kept rolling. The attitude sensor stops
+                    // with the screen, so a reference taken on the first frame after a pocket would
+                    // forget every turn made in it; the north-referenced attitude is absolute, so the
+                    // turn since the last tracked frame is valid across any gap.
+                    if (earthFromCv != null) {
+                        System.arraycopy(viewMatrix, 0, deadReckonRefView, 0, 16)
+                        deadReckonRefAttitude = earthFromCv
+                    }
+                    return@run
+                }
+                val refAtt = deadReckonRefAttitude
+                if (!anchorEstablished || earthFromCv == null || refAtt == null) return@run
+                com.hereliesaz.graffitixr.feature.ar.LostTrackingDeadReckoning.apply(deadReckonRefView, refAtt, earthFromCv, deadReckonOut)
+                System.arraycopy(deadReckonOut, 0, viewMatrix, 0, 16)
             }
 
             // mappingViewMatrix is NOT what ARCore's own getViewMatrix() returns above — it's built

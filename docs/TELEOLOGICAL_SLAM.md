@@ -188,7 +188,8 @@ likely to be enough. Host test: `MapCarriesTheLockWhenTheDoodleIsCoveredAndThePo
 
 **The overlay follows the compass while ARCore is lost.** ARCore's camera pose freezes on a loss, which
 glued the overlay to the screen. With an anchor and a fresh attitude, `ArRenderer` keeps the view and attitude
-at the loss and draws `view_now = D · view_ref`, `D` the camera's rotation since (`LostTrackingDeadReckoning`).
+of the last TRACKED frame (rolling, because the attitude sensor stops with the screen and the
+north-referenced attitude is absolute across any gap) and draws `view_now = D · view_ref`, `D` the camera's rotation since (`LostTrackingDeadReckoning`).
 Rotation only: the camera centre is held, so it is exact for turning in place and a guess after the phone has
 been carried. It is a stand-in; a relock (made against this same view) or ARCore regaining tracking replaces it.
 
