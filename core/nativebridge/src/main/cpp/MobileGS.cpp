@@ -3530,7 +3530,7 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
     g.rows = std::max(4, std::min(48, (int)std::lround(24.0 * Hh / (double)W)));
     const int n = g.cols * g.rows;
     g.weight.assign(n, 0.0f); g.cluster.assign(n, -1); g.features.assign(n, {});
-    g.painted.assign(n, 0); g.pending.assign(n, 0);
+    g.painted.assign(n, 0); g.pending.assign(n, 0); g.paper.assign(n, 0);
 
     cv::Mat rgba;
     if (composite.channels() == 4) rgba = composite;
@@ -3553,6 +3553,27 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
         const cv::Scalar m = cv::mean(cell, opaque);
         cellRgb[idx] = cv::Vec3f((float)m[0], (float)m[1], (float)m[2]);
         used.push_back(idx);
+    }
+    // Paper: cells where the design is as light as the bare wall it goes on. They are not "unpainted",
+    // there is nothing to paint (the pale fog around a figure), so counting them in the denominator
+    // capped a fully painted figure at its own share of the design. The bar is the design's lightest
+    // tones (within kPaperBand of its 90th-percentile cell, and light in absolute terms), and only on
+    // a light wall: with no photo a light wall is assumed, with a dark one nothing is paper (light
+    // paint on dark, where the light cells ARE the work).
+    {
+        std::vector<float> luma;
+        for (int idx : used) luma.push_back(0.299f * cellRgb[idx][0] + 0.587f * cellRgb[idx][1] + 0.114f * cellRgb[idx][2]);
+        bool lightWall = true;
+        if (!mCaptureRgb.empty()) {
+            cv::Mat gw; cv::cvtColor(mCaptureRgb, gw, cv::COLOR_RGB2GRAY);
+            lightWall = cv::mean(gw)[0] >= kPaperMinWallLuma;
+        }
+        if (lightWall && luma.size() >= 8) {
+            std::vector<float> sorted = luma; std::sort(sorted.begin(), sorted.end());
+            const float p90 = sorted[(size_t)((sorted.size() - 1) * 0.9f)];
+            const float bar = std::max(p90 - kPaperBand, kPaperMinDesignLuma);
+            for (size_t j = 0; j < used.size(); ++j) if (luma[j] >= bar) g.paper[(size_t)used[j]] = 1;
+        }
     }
     for (int i = 0; i < (int)featurePts.size(); ++i) {
         const int c = std::min(g.cols - 1, std::max(0, (int)(featurePts[i].x * g.cols / W)));
@@ -4240,7 +4261,10 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
     }
 
     float total = 0, done = 0;
-    for (int i = 0; i < n; ++i) { total += g.weight[i]; if (g.painted[i]) done += g.weight[i]; }
+    for (int i = 0; i < n; ++i) {
+        if (i < (int)g.paper.size() && g.paper[(size_t)i]) continue;   // nothing to paint there
+        total += g.weight[i]; if (g.painted[i]) done += g.weight[i];
+    }
     if (total > 0) mPaintingProgress.store(done / total, std::memory_order_relaxed);
 }
 

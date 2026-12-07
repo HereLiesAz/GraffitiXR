@@ -661,11 +661,15 @@ TEST(MobileGSTeleological, ASoftDesignPaintedInBlackSprayRegistersAsProgress) {
     std::fprintf(stderr, "smoky: matched %d / %d, progress %.3f, featureProgress %.3f | features judged %ld seen %ld | colour judged %ld seen %ld | change judged %ld seen %ld\n",
                  g.corrobMatched(), g.corrobPredicted(), g.getPaintingProgress(), g.getFeatureProgress(),
                  feat[1], feat[2], colour[1], colour[2], change[1], change[2]);
-    // The cell pass reads most of the paint that is really there. NOT asserted: that a fully painted
-    // figure reads as a full design. Progress is paint over the WHOLE design's area, and the pale fog is
-    // bare wall that can never "change", so it tops out near [paintShare] (here 12.7%) however well the
-    // figure is painted. Whether the denominator should drop cells that need no paint is open.
-    EXPECT_GT(g.getPaintingProgress(), 0.6f * paintShare) << "the cell pass missed most of the paint that is there";
+    for (int f = 0; f < designfilters::kCount; ++f) {
+        long fs[5];
+        g.getPassStats(passes::kPassFilterBase + f, fs);
+        std::fprintf(stderr, "smoky: filter %-10s rows %zu judged %ld seen %ld\n", designfilters::name(f),
+                     MobileGSTestPeer::targetSetRows(g, f), fs[1], fs[2]);
+    }
+    // Pale fog is paper (bare wall, nothing to paint) and is outside the measure, so the sprayed figure
+    // reads as a real share of what there is to paint rather than as its share of the whole picture.
+    EXPECT_GT(g.getPaintingProgress(), 1.5f * paintShare) << "paper cells still dilute the progress of a painted figure";
     g.setEvalSyncReloc(false, 1);
     g.destroy();
 }

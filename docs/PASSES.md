@@ -70,6 +70,17 @@ bare wall (a feature the clean-wall photo has at the same place, uniquely) is dr
 matching, so the wall's own texture can neither answer for the design nor make real paint look
 ambiguous.
 
+## Paper: what progress is measured against
+
+Progress is painted cells over the cells that have something to paint. A cell whose design tone is as
+light as bare wall (within `kPaperBand` of the design's 90th-percentile cell, and at least
+`kPaperMinDesignLuma`) is **paper**: the pale fog around a dark figure. It needs no paint, so it is outside
+both numerator and denominator (`PaintGrid::paper`, set in `buildPaintGridLocked`). Before this, a design
+that was mostly pale could not read above its own dark share however well it was painted (device session
+2026-12-07: a painted figure read 4%). Paper is only assumed on a light wall (capture-photo mean luma at least
+`kPaperMinWallLuma`, or no photo); on a dark wall nothing is paper, because there the light cells are the work.
+The three thresholds are unmeasured. Host test: `ASoftDesignPaintedInBlackSprayRegistersAsProgress`.
+
 ## Guards on every set
 
 - **Wall exclusion list**: the bare wall, which is the **clean-wall photo** only (the wall before

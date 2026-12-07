@@ -369,6 +369,12 @@ public:
      * this constant, and it is why E6 measures progress against ground truth rather than trusting
      * it.
      */
+    // Paint grid "paper" cells (see buildPaintGridLocked): how far below the design's 90th-percentile
+    // cell luma still counts as paper, the least luma (0-255) a design cell may have to be paper, and
+    // the least capture-photo luma for the wall to count as light. All unmeasured.
+    static constexpr float kPaperBand = 30.0f;
+    static constexpr float kPaperMinDesignLuma = 150.0f;
+    static constexpr float kPaperMinWallLuma = 110.0f;
     static constexpr uint8_t kCorrobConfirmations = 2;
 
     /** Last [RelocReject]. */
@@ -893,6 +899,7 @@ private:
     struct PaintGrid {
         int cols = 0, rows = 0, k = 0;
         std::vector<float> weight;                 // opaque fraction of the cell (0 = not design)
+        std::vector<uint8_t> paper;                // 1 = the design is as light as bare wall here: needs no paint, outside the progress measure
         std::vector<int> cluster;                  // design colour cluster, -1 when weight == 0
         std::vector<std::vector<int>> features;    // artwork descriptor rows inside the cell
         std::vector<cv::Vec3f> base;               // bare-wall colour (lighting-normalised Lab)

@@ -254,3 +254,20 @@ reading source; nothing here was measured on a device, and the container has no 
       check; Gradle cannot run here (no Android SDK). Trade: while the doodle search card replaces the badge
       (tracking lost) no percent is shown. `hud_progress` strings are now unused.
 - [ ] 8b. "DESIGN" label clipped on the left: needs the rail font/inset source (AzNavRail library); not touched.
+
+## Device session 2026-12-07 — correction (supersedes the ranking above)
+
+Not issues (user): Measure, the DESIGN label, the stage/step pill, the 20 s recapture offer. Done: duplicate
+progress pill removed; low-light warning pill added (`LowLightWarningPolicy`).
+
+The real problem: progress read 4% on a painted figure. Host repro
+(`MobileGSTeleological.ASoftDesignPaintedInBlackSprayRegistersAsProgress`, run `tools/run_native_host_tests.sh`):
+- Feature test: 2 of 13 matched. Soft gradients and flat black give no corners.
+- Filter passes: sketch, mosaic, invert, warm-luma find 0 target rows on a soft design; the rest see ~0-8.
+- Cell (colour) pass sees most of the paint, but progress was measured over the whole design incl. pale fog.
+- [x] Paper cells (design as light as bare wall) excluded from the measure. Progress 9.5% -> 24% in the repro.
+- [ ] Direct per-cell "filled / not filled" vote against hard tone layers of the design (stencil/posterize),
+      projected through the lock's pose, independent of keypoints.
+- [ ] More filters on the design side: hard-edged colour layers (8-bit palette), saturation/contrast boosts.
+- [ ] Device cut still unexplained: sim reads ~75% of painted area, device read far less. Needs the corroboration
+      counts (predicted/matched, margin result) surfaced in the overlay.
