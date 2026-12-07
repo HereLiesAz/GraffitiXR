@@ -930,3 +930,112 @@ TEST(MobileGSTeleological, ConfirmationCountsSurviveAReload) {
     for (uint8_t c : MobileGSTestPeer::corroborated(k)) EXPECT_EQ(0, c);
     g.destroy(); h.destroy(); k.destroy();
 }
+
+// ---- Surface outline mask ------------------------------------------------------------------------
+
+namespace {
+// The persistent map's points, read back through the production export (header: n, rows, cols, type).
+std::vector<cv::Point3f> mapPointsOf(const MobileGS& g) {
+    const std::vector<uint8_t> blob = g.exportWallFeatureMap();
+    std::vector<cv::Point3f> pts;
+    if (blob.size() < 16) return pts;
+    int32_t n = 0;
+    std::memcpy(&n, blob.data(), sizeof n);
+    pts.resize((size_t)n);
+    std::memcpy(pts.data(), blob.data() + 16, (size_t)n * sizeof(cv::Point3f));
+    return pts;
+}
+
+// A map of three known points on the Z = 1 wall plane: inside the outline, outside it, and one
+// 1 m in front of the plane (the surroundings).
+void loadThreePointMap(MobileGS& g, const std::vector<cv::Point3f>& pts) {
+    cv::Mat d(static_cast<int>(pts.size()), 32, CV_8U);
+    cv::randu(d, 0, 255);
+    g.restoreWallFeatureMap(d, pts, std::vector<float>(pts.size(), 0.5f), std::vector<int>(pts.size(), 3),
+                            nullptr, nullptr);
+}
+
+// The left half of the Z = 1 wall, as 3D vertices in the doodle frame (x in [-0.7, 0], y in [-0.6, 0.6]).
+const float kLeftHalf[12] = {-0.7f, -0.6f, 1.f,  0.f, -0.6f, 1.f,  0.f, 0.6f, 1.f,  -0.7f, 0.6f, 1.f};
+} // namespace
+
+TEST(MobileGSOutline, RefusesShapesItCannotUse) {
+    MobileGS g;
+    const float two[6] = {0, 0, 1, 1, 0, 1};
+    const float line[9] = {0, 0, 1, 1, 0, 1, 2, 0, 1};
+    float bad[9] = {0, 0, 1, 1, 0, 1, 0, 1, 1};
+    bad[4] = std::nanf("");
+    EXPECT_FALSE(g.setSurfaceOutline(two, 2));
+    EXPECT_FALSE(g.setSurfaceOutline(line, 3)) << "collinear = zero area";
+    EXPECT_FALSE(g.setSurfaceOutline(bad, 3));
+    EXPECT_FALSE(g.setSurfaceOutline(nullptr, 3));
+    EXPECT_FALSE(g.hasSurfaceOutline());
+    EXPECT_TRUE(g.setSurfaceOutline(kLeftHalf, 4));
+    EXPECT_TRUE(g.hasSurfaceOutline());
+    EXPECT_FALSE(g.setSurfaceOutline(two, 2)) << "a refused shape leaves the standing one";
+    EXPECT_TRUE(g.hasSurfaceOutline());
+    EXPECT_TRUE(g.setSurfaceOutline(nullptr, 0));
+    EXPECT_FALSE(g.hasSurfaceOutline());
+}
+
+TEST(MobileGSOutline, SettingItDropsMapPointsOnTheWallOutsideItAndKeepsTheRest) {
+    MobileGS g;
+    const std::vector<cv::Point3f> pts = {
+        {-0.3f, 0.1f, 1.0f},    // on the wall, inside
+        {0.4f, 0.1f, 1.0f},     // on the wall, outside
+        {0.4f, 0.1f, 2.0f},     // 1 m off the wall: the surroundings
+        {0.03f, 0.1f, 1.0f},    // just past the edge, inside the 5 cm margin
+        {-0.3f, 0.1f, 1.1f},    // 10 cm off the wall plane, inside the slack, inside the shape
+    };
+    loadThreePointMap(g, pts);
+    ASSERT_EQ(5, g.getMapPointCount());
+    const uint64_t rev = g.getWallFeatureMapRevision();
+    ASSERT_TRUE(g.setSurfaceOutline(kLeftHalf, 4));
+    const auto kept = mapPointsOf(g);
+    ASSERT_EQ(4u, kept.size()) << "only the on-wall point outside the shape goes";
+    for (const auto& p : kept) EXPECT_FALSE(p.x == 0.4f && p.z == 1.0f);
+    EXPECT_GT(g.getWallFeatureMapRevision(), rev) << "a changed map must be saved";
+    // No outline = today's behaviour: nothing is removed.
+    MobileGS h;
+    loadThreePointMap(h, pts);
+    EXPECT_EQ(5, h.getMapPointCount());
+}
+
+TEST(MobileGSOutline, ClearingKeepsWhatWasKeptAndStopsMasking) {
+    MobileGS g;
+    loadThreePointMap(g, {{-0.3f, 0.1f, 1.0f}, {0.4f, 0.1f, 1.0f}});
+    ASSERT_TRUE(g.setSurfaceOutline(kLeftHalf, 4));
+    ASSERT_EQ(1, g.getMapPointCount());
+    ASSERT_TRUE(g.setSurfaceOutline(nullptr, 0));
+    EXPECT_EQ(1, g.getMapPointCount()) << "clearing does not resurrect pruned points";
+}
+
+TEST(MobileGSOutline, MapGrowthStaysInsideTheOutline) {
+    const cv::Mat full = makeWall(800, 600);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    auto grow = [&](bool withOutline) {
+        MobileGS g;
+        g.initialize(0, 0);
+        doodleFrontalWall(g, full, K);
+        if (withOutline) EXPECT_TRUE(g.setSurfaceOutline(kLeftHalf, 4));
+        g.setMapRelocEnabled(true);
+        g.setMapBuildEnabled(true);
+        g.setLiveIntrinsics(K);
+        g.setEvalSyncReloc(true, 1);
+        g.setTrackingPoseValid(true);
+        g.scheduleRelocCheck(full);
+        g.scheduleRelocCheck(full);
+        auto pts = mapPointsOf(g);
+        g.setEvalSyncReloc(false, 1);
+        g.destroy();
+        return pts;
+    };
+    const auto open = grow(false);
+    const auto masked = grow(true);
+    int openRight = 0;
+    for (const auto& p : open) if (std::fabs(p.z - 1.f) < 0.15f && p.x > 0.05f) ++openRight;
+    ASSERT_GT(openRight, 0) << "the unmasked map must reach the right half, or this test proves nothing";
+    ASSERT_GT(masked.size(), 0u) << "the masked map must still grow inside the shape";
+    for (const auto& p : masked)
+        if (std::fabs(p.z - 1.f) < 0.15f) EXPECT_LE(p.x, 0.05f + 1e-3f) << "an on-wall point outside the outline was kept";
+}

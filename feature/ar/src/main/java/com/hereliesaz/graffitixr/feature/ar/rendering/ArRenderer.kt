@@ -278,6 +278,26 @@ class ArRenderer(
         outlinePlaneLocal = planeLocal?.copyOf()
     }
 
+    // The project's saved outline, handed to the native map as a mask (drops and stops growing features
+    // on the wall outside the shape). Re-sent every OUTLINE_MASK_PERIOD frames while the wall frame is
+    // trustworthy: the anchor, its rotation correction and the engine all restart over a session, and
+    // a re-send of an unchanged outline costs nothing and changes nothing native-side.
+    @Volatile var surfaceOutlineProvider: (() -> List<Float>?)? = null
+    private var outlineMaskSent = false
+
+    /** GL thread, after [overlayBaseScratch] is final for this frame. */
+    private fun applyOutlineMask(anchorMatrix: FloatArray, wallReady: Boolean) {
+        if (!wallReady || frameCount % OUTLINE_MASK_PERIOD != 7) return
+        val pts = surfaceOutlineProvider?.invoke()?.toFloatArray() ?: FloatArray(0)
+        if (pts.isEmpty()) {
+            if (outlineMaskSent) outlineMaskSent = !slamManager.setSurfaceOutline(FloatArray(0))
+            return
+        }
+        val xyz = com.hereliesaz.graffitixr.feature.ar.anchor.OutlineProjection
+            .toFrameXyz(pts, overlayBaseScratch, anchorMatrix) ?: return
+        outlineMaskSent = slamManager.setSurfaceOutline(xyz)
+    }
+
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
     private fun publishOutlineScreen(view: FloatArray, proj: FloatArray, wallReady: Boolean) {
         val pts = outlinePoints
@@ -3460,6 +3480,7 @@ class ArRenderer(
             wallMeasureAvailable = anchorEstablished && anchorNormalIsWall && overlayRotationCorrectionApplied
             drainWallPointQueue(viewMatrix, projMatrix, wallReady = wallReady)
             publishOutlineScreen(viewMatrix, projMatrix, wallReady)
+            applyOutlineMask(anchorMatrix, wallReady)
 
             // Center the overlay on the matched-marks centroid instead of the screen-center anchor.
             // overlayMarkCenterLocal is the centroid in the doodle anchor's frame; reconstruct
@@ -4270,6 +4291,9 @@ class ArRenderer(
     }
 
     private companion object {
+        /** Frames between re-sends of the saved outline to the native map mask (~2 s at 60 fps). */
+        const val OUTLINE_MASK_PERIOD = 120
+
         // Tripod stream cadence: ~5 frames a second is smooth enough to aim a brush by and cheap to read back.
         const val STREAM_INTERVAL_MS = 200L
 

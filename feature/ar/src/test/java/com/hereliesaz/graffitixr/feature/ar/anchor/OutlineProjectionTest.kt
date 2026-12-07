@@ -57,4 +57,21 @@ class OutlineProjectionTest {
         assertTrue(out[0].isNaN())
         assertEquals(2, OutlineProjection.toScreen(floatArrayOf(1f, 1f), FloatArray(3), id, proj).size)
     }
+
+    @Test
+    fun `corners re-expressed in another frame match a hand-built translation and yaw`() {
+        val anchor = yawThenTranslate(0f, 1f, 0f, -2f)
+        val frame = yawThenTranslate(90f, 1.5f, 0.2f, -2f)          // overlay base, yawed a quarter turn
+        val xyz = OutlineProjection.toFrameXyz(floatArrayOf(1f, 0f, 0f, 1f), frame, anchor)!!
+        // yaw 90 about Y maps local +x to world -z, local +y to +y; then subtract the anchor.
+        assertEquals(0.5f, xyz[0], 1e-5f); assertEquals(0.2f, xyz[1], 1e-5f); assertEquals(-1f, xyz[2], 1e-5f)
+        assertEquals(0.5f, xyz[3], 1e-5f); assertEquals(1.2f, xyz[4], 1e-5f); assertEquals(0f, xyz[5], 1e-5f)
+    }
+
+    @Test
+    fun `toFrameXyz refuses malformed input`() {
+        val id = FloatArray(16).also { it[0] = 1f; it[5] = 1f; it[10] = 1f; it[15] = 1f }
+        org.junit.Assert.assertNull(OutlineProjection.toFrameXyz(floatArrayOf(1f), id, id))
+        org.junit.Assert.assertNull(OutlineProjection.toFrameXyz(floatArrayOf(1f, 1f), FloatArray(3), id))
+    }
 }

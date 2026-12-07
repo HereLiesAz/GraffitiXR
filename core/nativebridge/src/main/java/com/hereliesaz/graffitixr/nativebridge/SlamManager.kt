@@ -653,6 +653,14 @@ class SlamManager @Inject constructor(
      */
     fun setDepthPlacementEnabled(enabled: Boolean) = nativeSetDepthPlacementEnabled(enabled)
 
+    /**
+     * The surface outline as flat doodle-frame vertices [x0, y0, z0, x1, ...] (coplanar, in order).
+     * While set, the persistent map drops and stops growing features that lie on the wall plane
+     * outside the shape; off-plane surroundings are untouched. Empty clears it. False when the
+     * native side refuses the shape (under 3 vertices, non-finite, zero area); nothing changes then.
+     */
+    fun setSurfaceOutline(xyz: FloatArray): Boolean = nativeSetSurfaceOutline(xyz.takeIf { it.isNotEmpty() })
+
     @Volatile private var relocBackoffMs: Pair<Int, Int>? = null
 
     /**
@@ -1189,6 +1197,7 @@ class SlamManager @Inject constructor(
     private external fun nativeSetMapRelocEnabled(enabled: Boolean)
     private external fun nativeSetMapBuildEnabled(enabled: Boolean)
     private external fun nativeSetDepthPlacementEnabled(enabled: Boolean)
+    private external fun nativeSetSurfaceOutline(xyz: FloatArray?): Boolean
     private external fun nativeSetRelocBackoffMs(lockedMs: Int, huntMs: Int)
     private external fun nativeSetLatestDepthMap(data: FloatArray?, w: Int, h: Int, frameW: Int, frameH: Int)
     private external fun nativeGetMapRelocCounts(out: IntArray)

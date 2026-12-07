@@ -5121,6 +5121,7 @@ class ArViewModel @Inject constructor(
         // The renderer assembles the capture record on the GL thread; these hand it the two pieces
         // whose lifecycles live here. Lambdas rather than direct references so the renderer never
         // touches a SensorManager or a location client it does not own.
+        renderer?.surfaceOutlineProvider = { projectRepository.currentProject.value?.surfaceOutline }
         renderer?.attitudeSampler = { attitudeProvider?.snapshot() }
         renderer?.locationSampler = { locationFix() }
         renderer?.savedDesignHalfWidthProvider = {
