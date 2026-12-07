@@ -266,8 +266,8 @@ The real problem: progress read 4% on a painted figure. Host repro
 - Filter passes: sketch, mosaic, invert, warm-luma find 0 target rows on a soft design; the rest see ~0-8.
 - Cell (colour) pass sees most of the paint, but progress was measured over the whole design incl. pale fog.
 - [x] Paper cells (design as light as bare wall) excluded from the measure. Progress 9.5% -> 24% in the repro.
-- [ ] Direct per-cell "filled / not filled" vote against hard tone layers of the design (stencil/posterize),
-      projected through the lock's pose, independent of keypoints.
+- [x] Direct per-cell `fill` pass (id 12) against the design's 4-tone posterize, independent of keypoints; progress is live
+      (un-counts when paint goes). Repro: sim 9.5% -> 44%, back to 7% when the paint is removed.
 - [ ] More filters on the design side: hard-edged colour layers (8-bit palette), saturation/contrast boosts.
 - [ ] Device cut still unexplained: sim reads ~75% of painted area, device read far less. Needs the corroboration
       counts (predicted/matched, margin result) surfaced in the overlay.

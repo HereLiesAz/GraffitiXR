@@ -375,6 +375,10 @@ public:
     static constexpr float kPaperBand = 30.0f;
     static constexpr float kPaperMinDesignLuma = 150.0f;
     static constexpr float kPaperMinWallLuma = 110.0f;
+    // Fill pass: how much of the way from the wall's own level to the design's tone a cell must have
+    // gone to count as filled, and the least contrast (1 - design/paper) a cell needs to be judged.
+    static constexpr float kFillShare = 0.5f;
+    static constexpr float kFillMinContrast = 0.15f;
     static constexpr uint8_t kCorrobConfirmations = 2;
 
     /** Last [RelocReject]. */
@@ -900,6 +904,10 @@ private:
         int cols = 0, rows = 0, k = 0;
         std::vector<float> weight;                 // opaque fraction of the cell (0 = not design)
         std::vector<uint8_t> paper;                // 1 = the design is as light as bare wall here: needs no paint, outside the progress measure
+        std::vector<float> expect;                 // the design's hard-tone-layer luma here over the paper's (0 = no contrast to judge by)
+        std::vector<uint8_t> gone;                 // consecutive ticks a painted cell has been seen NOT to be
+        std::vector<float> baseLuma;               // bare-wall luma per sample point, from the capture photo (-1 = none)
+        bool hasPaper = false;
         std::vector<int> cluster;                  // design colour cluster, -1 when weight == 0
         std::vector<std::vector<int>> features;    // artwork descriptor rows inside the cell
         std::vector<cv::Vec3f> base;               // bare-wall colour (lighting-normalised Lab)

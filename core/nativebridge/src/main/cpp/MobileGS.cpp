@@ -1964,7 +1964,7 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
                 for (size_t r = 0; r < ts.corrob.size(); ++r) {
                     uint8_t& c = ts.corrob[r];
                     if (sm.hit[r]) { if (c < kCorrobConfirmations) ++c; }
-                    else if (sm.observed[r] && c < kCorrobConfirmations) c = 0;
+                    else if (sm.observed[r]) c = (c >= kCorrobConfirmations) ? (uint8_t)(kCorrobConfirmations - 1) : 0;
                 }
             }
             if (mArtworkPromoted.size() != (size_t)artDescs.rows) mArtworkPromoted.assign(artDescs.rows, 0);
@@ -1985,8 +1985,11 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
                 // matched drops back to zero until confirmed. Counting hits ever let two chance
                 // matches on bare wall, hundreds of attempts apart, mark a feature painted for good.
                 // Once confirmed it stays (progress is cumulative); only unconfirmed ones reset.
+                // Progress is what the wall shows NOW: a confirmed feature that is looked for in view and
+                // not found stops counting (one level down), and is confirmed again by new hits. Unobserved
+                // features (out of view, no pose) keep their count.
                 if (hit[a]) { if (c < kCorrobConfirmations) ++c; }
-                else if (observed[a] && c < kCorrobConfirmations) c = 0;
+                else if (observed[a]) c = (c >= kCorrobConfirmations) ? (uint8_t)(kCorrobConfirmations - 1) : 0;
                 if (c >= kCorrobConfirmations) ++everCorroborated;
                 // Teleological promotion: a confirmed design feature is paint on the wall, at the
                 // place the design put it. It joins the reloc reference set (see kMaxPaintMarks).
@@ -2982,6 +2985,12 @@ void MobileGS::getPassLegend(float* out) const {
                 total += 1;
                 if (i < mGrid.painted.size() && mGrid.painted[i]) confirmed += 1;
             }
+        } else if (p == passes::kPassFill) {
+            for (size_t i = 0; i < mGrid.weight.size(); ++i) {
+                if (mGrid.weight[i] <= 0 || (i < mGrid.paper.size() && mGrid.paper[i])) continue;
+                total += 1;
+                if (i < mGrid.painted.size() && mGrid.painted[i]) confirmed += 1;
+            }
         } else if (p >= passes::kPassFilterBase && p < passes::kPassChange) {
             const size_t f = (size_t)(p - passes::kPassFilterBase);
             if (f < mTargetSets.size()) {
@@ -3531,6 +3540,7 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
     const int n = g.cols * g.rows;
     g.weight.assign(n, 0.0f); g.cluster.assign(n, -1); g.features.assign(n, {});
     g.painted.assign(n, 0); g.pending.assign(n, 0); g.paper.assign(n, 0);
+    g.expect.assign(n, 0.0f); g.gone.assign(n, 0);
 
     cv::Mat rgba;
     if (composite.channels() == 4) rgba = composite;
@@ -3573,6 +3583,32 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
             const float p90 = sorted[(size_t)((sorted.size() - 1) * 0.9f)];
             const float bar = std::max(p90 - kPaperBand, kPaperMinDesignLuma);
             for (size_t j = 0; j < used.size(); ++j) if (luma[j] >= bar) g.paper[(size_t)used[j]] = 1;
+            g.hasPaper = true;
+        }
+    }
+    // The design's hard tone layers (four-tone posterize: flat fills, no gradients), per cell, against
+    // the paper's own tone. The fill pass asks whether the wall has gone that far dark there.
+    if (g.hasPaper) {
+        const cv::Mat tone = designfilters::apply(designfilters::kPosterize4, composite);
+        if (!tone.empty() && tone.size() == composite.size()) {
+            std::vector<float> cellTone((size_t)n, -1.0f), paperTones;
+            for (int idx : used) {
+                const int r = idx / g.cols, c = idx % g.cols;
+                const cv::Rect rc(c * W / g.cols, r * Hh / g.rows, (c + 1) * W / g.cols - c * W / g.cols,
+                                  (r + 1) * Hh / g.rows - r * Hh / g.rows);
+                if (rc.width <= 0 || rc.height <= 0) continue;
+                cellTone[(size_t)idx] = (float)cv::mean(tone(rc))[0];
+                if (g.paper[(size_t)idx]) paperTones.push_back(cellTone[(size_t)idx]);
+            }
+            if (!paperTones.empty()) {
+                std::nth_element(paperTones.begin(), paperTones.begin() + paperTones.size() / 2, paperTones.end());
+                const float paperTone = std::max(1.0f, paperTones[paperTones.size() / 2]);
+                for (int idx : used) {
+                    if (g.paper[(size_t)idx] || cellTone[(size_t)idx] < 0) continue;
+                    const float ratio = cellTone[(size_t)idx] / paperTone;
+                    if (1.0f - ratio >= kFillMinContrast) g.expect[(size_t)idx] = std::max(0.02f, ratio);
+                }
+            }
         }
     }
     for (int i = 0; i < (int)featurePts.size(); ++i) {
@@ -4015,7 +4051,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
     const int ec = g.cols + 2, er = g.rows + 2, en = ec * er;
     if ((int)g.base.size() != en) {
         g.base.assign(en, cv::Vec3f()); g.hasBase.assign(en, 0); g.baseGroup.assign(en, -1);
-        g.baseClean.assign(en, cv::Vec3f()); g.hasBaseClean.assign(en, 0);
+        g.baseClean.assign(en, cv::Vec3f()); g.hasBaseClean.assign(en, 0); g.baseLuma.assign(en, -1.0f);
         g.baseGroupsBuilt = false;
     }
     auto designIdx = [&](int e) {            // -1 for ring cells
@@ -4061,6 +4097,34 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
             toLab(cols); normaliseL(cols);
             for (size_t j = 0; j < idxs.size(); ++j) { g.base[idxs[j]] = cols[j]; g.hasBase[idxs[j]] = 1; }
             g.baseGroupsBuilt = false;
+        }
+    }
+
+    // 1a. The fill pass's baseline: the bare wall's raw luma at every sample point, from the capture photo,
+    //     by the same five-point median the live frame is read with, so a dark crack or a flake of old
+    //     paint in the wall is in the baseline and does not read as new paint.
+    auto cellLuma = [&](const cv::Mat& img, const glm::mat4& camFromX, const float* k, int e) -> float {
+        const float cw = 2.0f * mDesignHalfW / g.cols, ch = 2.0f * mDesignHalfH / g.rows;
+        const float ox[5] = {0, -0.3f, 0.3f, -0.3f, 0.3f}, oy[5] = {0, -0.3f, -0.3f, 0.3f, 0.3f};
+        std::vector<float> s5;
+        for (int q = 0; q < 5; ++q) {
+            glm::vec4 X = centre(e); X.x += ox[q] * cw; X.y += oy[q] * ch;
+            float u, v; cv::Vec3f rgb;
+            if (project(camFromX, X, k, u, v) && sampleRgb(img, u, v, 2, rgb))
+                s5.push_back(0.299f * rgb[0] + 0.587f * rgb[1] + 0.114f * rgb[2]);
+        }
+        if (s5.size() < 3) return -1.0f;
+        std::nth_element(s5.begin(), s5.begin() + s5.size() / 2, s5.end());
+        return s5[s5.size() / 2];
+    };
+    if (g.hasPaper && !mCaptureRgb.empty() && mCaptureIntr[0] > 0 &&
+        std::any_of(g.baseLuma.begin(), g.baseLuma.end(), [](float b) { return b < 0; }) &&
+        doodleFrameIsCaptureCamera(mWallKeypoints3D)) {
+        for (int e = 0; e < en; ++e) {
+            if (g.baseLuma[e] >= 0) continue;
+            const int d = designIdx(e);
+            if (d >= 0 && g.painted[(size_t)d]) continue;   // paint, not bare wall
+            g.baseLuma[e] = cellLuma(mCaptureRgb, fpFromDesign, mCaptureIntr, e);
         }
     }
 
@@ -4186,11 +4250,37 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
     long seen[passes::kPassCount] = {};
     std::vector<cv::Vec3f> paintMean(g.k);
     for (int k = 0; k < g.k; ++k) if (g.paintN[k] > 0) paintMean[k] = g.paintSum[k] * (1.0f / g.paintN[k]);
+    // Fill pass: raw (not lighting-normalised) luma over each visible cell, from five points across it, as a
+    // ratio to the wall's own level in THIS frame (the median of the visible paper cells, which are bare
+    // wall by construction). A shadow over the whole job moves wall and cell together and cancels; a
+    // hand over one cell reads as paint there for as long as it stays, and stops counting when it goes.
+    std::vector<float> lumaVis(vis.size(), -1.0f);
+    float wallNow = -1.0f, gain = -1.0f;   // the wall's level now; now over the photo's, for lighting
+    if (g.hasPaper) {
+        std::vector<float> paperLuma, ringLuma, paperBase;
+        for (size_t j = 0; j < vis.size(); ++j) {
+            const int e = vis[j];
+            lumaVis[j] = cellLuma(rgbFrame, camFromDesign, K, e);
+            if (lumaVis[j] < 0) continue;
+            const int d = designIdx(e);
+            if (d >= 0 && g.paper[(size_t)d]) { paperLuma.push_back(lumaVis[j]); if (g.baseLuma[e] > 0) paperBase.push_back(g.baseLuma[e]); }
+            else if (d < 0 || g.weight[(size_t)d] <= 0) ringLuma.push_back(lumaVis[j]);
+        }
+        std::vector<float>& ref = paperLuma.size() >= 3 ? paperLuma : ringLuma;
+        if (ref.size() >= 3) {
+            std::nth_element(ref.begin(), ref.begin() + ref.size() / 2, ref.end());
+            wallNow = ref[ref.size() / 2];
+        }
+        if (wallNow > 0 && paperBase.size() >= 3) {
+            std::nth_element(paperBase.begin(), paperBase.begin() + paperBase.size() / 2, paperBase.end());
+            gain = wallNow / std::max(1.0f, paperBase[paperBase.size() / 2]);
+        }
+    }
     for (size_t j = 0; j < vis.size(); ++j) {
         const int e = vis[j];
         if (!isDesign(e)) continue;
         const int i = designIdx(e);
-        if (g.painted[i]) continue;
+        if (g.paper[(size_t)i]) continue;   // nothing to paint there: not judged, not counted
         const int k = g.cluster[i];
         // Feature evidence: at least half of the cell's design features confirmed on the wall.
         bool byFeatures = false;
@@ -4236,18 +4326,35 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         }
         if (!changeVerdict.empty()) votes[passes::kPassChange] = changeVerdict[(size_t)i];
         votes[passes::kPassColour] = !colourJudged ? passes::kNoData : (byColour ? passes::kPresent : passes::kAbsent);
+        if (wallNow > 0 && lumaVis[j] >= 0 && g.expect[(size_t)i] > 0) {
+            // Filled when the wall here has gone at least kFillShare of the way from its own level to the
+            // design's tone layer: ratio <= 1 - share * (1 - expected).
+            // Against this cell's OWN bare wall (photo baseline scaled by the lighting now) when there is one,
+            // else against the wall's general level.
+            const float own = (gain > 0 && g.baseLuma[e] > 0) ? g.baseLuma[e] * gain : wallNow;
+            const float observed = lumaVis[j] / std::max(1.0f, own);
+            votes[passes::kPassFill] = observed <= 1.0f - kFillShare * (1.0f - g.expect[(size_t)i])
+                ? passes::kPresent : passes::kAbsent;
+        }
         for (int pidx = 0; pidx < passes::kPassCount; ++pidx) {
             if (votes[pidx] == passes::kNoData) continue;
             ++judged[pidx];
             if (votes[pidx] == passes::kPresent) ++seen[pidx];
         }
+        // A cell counts while it is seen painted and stops counting when it is seen not to be: a verdict
+        // takes kGridConfirm agreeing ticks either way, and a tick that judges nothing (out of view, no
+        // reference) changes nothing. Progress is what the wall shows now, not what it once showed.
+        bool anyVote = false;
+        for (int pidx = 0; pidx < passes::kPassCount; ++pidx) if (votes[pidx] != passes::kNoData) { anyVote = true; break; }
         if (passes::combineVotes(votes, passes::kPassCount)) {
-            if (++g.pending[i] >= kGridConfirm) {
+            g.gone[i] = 0;
+            if (++g.pending[i] >= kGridConfirm && !g.painted[i]) {
                 g.painted[i] = 1;
                 if (k >= 0) { g.paintSum[k] += cur[j]; g.paintN[k] += 1; }
             }
-        } else {
+        } else if (anyVote) {
             g.pending[i] = 0;
+            if (g.painted[i] && ++g.gone[i] >= kGridConfirm) { g.painted[i] = 0; g.gone[i] = 0; }
         }
     }
 

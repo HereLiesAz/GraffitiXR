@@ -674,6 +674,43 @@ TEST(MobileGSTeleological, ASoftDesignPaintedInBlackSprayRegistersAsProgress) {
     g.destroy();
 }
 
+// Progress is what the wall shows now: paint that is covered or gone stops counting (a shadow or a hand
+// counts only while it is there), and a frame that cannot judge a cell leaves it as it was.
+TEST(MobileGSTeleological, ProgressFollowsWhatTheWallShowsNowNotWhatItOnceShowed) {
+    MobileGS g;
+    g.initialize(0, 0);
+    const float K[4] = {700.f, 700.f, 400.f, 300.f};
+    const cv::Mat bare = makeWall(800, 600, 0x51de);
+    const cv::Mat design = makeSmokyFigure(800, 600);
+    doodleFrontalWall(g, bare, K);
+    g.setCaptureImage(bare, K);
+    g.setArtworkDoodle(design, nullptr, 0, 0, 0, nullptr, nullptr);
+    const float hw = 800.f / (2.0f * K[0]), hh = 600.f / (2.0f * K[1]);
+    const float place[16] = {1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0.0f, 0.0f, 1.0f, 1};
+    g.setDesignPlacement(place, hw, hh);
+    cv::Mat painted = bare.clone(), blur; cv::GaussianBlur(design, blur, cv::Size(0, 0), 1.5);
+    for (int y = 0; y < painted.rows; ++y) for (int x = 0; x < painted.cols; ++x) {
+        const float a = std::min(1.f, std::max(0.f, (150.f - blur.at<cv::Vec3b>(y, x)[0]) / 60.f));
+        cv::Vec3b& px = painted.at<cv::Vec3b>(y, x);
+        for (int c = 0; c < 3; ++c) px[c] = (uchar)(px[c] * (1.f - a) + 20.f * a);
+    }
+    g.setLiveIntrinsics(K);
+    g.setEvalSyncReloc(true, 1);
+    for (int i = 0; i < 6; ++i) g.scheduleRelocCheck(painted);
+    const float withPaint = g.getPaintingProgress();
+    ASSERT_GT(withPaint, 0.15f) << "the painted wall did not count";
+    for (int i = 0; i < 6; ++i) g.scheduleRelocCheck(bare);   // the paint is gone (covered, or a hand moved off)
+    std::fprintf(stderr, "live: with paint %.3f, after it went %.3f (reloc %d, gate %d)\n", withPaint, g.getPaintingProgress(),
+                 (int)g.lastRelocReject(), (int)g.corrobGateReason());
+    for (int pidx : {(int)passes::kPassFeatures, (int)passes::kPassColour, (int)passes::kPassFill}) {
+        long ps[5]; g.getPassStats(pidx, ps);
+        std::fprintf(stderr, "live: pass %d lastObserved %ld lastPresent %ld\n", pidx, ps[3], ps[4]);
+    }
+    EXPECT_LT(g.getPaintingProgress(), 0.5f * withPaint) << "paint that is no longer there still counted";
+    g.setEvalSyncReloc(false, 1);
+    g.destroy();
+}
+
 // ---- Pass B: change against the clean wall, judged by shape ------------------------------------------
 
 namespace {
