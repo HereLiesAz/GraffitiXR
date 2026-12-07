@@ -1271,6 +1271,18 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetMapRelocCounts(
     env->SetIntArrayRegion(out, 0, 2, counts);
 }
 
+JNIEXPORT jboolean JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetSurfaceOutline(JNIEnv* env, jobject, jfloatArray xyz) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return JNI_FALSE;
+    if (!xyz) return gSlamEngine->setSurfaceOutline(nullptr, 0) ? JNI_TRUE : JNI_FALSE;
+    const jsize len = env->GetArrayLength(xyz);
+    if (len % 3 != 0) return JNI_FALSE;
+    std::vector<float> buf((size_t)len);
+    if (len > 0) env->GetFloatArrayRegion(xyz, 0, len, buf.data());
+    return gSlamEngine->setSurfaceOutline(buf.data(), (int)(len / 3)) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetDepthPlacementEnabled(JNIEnv*, jobject, jboolean enabled) {
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);

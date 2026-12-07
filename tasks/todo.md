@@ -316,9 +316,13 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
       (crosshair carries it, next tap drops), long-press/Delete removes; Undo last vertex; Clear; edge lengths shown
       in Settings units. `MeasureUi`/`WallMeasure` two-tap flow and `wallWidthMeters` read paths removed or derived
       from the outline's longest edge (keep the saved field readable for old projects).
-- [ ] 4. Native mask: `MobileGS::setSurfaceOutline(plane-local polygon, doodle_from_design)`; drop wall/map feature
-      candidates outside it in `generateDoodle`, `growMapFromReloc`, and the reloc/corroboration sets; no outline =
-      today's behaviour (regression-pinned). Host tests for inside/outside/none.
+- [x] 4. Native mask: `MobileGS::setSurfaceOutline(xyz, n)` (doodle-frame vertices; Newell plane, 5 cm margin,
+      15 cm plane slack). While set, the persistent map drops existing and refuses new features that lie ON the wall
+      plane outside the shape; off-plane surroundings are untouched; none/clear = today's behaviour. Renderer re-sends
+      the project's outline every 120 frames while the wall frame is trustworthy (`OutlineProjection.toFrameXyz`).
+      Host tests: refusals, prune/keep, clear, growth stays inside. NOT masked (deliberately): the Doodle's own marks
+      (`generateDoodle`, `mWallKeypoints3D`) and corroboration sets - they are the artwork, not discovered features.
+      Known residual: overlay-base vs anchor rotation (see ArRenderer footprint note) is covered by the margin only.
 - [ ] 5. Progress area: paint-grid cells outside the outline leave the denominator (`MobileGSTeleological` tests).
 - [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
 - [ ] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op), TELEOLOGICAL_SLAM (mask).

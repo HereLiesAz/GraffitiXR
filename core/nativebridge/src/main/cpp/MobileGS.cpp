@@ -1622,6 +1622,81 @@ void MobileGS::setLatestDepthMap(const float* data, int w, int h, int frameW, in
     mDepthW = w; mDepthH = h; mDepthFrameW = frameW; mDepthFrameH = frameH;
 }
 
+bool MobileGS::outlineRejectsLocked(const cv::Point3f& p) const {
+    if (mOutline2D.empty()) return false;
+    const glm::vec3 d(p.x - mOutlineO.x, p.y - mOutlineO.y, p.z - mOutlineO.z);
+    if (std::fabs(glm::dot(d, mOutlineN)) > kOutlinePlaneSlackM) return false;   // off the wall: surroundings
+    const float x = glm::dot(d, mOutlineU), y = glm::dot(d, mOutlineV);
+    // Inside (even-odd), or within the margin of an edge.
+    bool inside = false;
+    const size_t n = mOutline2D.size();
+    double nearest2 = 1e30;
+    for (size_t i = 0, j = n - 1; i < n; j = i++) {
+        const cv::Point2f& a = mOutline2D[i]; const cv::Point2f& b = mOutline2D[j];
+        if (((a.y > y) != (b.y > y)) && (x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x)) inside = !inside;
+        const double ex = b.x - a.x, ey = b.y - a.y, l2 = ex * ex + ey * ey;
+        double t = l2 > 0 ? ((x - a.x) * ex + (y - a.y) * ey) / l2 : 0.0;
+        t = std::min(1.0, std::max(0.0, t));
+        const double qx = a.x + t * ex - x, qy = a.y + t * ey - y;
+        nearest2 = std::min(nearest2, qx * qx + qy * qy);
+    }
+    return !inside && nearest2 > (double)kOutlineMarginM * kOutlineMarginM;
+}
+
+bool MobileGS::setSurfaceOutline(const float* xyz, int n) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (n == 0) { mOutline2D.clear(); return true; }
+    if (!xyz || n < 3) return false;
+    for (int i = 0; i < n * 3; ++i) if (!std::isfinite(xyz[i])) return false;
+    glm::vec3 c(0.f);
+    for (int i = 0; i < n; ++i) c += glm::vec3(xyz[3*i], xyz[3*i+1], xyz[3*i+2]);
+    c /= (float)n;
+    glm::vec3 nrm(0.f);                                   // Newell's method: robust to a non-convex shape
+    for (int i = 0; i < n; ++i) {
+        const glm::vec3 a(xyz[3*i], xyz[3*i+1], xyz[3*i+2]);
+        const int k = (i + 1) % n;
+        const glm::vec3 b(xyz[3*k], xyz[3*k+1], xyz[3*k+2]);
+        nrm.x += (a.y - b.y) * (a.z + b.z);
+        nrm.y += (a.z - b.z) * (a.x + b.x);
+        nrm.z += (a.x - b.x) * (a.y + b.y);
+    }
+    const float len = glm::length(nrm);
+    if (!(len > 1e-6f)) return false;                     // zero area
+    nrm /= len;
+    glm::vec3 u = glm::vec3(xyz[0], xyz[1], xyz[2]) - c;
+    u -= nrm * glm::dot(u, nrm);
+    if (!(glm::length(u) > 1e-6f)) return false;
+    u = glm::normalize(u);
+    const glm::vec3 v = glm::cross(nrm, u);
+    std::vector<cv::Point2f> poly; poly.reserve((size_t)n);
+    for (int i = 0; i < n; ++i) {
+        const glm::vec3 d = glm::vec3(xyz[3*i], xyz[3*i+1], xyz[3*i+2]) - c;
+        poly.emplace_back(glm::dot(d, u), glm::dot(d, v));
+    }
+    mOutlineO = c; mOutlineU = u; mOutlineV = v; mOutlineN = nrm;
+    mOutline2D.swap(poly);
+
+    // Drop what the map already holds outside the shape (compacting the four parallel arrays).
+    const size_t m = mMapPoints3D.size();
+    if (m == 0 || mMapDescriptors.rows != (int)m) return true;
+    std::vector<size_t> kept; kept.reserve(m);
+    for (size_t i = 0; i < m; ++i) if (!outlineRejectsLocked(mMapPoints3D[i])) kept.push_back(i);
+    if (kept.size() == m) return true;
+    std::vector<cv::Point3f> np; std::vector<float> nc; std::vector<int> no; cv::Mat nd;
+    nd.create((int)kept.size(), mMapDescriptors.cols, mMapDescriptors.type());
+    const bool haveConf = mMapConfidence.size() == m, haveObs = mMapObs.size() == m;
+    for (size_t k = 0; k < kept.size(); ++k) {
+        const size_t i = kept[k];
+        np.push_back(mMapPoints3D[i]);
+        nc.push_back(haveConf ? mMapConfidence[i] : 1.0f);
+        no.push_back(haveObs ? mMapObs[i] : 1);
+        mMapDescriptors.row((int)i).copyTo(nd.row((int)k));
+    }
+    mMapPoints3D.swap(np); mMapConfidence.swap(nc); mMapObs.swap(no); mMapDescriptors = nd;
+    mMapRevision.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+
 void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv::KeyPoint>& kps,
                                 const cv::Mat& descs, double fx, double fy, double cx, double cy) {
     if (descs.empty() || kps.empty() || (int)kps.size() != descs.rows) return;
@@ -1818,6 +1893,7 @@ void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
             if (t < 0.1f * wallZ || t > 10.f * wallZ) continue;
         }
         glm::vec3 P = camCenter + t * dir;
+        if (outlineRejectsLocked(cv::Point3f(P.x, P.y, P.z))) continue;   // on the wall, off the surface
         // P is already in the doodle object frame. For standalone that is the centred
         // SphereSLAM page frame; storing it verbatim is the frame-preservation contract.
         mMapPoints3D.push_back(cv::Point3f(P.x, P.y, P.z));

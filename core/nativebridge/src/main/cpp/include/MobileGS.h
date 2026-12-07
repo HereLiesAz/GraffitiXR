@@ -102,6 +102,14 @@ public:
     // stashed depth, the map builds exactly as before (wall-plane back-projection only), so the classic
     // planar path is byte-for-byte unchanged. Standalone + feature-map flag opts in.
     void setDepthPlacementEnabled(bool e) { mDepthPlacementEnabled.store(e, std::memory_order_relaxed); }
+    // Surface outline: the user's outline of the wall or canvas, as [n] vertices (x,y,z each) in the
+    // doodle frame, in order, coplanar on the wall. While set, the persistent map neither keeps nor
+    // grows features that lie ON that wall plane but OUTSIDE the outline (a ladder, a neighbouring
+    // mural, a parked car's reflection); features off the plane (the surroundings) are untouched. n == 0
+    // clears it; the map is not restored (it relearns). Returns false, and clears nothing, for fewer
+    // than 3 vertices, a non-finite value, or a degenerate (zero-area) shape. Thread-safe.
+    bool setSurfaceOutline(const float* xyz, int n);
+    bool hasSurfaceOutline() const { std::lock_guard<std::mutex> lock(mMutex); return !mOutline2D.empty(); }
     // Pause between reloc passes, locked / hunting. Defaults 200 / 60 ms; the host raises them under
     // device stress (thermal, power-save, low battery). Clamped to [kRelocBackoffMinMs, kRelocBackoffMaxMs];
     // read before each pause, so a change applies from the next pass.
@@ -1122,6 +1130,14 @@ private:
         mCorroborationConfidence.store(c * kCorroborationDecay, std::memory_order_relaxed);
     }
 
+    // Surface outline (see setSurfaceOutline). mOutline2D empty = none. Plane basis: origin, u, v, normal.
+    std::vector<cv::Point2f> mOutline2D;
+    glm::vec3 mOutlineO{0.f}, mOutlineU{1.f, 0.f, 0.f}, mOutlineV{0.f, 1.f, 0.f}, mOutlineN{0.f, 0.f, 1.f};
+    // True when [p] lies on the outline's plane (within kOutlinePlaneSlackM) but outside the shape
+    // (beyond kOutlineMarginM). False with no outline. Caller holds mMutex.
+    bool outlineRejectsLocked(const cv::Point3f& p) const;
+    static constexpr float kOutlinePlaneSlackM = 0.15f;
+    static constexpr float kOutlineMarginM = 0.05f;
     // --- Persistent wall feature map (lean reloc backbone; docs/RELOC_MAP_DESIGN.md) ---
     // Co-registered to the doodle anchor. Phase 2a stores it; reloc matching (Phase 2b) is gated
     // separately, so today this is inert state with no effect on relocalization.

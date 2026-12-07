@@ -33,4 +33,25 @@ object OutlineProjection {
         }
         return out
     }
+
+    /**
+     * Outline corners as flat (x, y, z) in the frame of [into]: [points] are frame-local x/y (z = 0)
+     * in [frame]; the result is `inverse(into) * frame * (x, y, 0, 1)`. Used to hand the outline to
+     * the native map in the doodle (anchor) frame. Null when any matrix is the wrong size or the
+     * result is non-finite. Carries the rotation residual of the overlay base frame vs the anchor
+     * (see ArRenderer's footprint note); the native mask has a 5 cm margin for it.
+     */
+    fun toFrameXyz(points: FloatArray, frame: FloatArray, into: FloatArray): FloatArray? {
+        if (frame.size != 16 || into.size != 16 || points.size % 2 != 0) return null
+        val m = com.hereliesaz.sphereslam.math.RigidMath.multiply(
+            com.hereliesaz.sphereslam.math.RigidMath.rigidInverse(into), frame,
+        )
+        val n = points.size / 2
+        val out = FloatArray(n * 3)
+        for (i in 0 until n) {
+            val x = points[2 * i]; val y = points[2 * i + 1]
+            for (r in 0 until 3) out[3 * i + r] = m[r] * x + m[4 + r] * y + m[12 + r]
+        }
+        return out.takeIf { o -> o.all { it.isFinite() } }
+    }
 }
