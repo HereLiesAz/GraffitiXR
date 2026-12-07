@@ -186,6 +186,12 @@ With no attitude or no earlier lock the eligible map is tried whole (capped at `
 this the map was skipped whenever the pose was stale, which is exactly when the original marks are least
 likely to be enough. Host test: `MapCarriesTheLockWhenTheDoodleIsCoveredAndThePoseIsStale`.
 
+**The overlay follows the compass while ARCore is lost.** ARCore's camera pose freezes on a loss, which
+glued the overlay to the screen. With an anchor and a fresh attitude, `ArRenderer` keeps the view and attitude
+at the loss and draws `view_now = D · view_ref`, `D` the camera's rotation since (`LostTrackingDeadReckoning`).
+Rotation only: the camera centre is held, so it is exact for turning in place and a guess after the phone has
+been carried. It is a stand-in; a relock (made against this same view) or ARCore regaining tracking replaces it.
+
 After a loss, PoseFusion snaps to a spread-gated relock with at least
 `COLD_SNAP_MIN_INLIERS` inliers instead of easing in. A weak fix that disagrees
 with the standing correction still needs `DIVERGED_AGREEMENT` agreeing fixes
