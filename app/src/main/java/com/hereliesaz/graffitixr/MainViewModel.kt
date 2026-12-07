@@ -368,7 +368,6 @@ class MainViewModel @Inject constructor(
                             sphereSlamFingerprint = doodle,
                             // A new target may be another wall: its normal is learned afresh.
                             doodleWallNormalEnu = emptyList(),
-                    doodleEarthFrame = emptyList(),
                             doodleEarthFrame = emptyList(),
                             sphereSlamFingerprintFrameVersion =
                                 com.hereliesaz.graffitixr.common.model.SPHERE_SLAM_FINGERPRINT_FRAME_VERSION,
