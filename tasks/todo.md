@@ -323,7 +323,9 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
       Host tests: refusals, prune/keep, clear, growth stays inside. NOT masked (deliberately): the Doodle's own marks
       (`generateDoodle`, `mWallKeypoints3D`) and corroboration sets - they are the artwork, not discovered features.
       Known residual: overlay-base vs anchor rotation (see ArRenderer footprint note) is covered by the margin only.
-- [ ] 5. Progress area: paint-grid cells outside the outline leave the denominator (`MobileGSTeleological` tests).
+- [x] 5. Progress area: design cells whose centre is on the wall outside the outline are excluded from judging and
+      from the progress denominator, like paper (`updatePaintGrid`). Test: outline round the figure raises progress,
+      outline round bare wall gives 0. With every cell excluded the last value stands (total == 0 publishes nothing).
 - [ ] 6. Later: overlay clip to the outline; corner homography + one real edge length for scale/rectified view.
 - [ ] 7. Docs: FEATURE_REFERENCE (Measure section → Outline), ARCHITECTURE (op), TELEOLOGICAL_SLAM (mask).
 

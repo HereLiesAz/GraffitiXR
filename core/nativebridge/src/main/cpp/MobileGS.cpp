@@ -4248,6 +4248,21 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         return std::isfinite(u) && std::isfinite(v);
     };
     auto isDesign = [&](int e) { const int d = designIdx(e); return d >= 0 && g.weight[d] > 0; };
+    // Cells whose centre lies on the wall outside the surface outline (setSurfaceOutline): nothing of the
+    // wall is there, so like paper they are neither judged nor counted. Empty with no outline.
+    std::vector<uint8_t> outside;
+    if (!mOutline2D.empty()) {
+        outside.assign((size_t)n, 0);
+        for (int e = 0; e < en; ++e) {
+            const int d = designIdx(e);
+            if (d < 0) continue;
+            const glm::vec4 f = fpFromDesign * centre(e);
+            outside[(size_t)d] = outlineRejectsLocked(cv::Point3f(f.x, f.y, f.z)) ? 1 : 0;
+        }
+    }
+    auto excluded = [&](int i) {
+        return (i < (int)g.paper.size() && g.paper[(size_t)i]) || (!outside.empty() && outside[(size_t)i]);
+    };
 
     // 1. Bare-wall colours from the capture photo. For a capture-camera doodle (ARCore
     //    metric/depth) the doodle frame IS the capture camera's, so camFromFp at capture is the
@@ -4457,7 +4472,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         const int e = vis[j];
         if (!isDesign(e)) continue;
         const int i = designIdx(e);
-        if (g.paper[(size_t)i]) continue;   // nothing to paint there: not judged, not counted
+        if (excluded(i)) continue;   // paper, or off the outlined surface: not judged, not counted
         const int k = g.cluster[i];
         // Feature evidence: at least half of the cell's design features confirmed on the wall.
         bool byFeatures = false;
@@ -4546,7 +4561,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
 
     float total = 0, done = 0;
     for (int i = 0; i < n; ++i) {
-        if (i < (int)g.paper.size() && g.paper[(size_t)i]) continue;   // nothing to paint there
+        if (excluded(i)) continue;   // nothing to paint there (paper, or off the outlined surface)
         total += g.weight[i]; if (g.painted[i]) done += g.weight[i];
     }
     if (total > 0) mPaintingProgress.store(done / total, std::memory_order_relaxed);
