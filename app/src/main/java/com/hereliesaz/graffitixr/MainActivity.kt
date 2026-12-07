@@ -126,6 +126,7 @@ import com.hereliesaz.graffitixr.common.model.FusionState
 import com.hereliesaz.graffitixr.common.model.RelocReject
 import com.hereliesaz.graffitixr.common.model.RelocState
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHint
+import com.hereliesaz.graffitixr.feature.ar.LowLightWarningPolicy
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHintMath
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhase
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhaseTracker
@@ -1788,6 +1789,30 @@ class MainActivity : AppCompatActivity() {
                                             .padding(top = 16.dp, end = 16.dp),
                                         strings = strings
                                     )
+                                }
+                            }
+
+                            // Low-light warning: darkness starves tracking (device session 2026-12-07: loss
+                            // clustered in the dark frames) and nothing outside the scan phase said so.
+                            // Read-only badge, so top band (docs/UI_UX.md "Thumb Range Only").
+                            if (editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings) {
+                                var lowLight by remember { mutableStateOf(false) }
+                                LaunchedEffect(arUiState.lightLevel) {
+                                    lowLight = LowLightWarningPolicy.next(lowLight, arUiState.lightLevel)
+                                }
+                                if (lowLight) {
+                                    Row(
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .padding(top = 16.dp)
+                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
+                                        Text(strings.ar.scanHintTooDark, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                    }
                                 }
                             }
 
