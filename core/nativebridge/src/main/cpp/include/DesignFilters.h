@@ -23,6 +23,10 @@ enum Id : int {
     kInvert,          //!< the negative
     kWarmLuma,        //!< red-weighted luminance: separates what plain grey merges
     kStencil3,        //!< stencil layers (the old StencilProcessor): black, grey, white; see stencilLayers
+    // Appended after kStencil3 so ids already saved with a project (target sets are stored by index) keep meaning.
+    kColor8,          //!< 8-bit colour layers (3-3-2 bits per channel), shown as the quantised picture's grey
+    kSaturation,      //!< how colourful each place is, stretched to the full range: paint on a grey wall
+    kContrast,        //!< local contrast boosted (CLAHE) on the luminance: faint detail made findable
     kCount
 };
 
@@ -34,7 +38,8 @@ enum Id : int {
  * by a long way. A permutation of every [Id]; a test pins that.
  */
 constexpr int kBuildOrder[kCount] = {
-    kInvert, kPosterize2, kPosterize4, kWarmLuma, kMosaic, kSketch, kCartoon, kBlobs, kStencil3,
+    kInvert, kPosterize2, kPosterize4, kWarmLuma, kColor8, kSaturation, kContrast, kMosaic, kSketch, kCartoon,
+    kBlobs, kStencil3,
 };
 
 inline const char* name(int id) {
@@ -48,6 +53,9 @@ inline const char* name(int id) {
         case kInvert:     return "invert";
         case kWarmLuma:   return "warm-luma";
         case kStencil3:   return "stencil3";
+        case kColor8:     return "color8";
+        case kSaturation: return "saturation";
+        case kContrast:   return "contrast";
         default:          return "unknown";
     }
 }

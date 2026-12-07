@@ -281,10 +281,12 @@ The real problem: progress read 4% on a painted figure. Host repro
       Guards: `MobileGSEarthFrame.RoundTripsAndRefusesCorruptRecords`, `EarthFrameRecordTest`.
 - [x] (c) Map growth from frames that did not lock, when known marks in view vouch for the standing pose
       (`poseAgreesWithCorrespondences`; `MobileGSMapGrowth.*`). Only the agreement test is pinned; the growth
-      itself rides the existing `growMapFromReloc`. Unproven on a device: watch `mapGrowthsFromPose()`.
+      itself rides the existing `growMapFromReloc`. `MobileGSMapGrowth.AFrameGrowsTheMapOnlyWhereKnownMarksAreInView`
+      pins growth end to end (marks in view extend the map, none do not); a synthetic wall cannot make marks that
+      match yet fail to lock, so the pose-only path stays covered by the predicate. Unproven on a device: watch `mapGrowthsFromPose()`.
 - [x] Display rotation between last tracked frame and return: a pure roll, already correct; pinned by
       `LostTrackingDeadReckoningTest.aDisplayRotationWithoutMovingThePhoneKeepsWhatIsAheadAhead`.
 - [ ] Overlay jump when ARCore regains tracking after KPM-corrected dead reckoning: no evidence it happens, and a
       blend would touch the fused/mapping views the fusion reads. Needs a device log of the first tracked frame.
-- [ ] Progress residual (sim ~7%, device cut 4%): needs the corroboration counts on screen; not touched.
-- [ ] More design-side filters (8-bit colour layers, saturation/contrast): not touched.
+- [ ] Progress residual (sim ~7%, device cut 4%): the Corrob row (matched/predicted, gate, radius) is already on the diagnostics overlay; needs a device reading.
+- [x] More design-side filters: `color8`, `saturation`, `contrast` (ids 9-11, appended; `DesignFilters.*` tests). Pass ids for `change`/`fill` moved to 14/15.
