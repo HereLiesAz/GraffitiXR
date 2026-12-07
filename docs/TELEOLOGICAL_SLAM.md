@@ -198,8 +198,10 @@ its decision needed `isTracking` and its pose history only recorded tracked fram
 was blind was thrown away. While the view is dead-reckoned, the history now records the dead-reckoned RAW-camera
 pose (`mapping_dr = mapping_ref · view_ref⁻¹ · view_dr`, from the last tracked frame's pair of views) and the
 decision may run, so a page match drives the anchor through the same agreement-gated fusion as when tracked.
-SphereSLAM 0.27.5's `SphereSlamTracker.submitFrame` takes no attitude, so passing the compass to the matcher
-itself needs a library change.
+SphereSLAM 0.28.0's `SphereSlamTracker.submitFrame` takes the camera's `earthFromCamera` attitude (here: the raw
+sensor buffer's, via `DeviceCameraRotation.cameraFromDevice(sensorOrientation)`). Each direct match teaches the
+tracker the wall's attitude in the earth frame; while lost, only the anticipated views nearest the compass's
+prediction are searched.
 
 The diagnostic overlay's **Wall map** row reads `N tried → M matched · compass guess | pose | whole map`:
 how many persistent-map points the last solve tried, how many correspondences they added, and what gated them
