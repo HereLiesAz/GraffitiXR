@@ -893,6 +893,17 @@ class ArRenderer(
     // thread, which is the one thread whose pauses the artist sees as the overlay stuttering
     // against the wall. Owned by onDrawFrame; not safe to read from another thread.
     private val viewMatrixScratch = FloatArray(16)
+    // Rotation-only dead reckoning while ARCore is lost: the view and attitude at the last TRACKED frame, and scratch.
+    private val deadReckonRefView = FloatArray(16)
+    private var deadReckonRefAttitude: FloatArray? = null
+    private val deadReckonOut = FloatArray(16)
+    // The matching RAW-camera (mapping) view at the last tracked frame, scratch for its derived value, and
+    // whether this frame's view was dead-reckoned (so the KPM sidecar may treat it as a usable camera pose).
+    private val deadReckonRefMapView = FloatArray(16)
+    private val deadReckonTmpA = FloatArray(16)
+    private val deadReckonTmpB = FloatArray(16)
+    private var deadReckonActive = false
+    private var deadReckonRefJustSet = false   // this frame refreshed the reference view (so the mapping ref pairs with it)
     private val projMatrixScratch = FloatArray(16)
     // The pose seam: the camera pose that drives the native SLAM map flows through this, not off the
     // ARCore frame directly, so a non-ARCore VIO can later feed the same consumer. See PoseSource.
@@ -2100,6 +2111,40 @@ class ArRenderer(
             // are unchanged; the indirection is what lets a future non-ARCore VIO feed the same map.
             poseSource.bind(frame)
             val poseMeta = poseSource.sample(viewMatrix, projMatrix, 0.1f, 100.0f)
+            // ARCore's pose freezes while it has lost tracking, which glues the overlay to the screen.
+            // With an anchor and a fresh attitude, carry the frozen view round by how far the phone has
+            // turned since the loss (rotation only; see LostTrackingDeadReckoning). A relock or ARCore
+            // regaining tracking replaces it.
+            deadReckonActive = false
+            deadReckonRefJustSet = false
+            run {
+                val tracking = poseMeta?.isTracking ?: (frame.camera.trackingState == TrackingState.TRACKING)
+                val att = relocAttitude?.invoke()
+                    ?.takeIf { it.ageNs(android.os.SystemClock.elapsedRealtimeNanos()) <= com.hereliesaz.graffitixr.feature.ar.RelocAttitude.MAX_AGE_NS }
+                val earthFromCv = att?.let {
+                    com.hereliesaz.graffitixr.feature.ar.RelocAttitude.earthFromCvCamera(
+                        it.quaternion,
+                        com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDeviceForDisplayFrame(displayRotationHelper.getRotation() * 90),
+                    )
+                }
+                if (tracking) {
+                    // The reference is the LAST TRACKED frame, kept rolling. The attitude sensor stops
+                    // with the screen, so a reference taken on the first frame after a pocket would
+                    // forget every turn made in it; the north-referenced attitude is absolute, so the
+                    // turn since the last tracked frame is valid across any gap.
+                    if (earthFromCv != null) {
+                        System.arraycopy(viewMatrix, 0, deadReckonRefView, 0, 16)
+                        deadReckonRefAttitude = earthFromCv
+                        deadReckonRefJustSet = true
+                    }
+                    return@run
+                }
+                val refAtt = deadReckonRefAttitude
+                if (!anchorEstablished || earthFromCv == null || refAtt == null) return@run
+                com.hereliesaz.graffitixr.feature.ar.LostTrackingDeadReckoning.apply(deadReckonRefView, refAtt, earthFromCv, deadReckonOut)
+                System.arraycopy(deadReckonOut, 0, viewMatrix, 0, 16)
+                deadReckonActive = true
+            }
 
             // mappingViewMatrix is NOT what ARCore's own getViewMatrix() returns above — it's built
             // from camera.pose.inverse() so its translation is expressed in the "mapping" convention
@@ -2108,6 +2153,17 @@ class ArRenderer(
             // (MobileGS::updateMappingCamera wrote it and nothing ever read it back) and was removed.
             val mappingViewMatrix = mappingViewMatrixScratch
             camera.pose.inverse().toMatrix(mappingViewMatrix, 0)
+            // The KPM sidecar pairs observations with the RAW-camera pose. Tracked: remember it beside the
+            // display view. Lost and dead-reckoned: carry the same camera-frame turn into it,
+            // mapping_dr = mapping_ref · view_ref⁻¹ · view_dr (the two views differ only by a fixed
+            // camera-frame rotation, so this needs no knowledge of the display convention).
+            if (deadReckonActive) {
+                android.opengl.Matrix.invertM(deadReckonTmpA, 0, deadReckonRefView, 0)
+                android.opengl.Matrix.multiplyMM(deadReckonTmpB, 0, deadReckonTmpA, 0, viewMatrix, 0)
+                android.opengl.Matrix.multiplyMM(mappingViewMatrix, 0, deadReckonRefMapView, 0, deadReckonTmpB, 0)
+            } else if (deadReckonRefJustSet) {
+                System.arraycopy(mappingViewMatrix, 0, deadReckonRefMapView, 0, 16)
+            }
             // Where the camera is and which way it looks (world, metres), for decisions made off the
             // GL thread (the close-range backend choice at capture start).
             if (camera.trackingState == TrackingState.TRACKING) {
@@ -2194,7 +2250,7 @@ class ArRenderer(
             // Timestamp bridge for asynchronous KPM. KPM consumes RAW sensor camera frames, so
             // pair its timestamp with camera.pose.inverse() (mappingViewMatrix), not the display-
             // rotated render view. The backbone sample is the unfused consensus artwork anchor.
-            if (isTracking) {
+            if (isTracking || deadReckonActive) {
                 hybridPoseHistory.add(frame.timestamp, mappingViewMatrix, backbone)
             }
 
@@ -2256,7 +2312,7 @@ class ArRenderer(
                 if (
                     fusionEnabled &&
                     anchorEstablished &&
-                    isTracking &&
+                    (isTracking || deadReckonActive) &&
                     sphereSlamTracker.isReferenceReady &&
                     hybridReferencePhysicallyMetric &&
                     hybridPageFromArtworkAnchor != null &&

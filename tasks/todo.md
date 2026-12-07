@@ -218,3 +218,56 @@ Measured (host, synthetic): SuperPoint (ratio 0.9) localises as well from "zoom-
 - Built: Settings > Developer > "SuperPoint speed test" (`SuperPointBench`) loads fp32/fp16/int8 on ORT CPU, XNNPACK, NNAPI. Android code, never compiled here. Compare its fp32 CPU line with the app's existing SuperPoint timing to see the runtime gain.
 - Step 3a done: `PhotoFootprint` (pure): camera_from_doodle + pinhole -> wall corners -> photo pixels, the footprint `AimedCloseUps.select` takes. The inverse of the library's `referencePixelToWall` was read from SphereSLAM's source and tested against the real library code in a JVM harness (6 tests). Still to do: project field for deferred crops, the background builder, the analyzer hook, native `mWallLastSeen` reorder.
 
+
+# Device session 2026-12-07: painting-session audit (16 screenshots)
+
+Source: one real painting session (5:00-5:32) on a wall, AR mode. Findings are from screenshots plus
+reading source; nothing here was measured on a device, and the container has no Android SDK.
+
+## Ranking (most to least damaging to a painter)
+
+1. [ ] Tracking-loss handling. Frames 14-15: overlay quad has identical screen coordinates while the
+       camera moved (stale, screen-locked); "Looking for your Doodle" + "You're facing it" while an
+       off-screen arrow says "BEHIND" (frame 16); Recapture only after 20 s (`RECAPTURE_AFTER_MS`);
+       no low-light diagnosis (frames 9, 14, 15 are mostly black).
+2. [ ] Overlay hides the work. Opaque, hard-edged, hazed sheet (frames 1-13); real paint under it looks
+       faded; full-brightness overlay before the surface is learned (frame 1).
+3. [ ] "% PAINTED" is not paint. `paintingProgress` is realized-descriptor coverage
+       (MobileGS `tryUpdateDoodle`), read 0 -> 4 % over 25 min on a mostly painted figure.
+4. [ ] Overlay pose jitter (frames 4-6: roll/shear changes of ~10 deg in seconds).
+5. [ ] Align flow: ambiguous "first edge of the surface", no cancel, overlay moves while tapping,
+       bare marker (frames 8-10).
+6. [ ] Scan pill: stage/step counters disagree (3 -> 8 jump), no instruction, pills collide (1-3).
+7. [ ] Undo count moves with no user edit (6 -> . -> 16 -> 20 -> 11).
+8. [ ] Layout collisions: progress pill over the redo button (4-10), clipped "DESIGN" label.
+9. [ ] Rail state: magenta/cyan outlines unexplained, PROJECT has no expanded state, scroll hidden,
+       controls vanish in frames 11-15 with no cue.
+10. [ ] Microtype (~9 px dial labels, undo count, "DOODLE/BEHIND"), unlabeled distance chip.
+
+## Working notes
+
+- 8 first (smallest, safest, JVM-checkable): `PaintingProgressIndicator` is `BottomEnd` +16 dp and the
+  Adjustments panel's `UndoRedoRow` fills the width, so the pill sits on redo.
+- [x] 8a. Two pills showed the same `paintingProgress`: the TopEnd "n% painted" `RelocStatusBadge` and a
+      "PROGRESS n%" bar at BottomEnd on top of redo. Removed the bar (`PaintingProgressIndicator`); the badge is
+      the one readout. Guard: `ProgressPillPlacementSourceTest`. Verified only by an equivalent Python string
+      check; Gradle cannot run here (no Android SDK). Trade: while the doodle search card replaces the badge
+      (tracking lost) no percent is shown. `hud_progress` strings are now unused.
+- [ ] 8b. "DESIGN" label clipped on the left: needs the rail font/inset source (AzNavRail library); not touched.
+
+## Device session 2026-12-07 — correction (supersedes the ranking above)
+
+Not issues (user): Measure, the DESIGN label, the stage/step pill, the 20 s recapture offer. Done: duplicate
+progress pill removed; low-light warning pill added (`LowLightWarningPolicy`).
+
+The real problem: progress read 4% on a painted figure. Host repro
+(`MobileGSTeleological.ASoftDesignPaintedInBlackSprayRegistersAsProgress`, run `tools/run_native_host_tests.sh`):
+- Feature test: 2 of 13 matched. Soft gradients and flat black give no corners.
+- Filter passes: sketch, mosaic, invert, warm-luma find 0 target rows on a soft design; the rest see ~0-8.
+- Cell (colour) pass sees most of the paint, but progress was measured over the whole design incl. pale fog.
+- [x] Paper cells (design as light as bare wall) excluded from the measure. Progress 9.5% -> 24% in the repro.
+- [x] Direct per-cell `fill` pass (id 12) against the design's 4-tone posterize, independent of keypoints; progress is live
+      (un-counts when paint goes). Repro: sim 9.5% -> 44%, back to 7% when the paint is removed.
+- [ ] More filters on the design side: hard-edged colour layers (8-bit palette), saturation/contrast boosts.
+- [ ] Device cut still unexplained: sim reads ~75% of painted area, device read far less. Needs the corroboration
+      counts (predicted/matched, margin result) surfaced in the overlay.
