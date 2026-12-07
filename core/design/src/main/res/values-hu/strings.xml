@@ -616,14 +616,6 @@
         <item>A Szerkesztés eszközeivel beállíthatod, invertálhatod, körvonalazhatod vagy elkülönítheted. Csippentéssel és húzással méretezheted és helyezheted el a vásznon.</item>
         <item>Amikor jónak látod, válaszd ki, hogyan használnád: „Rajzolás” a telefonod fénydobozzá alakításához, „Makett” a fotón történő megtekintéshez, vagy „AR” a falra vetítéshez.</item>
     </string-array>
-    <string name="nav_measure">Mérés</string>
-    <string name="nav_measure_info">Mérd meg a valódi falat: koppints az egyik szélére, majd a másikra azon a falon, ahol a terv van. A szélesség a projekttel együtt mentődik – mért, nem becsült.</string>
-    <string name="measure_tap_first">Koppints a fal első szélére</string>
-    <string name="measure_tap_second">Koppints a másik szélére</string>
-    <string name="measure_save">Mentés</string>
-    <string name="measure_redo">Újra</string>
-    <string name="measure_failed">Ezt a pontot nem sikerült a falra helyezni. Célozz egyenesebben, és koppints újra.</string>
-    <string name="measure_wall_width">Falszélesség</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Giroszkóp</string>
     <string name="nav_gyro_info">Állványon a mozgásérzékelővel a falon tartja a dizájnt apró rezgések ellenére. Kapcsold be, ha a telefon már a helyén van; ha elmozdul, elengedi.</string>
@@ -746,6 +738,20 @@
     <string name="ar_feedback_camera_no_frames">A kamera nem ad képkockákat – lépj ki az AR-ból, és próbáld újra</string>
     <string name="ar_feedback_camera_recovery_timeout">Az AR-kamera helyreállítása biztonságosan időtúllépést kapott – lépj ki az AR-ból, majd lépj be újra</string>
     <string name="ar_feedback_target_prepare_failed">Nem sikerült előkészíteni a rögzített célpontot. Próbáld újra.</string>
+    <string name="nav_surface_outline">Felületi körvonal</string>
+    <string name="nav_surface_outline_info">Rajzold körbe a valódi felületet: célozz a célkereszttel a fal vagy a vászon minden sarkára, és nyomd meg a gombot. Nyomd meg újra az első sarkot az alakzat lezárásához. Ezután célozz egy sarokra, nyomd meg a felvételhez, majd újra a lerakáshoz. A körvonal korlátozza, mit tanul az app a falból, és mi számít megfestettnek.</string>
+    <string name="outline_aim_first">Célozz egy sarokra, és nyomd meg</string>
+    <string name="outline_aim_next">Célozz a következő sarokra, és nyomd meg</string>
+    <string name="outline_close_hint">Nyomd meg az első sarkot az alakzat lezárásához</string>
+    <string name="outline_closed">Lezárva. Célozz egy sarokra, és nyomd meg az áthelyezéshez</string>
+    <string name="outline_holding">Célozz az új helyre, és nyomd meg a lerakáshoz</string>
+    <string name="outline_save">Mentés</string>
+    <string name="outline_undo">Visszavonás</string>
+    <string name="outline_clear">Törlés</string>
+    <string name="outline_remove">Sarok eltávolítása</string>
+    <string name="outline_failed">Nem sikerült elhelyezni a sarkot. Célozz a felületre, és nyomd meg újra.</string>
+    <string name="outline_area">Terület</string>
+    <string name="outline_place_cd">Sarok elhelyezése</string>
     <string name="ar_feedback_outline_save_failed">Nem sikerült elmenteni a felület körvonalát. Próbáld újra a mentést.</string>
     <string name="ar_feedback_wall_width_save_failed">Nem sikerült elmenteni a fal szélességét. Próbáld újra a mentést.</string>
     <string name="ar_feedback_unknown_error">ismeretlen hiba</string>
@@ -796,6 +802,10 @@
     <string name="cv_pass_warm_luma">Meleg fény</string>
     <string name="cv_pass_stencil3">Sablon</string>
     <string name="cv_pass_change">Változás</string>
+    <string name="cv_pass_fill">Kitöltés</string>
+    <string name="cv_pass_color8">8 szín</string>
+    <string name="cv_pass_saturation">Telítettség</string>
+    <string name="cv_pass_contrast">Kontraszt</string>
     <string name="doodle_tap_grid_hint">Koppints a Firkádra a rögzítéshez.</string>
     <string name="doodle_blank_wall_hint">Ha a felület üres, készíts egy fotót.</string>
     <string name="doodle_blank_wall_saved_hint">Üres felület mentve. Most koppints a Firkádra.</string>

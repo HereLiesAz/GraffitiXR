@@ -1039,3 +1039,85 @@ TEST(MobileGSOutline, MapGrowthStaysInsideTheOutline) {
     for (const auto& p : masked)
         if (std::fabs(p.z - 1.f) < 0.15f) EXPECT_LE(p.x, 0.05f + 1e-3f) << "an on-wall point outside the outline was kept";
 }
+
+// --- Position from the outline's corners (pocket reloc, step 8a) -------------------------------------
+
+namespace {
+struct OutlineFixScene {
+    double K[4] = {700.0, 700.0, 400.0, 300.0};
+    cv::Vec3d trueCentre{0.10, -0.05, -1.5};             // camera looks down +z, R = I
+    std::vector<cv::Point3f> corners{{-0.5f, -0.35f, 0.f}, {0.5f, -0.35f, 0.f}, {0.5f, 0.35f, 0.f}, {-0.5f, 0.35f, 0.f}};
+    cv::Mat gray;
+    OutlineFixScene() {
+        gray = cv::Mat(600, 800, CV_8UC1, cv::Scalar(40));
+        std::vector<cv::Point> poly;
+        for (const auto& c : corners) poly.push_back(project(c));
+        cv::fillConvexPoly(gray, poly, cv::Scalar(220));
+    }
+    cv::Point project(const cv::Point3f& c) const {
+        const double x = c.x - trueCentre[0], y = c.y - trueCentre[1], z = c.z - trueCentre[2];
+        return cv::Point((int)std::lround(K[0] * x / z + K[2]), (int)std::lround(K[1] * y / z + K[3]));
+    }
+};
+void setPriorCentre(float* camFromFp, const cv::Vec3d& c) {
+    for (int i = 0; i < 16; ++i) camFromFp[i] = (i % 5 == 0) ? 1.f : 0.f;   // R = I
+    camFromFp[12] = (float)-c[0]; camFromFp[13] = (float)-c[1]; camFromFp[14] = (float)-c[2];
+}
+}  // namespace
+
+TEST(MobileGSOutlineFix, RaysIntersectAtTheCamera) {
+    const cv::Vec3d C(0.2, -0.1, -2.0);
+    std::vector<cv::Vec3d> pts{{-0.5, -0.3, 0}, {0.6, -0.3, 0}, {0.6, 0.4, 0}};
+    std::vector<cv::Vec3d> dirs;
+    for (auto& p : pts) { cv::Vec3d d = p - C; dirs.push_back(d / std::sqrt(d.dot(d))); }
+    cv::Vec3d got; double rms = -1;
+    ASSERT_TRUE(MobileGS::positionFromRays(pts, dirs, got, rms));
+    EXPECT_NEAR(got[0], C[0], 1e-9); EXPECT_NEAR(got[1], C[1], 1e-9); EXPECT_NEAR(got[2], C[2], 1e-9);
+    EXPECT_LT(rms, 1e-9);
+}
+
+TEST(MobileGSOutlineFix, ParallelRaysAndPointsBehindTheCameraAreRefused) {
+    std::vector<cv::Vec3d> pts{{0, 0, 0}, {1, 0, 0}};
+    std::vector<cv::Vec3d> par{{0, 0, 1}, {0, 0, 1}};
+    cv::Vec3d c; double rms;
+    EXPECT_FALSE(MobileGS::positionFromRays(pts, par, c, rms)) << "parallel rays leave the position along them free";
+    std::vector<cv::Vec3d> one{{0, 0, 1}};
+    EXPECT_FALSE(MobileGS::positionFromRays({pts[0]}, one, c, rms)) << "one ray is a line, not a point";
+    // Both rays agree on a camera that is BEHIND the points (they point away from it).
+    std::vector<cv::Vec3d> away{{0, 0, -1}, {-0.6, 0, -0.8}};
+    EXPECT_FALSE(MobileGS::positionFromRays({cv::Vec3d(0, 0, 0), cv::Vec3d(0, 0, 0)}, away, c, rms));
+}
+
+TEST(MobileGSOutlineFix, SnapFindsTheNearbyCornerAndNothingOnAFlatWall) {
+    OutlineFixScene s;
+    const cv::Point corner = s.project(s.corners[0]);
+    cv::Point2f got;
+    ASSERT_TRUE(MobileGS::snapToCorner(s.gray, cv::Point2f(corner.x + 25.f, corner.y - 20.f), 80.f, got));
+    EXPECT_NEAR(got.x, corner.x, 2.0f); EXPECT_NEAR(got.y, corner.y, 2.0f);
+    cv::Mat flat(600, 800, CV_8UC1, cv::Scalar(90));
+    EXPECT_FALSE(MobileGS::snapToCorner(flat, cv::Point2f(400.f, 300.f), 80.f, got));
+}
+
+TEST(MobileGSOutlineFix, FourCornersCorrectASensorPriorsPosition) {
+    OutlineFixScene s;
+    float pose[16];
+    setPriorCentre(pose, cv::Vec3d(0.22, 0.04, -1.40));       // right attitude, wrong place (~0.16 m off)
+    int used = 0; double rms = -1;
+    ASSERT_TRUE(MobileGS::refinePriorFromOutline(s.gray, s.K, s.corners, pose, used, rms));
+    EXPECT_EQ(used, 4);
+    EXPECT_NEAR(-pose[12], s.trueCentre[0], 0.03);
+    EXPECT_NEAR(-pose[13], s.trueCentre[1], 0.03);
+    EXPECT_NEAR(-pose[14], s.trueCentre[2], 0.05);
+    EXPECT_FLOAT_EQ(pose[0], 1.f);                              // rotation untouched
+}
+
+TEST(MobileGSOutlineFix, ABlankViewLeavesThePriorExactlyAsItWas) {
+    OutlineFixScene s;
+    cv::Mat flat(600, 800, CV_8UC1, cv::Scalar(90));
+    float pose[16], before[16];
+    setPriorCentre(pose, cv::Vec3d(0.22, 0.04, -1.40));
+    std::memcpy(before, pose, sizeof(pose));
+    int used = 0; double rms = 0;
+    EXPECT_FALSE(MobileGS::refinePriorFromOutline(flat, s.K, s.corners, pose, used, rms));
+    EXPECT_EQ(0, std::memcmp(pose, before, sizeof(pose)));
+}

@@ -611,14 +611,6 @@
         <item>Usa las herramientas de Editar para ajustarlo, invertirlo, extraer su contorno o aislarlo. Pellizca y arrastra sobre el lienzo para ajustar su tamaño y posición.</item>
         <item>Cuando quede como quieres, elige cómo usarlo: «Calco» para convertir tu teléfono en una mesa de luz, «Maqueta» para previsualizarlo sobre una foto, o «AR» para proyectarlo sobre una pared.</item>
     </string-array>
-    <string name="nav_measure">Medir</string>
-    <string name="nav_measure_info">Mide la pared real: toca un borde y luego el otro, sobre la pared donde está el diseño. El ancho se guarda en el proyecto: medido, no adivinado.</string>
-    <string name="measure_tap_first">Toca el primer borde de la pared</string>
-    <string name="measure_tap_second">Toca el otro borde</string>
-    <string name="measure_save">Guardar</string>
-    <string name="measure_redo">Repetir</string>
-    <string name="measure_failed">No se pudo situar ese punto en la pared. Apunta más de frente y vuelve a tocar.</string>
-    <string name="measure_wall_width">Ancho de la pared</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Giro</string>
     <string name="nav_gyro_info">En trípode, mantiene el diseño quieto en la pared frente a pequeñas vibraciones usando el sensor de movimiento. Actívalo con el teléfono ya fijo; se suelta si el teléfono se mueve.</string>
@@ -741,6 +733,20 @@
     <string name="ar_feedback_camera_no_frames">La cámara no está entregando fotogramas: sal de AR e inténtalo de nuevo</string>
     <string name="ar_feedback_camera_recovery_timeout">La recuperación de la cámara de AR agotó el tiempo de forma segura: sal de AR y vuelve a entrar</string>
     <string name="ar_feedback_target_prepare_failed">No se pudo preparar el objetivo capturado. Inténtalo de nuevo.</string>
+    <string name="nav_surface_outline">Contorno de superficie</string>
+    <string name="nav_surface_outline_info">Contornea la superficie real: apunta la mira a cada esquina de la pared o del lienzo y pulsa el botón. Pulsa la primera esquina otra vez para cerrar la forma. Luego apunta a una esquina y pulsa para recogerla, y pulsa de nuevo para soltarla. El contorno limita lo que la app aprende de la pared y lo que cuenta como pintado.</string>
+    <string name="outline_aim_first">Apunta a una esquina y pulsa</string>
+    <string name="outline_aim_next">Apunta a la siguiente esquina y pulsa</string>
+    <string name="outline_close_hint">Pulsa la primera esquina para cerrar la forma</string>
+    <string name="outline_closed">Cerrado. Apunta a una esquina y pulsa para moverla</string>
+    <string name="outline_holding">Apunta al nuevo punto y pulsa para soltarla</string>
+    <string name="outline_save">Guardar</string>
+    <string name="outline_undo">Deshacer</string>
+    <string name="outline_clear">Borrar</string>
+    <string name="outline_remove">Quitar esquina</string>
+    <string name="outline_failed">No se pudo colocar esa esquina. Apunta a la superficie y pulsa de nuevo.</string>
+    <string name="outline_area">Área</string>
+    <string name="outline_place_cd">Colocar esquina</string>
     <string name="ar_feedback_outline_save_failed">No se pudo guardar el contorno de la superficie. Vuelve a probar Guardar.</string>
     <string name="ar_feedback_wall_width_save_failed">No se pudo guardar el ancho de la pared. Vuelve a probar Guardar.</string>
     <string name="ar_feedback_unknown_error">error desconocido</string>
@@ -791,6 +797,10 @@
     <string name="cv_pass_warm_luma">Luz cálida</string>
     <string name="cv_pass_stencil3">Plantilla</string>
     <string name="cv_pass_change">Cambio</string>
+    <string name="cv_pass_fill">Relleno</string>
+    <string name="cv_pass_color8">8 colores</string>
+    <string name="cv_pass_saturation">Saturación</string>
+    <string name="cv_pass_contrast">Contraste</string>
     <string name="doodle_tap_grid_hint">Toca tu Garabato para capturarlo.</string>
     <string name="doodle_blank_wall_hint">Si la superficie está vacía, haz una foto.</string>
     <string name="doodle_blank_wall_saved_hint">Superficie vacía guardada. Ahora toca tu Garabato.</string>

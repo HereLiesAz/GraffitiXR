@@ -347,14 +347,6 @@
         <item>Utilisez les outils Modifier pour l\'ajuster, l\'inverser, en extraire le contour ou l\'isoler. Pincez et faites glisser sur le canevas pour le redimensionner et le placer.</item>
         <item>Quand le rendu vous convient, choisissez comment l\'utiliser : « Calque » pour transformer votre téléphone en table lumineuse, « Maquette » pour prévisualiser sur une photo, ou « AR » pour le projeter sur un mur.</item>
     </string-array>
-    <string name="nav_measure">Mesurer</string>
-    <string name="nav_measure_info">Mesurez le vrai mur : touchez un bord, puis l\'autre, sur le mur qui porte le design. La largeur est enregistrée dans le projet : mesurée, pas devinée.</string>
-    <string name="measure_tap_first">Touchez le premier bord du mur</string>
-    <string name="measure_tap_second">Touchez l\'autre bord</string>
-    <string name="measure_save">Enregistrer</string>
-    <string name="measure_redo">Refaire</string>
-    <string name="measure_failed">Impossible de placer ce point sur le mur. Visez plus de face et touchez à nouveau.</string>
-    <string name="measure_wall_width">Largeur du mur</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">Sur trépied, maintient le design immobile sur le mur malgré les petites vibrations grâce au capteur de mouvement. Activez-le une fois le téléphone installé ; il se relâche si le téléphone bouge.</string>
@@ -477,6 +469,20 @@
     <string name="ar_feedback_camera_no_frames">La caméra ne fournit aucune image : quittez l\'AR et réessayez</string>
     <string name="ar_feedback_camera_recovery_timeout">La récupération de la caméra AR a expiré sans risque : quittez l\'AR puis rouvrez-la</string>
     <string name="ar_feedback_target_prepare_failed">Impossible de préparer la cible capturée. Réessayez.</string>
+    <string name="nav_surface_outline">Contour de surface</string>
+    <string name="nav_surface_outline_info">Tracez le contour de la vraie surface : visez chaque coin du mur ou de la toile avec le réticule et appuyez sur le bouton. Appuyez de nouveau sur le premier coin pour fermer la forme. Visez ensuite un coin et appuyez pour le saisir, puis appuyez encore pour le déposer. Le contour limite ce que l’appli apprend du mur et ce qui compte comme peint.</string>
+    <string name="outline_aim_first">Visez un coin et appuyez</string>
+    <string name="outline_aim_next">Visez le coin suivant et appuyez</string>
+    <string name="outline_close_hint">Appuyez sur le premier coin pour fermer la forme</string>
+    <string name="outline_closed">Fermé. Visez un coin et appuyez pour le déplacer</string>
+    <string name="outline_holding">Visez le nouvel emplacement et appuyez pour le déposer</string>
+    <string name="outline_save">Enregistrer</string>
+    <string name="outline_undo">Annuler</string>
+    <string name="outline_clear">Effacer</string>
+    <string name="outline_remove">Supprimer le coin</string>
+    <string name="outline_failed">Impossible de placer ce coin. Visez la surface et appuyez de nouveau.</string>
+    <string name="outline_area">Aire</string>
+    <string name="outline_place_cd">Placer le coin</string>
     <string name="ar_feedback_outline_save_failed">Impossible d\'enregistrer le contour de la surface. Réessayez d\'enregistrer.</string>
     <string name="ar_feedback_wall_width_save_failed">Impossible d\'enregistrer la largeur du mur. Réessayez d\'enregistrer.</string>
     <string name="ar_feedback_unknown_error">erreur inconnue</string>
@@ -527,6 +533,10 @@
     <string name="cv_pass_warm_luma">Lumière chaude</string>
     <string name="cv_pass_stencil3">Pochoir</string>
     <string name="cv_pass_change">Changement</string>
+    <string name="cv_pass_fill">Remplissage</string>
+    <string name="cv_pass_color8">8 couleurs</string>
+    <string name="cv_pass_saturation">Saturation</string>
+    <string name="cv_pass_contrast">Contraste</string>
     <string name="doodle_tap_grid_hint">Touchez votre Gribouillis pour le capturer.</string>
     <string name="doodle_blank_wall_hint">Si la surface est vierge, prenez une photo.</string>
     <string name="doodle_blank_wall_saved_hint">Surface vierge enregistrée. Touchez maintenant votre Gribouillis.</string>

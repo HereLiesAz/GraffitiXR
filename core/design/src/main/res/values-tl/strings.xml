@@ -326,14 +326,6 @@
         <item>Gamitin ang mga tool ng I-edit para ayusin, baliktarin, lagyan ng balangkas, o ihiwalay ito. Pisilin at i-drag sa canvas para i-resize at ilagay ito.</item>
         <item>Kapag tama na ang itsura nito, piliin kung paano ito gagamitin: \'Bakas\' para gawing light box ang iyong telepono, \'Mockup\' para i-preview sa isang larawan, o \'AR\' para i-projekta ito sa isang pader.</item>
     </string-array>
-    <string name="nav_measure">Sukatin</string>
-    <string name="nav_measure_info">Sukatin ang totoong pader: i-tap ang isang gilid, pagkatapos ang kabila, sa pader kung nasaan ang disenyo. Ise-save ang lapad sa proyekto — sinukat, hindi hinulaan.</string>
-    <string name="measure_tap_first">I-tap ang unang gilid ng pader</string>
-    <string name="measure_tap_second">I-tap ang kabilang gilid</string>
-    <string name="measure_save">I-save</string>
-    <string name="measure_redo">Ulitin</string>
-    <string name="measure_failed">Hindi mailagay ang puntong iyon sa pader. Itutok nang mas diretso at mag-tap ulit.</string>
-    <string name="measure_wall_width">Lapad ng pader</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">Sa tripod, pinapanatiling nakapirmi ang disenyo sa pader laban sa maliliit na pag-uga gamit ang motion sensor. I-on kapag nakapuwesto na ang phone; bibitaw ito kapag ginalaw ang phone.</string>
@@ -456,6 +448,20 @@
     <string name="ar_feedback_camera_no_frames">Hindi nagpapadala ng mga frame ang camera — lumabas sa AR at subukan muli</string>
     <string name="ar_feedback_camera_recovery_timeout">Ligtas na nag-time out ang pagbawi ng AR camera — lumabas sa AR at muling pumasok</string>
     <string name="ar_feedback_target_prepare_failed">Hindi nahanda ang nakuhang target. Subukan muli.</string>
+    <string name="nav_surface_outline">Balangkas ng ibabaw</string>
+    <string name="nav_surface_outline_info">Balangkasin ang totoong ibabaw: itutok ang crosshair sa bawat sulok ng pader o canvas at pindutin ang button. Pindutin muli ang unang sulok para isara ang hugis. Pagkatapos, itutok sa isang sulok at pindutin para kunin ito, at pindutin ulit para ibaba. Nililimitahan ng balangkas kung ano ang natututunan ng app sa pader at kung ano ang mabibilang na napinturahan.</string>
+    <string name="outline_aim_first">Itutok sa isang sulok at pindutin</string>
+    <string name="outline_aim_next">Itutok sa susunod na sulok at pindutin</string>
+    <string name="outline_close_hint">Pindutin ang unang sulok para isara ang hugis</string>
+    <string name="outline_closed">Sarado na. Itutok sa isang sulok at pindutin para ilipat</string>
+    <string name="outline_holding">Itutok sa bagong lugar at pindutin para ibaba</string>
+    <string name="outline_save">I-save</string>
+    <string name="outline_undo">I-undo</string>
+    <string name="outline_clear">I-clear</string>
+    <string name="outline_remove">Alisin ang sulok</string>
+    <string name="outline_failed">Hindi mailagay ang sulok na iyon. Itutok sa ibabaw at pindutin ulit.</string>
+    <string name="outline_area">Lawak</string>
+    <string name="outline_place_cd">Maglagay ng sulok</string>
     <string name="ar_feedback_outline_save_failed">Hindi na-save ang balangkas ng ibabaw. Subukang mag-save ulit.</string>
     <string name="ar_feedback_wall_width_save_failed">Hindi na-save ang lapad ng pader. Subukang mag-save ulit.</string>
     <string name="ar_feedback_unknown_error">hindi kilalang error</string>
@@ -505,6 +511,10 @@
     <string name="cv_pass_warm_luma">Mainit na liwanag</string>
     <string name="cv_pass_stencil3">Stencil</string>
     <string name="cv_pass_change">Pagbabago</string>
+    <string name="cv_pass_fill">Punan</string>
+    <string name="cv_pass_color8">8 kulay</string>
+    <string name="cv_pass_saturation">Saturasyon</string>
+    <string name="cv_pass_contrast">Kontrast</string>
     <string name="doodle_tap_grid_hint">I-tap ang iyong Guhit-guhit para kunan ito.</string>
     <string name="doodle_blank_wall_hint">Kung blangko ang surface, kumuha ng litrato.</string>
     <string name="doodle_blank_wall_saved_hint">Na-save ang blangkong surface. Ngayon, i-tap ang iyong Guhit-guhit.</string>

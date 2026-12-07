@@ -620,14 +620,6 @@
         <item>「編集」ツールで、調整、反転、輪郭化、切り抜きができます。キャンバス上でピンチとドラッグを行い、サイズと位置を調整します。</item>
         <item>仕上がりに満足したら、使い方を選びます: 「ライトボックス」でスマートフォンをライトボックスにする、「モックアップ」で写真上にプレビューする、または「AR」で壁に投影する。</item>
     </string-array>
-    <string name="nav_measure">計測</string>
-    <string name="nav_measure_info">実際の壁を計測します。デザインを配置した壁の一方の端をタップし、次にもう一方の端をタップします。幅はプロジェクトに保存されます(推測ではなく計測値)。</string>
-    <string name="measure_tap_first">壁の最初の端をタップ</string>
-    <string name="measure_tap_second">もう一方の端をタップ</string>
-    <string name="measure_save">保存</string>
-    <string name="measure_redo">やり直す</string>
-    <string name="measure_failed">その点を壁上に置けませんでした。壁に正対してもう一度タップしてください。</string>
-    <string name="measure_wall_width">壁の幅</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">ジャイロ</string>
     <string name="nav_gyro_info">三脚使用時、モーションセンサーで小さな振動を打ち消し、デザインを壁上に固定します。スマホを設置してからオンにしてください。動かすと解除されます。</string>
@@ -750,6 +742,20 @@
     <string name="ar_feedback_camera_no_frames">カメラからフレームが届いていません。AR を終了して、もう一度試してください</string>
     <string name="ar_feedback_camera_recovery_timeout">AR カメラの復旧は安全にタイムアウトしました。AR を終了して、もう一度入ってください</string>
     <string name="ar_feedback_target_prepare_failed">撮影したターゲットを準備できませんでした。もう一度お試しください。</string>
+    <string name="nav_surface_outline">面の輪郭</string>
+    <string name="nav_surface_outline_info">実際の面の輪郭を指定します。十字線を壁やキャンバスの各角に合わせてボタンを押してください。最初の角をもう一度押すと形が閉じます。その後、角に合わせて押すとつかみ、もう一度押すと置けます。輪郭は、アプリが壁から学ぶ範囲と、塗装済みとして数える範囲を制限します。</string>
+    <string name="outline_aim_first">角に合わせて押してください</string>
+    <string name="outline_aim_next">次の角に合わせて押してください</string>
+    <string name="outline_close_hint">最初の角を押して形を閉じてください</string>
+    <string name="outline_closed">閉じました。角に合わせて押すと移動できます</string>
+    <string name="outline_holding">新しい位置に合わせて押すと置けます</string>
+    <string name="outline_save">保存</string>
+    <string name="outline_undo">元に戻す</string>
+    <string name="outline_clear">クリア</string>
+    <string name="outline_remove">角を削除</string>
+    <string name="outline_failed">その角を置けませんでした。面に合わせてもう一度押してください。</string>
+    <string name="outline_area">面積</string>
+    <string name="outline_place_cd">角を置く</string>
     <string name="ar_feedback_outline_save_failed">面の輪郭を保存できませんでした。もう一度保存をお試しください。</string>
     <string name="ar_feedback_wall_width_save_failed">壁の幅を保存できませんでした。もう一度保存をお試しください。</string>
     <string name="ar_feedback_unknown_error">不明なエラー</string>
@@ -800,6 +806,10 @@
     <string name="cv_pass_warm_luma">暖色輝度</string>
     <string name="cv_pass_stencil3">ステンシル</string>
     <string name="cv_pass_change">変化</string>
+    <string name="cv_pass_fill">塗りつぶし</string>
+    <string name="cv_pass_color8">8色</string>
+    <string name="cv_pass_saturation">彩度</string>
+    <string name="cv_pass_contrast">コントラスト</string>
     <string name="doodle_tap_grid_hint">らくがきをタップして撮影します。</string>
     <string name="doodle_blank_wall_hint">面に何もない場合は写真を撮ってください。</string>
     <string name="doodle_blank_wall_saved_hint">無地の面を保存しました。次にらくがきをタップしてください。</string>

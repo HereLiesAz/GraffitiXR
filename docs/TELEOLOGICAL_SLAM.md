@@ -367,3 +367,13 @@ the overlay base frame and converted to the doodle frame by the renderer; native
 - **Requirement.** A project needs a doodle, an outline, or both (`hasTrackingTarget`).
 
 The overlay-base vs anchor rotation residual is covered only by the 5 cm margin; it needs a device check.
+
+### Position from the outline's corners (pocket)
+
+Out of a pocket the sensor prior has the camera's rotation (compass, gravity) but only a guess at its position.
+With a saved outline, `refinePriorFromOutline` projects each corner through that prior, snaps to the nearest image
+corner (`snapToCorner`), turns each into a doodle-frame ray, and `positionFromRays` calculates the camera
+position by linear least squares. It is accepted only with at least two corners, an RMS under 10 cm, a centre within
+15 m of the guess and, with all of four or more corners in frame, agreement with a quad PnP within 0.5 m. Otherwise
+the prior stays as it was. The diagnostics line reads "compass + outline" when it fired. A corner has no descriptor:
+this proposes and validates a position, and the ratio test and PnP still decide the lock. Unproven on a device.

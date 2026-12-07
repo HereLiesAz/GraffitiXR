@@ -616,14 +616,6 @@
         <item>Gebruik de Bewerken-tools om het aan te passen, om te keren, er een omtrek van te maken of het te isoleren. Knijp en sleep op het canvas om te schalen en te plaatsen.</item>
         <item>Als het er goed uitziet, kies je hoe je het wilt gebruiken: \'Spoor\' om van je telefoon een lichtbak te maken, \'Mock-up\' om op een foto te bekijken, of \'AR\' om het op een muur te projecteren.</item>
     </string-array>
-    <string name="nav_measure">Meten</string>
-    <string name="nav_measure_info">Meet de echte muur: tik op de ene rand en dan op de andere, op de muur waar het ontwerp op staat. De breedte wordt bij het project opgeslagen: gemeten, niet geschat.</string>
-    <string name="measure_tap_first">Tik op de eerste rand van de muur</string>
-    <string name="measure_tap_second">Tik op de andere rand</string>
-    <string name="measure_save">Opslaan</string>
-    <string name="measure_redo">Opnieuw</string>
-    <string name="measure_failed">Dat punt kon niet op de muur worden geplaatst. Richt rechter op de muur en tik opnieuw.</string>
-    <string name="measure_wall_width">Muurbreedte</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">Houdt het ontwerp op een statief stil op de muur tegen kleine trillingen met de bewegingssensor. Zet aan zodra de telefoon staat; laat los als de telefoon wordt bewogen.</string>
@@ -746,6 +738,20 @@
     <string name="ar_feedback_camera_no_frames">De camera levert geen beelden – verlaat AR en probeer het opnieuw</string>
     <string name="ar_feedback_camera_recovery_timeout">Het herstel van de AR-camera is veilig verlopen – verlaat AR en ga opnieuw naar AR</string>
     <string name="ar_feedback_target_prepare_failed">Het vastgelegde doel kon niet worden voorbereid. Probeer het opnieuw.</string>
+    <string name="nav_surface_outline">Oppervlakteomtrek</string>
+    <string name="nav_surface_outline_info">Teken de omtrek van het echte oppervlak: richt het draadkruis op elke hoek van de muur of het doek en druk op de knop. Druk nogmaals op de eerste hoek om de vorm te sluiten. Richt daarna op een hoek en druk om hem op te pakken, en druk opnieuw om hem neer te zetten. De omtrek begrenst wat de app van de muur leert en wat als geverfd telt.</string>
+    <string name="outline_aim_first">Richt op een hoek en druk</string>
+    <string name="outline_aim_next">Richt op de volgende hoek en druk</string>
+    <string name="outline_close_hint">Druk op de eerste hoek om de vorm te sluiten</string>
+    <string name="outline_closed">Gesloten. Richt op een hoek en druk om hem te verplaatsen</string>
+    <string name="outline_holding">Richt op de nieuwe plek en druk om neer te zetten</string>
+    <string name="outline_save">Opslaan</string>
+    <string name="outline_undo">Ongedaan maken</string>
+    <string name="outline_clear">Wissen</string>
+    <string name="outline_remove">Hoek verwijderen</string>
+    <string name="outline_failed">Die hoek kon niet worden geplaatst. Richt op het oppervlak en druk opnieuw.</string>
+    <string name="outline_area">Oppervlakte</string>
+    <string name="outline_place_cd">Hoek plaatsen</string>
     <string name="ar_feedback_outline_save_failed">De omtrek van het oppervlak kon niet worden opgeslagen. Probeer opnieuw op te slaan.</string>
     <string name="ar_feedback_wall_width_save_failed">De muurbreedte kon niet worden opgeslagen. Probeer opnieuw op te slaan.</string>
     <string name="ar_feedback_unknown_error">onbekende fout</string>
@@ -796,6 +802,10 @@
     <string name="cv_pass_warm_luma">Warm licht</string>
     <string name="cv_pass_stencil3">Stencil</string>
     <string name="cv_pass_change">Verandering</string>
+    <string name="cv_pass_fill">Vulling</string>
+    <string name="cv_pass_color8">8 kleuren</string>
+    <string name="cv_pass_saturation">Verzadiging</string>
+    <string name="cv_pass_contrast">Contrast</string>
     <string name="doodle_tap_grid_hint">Tik op je Krabbel om hem vast te leggen.</string>
     <string name="doodle_blank_wall_hint">Is het oppervlak leeg, maak dan een foto.</string>
     <string name="doodle_blank_wall_saved_hint">Leeg oppervlak opgeslagen. Tik nu op je Krabbel.</string>

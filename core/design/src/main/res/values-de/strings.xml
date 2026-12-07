@@ -611,14 +611,6 @@
         <item>Nutze die Bearbeiten-Werkzeuge, um es anzupassen, umzukehren, in einen Umriss umzuwandeln oder zu isolieren. Zum Skalieren und Platzieren auf der Leinwand zusammenziehen und ziehen.</item>
         <item>Wenn es passt, entscheide, wie du es verwenden möchtest: „Pause“, um dein Handy zum Leuchttisch zu machen, „Mockup“, um es auf einem Foto zu sehen, oder „AR“, um es auf eine Wand zu projizieren.</item>
     </string-array>
-    <string name="nav_measure">Messen</string>
-    <string name="nav_measure_info">Die echte Wand messen: Tippe auf eine Kante, dann auf die andere, auf der Wand mit dem Design. Die Breite wird im Projekt gespeichert – gemessen, nicht geschätzt.</string>
-    <string name="measure_tap_first">Tippe auf die erste Kante der Wand</string>
-    <string name="measure_tap_second">Tippe auf die andere Kante</string>
-    <string name="measure_save">Speichern</string>
-    <string name="measure_redo">Neu messen</string>
-    <string name="measure_failed">Dieser Punkt liegt nicht auf der Wand. Richte das Gerät gerader aus und tippe erneut.</string>
-    <string name="measure_wall_width">Wandbreite</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">Hält das Design auf dem Stativ trotz kleiner Vibrationen mit dem Bewegungssensor ruhig auf der Wand. Einschalten, sobald das Gerät steht; bei Bewegung wird es gelöst.</string>
@@ -741,6 +733,20 @@
     <string name="ar_feedback_camera_no_frames">Die Kamera liefert keine Bilder – verlasse AR und versuche es erneut</string>
     <string name="ar_feedback_camera_recovery_timeout">Die Wiederherstellung der AR-Kamera ist sicher abgelaufen – verlasse AR und öffne es erneut</string>
     <string name="ar_feedback_target_prepare_failed">Das erfasste Ziel konnte nicht vorbereitet werden. Versuche es erneut.</string>
+    <string name="nav_surface_outline">Flächenumriss</string>
+    <string name="nav_surface_outline_info">Umriss der echten Fläche: Ziele mit dem Fadenkreuz auf jede Ecke der Wand oder Leinwand und drücke den Knopf. Drücke die erste Ecke erneut, um die Form zu schließen. Ziele dann auf eine Ecke und drücke, um sie aufzunehmen, und drücke erneut, um sie abzulegen. Der Umriss begrenzt, was die App von der Wand lernt und was als bemalt zählt.</string>
+    <string name="outline_aim_first">Ziele auf eine Ecke und drücke</string>
+    <string name="outline_aim_next">Ziele auf die nächste Ecke und drücke</string>
+    <string name="outline_close_hint">Drücke die erste Ecke, um die Form zu schließen</string>
+    <string name="outline_closed">Geschlossen. Ziele auf eine Ecke und drücke, um sie zu verschieben</string>
+    <string name="outline_holding">Ziele auf die neue Stelle und drücke zum Ablegen</string>
+    <string name="outline_save">Speichern</string>
+    <string name="outline_undo">Rückgängig</string>
+    <string name="outline_clear">Löschen</string>
+    <string name="outline_remove">Ecke entfernen</string>
+    <string name="outline_failed">Diese Ecke konnte nicht gesetzt werden. Ziele auf die Fläche und drücke erneut.</string>
+    <string name="outline_area">Fläche</string>
+    <string name="outline_place_cd">Ecke setzen</string>
     <string name="ar_feedback_outline_save_failed">Die Umrisse der Fläche konnten nicht gespeichert werden. Versuche es erneut mit „Speichern“.</string>
     <string name="ar_feedback_wall_width_save_failed">Die Wandbreite konnte nicht gespeichert werden. Versuche es erneut mit „Speichern“.</string>
     <string name="ar_feedback_unknown_error">unbekannter Fehler</string>
@@ -791,6 +797,10 @@
     <string name="cv_pass_warm_luma">Warmlicht</string>
     <string name="cv_pass_stencil3">Schablone</string>
     <string name="cv_pass_change">Änderung</string>
+    <string name="cv_pass_fill">Füllung</string>
+    <string name="cv_pass_color8">8 Farben</string>
+    <string name="cv_pass_saturation">Sättigung</string>
+    <string name="cv_pass_contrast">Kontrast</string>
     <string name="doodle_tap_grid_hint">Tippe auf deine Kritzelei, um sie aufzunehmen.</string>
     <string name="doodle_blank_wall_hint">Ist die Fläche leer, mach ein Foto.</string>
     <string name="doodle_blank_wall_saved_hint">Leere Fläche gespeichert. Tippe jetzt auf deine Kritzelei.</string>

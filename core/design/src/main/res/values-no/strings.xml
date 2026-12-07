@@ -611,14 +611,6 @@
         <item>Bruk Rediger-verktøyene til å justere, invertere, lage omriss av eller isolere det. Klyp og dra på lerretet for å skalere og plassere det.</item>
         <item>Når det ser riktig ut, velg hvordan du vil bruke det: «Spor» for å gjøre telefonen din til et lysbord, «Mockup» for å forhåndsvise på et bilde, eller «AR» for å projisere det på en vegg.</item>
     </string-array>
-    <string name="nav_measure">Mål</string>
-    <string name="nav_measure_info">Mål den virkelige veggen: trykk på den ene kanten, deretter den andre, på veggen designet står på. Bredden lagres i prosjektet – målt, ikke gjettet.</string>
-    <string name="measure_tap_first">Trykk på veggens første kant</string>
-    <string name="measure_tap_second">Trykk på den andre kanten</string>
-    <string name="measure_save">Lagre</string>
-    <string name="measure_redo">Gjør om</string>
-    <string name="measure_failed">Kunne ikke plassere punktet på veggen. Sikt mer rett mot veggen og trykk igjen.</string>
-    <string name="measure_wall_width">Veggbredde</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">På stativ holder designet stille på veggen mot små vibrasjoner ved hjelp av bevegelsessensoren. Slå på når telefonen står; slipper hvis telefonen flyttes.</string>
@@ -741,6 +733,20 @@
     <string name="ar_feedback_camera_no_frames">Kameraet leverer ingen bilder – gå ut av AR og prøv igjen</string>
     <string name="ar_feedback_camera_recovery_timeout">Gjenopprettingen av AR-kameraet ble trygt tidsavbrutt – gå ut av AR og inn igjen</string>
     <string name="ar_feedback_target_prepare_failed">Kunne ikke klargjøre det opptatte målet. Prøv igjen.</string>
+    <string name="nav_surface_outline">Flateomriss</string>
+    <string name="nav_surface_outline_info">Tegn omrisset av den virkelige flaten: sikt med trådkorset på hvert hjørne av veggen eller lerretet og trykk på knappen. Trykk på det første hjørnet igjen for å lukke formen. Sikt deretter på et hjørne og trykk for å ta det opp, og trykk igjen for å slippe det. Omrisset begrenser hva appen lærer av veggen og hva som regnes som malt.</string>
+    <string name="outline_aim_first">Sikt på et hjørne og trykk</string>
+    <string name="outline_aim_next">Sikt på neste hjørne og trykk</string>
+    <string name="outline_close_hint">Trykk på det første hjørnet for å lukke formen</string>
+    <string name="outline_closed">Lukket. Sikt på et hjørne og trykk for å flytte det</string>
+    <string name="outline_holding">Sikt på det nye stedet og trykk for å slippe</string>
+    <string name="outline_save">Lagre</string>
+    <string name="outline_undo">Angre</string>
+    <string name="outline_clear">Tøm</string>
+    <string name="outline_remove">Fjern hjørne</string>
+    <string name="outline_failed">Kunne ikke plassere hjørnet. Sikt på flaten og trykk igjen.</string>
+    <string name="outline_area">Areal</string>
+    <string name="outline_place_cd">Plasser hjørne</string>
     <string name="ar_feedback_outline_save_failed">Kunne ikke lagre omrisset av flaten. Prøv å lagre igjen.</string>
     <string name="ar_feedback_wall_width_save_failed">Kunne ikke lagre veggbredden. Prøv å lagre igjen.</string>
     <string name="ar_feedback_unknown_error">ukjent feil</string>
@@ -791,6 +797,10 @@
     <string name="cv_pass_warm_luma">Varmt lys</string>
     <string name="cv_pass_stencil3">Sjablong</string>
     <string name="cv_pass_change">Endring</string>
+    <string name="cv_pass_fill">Fyll</string>
+    <string name="cv_pass_color8">8 farger</string>
+    <string name="cv_pass_saturation">Metning</string>
+    <string name="cv_pass_contrast">Kontrast</string>
     <string name="doodle_tap_grid_hint">Trykk på Krusedullen for å ta bilde av den.</string>
     <string name="doodle_blank_wall_hint">Hvis flaten er blank, ta et bilde.</string>
     <string name="doodle_blank_wall_saved_hint">Blank flate lagret. Trykk nå på Krusedullen.</string>

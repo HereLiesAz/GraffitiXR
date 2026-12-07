@@ -309,7 +309,7 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
       (corners → screen), renderer `setOutlineOverlay`/`onOutlineScreen`, `OutlineUi`, ArViewModel session
       (`startOutline`/`onOutlineShutter`/undo/clear/remove/`saveOutline`/`deleteOutline`/`cancelOutline`, emits
       `Op.SurfaceOutline`). Measure untouched.
-- [ ] 3b. Replace Measure in the UI: capture button = `ShutterButton` from the doodle capture (made public),
+- [x] 3b. (done) Replace Measure in the UI: capture button = `ShutterButton` from the doodle capture (made public),
       rail id `mode.ar.outline`, panel with edge lengths/area, remove `MeasurePanel`/`MeasureUi`/VM measure flow.
 - [ ] 3. (spec) UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
       vertical plane). Tap adds a vertex; tap near the first vertex closes; after closing, tap a corner to grab
@@ -334,12 +334,16 @@ Requirement (Az): a project needs a doodle, an outline, or both; neither alone i
 creation / "ready to paint" on `doodle != null || surfaceOutline.size >= 3`, with a clear prompt when neither exists.
 DONE: `hasTrackingTarget` (MainActivity) hides the "not locked" overlay when either exists; test `HasTrackingTargetTest`.
 
-- [ ] 8a. PRIMARY (Az): position is CALCULATED, not integrated. Attitude (compass/gyro/gravity, earth-frame record)
+- [x] 8a. (native, host-tested; device unproven) PRIMARY (Az): position is CALCULATED, not integrated. Attitude (compass/gyro/gravity, earth-frame record)
       fixes rotation; each outline corner/edge seen at a pixel is a world ray; >=2 corners give camera position by
       linear least squares (1 corner + the wall plane also constrains it). Find each corner by searching a small
       window around its sensor-predicted pixel. Cross-check with quad PnP when all corners are in frame. Fallback
       when the outline is out of frame: wall-feature matching as today. Device report: lock rate in-frame vs not.
-- [ ] 8. Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
+      DONE: `MobileGS::positionFromRays` (linear LS), `snapToCorner`, `refinePriorFromOutline` (>=2 corners, RMS<=10 cm, shift<=15 m,
+      quad-PnP cross-check at >=4 corners); wired in `runRelocPass` over the sensor prior; diagnostics `sensorPrior == 2`
+      ("compass + outline"). Not covered by a test: the `runRelocPass` wiring itself. STILL NEEDED: a device run to read
+      lock rate with the outline in frame vs out, and how often the nearest-corner snap lands on the wrong corner.
+- [~] 8. (a: the tighter prior is done by 8a; b, c not started) Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
       earth-frame record (compass/gyro attitude) and the last lock's camera centre the sensor prior can project the
       outline into the live view, giving (a) a much tighter anticipated-view window for SphereSLAM, (b) a wall-extent
       constraint on the PnP/plane solve, (c) depth from the known plane + corner geometry (triangulation across the

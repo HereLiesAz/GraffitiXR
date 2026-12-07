@@ -2,7 +2,6 @@ package com.hereliesaz.graffitixr
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.widget.Toast
 import com.hereliesaz.graffitixr.common.model.Doodle
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.data.ProjectManager
@@ -15,8 +14,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import io.mockk.verify
+import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.design.feedback.HudMessages
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -46,7 +49,9 @@ class MainViewModelDoodleSaveTest {
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val context: Context = mockk(relaxed = true)
     private val currentProject = MutableStateFlow<GraffitiProject?>(GraffitiProject(id = "captured"))
+    // What the artist was told: HudMessages is the app's message channel (Toasts were retired).
     private val toastTexts = mutableListOf<String>()
+    private var collector: Job? = null
     private lateinit var viewModel: MainViewModel
 
     @Before
@@ -54,10 +59,15 @@ class MainViewModelDoodleSaveTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { settingsRepository.completedTutorials } returns flowOf(emptySet())
         every { projectRepository.currentProject } returns currentProject
-        mockkStatic(Toast::class)
-        every { Toast.makeText(any(), any<CharSequence>(), any()) } answers {
-            synchronized(toastTexts) { toastTexts.add(secondArg<CharSequence>().toString()) }
-            mockk(relaxed = true)
+        // A relaxed Context answers every getString with "", so give the two messages under test
+        // their real wording.
+        every { context.getString(DesignR.string.msg_project_switched) } returns
+            "Another project opened before the Doodle saved, so it wasn't saved. Capture it again."
+        every { context.getString(DesignR.string.msg_doodle_save_failed) } returns
+            "Couldn't save the Doodle. Try again."
+        every { context.getString(DesignR.string.msg_doodle_saved) } returns "Doodle saved and locked"
+        collector = CoroutineScope(Dispatchers.Unconfined).launch {
+            HudMessages.messages.collect { synchronized(toastTexts) { toastTexts.add(it.text) } }
         }
         mockkStatic(Bitmap::class)
         every { Bitmap.createScaledBitmap(any(), any(), any(), any()) } returns mockk(relaxed = true)
@@ -70,7 +80,7 @@ class MainViewModelDoodleSaveTest {
 
     @After
     fun tearDown() {
-        unmockkStatic(Toast::class)
+        collector?.cancel()
         unmockkStatic(Bitmap::class)
         Dispatchers.resetMain()
     }
@@ -114,7 +124,7 @@ class MainViewModelDoodleSaveTest {
         assertEquals("the other project must come back untouched", other, written)
         coVerify(exactly = 0) { projectRepository.loadProject(any()) }
         synchronized(toastTexts) {
-            assertTrue("no user-visible failure: $toastTexts", toastTexts.any { it.contains("not saved") })
+            assertTrue("no user-visible failure: $toastTexts", toastTexts.any { it.contains("wasn't saved") })
         }
     }
 
@@ -129,6 +139,6 @@ class MainViewModelDoodleSaveTest {
         synchronized(toastTexts) {
             assertTrue("no failure toast: $toastTexts", toastTexts.any { it.startsWith("Couldn't save the Doodle") })
         }
-        verify(exactly = 0) { Toast.makeText(any(), "Doodle Saved & Locked", any()) }
+        synchronized(toastTexts) { assertFalse("success was announced", toastTexts.contains("Doodle saved and locked")) }
     }
 }
