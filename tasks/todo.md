@@ -218,3 +218,33 @@ Measured (host, synthetic): SuperPoint (ratio 0.9) localises as well from "zoom-
 - Built: Settings > Developer > "SuperPoint speed test" (`SuperPointBench`) loads fp32/fp16/int8 on ORT CPU, XNNPACK, NNAPI. Android code, never compiled here. Compare its fp32 CPU line with the app's existing SuperPoint timing to see the runtime gain.
 - Step 3a done: `PhotoFootprint` (pure): camera_from_doodle + pinhole -> wall corners -> photo pixels, the footprint `AimedCloseUps.select` takes. The inverse of the library's `referencePixelToWall` was read from SphereSLAM's source and tested against the real library code in a JVM harness (6 tests). Still to do: project field for deferred crops, the background builder, the analyzer hook, native `mWallLastSeen` reorder.
 
+
+# Device session 2026-12-07: painting-session audit (16 screenshots)
+
+Source: one real painting session (5:00-5:32) on a wall, AR mode. Findings are from screenshots plus
+reading source; nothing here was measured on a device, and the container has no Android SDK.
+
+## Ranking (most to least damaging to a painter)
+
+1. [ ] Tracking-loss handling. Frames 14-15: overlay quad has identical screen coordinates while the
+       camera moved (stale, screen-locked); "Looking for your Doodle" + "You're facing it" while an
+       off-screen arrow says "BEHIND" (frame 16); Recapture only after 20 s (`RECAPTURE_AFTER_MS`);
+       no low-light diagnosis (frames 9, 14, 15 are mostly black).
+2. [ ] Overlay hides the work. Opaque, hard-edged, hazed sheet (frames 1-13); real paint under it looks
+       faded; full-brightness overlay before the surface is learned (frame 1).
+3. [ ] "% PAINTED" is not paint. `paintingProgress` is realized-descriptor coverage
+       (MobileGS `tryUpdateDoodle`), read 0 -> 4 % over 25 min on a mostly painted figure.
+4. [ ] Overlay pose jitter (frames 4-6: roll/shear changes of ~10 deg in seconds).
+5. [ ] Align flow: ambiguous "first edge of the surface", no cancel, overlay moves while tapping,
+       bare marker (frames 8-10).
+6. [ ] Scan pill: stage/step counters disagree (3 -> 8 jump), no instruction, pills collide (1-3).
+7. [ ] Undo count moves with no user edit (6 -> . -> 16 -> 20 -> 11).
+8. [ ] Layout collisions: progress pill over the redo button (4-10), clipped "DESIGN" label.
+9. [ ] Rail state: magenta/cyan outlines unexplained, PROJECT has no expanded state, scroll hidden,
+       controls vanish in frames 11-15 with no cue.
+10. [ ] Microtype (~9 px dial labels, undo count, "DOODLE/BEHIND"), unlabeled distance chip.
+
+## Working notes
+
+- 8 first (smallest, safest, JVM-checkable): `PaintingProgressIndicator` is `BottomEnd` +16 dp and the
+  Adjustments panel's `UndoRedoRow` fills the width, so the pill sits on redo.

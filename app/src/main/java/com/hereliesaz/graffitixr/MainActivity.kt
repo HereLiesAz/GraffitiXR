@@ -1680,12 +1680,15 @@ class MainActivity : AppCompatActivity() {
                                 // at once (this gates on paintingProgress > 0.01, that on
                                 // isAnchorEstablished alone) — they used to render stacked at the
                                 // identical TopEnd/16dp/16dp position, showing the same number under
-                                // two different labels. BottomEnd is otherwise unused by this Box.
+                                // two different labels. It then moved to BottomEnd, where it sat on top of
+                                // the Adjustments panel's redo button (device session 2026-12-07,
+                                // screenshots 4-10). It now hangs one badge-height below RelocStatusBadge:
+                                // the top band is read-only HUD, the bottom band is the thumb's.
                                 PaintingProgressIndicator(
                                     progress = arUiState.paintingProgress,
                                     modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(bottom = 16.dp, end = 16.dp)
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = PROGRESS_PILL_TOP_PADDING, end = 16.dp)
                                 )
                             }
 
@@ -4418,6 +4421,9 @@ private fun SyncingBadge(
  * genuinely confidence-flavored numbers elsewhere on screen (RelocStatusBadge, the diagnostic
  * overlay's Corrob/Spread/Reproj rows).
  */
+/** RelocStatusBadge's 16 dp top padding plus its own height (~30 dp) plus a 6 dp gap. */
+private val PROGRESS_PILL_TOP_PADDING = 52.dp
+
 @Composable
 private fun PaintingProgressIndicator(
     progress: Float,
