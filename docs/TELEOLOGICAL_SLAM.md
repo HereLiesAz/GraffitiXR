@@ -349,3 +349,20 @@ Other behaviour worth knowing:
   pose).
 - Return-visit anchors are refused when the solved wall's orientation disagrees with the saved wall
   normal (`WallOrientationCheck`).
+
+
+## The surface outline mask
+
+The artist may outline the wall or canvas (Surface outline, replacing Measure). The outline is stored in
+the overlay base frame and converted to the doodle frame by the renderer; native holds it as
+`setSurfaceOutline`. It does three things, in this order of use:
+
+- **Feature mask.** Map points on the wall plane (+/-15 cm) and outside the shape (+5 cm margin) are refused
+  in `growMapFromReloc` and pruned by `applyOutlineMask` every 120 frames. Off-plane surroundings, the
+  Doodle's own marks and the corroboration sets are deliberately unmasked. Clearing the outline does
+  not restore pruned points.
+- **Progress area.** `updatePaintGrid` excludes cells outside the outline like paper; if every cell is
+  excluded, the last progress value stands.
+- **Requirement.** A project needs a doodle, an outline, or both (`hasTrackingTarget`).
+
+The overlay-base vs anchor rotation residual is covered only by the 5 cm margin; it needs a device check.

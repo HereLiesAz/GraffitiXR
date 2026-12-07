@@ -1652,8 +1652,9 @@ class MainActivity : AppCompatActivity() {
                                     && !mainUiState.isConfirmingDoodle
                                     && editorUiState.editorMode == EditorMode.AR
                                     && !showLibrary && !showSettings
-                            val hasWallDoodle = arUiState.wallDoodlePoints > 0
-                            if (basePostTargetVisible && !hasWallDoodle) {
+                            // A project needs a doodle, a surface outline, or both; the warning is for neither.
+                            val hasTarget = hasTrackingTarget(arUiState.wallDoodlePoints, arUiState.surfaceOutline)
+                            if (basePostTargetVisible && !hasTarget) {
                                 DoodleIncompleteOverlay(
                                     onRecapture = {
                                         // Same effect as the rail's Doodle item.
@@ -4028,6 +4029,13 @@ private fun DoodleIncompleteOverlay(onRecapture: () -> Unit, modifier: Modifier 
         }
     }
 }
+
+/**
+ * True when the project has something to track against: a wall doodle, a saved surface outline
+ * (at least three corners, x/y pairs), or both. Neither is required alone.
+ */
+internal fun hasTrackingTarget(wallDoodlePoints: Int, surfaceOutline: List<Float>): Boolean =
+    wallDoodlePoints > 0 || surfaceOutline.size >= 6
 
 /** The localized name of a pass, by the name the native engine reports; null for one this app does not know. */
 internal fun cvPassLabelRes(name: String): Int? = when (name) {
