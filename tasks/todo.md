@@ -298,7 +298,7 @@ come from the outline).
 Vertices are points on the wall plane (the overlay base frame, z = 0) in that frame's local x/y, taken with the
 existing `WallMeasure` ray/plane code, stored relative to the unfused anchor like Measure's points.
 
-- [ ] 1. Pure geometry + tests (`anchor/SurfaceOutline.kt`): polygon validity (≥3 vertices, simple/non-self-
+- [x] 1. Pure geometry + tests (`anchor/SurfaceOutline.kt`): polygon validity (≥3 vertices, simple/non-self-
       intersecting, area bounds), point-in-polygon, edge lengths, area, nearest-vertex pick (for grab/delete).
 - [ ] 2. Persistence: `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
       `ProjectManager` merge (keep existing when incoming is empty), co-op `Op.SurfaceOutline` (protocol bump) like
