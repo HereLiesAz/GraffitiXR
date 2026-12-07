@@ -616,14 +616,6 @@
         <item>С помощью инструментов «Правка» дизайн можно настроить, инвертировать, обвести контуром или изолировать. Сведите пальцы и перетаскивайте на холсте, чтобы изменить размер и разместить его.</item>
         <item>Когда всё будет выглядеть так, как нужно, выберите, как это использовать: «След», чтобы превратить телефон в световой стол, «Макет», чтобы просмотреть на фото, или «AR», чтобы спроецировать на стену.</item>
     </string-array>
-    <string name="nav_measure">Измерить</string>
-    <string name="nav_measure_info">Измерьте реальную стену: коснитесь одного края, затем другого на стене, где размещён дизайн. Ширина сохраняется в проекте — измеренная, а не угаданная.</string>
-    <string name="measure_tap_first">Коснитесь первого края стены</string>
-    <string name="measure_tap_second">Коснитесь другого края</string>
-    <string name="measure_save">Сохранить</string>
-    <string name="measure_redo">Заново</string>
-    <string name="measure_failed">Не удалось поставить точку на стену. Направьте камеру прямее и коснитесь снова.</string>
-    <string name="measure_wall_width">Ширина стены</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Гиро</string>
     <string name="nav_gyro_info">На штативе удерживает дизайн на стене, гася мелкие вибрации с помощью датчика движения. Включайте, когда телефон закреплён; при смещении телефона отключается.</string>
@@ -746,6 +738,20 @@
     <string name="ar_feedback_camera_no_frames">Камера не передаёт кадры — выйдите из AR и повторите попытку</string>
     <string name="ar_feedback_camera_recovery_timeout">Время восстановления камеры AR безопасно истекло — выйдите из AR и войдите снова</string>
     <string name="ar_feedback_target_prepare_failed">Не удалось подготовить снятую цель. Повторите попытку.</string>
+    <string name="nav_surface_outline">Контур поверхности</string>
+    <string name="nav_surface_outline_info">Обведите реальную поверхность: наведите перекрестие на каждый угол стены или холста и нажмите кнопку. Нажмите первый угол ещё раз, чтобы замкнуть фигуру. Затем наведите на угол и нажмите, чтобы поднять его, и нажмите снова, чтобы опустить. Контур ограничивает то, чему приложение учится у стены и что считается закрашенным.</string>
+    <string name="outline_aim_first">Наведите на угол и нажмите</string>
+    <string name="outline_aim_next">Наведите на следующий угол и нажмите</string>
+    <string name="outline_close_hint">Нажмите первый угол, чтобы замкнуть фигуру</string>
+    <string name="outline_closed">Замкнуто. Наведите на угол и нажмите, чтобы переместить</string>
+    <string name="outline_holding">Наведите на новое место и нажмите, чтобы опустить</string>
+    <string name="outline_save">Сохранить</string>
+    <string name="outline_undo">Отменить</string>
+    <string name="outline_clear">Очистить</string>
+    <string name="outline_remove">Удалить угол</string>
+    <string name="outline_failed">Не удалось поставить этот угол. Наведите на поверхность и нажмите снова.</string>
+    <string name="outline_area">Площадь</string>
+    <string name="outline_place_cd">Поставить угол</string>
     <string name="ar_feedback_outline_save_failed">Не удалось сохранить контур поверхности. Повторите сохранение.</string>
     <string name="ar_feedback_wall_width_save_failed">Не удалось сохранить ширину стены. Повторите сохранение.</string>
     <string name="ar_feedback_unknown_error">неизвестная ошибка</string>
@@ -796,6 +802,10 @@
     <string name="cv_pass_warm_luma">Тёплый свет</string>
     <string name="cv_pass_stencil3">Трафарет</string>
     <string name="cv_pass_change">Изменение</string>
+    <string name="cv_pass_fill">Заливка</string>
+    <string name="cv_pass_color8">8 цветов</string>
+    <string name="cv_pass_saturation">Насыщенность</string>
+    <string name="cv_pass_contrast">Контраст</string>
     <string name="doodle_tap_grid_hint">Нажмите на Каракули, чтобы снять их.</string>
     <string name="doodle_blank_wall_hint">Если поверхность пустая, сделайте снимок.</string>
     <string name="doodle_blank_wall_saved_hint">Пустая поверхность сохранена. Теперь нажмите на Каракули.</string>

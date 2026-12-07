@@ -1659,7 +1659,7 @@ class MainActivity : AppCompatActivity() {
                                     onRecapture = {
                                         // Same effect as the rail's Doodle item.
                                         arViewModel.clearCaptureForRetry()
-                                        arViewModel.cancelMeasure()
+                                        arViewModel.cancelOutline()
                                         // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
                                         arViewModel.prepareCloseRangeBackend()
                                         mainViewModel.startDoodleCapture()
@@ -1676,16 +1676,18 @@ class MainActivity : AppCompatActivity() {
                             // "n% painted" in RelocStatusBadge at TopEnd (below). A separate bar used to
                             // sit at BottomEnd, on the redo button (device session 2026-12-07).
 
-                            if (editorUiState.editorMode == EditorMode.AR && arUiState.measure.active &&
+                            if (editorUiState.editorMode == EditorMode.AR && arUiState.outline.active &&
                                 !showLibrary && !showSettings
                             ) {
-                                MeasurePanel(
-                                    measure = arUiState.measure,
-                                    savedWidthMeters = arUiState.wallWidthMeters,
+                                OutlinePanel(
+                                    outline = arUiState.outline,
                                     imperial = arUiState.isImperialUnits,
                                     nav = navStrings,
-                                    onSave = { arViewModel.saveMeasure() },
-                                    onRedo = { arViewModel.redoMeasure() },
+                                    onShutter = { arViewModel.onOutlineShutter() },
+                                    onUndo = { arViewModel.undoOutline() },
+                                    onClear = { arViewModel.clearOutline() },
+                                    onRemove = { arViewModel.removeOutlineCorner() },
+                                    onSave = { arViewModel.saveOutline() },
                                     // TopCenter: BottomCenter is shared by the post-target and
                                     // target-incomplete overlays; Top Start/End hold the distance and
                                     // relocalization badges.
@@ -2323,7 +2325,7 @@ class MainActivity : AppCompatActivity() {
                                         onRecapture = {
                                             // Same effect as the rail's Target item.
                                             arViewModel.clearCaptureForRetry()
-                                            arViewModel.cancelMeasure()
+                                            arViewModel.cancelOutline()
                                             // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
                                             arViewModel.prepareCloseRangeBackend()
                                             mainViewModel.startDoodleCapture()
@@ -2720,7 +2722,7 @@ class MainActivity : AppCompatActivity() {
                                 // anchor.
                                 arViewModel.clearCaptureForRetry()
                                 // Target and Measure both own screen taps; only one at a time.
-                                arViewModel.cancelMeasure()
+                                arViewModel.cancelOutline()
                                 // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
                                 arViewModel.prepareCloseRangeBackend()
                                 mainViewModel.startDoodleCapture()
@@ -2766,24 +2768,25 @@ class MainActivity : AppCompatActivity() {
                             if (freezing) editorViewModel.onDismissPanel()
                         },
                     )
-                    // Measure — two taps on the wall the design is drawn on. Needs the anchor's wall
-                    // frame, and the ARCore backend: standalone has no measurement path yet, and must
-                    // offer one only for physically metric targets (SPHERESLAM_TODO §3).
-                    // Hidden while a target capture is under way: both own screen taps.
+                    // Outline — aim the crosshair at each corner of the wall or canvas and press the
+                    // capture button. Needs the anchor's wall frame and the ARCore backend: standalone
+                    // has no wall-plane path yet, and must offer one only for physically metric targets
+                    // (SPHERESLAM_TODO §3). Hidden while a target capture is under way: both own the
+                    // capture button.
                     if (
                         arUiState.isAnchorEstablished && arUiState.measureAvailable &&
                         !arRailPolicy.standalone && !isCapturingDoodle
                     ) azRailSubItem(
-                        id = "mode.ar.measure",
-                        hostId = railHostOf("mode.ar.measure"),
-                        text = navStrings.measure,
+                        id = "mode.ar.outline",
+                        hostId = railHostOf("mode.ar.outline"),
+                        text = navStrings.surfaceOutline,
                         color = navItemColor,
                         classifiers = setOf("toggle"),
                         shape = AzButtonShape.NONE,
                         disabled = showLibrary,
                         onClick = {
                             if (isWaitingForTap) mainViewModel.cancelTapMode()
-                            arViewModel.toggleMeasure()
+                            if (arUiState.outline.active) arViewModel.cancelOutline() else arViewModel.startOutline()
                         },
                     )
                     // Align — fit the design to paint already on the wall (ArViewModel.alignToPaint).
@@ -3142,7 +3145,7 @@ class MainActivity : AppCompatActivity() {
             if (editorUiState.editorMode == EditorMode.AR) {
                 if (isWaitingForTap) azHighlight("doodle.create", active = Cyan)
                 if (arUiState.isFlashlightOn) azHighlight("mode.ar.light", active = Cyan)
-                if (arUiState.measure.active) azHighlight("mode.ar.measure", active = Cyan)
+                if (arUiState.outline.active) azHighlight("mode.ar.outline", active = Cyan)
                 if (editorUiState.modeAdjustments[EditorMode.AR]?.isTransformLocked == true)
                     azHighlight("mode.ar.lock", active = Cyan)
                 if (arUiState.coopRole == CoopRole.HOST) azHighlight("coop.host", active = Cyan)
@@ -4051,6 +4054,10 @@ internal fun cvPassLabelRes(name: String): Int? = when (name) {
     "warm-luma" -> DesignR.string.cv_pass_warm_luma
     "stencil3" -> DesignR.string.cv_pass_stencil3
     "change" -> DesignR.string.cv_pass_change
+    "fill" -> DesignR.string.cv_pass_fill
+    "color8" -> DesignR.string.cv_pass_color8
+    "saturation" -> DesignR.string.cv_pass_saturation
+    "contrast" -> DesignR.string.cv_pass_contrast
     else -> null
 }
 
@@ -4126,70 +4133,96 @@ internal fun formatDistance(
 }
 
 /**
- * AR Measure prompt/result chip plus markers at the accepted taps. Markers are screen-space at the
- * tap position (they do not follow the wall as the phone moves); the measurement itself is taken in
- * the wall frame, so moving does not change the result.
+ * Surface outline: the screen-centre crosshair, the corners and edges projected onto the wall, a
+ * prompt/readout chip (edge lengths, area) and the capture button. The corners are world-locked: the
+ * renderer re-projects them every frame, so they follow the wall as the phone moves.
  */
 @Composable
-private fun MeasurePanel(
-    measure: com.hereliesaz.graffitixr.common.model.MeasureUi,
-    savedWidthMeters: Float?,
+private fun OutlinePanel(
+    outline: com.hereliesaz.graffitixr.common.model.OutlineUi,
     imperial: Boolean,
     nav: com.hereliesaz.graffitixr.design.theme.NavStrings,
+    onShutter: () -> Unit,
+    onUndo: () -> Unit,
+    onClear: () -> Unit,
+    onRemove: () -> Unit,
     onSave: () -> Unit,
-    onRedo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val feet = stringResource(DesignR.string.unit_feet)
     val cm = stringResource(DesignR.string.unit_centimeters)
     val m = stringResource(DesignR.string.unit_meters)
+    val count = outline.points.size / 2
     Box(Modifier.fillMaxSize()) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            measure.points.forEach { p ->
-                val c = androidx.compose.ui.geometry.Offset(p.nx * size.width, p.ny * size.height)
+            fun at(i: Int): androidx.compose.ui.geometry.Offset? {
+                val nx = outline.screen.getOrNull(2 * i) ?: return null
+                val ny = outline.screen.getOrNull(2 * i + 1) ?: return null
+                return if (nx.isNaN() || ny.isNaN()) null
+                else androidx.compose.ui.geometry.Offset(nx * size.width, ny * size.height)
+            }
+            val edges = if (outline.closed) count else count - 1
+            for (i in 0 until edges) {
+                val a = at(i); val b = at((i + 1) % count)
+                if (a != null && b != null) drawLine(Color.White, a, b, strokeWidth = 2.dp.toPx())
+            }
+            for (i in 0 until count) {
+                val c = at(i) ?: continue
+                val held = i == outline.grabbed
                 drawCircle(Color.Black, radius = 11.dp.toPx(), center = c)
-                drawCircle(Color.White, radius = 7.dp.toPx(), center = c)
+                drawCircle(if (held) Color.Cyan else Color.White, radius = 7.dp.toPx(), center = c)
             }
-            if (measure.points.size == 2) {
-                val a = measure.points[0]; val b = measure.points[1]
-                drawLine(
-                    Color.White,
-                    androidx.compose.ui.geometry.Offset(a.nx * size.width, a.ny * size.height),
-                    androidx.compose.ui.geometry.Offset(b.nx * size.width, b.ny * size.height),
-                    strokeWidth = 2.dp.toPx(),
-                )
-            }
+            // The crosshair: where the next press lands.
+            val mid = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            val arm = 14.dp.toPx()
+            drawLine(Color.Black, mid.copy(x = mid.x - arm), mid.copy(x = mid.x + arm), strokeWidth = 4.dp.toPx())
+            drawLine(Color.Black, mid.copy(y = mid.y - arm), mid.copy(y = mid.y + arm), strokeWidth = 4.dp.toPx())
+            drawLine(Color.White, mid.copy(x = mid.x - arm), mid.copy(x = mid.x + arm), strokeWidth = 2.dp.toPx())
+            drawLine(Color.White, mid.copy(y = mid.y - arm), mid.copy(y = mid.y + arm), strokeWidth = 2.dp.toPx())
         }
         androidx.compose.foundation.layout.Column(
             modifier = modifier
-                // Consume taps on the chip itself so they don't fall through as measure taps; its
-                // buttons are children and still receive theirs first.
+                // Consume taps on the chip itself so they don't fall through; its buttons are
+                // children and still receive theirs first.
                 .pointerInput(Unit) { detectTapGestures { } }
                 .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val result = measure.resultMeters
             val prompt = when {
-                result != null -> formatDistance(result, imperial, feet, cm, m)
-                measure.points.isEmpty() -> nav.measureTapFirst
-                else -> nav.measureTapSecond
+                outline.closed && outline.grabbed >= 0 -> nav.outlineHolding
+                outline.closed -> nav.outlineClosed
+                count == 0 -> nav.outlineAimFirst
+                count >= 3 -> nav.outlineCloseHint
+                else -> nav.outlineAimNext
             }
             Text(prompt, color = Color.White)
-            if (measure.failed) Text(nav.measureFailed, color = com.hereliesaz.graffitixr.design.theme.StatusWarn)
-            if (result == null && savedWidthMeters != null) {
+            if (outline.failed) Text(nav.outlineFailed, color = com.hereliesaz.graffitixr.design.theme.StatusWarn)
+            if (outline.closed && outline.edgeLengthsM.isNotEmpty()) {
                 Text(
-                    "${nav.measureWallWidth}: ${formatDistance(savedWidthMeters, imperial, feet, cm, m)}",
+                    outline.edgeLengthsM.joinToString(" · ") { formatDistance(it, imperial, feet, cm, m) },
+                    color = Color.LightGray,
+                )
+                val area = if (imperial) outline.areaM2 * 10.7639f else outline.areaM2
+                Text(
+                    "${nav.outlineArea}: ${"%.2f".format(area)} ${if (imperial) "ft²" else "m²"}",
                     color = Color.LightGray,
                 )
             }
-            if (result != null) {
-                androidx.compose.foundation.layout.Row {
-                    androidx.compose.material3.TextButton(onClick = onRedo) { Text(nav.measureRedo, color = Color.White) }
-                    androidx.compose.material3.TextButton(onClick = onSave) { Text(nav.measureSave, color = Color.Cyan) }
-                }
+            androidx.compose.foundation.layout.Row {
+                if (count > 0) androidx.compose.material3.TextButton(onClick = onUndo) { Text(nav.outlineUndo, color = Color.White) }
+                if (count > 0) androidx.compose.material3.TextButton(onClick = onClear) { Text(nav.outlineClear, color = Color.White) }
+                if (outline.grabbed >= 0) androidx.compose.material3.TextButton(onClick = onRemove) { Text(nav.outlineRemove, color = Color.White) }
+                if (outline.canSave) androidx.compose.material3.TextButton(onClick = onSave) { Text(nav.outlineSave, color = Color.Cyan) }
             }
         }
+        // The capture button from the doodle capture, reused: the whole press is the shutter.
+        com.hereliesaz.graffitixr.feature.ar.ShutterButton(
+            saved = outline.grabbed >= 0,
+            onClick = onShutter,
+            label = nav.outlinePlaceCd,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp),
+        )
     }
 }
 

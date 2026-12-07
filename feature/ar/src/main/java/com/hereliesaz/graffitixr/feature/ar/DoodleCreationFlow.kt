@@ -255,8 +255,14 @@ private fun DoodleHint(text: String, modifier: Modifier = Modifier) {
  * kept, its centre fills cyan (pressing again retakes it). Spoken label via contentDescription.
  */
 @Composable
-private fun ShutterButton(saved: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(
+fun ShutterButton(
+    saved: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Spoken label; null = the doodle capture's own ("Capture" / "Retake"). */
+    label: String? = null,
+) {
+    val label = label ?: stringResource(
         if (saved) DesignR.string.doodle_shutter_retake_cd else DesignR.string.doodle_shutter_cd
     )
     Box(

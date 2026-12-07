@@ -616,14 +616,6 @@
         <item>Använd Redigera-verktygen för att justera, invertera, konturera eller isolera den. Nyp och dra på duken för att skala och placera den.</item>
         <item>När det ser rätt ut, välj hur du vill använda det: \"Spåra\" för att göra din telefon till ett ljusbord, \"Mockup\" för att förhandsgranska på ett foto, eller \"AR\" för att projicera det på en vägg.</item>
     </string-array>
-    <string name="nav_measure">Mät</string>
-    <string name="nav_measure_info">Mät den riktiga väggen: tryck på ena kanten, sedan den andra, på väggen där designen sitter. Bredden sparas i projektet – uppmätt, inte gissad.</string>
-    <string name="measure_tap_first">Tryck på väggens första kant</string>
-    <string name="measure_tap_second">Tryck på den andra kanten</string>
-    <string name="measure_save">Spara</string>
-    <string name="measure_redo">Gör om</string>
-    <string name="measure_failed">Punkten kunde inte placeras på väggen. Sikta mer rakt mot väggen och tryck igen.</string>
-    <string name="measure_wall_width">Väggbredd</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
     <string name="nav_gyro_info">På stativ håller designen still på väggen mot små vibrationer med rörelsesensorn. Slå på när telefonen står still; släpper om telefonen flyttas.</string>
@@ -746,6 +738,20 @@
     <string name="ar_feedback_camera_no_frames">Kameran levererar inga bildrutor – lämna AR och försök igen</string>
     <string name="ar_feedback_camera_recovery_timeout">Återställningen av AR-kameran avbröts säkert på grund av tidsgräns – lämna AR och gå in igen</string>
     <string name="ar_feedback_target_prepare_failed">Det gick inte att förbereda det fångade målet. Försök igen.</string>
+    <string name="nav_surface_outline">Ytkontur</string>
+    <string name="nav_surface_outline_info">Rita konturen av den verkliga ytan: sikta med hårkorset på varje hörn av väggen eller duken och tryck på knappen. Tryck på det första hörnet igen för att sluta formen. Sikta sedan på ett hörn och tryck för att lyfta det, och tryck igen för att släppa det. Konturen begränsar vad appen lär sig av väggen och vad som räknas som målat.</string>
+    <string name="outline_aim_first">Sikta på ett hörn och tryck</string>
+    <string name="outline_aim_next">Sikta på nästa hörn och tryck</string>
+    <string name="outline_close_hint">Tryck på det första hörnet för att sluta formen</string>
+    <string name="outline_closed">Sluten. Sikta på ett hörn och tryck för att flytta det</string>
+    <string name="outline_holding">Sikta på det nya stället och tryck för att släppa</string>
+    <string name="outline_save">Spara</string>
+    <string name="outline_undo">Ångra</string>
+    <string name="outline_clear">Rensa</string>
+    <string name="outline_remove">Ta bort hörn</string>
+    <string name="outline_failed">Det gick inte att placera hörnet. Sikta på ytan och tryck igen.</string>
+    <string name="outline_area">Area</string>
+    <string name="outline_place_cd">Placera hörn</string>
     <string name="ar_feedback_outline_save_failed">Det gick inte att spara ytans kontur. Försök spara igen.</string>
     <string name="ar_feedback_wall_width_save_failed">Det gick inte att spara väggbredden. Försök spara igen.</string>
     <string name="ar_feedback_unknown_error">okänt fel</string>
@@ -795,6 +801,10 @@
     <string name="cv_pass_warm_luma">Varmt ljus</string>
     <string name="cv_pass_stencil3">Stencil</string>
     <string name="cv_pass_change">Förändring</string>
+    <string name="cv_pass_fill">Fyllning</string>
+    <string name="cv_pass_color8">8 färger</string>
+    <string name="cv_pass_saturation">Mättnad</string>
+    <string name="cv_pass_contrast">Kontrast</string>
     <string name="doodle_tap_grid_hint">Tryck på din Krumelur för att fota den.</string>
     <string name="doodle_blank_wall_hint">Om ytan är tom, ta en bild.</string>
     <string name="doodle_blank_wall_saved_hint">Tom yta sparad. Tryck nu på din Krumelur.</string>

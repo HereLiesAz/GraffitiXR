@@ -379,7 +379,7 @@ fun MainScreen(
                                 {
                                     // Same reset as the rail's Target action, then the shared flow.
                                     arViewModel.clearCaptureForRetry()
-                                    arViewModel.cancelMeasure()
+                                    arViewModel.cancelOutline()
                                     // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
                                     arViewModel.prepareCloseRangeBackend()
                                     mainViewModel.startDoodleCapture()
@@ -996,21 +996,15 @@ fun MainScreen(
         }
 
         val isGuest = arUiState.coopRole == com.hereliesaz.graffitixr.common.model.CoopRole.GUEST
-        val isMeasuring = arUiState.measure.active && uiState.editorMode == EditorMode.AR
+        val isOutlining = arUiState.outline.active && uiState.editorMode == EditorMode.AR
 
         if (isCameraActive) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isMeasuring) {
-                        // Measure taps are wall readings, not edits, so a guest may measure too —
-                        // but not through a touch lock.
-                        if (isMeasuring && !isTouchLocked) {
-                            detectTapGestures { offset ->
-                                arViewModel.onMeasureTap(offset.x / size.width, offset.y / size.height)
-                            }
-                            return@pointerInput
-                        }
+                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining) {
+                        // The outline is placed with the capture button, not screen taps: swallow them.
+                        if (isOutlining) return@pointerInput
                         // Guests edit too since co-op v4: their edits are sent to the host. Target
                         // capture stays host-only (below).
 
@@ -1042,9 +1036,9 @@ fun MainScreen(
                             )
                         }
                     }
-                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isMeasuring) {
+                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining) {
                         // While measuring, a drag must not also move the artwork it is measuring under.
-                        if (isMeasuring) return@pointerInput
+                        if (isOutlining) return@pointerInput
                         // Outside Design the whole design is the single layer, so transform gestures
                         // always drive the mode adjustment instead of a per-layer transform.
                         val editingMode = uiState.editorMode != EditorMode.DESIGN

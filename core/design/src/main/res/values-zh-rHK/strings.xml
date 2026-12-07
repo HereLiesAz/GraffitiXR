@@ -616,14 +616,6 @@
         <item>使用「編輯」工具對其進行調整、倒置、勾勒輪廓或隔離。在畫布上雙指縮放和拖曳以調整大小和位置。</item>
         <item>滿意效果後，選擇使用方式：「痕跡」將手機變為透光台，「小樣」在相片上預覽，或「AR」將其投影到牆面上。</item>
     </string-array>
-    <string name="nav_measure">量度</string>
-    <string name="nav_measure_info">量度真實的牆面:在放置設計的牆上先點一邊邊緣,再點另一邊。寬度會隨項目儲存——是量度值,而非估計值。</string>
-    <string name="measure_tap_first">點按牆的第一個邊緣</string>
-    <string name="measure_tap_second">點按另一邊邊緣</string>
-    <string name="measure_save">儲存</string>
-    <string name="measure_redo">重新量度</string>
-    <string name="measure_failed">無法將該點放到牆上。請更正對牆面後再點按。</string>
-    <string name="measure_wall_width">牆寬</string>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">陀螺儀</string>
     <string name="nav_gyro_info">使用三腳架時,藉助動作感應器抵銷細微震動,令設計穩定在牆上。手機架好後再開啟;手機被移動時會自動解除。</string>
@@ -746,6 +738,20 @@
     <string name="ar_feedback_camera_no_frames">相機沒有輸出畫面，請結束 AR 後重試</string>
     <string name="ar_feedback_camera_recovery_timeout">AR 相機復原已安全逾時，請結束 AR 後重新進入</string>
     <string name="ar_feedback_target_prepare_failed">無法準備已擷取的目標，請重試。</string>
+    <string name="nav_surface_outline">表面輪廓</string>
+    <string name="nav_surface_outline_info">勾勒真實表面的輪廓：將十字準星對準牆面或畫布的每個角並按下按鈕。再次按下第一個角即可閉合形狀。然後對準某個角並按下以拾起，再按一次放下。輪廓限定應用程式從牆面學習的範圍，以及哪些算作已塗畫。</string>
+    <string name="outline_aim_first">對準一個角並按下</string>
+    <string name="outline_aim_next">對準下一個角並按下</string>
+    <string name="outline_close_hint">按下第一個角以閉合形狀</string>
+    <string name="outline_closed">已閉合。對準某個角並按下即可移動</string>
+    <string name="outline_holding">對準新位置並按下以放下</string>
+    <string name="outline_save">儲存</string>
+    <string name="outline_undo">復原</string>
+    <string name="outline_clear">清除</string>
+    <string name="outline_remove">移除角</string>
+    <string name="outline_failed">無法放置該角。請對準表面後再按一次。</string>
+    <string name="outline_area">面積</string>
+    <string name="outline_place_cd">放置角</string>
     <string name="ar_feedback_outline_save_failed">無法儲存表面輪廓，請再次嘗試儲存。</string>
     <string name="ar_feedback_wall_width_save_failed">無法儲存牆面寬度，請再次嘗試儲存。</string>
     <string name="ar_feedback_unknown_error">未知錯誤</string>
@@ -795,6 +801,10 @@
     <string name="cv_pass_warm_luma">暖光</string>
     <string name="cv_pass_stencil3">模板</string>
     <string name="cv_pass_change">變化</string>
+    <string name="cv_pass_fill">填充</string>
+    <string name="cv_pass_color8">8 色</string>
+    <string name="cv_pass_saturation">飽和度</string>
+    <string name="cv_pass_contrast">對比度</string>
     <string name="doodle_tap_grid_hint">輕按你的隨手畫進行拍攝。</string>
     <string name="doodle_blank_wall_hint">如果表面是空白的，請拍一張相片。</string>
     <string name="doodle_blank_wall_saved_hint">已儲存空白表面。現在輕按你的隨手畫。</string>

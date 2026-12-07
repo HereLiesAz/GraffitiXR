@@ -26,18 +26,6 @@ data class EvalLiveMetrics(
 data class TapMark(val nx: Float, val ny: Float, val distanceMeters: Float)
 
 /**
- * AR Measure (two taps on the wall the design is drawn on). [points] are the accepted taps in
- * normalised screen coordinates for on-screen markers; [resultMeters] is set once both resolve.
- * [failed] flags the last tap as unresolvable (grazing angle, off the wall, no anchor).
- */
-data class MeasureUi(
-    val active: Boolean = false,
-    val points: List<TapMark> = emptyList(),
-    val resultMeters: Float? = null,
-    val failed: Boolean = false,
-)
-
-/**
  * Surface outline session (replaces Measure). [points] are the corners in the overlay base frame's
  * local x/y (flat [x0, y0, ...], metres); [screen] is the same corners projected to normalised screen
  * coordinates (flat [nx0, ny0, ...], NaN where a corner is behind the camera). [grabbed] is the corner
@@ -62,11 +50,9 @@ data class ArUiState(
     // True once a target doodle has been saved to the current project.
     // Controls whether artwork is rendered in AR space (via OverlayRenderer).
     val isAnchorEstablished: Boolean = false,
-    /** AR Measure tool state; see [MeasureUi]. */
-    val measure: MeasureUi = MeasureUi(),
     /**
      * The anchor's drawn frame is a real wall plane (plane-sourced normal, rotation correction
-     * applied), so Measure can be offered. False on depth/feature-point/fallback anchors.
+     * applied), so the surface outline can be offered. False on depth/feature-point/fallback anchors.
      */
     val measureAvailable: Boolean = false,
     /** Surface outline session state; see [OutlineUi]. */

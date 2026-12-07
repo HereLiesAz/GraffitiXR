@@ -129,25 +129,27 @@ page scale into a distance. (Renamed from
 depth on devices that had none; `StereoDepthProvider`/`StereoProcessor` were removed and the flag collapsed
 into `isHardwareStereoActive`, the only one that was ever real.)
 
-**Measure (wall width):** AR rail ▸ Measure, shown once an anchor is established on the ARCore
-backend. Two taps on the wall; each tap's camera ray is intersected with the plane the design is
-drawn on (the overlay base frame's local z = 0, `anchor/WallMeasure.kt`). The first tap's plane is
-frozen anchor-locally and reused for the second tap, so a fusion re-orientation between taps
-cannot tilt it; the hit is then kept
-relative to the unfused ARCore consensus anchor, so a fusion correction landing between the two taps
-does not change the result. Offered only when the plane is the real wall: the anchor's normal came
-from a VERTICAL ARCore plane (not a floor/tabletop, not a depth/feature-point or fallback anchor, whose camera-facing normal would
-foreshorten an oblique wall) and the overlay rotation correction was applied
-(`ArUiState.measureAvailable`). Taps while ARCore is not tracking are refused individually. Rays steeper than 75° to the wall, hits outside 0.1–10 m, and widths outside 0.05–100 m are
-refused with a re-tap prompt. Save writes `GraffitiProject.wallWidthMeters` (null = never measured;
-`anchor/WallWidthPersistence.kt`) and leaves Measure only once the write lands in the measured
-project — otherwise the reading stays and an error asks to save again;
-Redo starts over. Markers sit at the tapped screen positions. In co-op, Save works for host and
-guest alike (the guest is the primary measurer): the saved width is published as `Op.WallWidth`
-(protocol v5); a guest's goes to the host, which persists it to the authoritative project and
-rebroadcasts it, and a host's goes to its guests. The width is metric, so it crosses between
-backends and devices unconverted; a joining guest gets it in the bulk project archive. Not offered on standalone SphereSLAM
-(no measurement path yet; it must be limited to physically metric targets when added).
+**Surface outline (replaces Measure):** AR rail ▸ Surface outline, shown once an anchor is established on
+the ARCore backend. A crosshair sits at the screen centre; aim it at each corner of the wall or canvas and
+press the capture button (the doodle capture's `ShutterButton`). Each press casts the centre ray onto the
+plane the design is drawn on (the overlay base frame's local z = 0, `anchor/WallMeasure.kt`); the first
+press freezes that plane anchor-locally and later presses reuse it, so a fusion re-orientation between
+presses cannot tilt it. A corner is stored as the plane frame's local x/y. Pressing near the first corner
+(with at least three) closes the shape; after that, press near a corner to grab it and press again to
+drop it, Remove deletes the grabbed corner, Undo steps back, Clear starts over. A shape is accepted only
+when `SurfaceOutline.validate` says so (3+ corners, simple, 0.0025–10 000 m²), checked on every press and
+again on save. `anchor/OutlineEditor.kt` is the state machine; the renderer re-projects the corners to the
+screen every frame (`anchor/OutlineProjection.kt`), so they stay on the wall as the phone moves. Edge
+lengths and area (Settings units) come from the shape — there is no separate width reading. Offered under
+the same gate Measure had: the anchor's normal came from a VERTICAL ARCore plane and the overlay rotation
+correction was applied (`ArUiState.measureAvailable`); a press while ARCore is not tracking, a ray steeper
+than 75° to the wall, or a hit outside 0.1–10 m is refused with a re-aim prompt. Save writes
+`GraffitiProject.surfaceOutline` (`anchor/SurfaceOutlinePersistence.kt`; empty = none) and leaves the
+session only once the write lands in the right project — otherwise the shape stays and an error asks to
+save again. In co-op the saved outline is published as `Op.SurfaceOutline` (protocol v9; guests' goes to
+the host, which persists and rebroadcasts). The outline is optional, but a project needs a doodle, an
+outline, or both. `wallWidthMeters` and `Op.WallWidth` remain readable for old projects and peers; nothing
+writes them any more. Not offered on standalone SphereSLAM (no wall-plane path yet).
 
 ### 1.2a OVERLAY ▸ Gyro (tripod stabilisation)
 
