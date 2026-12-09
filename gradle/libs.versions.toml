@@ -6,6 +6,7 @@ agp = "9.5.3"
 appcompat = "1.8.0"
 arcore = "1.57.0"
 azNavRail = "12.0"
+convey = "0.7.0"
 camerax = "1.7.0"
 coil = "2.7.0"
 constraintlayout = "2.2.2"
@@ -85,6 +86,7 @@ arcore-client = { group = "com.google.ar", name = "core", version.ref = "arcore"
 # is the Compose-Multiplatform Android target and it is MISSING AzNavHostKt. `aznavrail` is the
 # normal Android library and resolves cleanly (androidJvm module metadata; brings coil-compose).
 az-nav-rail = { group = "com.github.HereLiesAz.AzNavRail", name = "aznavrail", version.ref = "azNavRail" }
+convey = { group = "com.github.HereLiesAz.convey", name = "convey", version.ref = "convey" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 google-accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanistPermissions" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
