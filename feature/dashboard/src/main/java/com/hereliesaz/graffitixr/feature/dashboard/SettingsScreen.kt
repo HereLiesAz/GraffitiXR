@@ -563,7 +563,7 @@ private fun CoverageGlowSettings(
         onIntensityChanged,
         strings.settings.glowIntensity,
         modifier = Modifier.fillMaxWidth(),
-        range = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
+        valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
     )
 
     SettingsItem(
@@ -618,7 +618,7 @@ private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged:
         { v -> val n = v.roundToInt(); if (n != value) onChanged(n) },
         label,
         modifier = Modifier.fillMaxWidth(),
-        range = min.toFloat()..max.toFloat(),
+        valueRange = min.toFloat()..max.toFloat(),
         step = 1f,
     )
 }
@@ -639,7 +639,7 @@ private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit
         onChanged,
         label,
         modifier = Modifier.fillMaxWidth(),
-        range = 0f..1f,
+        valueRange = 0f..1f,
     )
 }
 
