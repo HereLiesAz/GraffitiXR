@@ -1446,7 +1446,7 @@ class MainActivity : AppCompatActivity() {
                             .fillMaxSize()
                             .onSizeChanged { fullSize = it }
                         ) {
-                            AzNavHost(startDestination = LIBRARY_ROUTE) {
+                            androidx.navigation.compose.NavHost(navController = navController, startDestination = LIBRARY_ROUTE) {
                                 composable(LIBRARY_ROUTE) {
                                     val dashboardState by dashboardViewModel.uiState.collectAsState()
                                     LaunchedEffect(Unit) { dashboardViewModel.loadAvailableProjects() }
