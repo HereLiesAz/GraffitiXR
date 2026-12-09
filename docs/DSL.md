@@ -1,5 +1,7 @@
 # AzNavRail DSL Configuration (v10.18)
 
+> **Revamp note:** the AzNavRail host, rail items, reactive guidance and help overlay described below were retired in the Picture · Place · Paint revamp. Their actions live in the Tools sheet (`ToolsScope`, `StageChrome`); see [UI_UX.md](UI_UX.md). References to the rail below are historical.
+
 GraffitiXR configures the rail in `MainActivity.kt` using the DSL split across three config functions.
 
 ## IMPORTANT: AzNavRail MUST be used within an AzHostActivityLayout container. The library enforces strict layout rules (safe zones, padding, z-ordering) and will throw a runtime error if AzNavRail is instantiated directly without a host wrapper (except when running as a system overlay service).

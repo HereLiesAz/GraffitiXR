@@ -870,4 +870,16 @@
     <string name="diag_induce_loss">Потеря</string>
     <string name="diag_rec_start">Запись ▶</string>
     <string name="diag_rec_stop">Запись ■</string>
+    <string name="stage_picture">Рисунок</string>
+    <string name="stage_place">Размещение</string>
+    <string name="stage_paint">Покраска</string>
+    <string name="stage_tools">Инструменты</string>
+    <string name="stage_lock_to_wall">Закрепить на стене</string>
+    <string name="tray_opacity">Непрозрачность</string>
+    <string name="tray_light">Свет</string>
+    <string name="tray_contrast">Контраст</string>
+    <string name="tray_color">Цвет</string>
+    <string name="tray_invert">Инверсия</string>
+    <string name="tray_lines">Линии</string>
+    <string name="tray_grid">Сетка</string>
 </resources>

@@ -1,5 +1,7 @@
 # Project Blueprint
 
+> **Revamp note:** the AzNavRail host, rail items, reactive guidance and help overlay described below were retired in the Picture · Place · Paint revamp. Their actions live in the Tools sheet (`ToolsScope`, `StageChrome`); see [UI_UX.md](UI_UX.md). References to the rail below are historical.
+
 ## The Vision
 GraffitiXR is the "Photoshop for Reality" for street artists. It is not a game. It is not a social network. It is a precision instrument for **anchoring digital concepts to physical decay**.
 

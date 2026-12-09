@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Ties [RailIntegrityCheck]'s inputs to the real rail rather than to a mirror of it.
+ * Ties the enumerator to the real tool list rather than to a mirror of it.
  *
  * ConfigureRailItems (MainActivity.kt) reads every sub-item's hostId from [RAIL_ITEM_HOST_ID] via
  * [railHostOf]. This reads the DSL source and fails if a call site restates a hostId as a literal,
@@ -21,7 +21,7 @@ class RailWiringSourceTest {
     }
 
     private val railBlock by lazy {
-        val start = source.indexOf("fun AzNavHostScope.ConfigureRailItems(")
+        val start = source.indexOf("fun ToolsScope.ConfigureRailItems(")
         check(start >= 0) { "ConfigureRailItems not found in MainActivity.kt" }
         source.substring(start)
     }

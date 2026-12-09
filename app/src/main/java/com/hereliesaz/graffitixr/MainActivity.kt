@@ -80,6 +80,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.core.content.FileProvider
 import java.io.File
 import com.google.android.gms.common.GoogleApiAvailability
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.hereliesaz.aznavrail.*
 import com.hereliesaz.aznavrail.model.*
 import com.hereliesaz.aznavrail.HiddenMenuScope
@@ -649,7 +650,6 @@ class MainActivity : AppCompatActivity() {
                 // Own the whole AzNavRail drawer state so Trace -> Freeze can collapse it
                 // deterministically and, just as importantly, unfreezing cannot resurrect whatever
                 // expanded state the uncontrolled rail happened to hold beforehand.
-                var railMenuExpanded by rememberSaveable { mutableStateOf(false) }
                 // AzNavRail COMPLETE_GUIDE: isFoldedUp only controls the stationary rail when
                 // noMenu=true. Keep this policy specific to Trace -> Freeze rather than coupling
                 // unrelated touch-lock states to navigation behavior.
@@ -1137,83 +1137,10 @@ class MainActivity : AppCompatActivity() {
 
                 val navItemColor = remember(canvasBg) { contrastColorFor(canvasBg) }
 
-                val allHelpItems = remember(strings) { buildHelpItems(strings) }
 
-                if (BuildConfig.DEBUG) {
-                    RailIntegrityCheck.verify(
-                        mode = editorUiState.editorMode,
-                        helpList = allHelpItems,
-                        guidanceHighlightIds = GUIDANCE_HIGHLIGHT_IDS,
-                        decoratedIds = DECORATED_IDS,
-                    )
-                }
-
-                // Captured so Settings' "Reset Tutorials" (below, but lexically INSIDE this same
-                // call's content lambda — its own onResetTutorials closure can't see a `val`
-                // assigned from this call's return value, since that assignment only completes
-                // after the whole call, including this content lambda, finishes) can also clear
-                // this controller's own persisted completion state. AzHostActivityLayout returns
-                // the controller instance directly; recomposition keeps this var current well
-                // before Settings' button is ever tapped.
-                var guidanceControllerRef: com.hereliesaz.aznavrail.tutorial.AzGuidanceController? = null
-                val guidanceController = AzHostActivityLayout(
-                    navController = navController,
-                    currentDestination = currentRoute,
-                    initiallyExpanded = false,
-                    // AzNavRail 11.54 supports a controlled drawer state. Freeze is a true hands-off
-                    // tracing mode, so force the expanded drawer closed while locked instead of
-                    // trusting an uncontrolled menu to collapse itself after the click.
-                    expanded = if (traceFrozen) false else railMenuExpanded,
-                    onExpandedChange = { requested ->
-                        if (!traceFrozen) railMenuExpanded = requested
-                    },
-                    disableSwipeToOpen = traceFrozen,
-                ) {
-                    azTheme(
-                        activeColor = Cyan,
-                        focusColor = Cyan,
-                        secondaryColor = navItemColor,
-                        defaultShape = AzButtonShape.RECTANGLE,
-                        headerIconShape = AzHeaderIconShape.ROUNDED,
-                        translucentBackground = Color.Transparent
-                    )
-                    azConfig(
-                        packButtons = true,
-                        // "Thumb Range Only" (docs/UI_UX.md): dominant hand holds the spray can/pen,
-                        // not the phone — the phone sits in the off-hand, so the rail must dock on
-                        // the side opposite the dominant hand for that hand's thumb to reach it.
-                        dockingSide = if (editorUiState.isRightHanded) AzDockingSide.LEFT else AzDockingSide.RIGHT,
-                        // Trace ▸ Freeze folds the rail up and must keep it folded. AzNavRail only
-                        // honors isFoldedUp (set in the effect below) when noMenu is on — otherwise the
-                        // flag is inert and the rail never collapses. So switch to fold-mode while the
-                        // screen is frozen; the full-screen touch absorber (below the host call) then
-                        // disallows unfolding. Normal menu behavior returns the moment Freeze is lifted.
-                        noMenu = traceFrozen,
-                    )
-                    azAdvanced(
-                        helpEnabled = true,
-                        helpList = allHelpItems,
-                    )
-
-                    // Captured here (this DSL block is a plain, non-@Composable AzNavHostScope
-                    // receiver — LaunchedEffect can't run in it directly) so the auto-retract effect
-                    // below, inside the `background { }` composable slot, can still reach isFoldedUp.
-                    val hostScope = this
-
-                    // Reactive status-driven guidance (replaces the old adaptive coach and the removed
-                    // scripted-tutorial API): milestone statuses, edges that reuse the existing
-                    // onboarding text, and per-mode goals that self-activate on mode entry.
-                    ConfigureGuidance(
-                        editorUiState,
-                        arUiState,
-                        isCapturingDoodle = mainUiState.isCapturingDoodle,
-                        // The first-run walkthrough and the no-ARCore explainer are tutorials in their
-                        // own right; the reactive per-mode guidance waits until they are done.
-                        ownTutorialActive = firstRunStage != FirstRunStage.NONE ||
-                            showFirstRunPhotoExplainer || arUnavailableExplainerPending,
-                        context = context,
-                        strings = strings,
-                    )
+                // The Tools sheet over the stage chrome (StageChromeHost).
+                var toolsOpen by rememberSaveable { mutableStateOf(false) }
+                Box(Modifier.fillMaxSize()) {
 
                     // The Export rail action, run now or - on API 26-28 - after the storage permission
                     // grant (see withGalleryWritePermission / galleryExportToRun).
@@ -1302,7 +1229,7 @@ class MainActivity : AppCompatActivity() {
                     // rail cannot leak into a capture. showLibrary is still honoured inside
                     // ConfigureRailItems: that is a different navigation destination with its own UI,
                     // not a state the user is stuck in.
-                    ConfigureRailItems(
+                    val tools = buildTools { ConfigureRailItems(
                         mainViewModel, editorViewModel, arViewModel, dashboardViewModel, context,
                         overlayImagePicker, backgroundImagePicker, editorUiState, railExpansion, arUiState, strings,
                         navItemColor = navItemColor,
@@ -1328,9 +1255,9 @@ class MainActivity : AppCompatActivity() {
                         onExportRequested = {
                             withGalleryWritePermission(GalleryExportRequest.RAIL_EXPORT, performRailExport)
                         },
-                    )
+                    ) }
 
-                    background(weight = 0) {
+                    run {
                         // Trace ▸ Freeze locks touch so a resting hand tracing on paper can't smear
                         // the layers — the same moment the rail is most in the way and least
                         // reachable (the off-hand is pinning paper down, not free to tap the icon).
@@ -1345,15 +1272,6 @@ class MainActivity : AppCompatActivity() {
                             galleryExportToRun = null
                             when (request) {
                                 GalleryExportRequest.RAIL_EXPORT -> performRailExport()
-                            }
-                        }
-                        LaunchedEffect(traceFrozen) {
-                            if (traceFrozen) {
-                                // COMPLETE_GUIDE contract: noMenu makes isFoldedUp authoritative.
-                                // Freeze owns the controlled drawer state and stationary fold state.
-                                // Unfreezing deliberately does not re-expand either one.
-                                railMenuExpanded = false
-                                hostScope.isFoldedUp = true
                             }
                         }
 
@@ -1385,7 +1303,7 @@ class MainActivity : AppCompatActivity() {
 
                     }
 
-                    onscreen {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) onscreen@{
                         if (isExporting) return@onscreen
 
                         // Single source of truth for the auto-fired-overlay modal gate. The rule
@@ -2268,14 +2186,6 @@ class MainActivity : AppCompatActivity() {
                                     onOpenReleasesPage = { dashboardViewModel.openReleasesPage(this@MainActivity) },
                                     onResetTutorials = {
                                         settingsViewModel.resetCompletedTutorials()
-                                        // The reactive per-mode guidance tours (ConfigureGuidance)
-                                        // persist their own completed/dismissed goals in
-                                        // AzGuidanceController's SharedPreferences, separate from
-                                        // the app's own DataStore that resetCompletedTutorials()
-                                        // clears above — without this, a mode tour the user already
-                                        // finished or dismissed could never be made to reappear from
-                                        // this button.
-                                        guidanceControllerRef?.resetGuidance()
                                     },
                                     onClose = { showSettings = false },
                                     strings = strings
@@ -2376,8 +2286,17 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
+                    StageChromeHost(
+                        editorViewModel = editorViewModel,
+                        editorUiState = editorUiState,
+                        arUiState = arUiState,
+                        tools = tools,
+                        currentRoute = currentRoute,
+                        toolsOpen = toolsOpen,
+                        onToolsOpen = { toolsOpen = it },
+                        onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
+                    )
                 }
-                guidanceControllerRef = guidanceController
 
                 // In the active AR editor, block touches while the proximity sensor is covered
                 // (pocket, jacket). EditorUiState defaults to AR even on the project library, so
@@ -2498,7 +2417,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun AzNavHostScope.ConfigureRailItems(
+    private fun ToolsScope.ConfigureRailItems(
         mainViewModel: MainViewModel,
         editorViewModel: EditorViewModel,
         arViewModel: ArViewModel,
@@ -2563,12 +2482,9 @@ class MainActivity : AppCompatActivity() {
                 id = "mode.design",
                 text = navStrings.design,
                 route = EditorMode.DESIGN.name,
-                color = HotPink,
                 disabled = showLibrary,
                 // Open from the start and never closed by a mode change: Design's tools stay
                 // reachable while AR/Overlay/Mockup/Trace swap below it. Only a tap on Design folds it.
-                initiallyExpanded = true,
-                onExpandedChange = { editorViewModel.onRailHostExpansionChanged("mode.design", it) },
             )
         // Open — opens an image picker so the chosen image lands as a new layer, staying in the
             // current mode (the layer is shared across every mode). Only ensures a project exists
@@ -2577,9 +2493,6 @@ class MainActivity : AppCompatActivity() {
                 id = "item.open",
                 hostId = railHostOf("item.open"),
                 text = navStrings.open,
-                color = navItemColor,
-                classifiers = setOf("toggle"),
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = {
                     if (editorUiState.projectId == null) dashboardViewModel.createAndOpenProject()
@@ -2592,9 +2505,6 @@ class MainActivity : AppCompatActivity() {
                 id = "design.stencil",
                 hostId = railHostOf("design.stencil"),
                 text = navStrings.stencil,
-                color = navItemColor,
-                classifiers = setOf("toggle", "effect"),
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = {
                     if (editorUiState.design?.isStencil == true) {
@@ -2615,46 +2525,30 @@ class MainActivity : AppCompatActivity() {
                 id = "host.design",
                 hostId = railHostOf("host.design"),
                 text = navStrings.edit,
-                color = navItemColor,
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
-                initiallyExpanded = railExpansion["host.design"] ?: false,
-                onExpandedChange = { editorViewModel.onRailHostExpansionChanged("host.design", it) },
             )
             azRailSubItem(
                 id = "design.adjust", hostId = railHostOf("design.adjust"), text = navStrings.adjust,
-                color = navItemColor, classifiers = setOf("toggle", "panel"),
-                shape = AzButtonShape.NONE, disabled = showLibrary,
                 onClick = { editorViewModel.onAdjustClicked() },
             )
             azRailSubItem(
                 id = "design.balance", hostId = railHostOf("design.balance"), text = navStrings.balance,
-                color = navItemColor, classifiers = setOf("toggle", "panel"),
-                shape = AzButtonShape.NONE, disabled = showLibrary,
                 onClick = { editorViewModel.onBalanceClicked() },
             )
             azRailSubItem(
                 id = "design.invert", hostId = railHostOf("design.invert"), text = navStrings.invert,
-                color = navItemColor, classifiers = setOf("toggle", "effect"),
-                shape = AzButtonShape.NONE, disabled = designToolsDisabled,
                 onClick = { editorViewModel.onToggleInvert() },
             )
             azRailSubItem(
                 id = "design.blend", hostId = railHostOf("design.blend"), text = navStrings.blend,
-                color = navItemColor, classifiers = setOf("effect"),
-                shape = AzButtonShape.NONE, disabled = designToolsDisabled,
                 onClick = { editorViewModel.onCycleBlendMode() },
             )
             azRailSubItem(
                 id = "design.outline", hostId = railHostOf("design.outline"), text = navStrings.outline,
-                color = navItemColor, classifiers = setOf("toggle", "effect"),
-                shape = AzButtonShape.NONE, disabled = designToolsDisabled,
                 onClick = { editorViewModel.onToggleOutline() },
             )
             azRailSubItem(
                 id = "design.isolate", hostId = railHostOf("design.isolate"), text = navStrings.isolate,
-                color = navItemColor, classifiers = setOf("toggle", "effect"),
-                shape = AzButtonShape.NONE, disabled = designToolsDisabled,
                 onClick = { editorViewModel.onToggleSubjectIsolation() },
             )
             // Layer.isImageLocked gates whether taps/gestures reach the design image at all (see
@@ -2663,12 +2557,10 @@ class MainActivity : AppCompatActivity() {
             // rail entry, so it could never actually be reached from the UI.
             azRailSubItem(
                 id = "design.lock", hostId = railHostOf("design.lock"), text = strings.editor.lock,
-                color = navItemColor, classifiers = setOf("toggle", "lock"),
-                shape = AzButtonShape.NONE, disabled = showLibrary,
                 onClick = { editorViewModel.toggleImageLock() },
             )
 
-            azDivider()
+            
 
             // MODES — each mode is its own top-level, pink-outlined folder (the former "Modes"
             // container folder has been removed; the modes were lifted out of it). Tapping a mode
@@ -2684,11 +2576,7 @@ class MainActivity : AppCompatActivity() {
                     id = "mode.ar",
                     text = navStrings.arMode,
                     route = EditorMode.AR.name,
-                    color = HotPink,
                     disabled = showLibrary,
-                    initiallyExpanded = editorUiState.editorMode == EditorMode.AR,
-                    expandWhen = modeHostExpandWhen("mode.ar", EditorMode.AR) { editorViewModel.uiState.value.editorMode },
-                    onExpandedChange = modeHostOnExpandedChange("mode.ar", EditorMode.AR) { editorViewModel.uiState.value.editorMode },
                 )
                 // Target capture — only meaningful while in AR mode.
                 if (editorUiState.editorMode == EditorMode.AR) {
@@ -2705,9 +2593,6 @@ class MainActivity : AppCompatActivity() {
                         id = "doodle.create",
                         hostId = railHostOf("doodle.create"),
                         text = navStrings.grid,
-                        color = navItemColor,
-                        classifiers = setOf("toggle"),
-                        shape = AzButtonShape.NONE,
                         // Not while a confirmed target is still saving: a second capture would race it.
                         disabled = showLibrary || isConfirmingDoodle,
                         onClick = {
@@ -2736,9 +2621,6 @@ class MainActivity : AppCompatActivity() {
                         id = "mode.ar.light",
                         hostId = railHostOf("mode.ar.light"),
                         text = navStrings.light,
-                        color = navItemColor,
-                        classifiers = setOf("toggle"),
-                        shape = AzButtonShape.NONE,
                         disabled = showLibrary,
                         onClick = { arViewModel.toggleFlashlight() },
                     )
@@ -2746,9 +2628,6 @@ class MainActivity : AppCompatActivity() {
                         id = "mode.ar.lock",
                         hostId = railHostOf("mode.ar.lock"),
                         text = strings.editor.lock,
-                        color = navItemColor,
-                        classifiers = setOf("toggle", "lock"),
-                        shape = AzButtonShape.NONE,
                         disabled = showLibrary,
                         onClick = { editorViewModel.onToggleModeTransformLocked(EditorMode.AR) },
                     )
@@ -2758,9 +2637,6 @@ class MainActivity : AppCompatActivity() {
                         id = "mode.ar.freeze",
                         hostId = railHostOf("mode.ar.freeze"),
                         text = strings.editor.freeze,
-                        color = navItemColor,
-                        classifiers = setOf("toggle"),
-                        shape = AzButtonShape.NONE,
                         disabled = showLibrary,
                         onClick = {
                             val freezing = !isTouchLocked
@@ -2780,9 +2656,6 @@ class MainActivity : AppCompatActivity() {
                         id = "mode.ar.outline",
                         hostId = railHostOf("mode.ar.outline"),
                         text = navStrings.surfaceOutline,
-                        color = navItemColor,
-                        classifiers = setOf("toggle"),
-                        shape = AzButtonShape.NONE,
                         disabled = showLibrary,
                         onClick = {
                             if (isWaitingForTap) mainViewModel.cancelTapMode()
@@ -2794,8 +2667,6 @@ class MainActivity : AppCompatActivity() {
                         id = "mode.ar.magic",
                         hostId = railHostOf("mode.ar.magic"),
                         text = navStrings.magic,
-                        color = navItemColor,
-                        shape = AzButtonShape.NONE,
                         // Standalone's Doodle is a centred page frame, which the paint match
                         // cannot fit (MobileGS::autoFitDesign refuses it), so Align is off there.
                         // With no visible design there is nothing to align (native may still hold the
@@ -2853,22 +2724,16 @@ class MainActivity : AppCompatActivity() {
                             id = "coop",
                             hostId = railHostOf("coop"),
                             text = navStrings.coop,
-                            color = navItemColor,
-                            shape = AzButtonShape.NONE,
                             disabled = showLibrary,
                         )
                         azRailSubItem(
                             id = "coop.host", hostId = railHostOf("coop.host"), text = navStrings.hostCoop,
-                            color = navItemColor,
-                            classifiers = setOf("toggle"),
-                            shape = AzButtonShape.NONE,
                             disabled = showLibrary || coopBackendBlocked ||
                                 (!coopHostReady && arUiState.coopRole != CoopRole.HOST),
                             onClick = { if (arUiState.coopRole != CoopRole.HOST) arViewModel.startHosting() },
                         )
                         azRailSubItem(
                             id = "coop.join", hostId = railHostOf("coop.join"), text = navStrings.joinCoop,
-                            color = navItemColor, classifiers = setOf("toggle"), shape = AzButtonShape.NONE,
                             disabled = showLibrary || coopBackendBlocked,
                             onClick = {
                                 if (arUiState.coopRole != CoopRole.GUEST) {
@@ -2884,8 +2749,6 @@ class MainActivity : AppCompatActivity() {
                             hostId = railHostOf("coop.view"),
                             options = linkViews,
                             selectedOption = linkViews[if (arUiState.tripodView) 1 else 0],
-                            color = navItemColor,
-                            shape = AzButtonShape.NONE,
                             disabled = showLibrary,
                             onClick = { arViewModel.toggleTripodView() },
                         )
@@ -2895,8 +2758,6 @@ class MainActivity : AppCompatActivity() {
                             id = "coop.leave",
                             hostId = railHostOf("coop.leave"),
                             text = navStrings.leaveCoop,
-                            color = HotPink,
-                            shape = AzButtonShape.NONE,
                             disabled = showLibrary,
                             onClick = { arViewModel.leaveSession() },
                         )
@@ -2904,15 +2765,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Overlay is a fallback, not a stage: offered only when AR cannot track or Overlay is already on.
+            if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.trackingFailed) {
             azRailHostItem(
                 id = "mode.overlay",
                 text = navStrings.overlay,
                 route = EditorMode.OVERLAY.name,
-                color = HotPink,
                 disabled = showLibrary,
-                initiallyExpanded = editorUiState.editorMode == EditorMode.OVERLAY,
-                expandWhen = modeHostExpandWhen("mode.overlay", EditorMode.OVERLAY) { editorViewModel.uiState.value.editorMode },
-                onExpandedChange = modeHostOnExpandedChange("mode.overlay", EditorMode.OVERLAY) { editorViewModel.uiState.value.editorMode },
             )
             // Flashlight — illuminate the wall in low light while overlaying.
             if (editorUiState.editorMode == EditorMode.OVERLAY) {
@@ -2920,9 +2779,6 @@ class MainActivity : AppCompatActivity() {
                     id = "mode.overlay.light",
                     hostId = railHostOf("mode.overlay.light"),
                     text = navStrings.light,
-                    color = navItemColor,
-                    classifiers = setOf("toggle"),
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     onClick = { arViewModel.toggleFlashlight() },
                 )
@@ -2930,9 +2786,6 @@ class MainActivity : AppCompatActivity() {
                     id = "mode.overlay.lock",
                     hostId = railHostOf("mode.overlay.lock"),
                     text = strings.editor.lock,
-                    color = navItemColor,
-                    classifiers = setOf("toggle", "lock"),
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     onClick = { editorViewModel.onToggleModeTransformLocked(EditorMode.OVERLAY) },
                 )
@@ -2943,9 +2796,6 @@ class MainActivity : AppCompatActivity() {
                     id = "mode.overlay.gyro",
                     hostId = railHostOf("mode.overlay.gyro"),
                     text = navStrings.gyro,
-                    color = navItemColor,
-                    classifiers = setOf("toggle"),
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     // Gyro stabilises the camera view, so without the camera there is nothing to
                     // stabilise: ask for the permission instead of lighting a toggle that does nothing
@@ -2963,24 +2813,20 @@ class MainActivity : AppCompatActivity() {
             // was carrying a Wall ▸ Photo/File/Clear folder and a Mockup Lock that could not act on
             // anything they were looking at. Tapping Mockup routes into the mode, so the tools are one
             // tap away rather than gone.
+            }
+
             azRailHostItem(
                 id = "mode.mockup",
                 text = navStrings.mockup,
                 route = EditorMode.MOCKUP.name,
-                color = HotPink,
                 disabled = showLibrary,
-                initiallyExpanded = editorUiState.editorMode == EditorMode.MOCKUP,
-                expandWhen = modeHostExpandWhen("mode.mockup", EditorMode.MOCKUP) { editorViewModel.uiState.value.editorMode },
-                onExpandedChange = modeHostOnExpandedChange("mode.mockup", EditorMode.MOCKUP) { editorViewModel.uiState.value.editorMode },
             )
             if (editorUiState.editorMode == EditorMode.MOCKUP) {
-                azRailSubHostItem(id = "mockup.wall", hostId = railHostOf("mockup.wall"), text = navStrings.wall, color = navItemColor, shape = AzButtonShape.NONE, disabled = showLibrary)
+                azRailSubHostItem(id = "mockup.wall", hostId = railHostOf("mockup.wall"), text = navStrings.wall, disabled = showLibrary)
                 azRailSubItem(
                     id = "wall.photo",
                     hostId = railHostOf("wall.photo"),
                     text = navStrings.photo,
-                    color = navItemColor,
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     onClick = { onWallPhoto() },
                 )
@@ -2988,8 +2834,6 @@ class MainActivity : AppCompatActivity() {
                     id = "wall.file",
                     hostId = railHostOf("wall.file"),
                     text = navStrings.file,
-                    color = navItemColor,
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     onClick = { backgroundPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 )
@@ -2999,8 +2843,6 @@ class MainActivity : AppCompatActivity() {
                         id = "wall.clear",
                         hostId = railHostOf("wall.clear"),
                         text = navStrings.wallClear,
-                        color = navItemColor,
-                        shape = AzButtonShape.NONE,
                         disabled = showLibrary,
                         onClick = { editorViewModel.clearBackgroundImage() },
                     )
@@ -3009,9 +2851,6 @@ class MainActivity : AppCompatActivity() {
                     id = "mode.mockup.lock",
                     hostId = railHostOf("mode.mockup.lock"),
                     text = strings.editor.lock,
-                    color = navItemColor,
-                    classifiers = setOf("toggle", "lock"),
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     onClick = { editorViewModel.onToggleModeTransformLocked(EditorMode.MOCKUP) },
                 )
@@ -3025,20 +2864,13 @@ class MainActivity : AppCompatActivity() {
                 id = "mode.trace",
                 text = navStrings.trace,
                 route = EditorMode.TRACE.name,
-                color = HotPink,
                 disabled = showLibrary,
-                initiallyExpanded = editorUiState.editorMode == EditorMode.TRACE,
-                expandWhen = modeHostExpandWhen("mode.trace", EditorMode.TRACE) { editorViewModel.uiState.value.editorMode },
-                onExpandedChange = modeHostOnExpandedChange("mode.trace", EditorMode.TRACE) { editorViewModel.uiState.value.editorMode },
             )
             if (editorUiState.editorMode == EditorMode.TRACE) {
                 azRailSubItem(
                     id = "mode.trace.freeze",
                     hostId = railHostOf("mode.trace.freeze"),
                     text = strings.editor.freeze,
-                    color = navItemColor,
-                    classifiers = setOf("toggle"),
-                    shape = AzButtonShape.NONE,
                     disabled = showLibrary,
                     onClick = {
                     val freezing = !isTouchLocked
@@ -3047,22 +2879,17 @@ class MainActivity : AppCompatActivity() {
                 })
             }
 
-            azDivider()
+            
 
             azRailHostItem(
                 id = "host.project",
                 text = navStrings.project,
-                color = navItemColor,
                 disabled = showLibrary,
-                initiallyExpanded = railExpansion["host.project"] ?: false,
-                onExpandedChange = { editorViewModel.onRailHostExpansionChanged("host.project", it) },
             )
             azRailSubItem(
                 id = "proj.new",
                 hostId = railHostOf("proj.new"),
                 text = navStrings.new,
-                color = navItemColor,
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = { dashboardViewModel.onNewProjectTriggered() },
             )
@@ -3070,8 +2897,6 @@ class MainActivity : AppCompatActivity() {
                 id = "proj.save",
                 hostId = railHostOf("proj.save"),
                 text = navStrings.save,
-                color = navItemColor,
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = { showSettings = false; showSaveDialog = true },
             )
@@ -3088,8 +2913,6 @@ class MainActivity : AppCompatActivity() {
                 id = "proj.export",
                 hostId = railHostOf("proj.export"),
                 text = navStrings.export,
-                color = navItemColor,
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = {
                     // Export is mode-dispatched by the caller so it has access to the CameraX
@@ -3108,8 +2931,6 @@ class MainActivity : AppCompatActivity() {
                 id = "proj.load",
                 hostId = railHostOf("proj.load"),
                 text = navStrings.load,
-                color = navItemColor,
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = { navController.navigate(LIBRARY_ROUTE) { launchSingleTop = true } },
             )
@@ -3117,8 +2938,6 @@ class MainActivity : AppCompatActivity() {
                 id = "proj.settings",
                 hostId = railHostOf("proj.settings"),
                 text = navStrings.settings,
-                color = navItemColor,
-                shape = AzButtonShape.NONE,
                 disabled = showLibrary,
                 onClick = { showSettings = true },
             )
@@ -3128,56 +2947,52 @@ class MainActivity : AppCompatActivity() {
             // Registering it as azHelpRailItem is what makes the overlay reachable: the library toggles
             // the overlay only from a help item, and suppresses its own auto-injected drawer entry when
             // an explicit one exists.
-            azDivider()
+            
 
-            azHelpRailItem(
-                id = "item.help",
-                text = navStrings.help,
-                color = navItemColor,
-            )
+            
 
             // ── Post-hoc decorators ────────────────────────────────────────────
             // State-driven highlights live here instead of inline on each item.
             // azHighlight overrides the item's registered color; items whose
             // condition is false keep their registration colour (navItemColor).
 
-            if (isDesignMode) azHighlight("item.open", active = Cyan)
+            if (isDesignMode) azHighlight("item.open")
             if (editorUiState.editorMode == EditorMode.AR) {
-                if (isWaitingForTap) azHighlight("doodle.create", active = Cyan)
-                if (arUiState.isFlashlightOn) azHighlight("mode.ar.light", active = Cyan)
-                if (arUiState.outline.active) azHighlight("mode.ar.outline", active = Cyan)
+                if (isWaitingForTap) azHighlight("doodle.create")
+                if (arUiState.isFlashlightOn) azHighlight("mode.ar.light")
+                if (arUiState.outline.active) azHighlight("mode.ar.outline")
                 if (editorUiState.modeAdjustments[EditorMode.AR]?.isTransformLocked == true)
-                    azHighlight("mode.ar.lock", active = Cyan)
-                if (arUiState.coopRole == CoopRole.HOST) azHighlight("coop.host", active = Cyan)
-                if (arUiState.coopRole == CoopRole.GUEST) azHighlight("coop.join", active = Cyan)
+                    azHighlight("mode.ar.lock")
+                if (arUiState.coopRole == CoopRole.HOST) azHighlight("coop.host")
+                if (arUiState.coopRole == CoopRole.GUEST) azHighlight("coop.join")
             }
             if (editorUiState.editorMode == EditorMode.OVERLAY) {
-                if (arUiState.isFlashlightOn) azHighlight("mode.overlay.light", active = Cyan)
+                if (arUiState.isFlashlightOn) azHighlight("mode.overlay.light")
                 if (editorUiState.modeAdjustments[EditorMode.OVERLAY]?.isTransformLocked == true)
-                    azHighlight("mode.overlay.lock", active = Cyan)
-                if (isOverlayGyroActive && hasCameraPermission) azHighlight("mode.overlay.gyro", active = Cyan)
+                    azHighlight("mode.overlay.lock")
+                if (isOverlayGyroActive && hasCameraPermission) azHighlight("mode.overlay.gyro")
             }
             if (editorUiState.editorMode == EditorMode.MOCKUP) {
                 if (editorUiState.modeAdjustments[EditorMode.MOCKUP]?.isTransformLocked == true)
-                    azHighlight("mode.mockup.lock", active = Cyan)
+                    azHighlight("mode.mockup.lock")
             }
             if (editorUiState.editorMode == EditorMode.TRACE) {
-                if (isTouchLocked) azHighlight("mode.trace.freeze", active = Cyan)
+                if (isTouchLocked) azHighlight("mode.trace.freeze")
             }
             if (editorUiState.editorMode == EditorMode.AR) {
-                if (isTouchLocked) azHighlight("mode.ar.freeze", active = Cyan)
+                if (isTouchLocked) azHighlight("mode.ar.freeze")
             }
-            if (editorUiState.activePanel == EditorPanel.ADJUST) azHighlight("design.adjust", active = Cyan)
-            if (editorUiState.activePanel == EditorPanel.COLOR) azHighlight("design.balance", active = Cyan)
-            if (editorUiState.design?.isInverted == true) azHighlight("design.invert", active = Cyan)
-            if (editorUiState.design?.isSketch == true) azHighlight("design.outline", active = Cyan)
-            if (editorUiState.design?.isSubjectIsolated == true) azHighlight("design.isolate", active = Cyan)
-            if (editorUiState.design?.isStencil == true) azHighlight("design.stencil", active = Cyan)
-            if (editorUiState.design?.isImageLocked == true) azHighlight("design.lock", active = Cyan)
+            if (editorUiState.activePanel == EditorPanel.ADJUST) azHighlight("design.adjust")
+            if (editorUiState.activePanel == EditorPanel.COLOR) azHighlight("design.balance")
+            if (editorUiState.design?.isInverted == true) azHighlight("design.invert")
+            if (editorUiState.design?.isSketch == true) azHighlight("design.outline")
+            if (editorUiState.design?.isSubjectIsolated == true) azHighlight("design.isolate")
+            if (editorUiState.design?.isStencil == true) azHighlight("design.stencil")
+            if (editorUiState.design?.isImageLocked == true) azHighlight("design.lock")
 
             // State badges: surface important conditions as rail-item alerts.
-            if (arUiState.guestEditWasDropped) azItemState("coop", alert = AzItemAlert.NOTICE)
-            if (arUiState.trackingFailed) azItemState("mode.ar", alert = AzItemAlert.WARNING)
+            if (arUiState.guestEditWasDropped) azItemState("coop", alert = true)
+            if (arUiState.trackingFailed) azItemState("mode.ar", alert = true)
     }
 }
 

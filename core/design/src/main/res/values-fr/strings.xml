@@ -601,4 +601,16 @@
     <string name="diag_induce_loss">Perte</string>
     <string name="diag_rec_start">Enr. ▶</string>
     <string name="diag_rec_stop">Enr. ■</string>
+    <string name="stage_picture">Image</string>
+    <string name="stage_place">Placer</string>
+    <string name="stage_paint">Peindre</string>
+    <string name="stage_tools">Outils</string>
+    <string name="stage_lock_to_wall">Fixer au mur</string>
+    <string name="tray_opacity">Opacité</string>
+    <string name="tray_light">Lumière</string>
+    <string name="tray_contrast">Contraste</string>
+    <string name="tray_color">Couleur</string>
+    <string name="tray_invert">Inverser</string>
+    <string name="tray_lines">Lignes</string>
+    <string name="tray_grid">Grille</string>
 </resources>

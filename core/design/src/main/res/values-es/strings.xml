@@ -865,4 +865,16 @@
     <string name="diag_induce_loss">Pérdida</string>
     <string name="diag_rec_start">Grab. ▶</string>
     <string name="diag_rec_stop">Grab. ■</string>
+    <string name="stage_picture">Imagen</string>
+    <string name="stage_place">Ubicar</string>
+    <string name="stage_paint">Pintar</string>
+    <string name="stage_tools">Herramientas</string>
+    <string name="stage_lock_to_wall">Fijar a la pared</string>
+    <string name="tray_opacity">Opacidad</string>
+    <string name="tray_light">Luz</string>
+    <string name="tray_contrast">Contraste</string>
+    <string name="tray_color">Color</string>
+    <string name="tray_invert">Invertir</string>
+    <string name="tray_lines">Líneas</string>
+    <string name="tray_grid">Cuadrícula</string>
 </resources>

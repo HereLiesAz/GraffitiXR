@@ -54,3 +54,15 @@ Library: `com.github.HereLiesAz.convey:convey:0.7.0` (scrub fields, chips, switc
 ## Not verifiable here
 
 Gesture feel, the scrub field's spring, bright-wall legibility and one-handed reach need a device.
+
+## Status (2026-12-09)
+~~~
+P1 stage rules + palette ........ merged (#2144)
+P2 paint gestures + curtain ..... in #2145 (uncompiled)
+P3 Place chips / lock ........... in #2145 (uncompiled)
+P4 Picture tone ................. tray fields only; no separate Picture screen
+P5 rail removed ................. in #2145 (uncompiled); actions kept in ToolsScope
+P6 tokens, Overlay fallback ..... in #2145; Library/Settings/Trace layouts unchanged
+P7 strings (15 locales), docs ... done in #2145; first-run scribble kept
+~~~
+Rule: nothing unusable is shown. GitHub compiles; fix what it reports.

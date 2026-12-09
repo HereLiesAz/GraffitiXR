@@ -869,4 +869,16 @@
     <string name="diag_induce_loss">遺失</string>
     <string name="diag_rec_start">錄製 ▶</string>
     <string name="diag_rec_stop">錄製 ■</string>
+    <string name="stage_picture">圖片</string>
+    <string name="stage_place">定位</string>
+    <string name="stage_paint">繪製</string>
+    <string name="stage_tools">工具</string>
+    <string name="stage_lock_to_wall">鎖定到牆面</string>
+    <string name="tray_opacity">不透明度</string>
+    <string name="tray_light">亮度</string>
+    <string name="tray_contrast">對比度</string>
+    <string name="tray_color">顏色</string>
+    <string name="tray_invert">反相</string>
+    <string name="tray_lines">線條</string>
+    <string name="tray_grid">網格</string>
 </resources>

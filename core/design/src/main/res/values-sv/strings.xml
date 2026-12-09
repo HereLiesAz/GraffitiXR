@@ -869,4 +869,16 @@
     <string name="diag_induce_loss">Förlust</string>
     <string name="diag_rec_start">Insp. ▶</string>
     <string name="diag_rec_stop">Insp. ■</string>
+    <string name="stage_picture">Bild</string>
+    <string name="stage_place">Placera</string>
+    <string name="stage_paint">Måla</string>
+    <string name="stage_tools">Verktyg</string>
+    <string name="stage_lock_to_wall">Lås mot väggen</string>
+    <string name="tray_opacity">Opacitet</string>
+    <string name="tray_light">Ljus</string>
+    <string name="tray_contrast">Kontrast</string>
+    <string name="tray_color">Färg</string>
+    <string name="tray_invert">Invertera</string>
+    <string name="tray_lines">Linjer</string>
+    <string name="tray_grid">Rutnät</string>
 </resources>

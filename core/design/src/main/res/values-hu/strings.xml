@@ -870,4 +870,16 @@
     <string name="diag_induce_loss">Vesztés</string>
     <string name="diag_rec_start">Felv. ▶</string>
     <string name="diag_rec_stop">Felv. ■</string>
+    <string name="stage_picture">Kép</string>
+    <string name="stage_place">Elhelyezés</string>
+    <string name="stage_paint">Festés</string>
+    <string name="stage_tools">Eszközök</string>
+    <string name="stage_lock_to_wall">Falhoz rögzítés</string>
+    <string name="tray_opacity">Átlátszatlanság</string>
+    <string name="tray_light">Fény</string>
+    <string name="tray_contrast">Kontraszt</string>
+    <string name="tray_color">Szín</string>
+    <string name="tray_invert">Invertálás</string>
+    <string name="tray_lines">Vonalak</string>
+    <string name="tray_grid">Rács</string>
 </resources>

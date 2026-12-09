@@ -887,4 +887,16 @@
     <string name="diag_induce_loss">Loss</string>
     <string name="diag_rec_start">Rec ▶</string>
     <string name="diag_rec_stop">Rec ■</string>
+    <string name="stage_picture">Picture</string>
+    <string name="stage_place">Place</string>
+    <string name="stage_paint">Paint</string>
+    <string name="stage_tools">Tools</string>
+    <string name="stage_lock_to_wall">Lock to wall</string>
+    <string name="tray_opacity">Opacity</string>
+    <string name="tray_light">Light</string>
+    <string name="tray_contrast">Contrast</string>
+    <string name="tray_color">Color</string>
+    <string name="tray_invert">Invert</string>
+    <string name="tray_lines">Lines</string>
+    <string name="tray_grid">Grid</string>
 </resources>

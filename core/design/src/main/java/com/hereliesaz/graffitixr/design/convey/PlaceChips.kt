@@ -39,9 +39,9 @@ data class ChipState(val label: String, val stateLine: String, val selected: Boo
  */
 @Composable
 fun PlaceChips(
-    points: ChipState,
-    edges: ChipState,
-    mockup: ChipState,
+    points: ChipState?,
+    edges: ChipState?,
+    mockup: ChipState?,
     onPoints: () -> Unit,
     onEdges: () -> Unit,
     onMockup: () -> Unit,
@@ -52,9 +52,10 @@ fun PlaceChips(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlaceChip(Icons.Outlined.ScatterPlot, points, onPoints, Modifier.weight(1f))
-            PlaceChip(Icons.Outlined.Timeline, edges, onEdges, Modifier.weight(1f))
-            PlaceChip(Icons.Outlined.Image, mockup, onMockup, Modifier.weight(1f))
+            // A chip that cannot be used now (null) is not shown.
+            points?.let { PlaceChip(Icons.Outlined.ScatterPlot, it, onPoints, Modifier.weight(1f)) }
+            edges?.let { PlaceChip(Icons.Outlined.Timeline, it, onEdges, Modifier.weight(1f)) }
+            mockup?.let { PlaceChip(Icons.Outlined.Image, it, onMockup, Modifier.weight(1f)) }
         }
         LockToWallButton(lockLabel, onLock, stateLine = lockStateLine)
     }

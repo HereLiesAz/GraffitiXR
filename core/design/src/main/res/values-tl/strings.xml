@@ -579,4 +579,16 @@
     <string name="diag_induce_loss">Pagkawala</string>
     <string name="diag_rec_start">Rec ▶</string>
     <string name="diag_rec_stop">Rec ■</string>
+    <string name="stage_picture">Larawan</string>
+    <string name="stage_place">Ilagay</string>
+    <string name="stage_paint">Magpinta</string>
+    <string name="stage_tools">Mga kasangkapan</string>
+    <string name="stage_lock_to_wall">I-lock sa dingding</string>
+    <string name="tray_opacity">Opasidad</string>
+    <string name="tray_light">Liwanag</string>
+    <string name="tray_contrast">Kontrast</string>
+    <string name="tray_color">Kulay</string>
+    <string name="tray_invert">Baligtarin</string>
+    <string name="tray_lines">Mga linya</string>
+    <string name="tray_grid">Grid</string>
 </resources>
