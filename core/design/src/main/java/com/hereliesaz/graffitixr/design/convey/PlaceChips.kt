@@ -100,7 +100,7 @@ private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, 
     )
 }
 
-/** The Heroic act of the Place stage: 60dp, accent fill, ink text. */
+/** The Heroic act of the Place stage: 60dp, accent fill, ink text, as a selected [ConveyChip]. */
 @Composable
 fun LockToWallButton(
     label: String,
@@ -108,28 +108,31 @@ fun LockToWallButton(
     modifier: Modifier = Modifier,
     stateLine: String? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .clip(RoundedCornerShape(30.dp))
-            .background(BrandColors.Accent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Outlined.Lock, contentDescription = null, tint = BrandColors.Ink, modifier = Modifier.size(22.dp))
-        Column(Modifier.padding(start = 10.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = BrandColors.Ink)
-            if (stateLine != null) {
-                Text(
-                    stateLine,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = BrandColors.Ink,
-                )
+    val colors = GxrConvey.chipColors
+    ConveyChip(
+        modifier = modifier.fillMaxWidth().height(60.dp),
+        selected = true,
+        onClick = onClick,
+        selectedColor = colors.selected,
+        selectedContentColor = colors.onSelected,
+        unselectedColor = colors.unselected,
+        unselectedContentColor = colors.onUnselected,
+        role = Role.Button,
+        label = {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.onSelected, modifier = Modifier.size(22.dp))
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text(label, style = MaterialTheme.typography.titleMedium, color = colors.onSelected)
+                    if (stateLine != null) {
+                        Text(
+                            stateLine,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.onSelected,
+                        )
+                    }
+                }
             }
-        }
-    }
+        },
+    )
 }

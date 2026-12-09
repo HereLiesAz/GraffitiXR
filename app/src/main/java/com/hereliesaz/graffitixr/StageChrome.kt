@@ -188,14 +188,13 @@ private fun ToolsList(
     val usable = tools.filter { !it.disabled && (it.hostId == null || it.onClick != null) }
     val hosts = usable.filter { it.hostId == null }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = onDismiss)) {
+    compose.conveyance.foundation.ConveySheet(
+        true,
+        stringResource(DesignR.string.stage_tools),
+        onDismiss,
+    ) {
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(BrandColors.Panel)
-                .clickable(enabled = false) {}
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             hosts.forEach { host ->
@@ -237,16 +236,18 @@ private fun ToolChip(entry: ToolEntry, kids: List<ToolEntry>, onDismiss: () -> U
 
 @Composable
 private fun Pill(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
-    val bg = if (selected) BrandColors.Accent else BrandColors.Raised
-    val fg = if (selected) BrandColors.Ink else BrandColors.Bone
-    Box(
-        Modifier.heightIn(min = 44.dp).clip(CircleShape).background(bg)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, color = if (enabled) fg else BrandColors.Mute)
-    }
+    val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
+    compose.conveyance.foundation.ConveyChip(
+        modifier = Modifier.heightIn(min = 44.dp),
+        selected = selected,
+        onClick = if (enabled) onClick else ({}),
+        selectedColor = colors.selected,
+        selectedContentColor = colors.onSelected,
+        unselectedColor = colors.unselected,
+        unselectedContentColor = colors.onUnselected,
+        role = Role.Button,
+        label = { Text(text, color = if (enabled) (if (selected) colors.onSelected else colors.onUnselected) else BrandColors.Mute) },
+    )
 }
 
 /**

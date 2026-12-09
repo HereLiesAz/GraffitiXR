@@ -558,13 +558,12 @@ private fun CoverageGlowSettings(
         Text(text = strings.settings.glowIntensity, fontWeight = FontWeight.Medium)
         Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
-    Slider(
-        value = appearance.safeIntensity,
-        onValueChange = onIntensityChanged,
-        valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { stateDescription = "$percent%" },
+    compose.conveyance.foundation.ConveySlider(
+        appearance.safeIntensity,
+        onIntensityChanged,
+        strings.settings.glowIntensity,
+        modifier = Modifier.fillMaxWidth(),
+        range = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
     )
 
     SettingsItem(
@@ -614,12 +613,13 @@ private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged:
         Text(text = label, fontWeight = FontWeight.Medium)
         Text(text = "$value", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
-    Slider(
-        value = value.toFloat(),
-        onValueChange = { v -> val n = v.roundToInt(); if (n != value) onChanged(n) },
-        valueRange = min.toFloat()..max.toFloat(),
-        steps = (max - min - 1).coerceAtLeast(0),
-        modifier = Modifier.fillMaxWidth().semantics { stateDescription = "$value" },
+    compose.conveyance.foundation.ConveySlider(
+        value.toFloat(),
+        { v -> val n = v.roundToInt(); if (n != value) onChanged(n) },
+        label,
+        modifier = Modifier.fillMaxWidth(),
+        range = min.toFloat()..max.toFloat(),
+        step = 1f,
     )
 }
 
@@ -634,11 +634,12 @@ private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit
         Text(text = label, fontWeight = FontWeight.Medium)
         Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
-    Slider(
-        value = value,
-        onValueChange = onChanged,
-        valueRange = 0f..1f,
-        modifier = Modifier.fillMaxWidth().semantics { stateDescription = "$percent%" },
+    compose.conveyance.foundation.ConveySlider(
+        value,
+        onChanged,
+        label,
+        modifier = Modifier.fillMaxWidth(),
+        range = 0f..1f,
     )
 }
 
@@ -780,7 +781,18 @@ private fun SettingsSwitch(
                 Text(text = description, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
             }
         }
-        Switch(checked = checked, onCheckedChange = null)
+        val sw = com.hereliesaz.graffitixr.design.convey.GxrConvey.switchColors
+        compose.conveyance.foundation.ConveySwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            affordance = compose.conveyance.ConveyAffordance.None,
+            checkedTrackColor = sw.checkedTrack,
+            checkedThumbColor = sw.checkedThumb,
+            uncheckedTrackColor = sw.uncheckedTrack,
+            uncheckedThumbColor = sw.uncheckedThumb,
+            contentDescription = label,
+            minTouchTarget = compose.conveyance.tokens.ConveySize.Component.MinTouchTarget,
+        )
     }
 }
 
