@@ -18,7 +18,7 @@ import kotlin.math.min
  * [Scribble.aspect] (the caller gives it a box of that shape), so this scales the
  * generator's output to whatever box the caller gives it. Each glyph is drawn centred on its
  * ([ScribbleGlyph.cx], [ScribbleGlyph.cy]) and rotated by [ScribbleGlyph.rotationDeg]. A soft shadow
- * keeps it legible whether it is drawn on the dark draw-step ground or over a camera feed.
+ * keeps it legible over the live camera feed.
  */
 @Composable
 fun ScribbleView(

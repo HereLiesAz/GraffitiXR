@@ -7,12 +7,12 @@ import kotlin.math.abs
  * artwork is picked, and "make it big, roughly the size of your artwork" is the instruction, so a square
  * block of glyphs for a wide mural (or a tall banner) is the wrong thing to copy onto the wall.
  *
- * The shape is the bounding box of the picture's *subject*, not of the whole file (the draw screen shows
- * that part of the picture under the glyphs, see [Subject.region]): a cut-out on a
+ * The shape is the bounding box of the picture's *subject*, not of the whole file. Only the layout
+ * uses that region; the draw screen shows the real surface through the camera. A cut-out on a
  * transparent background, or an object on a plain backdrop, is as wide and tall as the subject is. A
  * busy photo has no plain backdrop to cut away, so its box is the picture's own.
  *
- * Pure, so it is tested without Android; [scribbleAspectFor] feeds it a small decode of the picked image.
+ * Pure, so it is tested without Android; [loadFirstRunSubject] feeds it a small decode of the picked image.
  */
 object ScribbleFit {
 
@@ -43,7 +43,7 @@ object ScribbleFit {
     data class Region(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
     /**
-     * The part of a picture the scribble is laid out over: its [region] and that region's [aspect]
+     * The part of a picture that determines the scribble's layout: its [region] and that region's [aspect]
      * (width / height, in pixels), always within [[MIN_ASPECT], [MAX_ASPECT]].
      */
     data class Subject(val region: Region, val aspect: Float, val mask: SubjectMask? = null)
