@@ -2,6 +2,17 @@
 
 GraffitiXR is designed for one-handed use while holding a spray can or a ladder. We do not use standard Android navigation (BottomNav, Drawers). Everything is driven by the **Rail**.
 
+## 0. Stages (revamp, in progress)
+
+The editor is organised as three stages, **Picture · Place · Paint**, plus **Trace** as a separate mode. The stage is derived from state, never stored (`StageRules.stageFor`): no picture is Picture; a picture in AR is Place; a locked placement is Paint. Overlay is a silent fallback, not a stage.
+
+* **Paint (locked):** drag up or down to change opacity. Drag left or right and the finger acts as a curtain, hiding the picture from the screen edge; the curtain holds where the finger lifts, and a swipe from its edge continues or reveals. Holding opens the tray of tone controls, built from convey scrub fields (`ConveyScrubField`).
+* **Place:** chips for fit and mockup, with Lock to wall as the one primary action.
+* **Picture:** choose or make the image and set its tone.
+* Palette: `BrandColors` (`core/design`). Plan and phases: `tasks/ui-revamp.md`.
+
+Until phase P5 lands, the Rail below remains the live navigation; this section describes the target and the parts already merged.
+
 ## 1. The Rail (AzNavRail)
 
 * **Position:** Vertical strip **left-docked by default** (`isRightHanded = true` maps to a left-side dock; toggle handedness in Settings to move it to the right).

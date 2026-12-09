@@ -1,0 +1,76 @@
+package com.hereliesaz.graffitixr.design.convey
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.common.model.Stage
+import com.hereliesaz.graffitixr.design.theme.BrandColors
+import compose.conveyance.foundation.ConveySegmentedControl
+import compose.conveyance.foundation.ConveyState
+
+/** Localised words for the three stages, supplied by the caller. */
+data class StageLabels(val picture: String, val place: String, val paint: String) {
+    fun of(stage: Stage): String = when (stage) {
+        Stage.PICTURE -> picture
+        Stage.PLACE -> place
+        Stage.PAINT -> paint
+    }
+}
+
+/**
+ * Picture / Place / Paint in a glass pill: 44dp tall, 36dp inner buttons. A stage that cannot be entered
+ * ([enabled] false) is locked, not greyed: pressing it calls [onRefuse] instead of [onSelect].
+ * [state] is the control's convey state (caller-owned), e.g. Blocked/Refused while explaining a refusal.
+ */
+@Composable
+fun StageSwitch(
+    selected: Stage,
+    enabled: (Stage) -> Boolean,
+    onSelect: (Stage) -> Unit,
+    labels: StageLabels,
+    modifier: Modifier = Modifier,
+    state: ConveyState = ConveyState.Rest,
+    onRefuse: (Stage) -> Unit = {},
+) {
+    Box(
+        modifier = modifier
+            .height(StageSwitchHeight)
+            .clip(CircleShape)
+            .background(BrandColors.Glass)
+            .padding(StageSwitchInset),
+        contentAlignment = Alignment.Center,
+    ) {
+        ConveySegmentedControl(
+            options = Stage.entries,
+            selected = selected,
+            onSelect = onSelect,
+            state = state,
+            isLocked = { !enabled(it) },
+            onRefuse = onRefuse,
+        ) { stage, isSelected ->
+            Box(
+                modifier = Modifier.height(StageSwitchButtonHeight).padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = labels.of(stage),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) BrandColors.Ink else BrandColors.Bone,
+                )
+            }
+        }
+    }
+}
+
+internal val StageSwitchHeight = 44.dp
+internal val StageSwitchButtonHeight = 36.dp
+private val StageSwitchInset = 4.dp

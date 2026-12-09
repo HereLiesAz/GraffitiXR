@@ -1342,6 +1342,23 @@ class EditorViewModel @Inject constructor(
         standaloneArPlacementGeneration = generation
     }
 
+    /** Paint stage: the curtain moved. Held in state so it survives the touch that pulled it. */
+    fun onPaintCurtainChanged(curtain: com.hereliesaz.graffitixr.common.gesture.Curtain) {
+        _uiState.update { if (it.paintCurtain == curtain) it else it.copy(paintCurtain = curtain) }
+    }
+
+    /** Paint stage "show whole picture": clears the curtain. */
+    fun onShowWholePicture() = onPaintCurtainChanged(com.hereliesaz.graffitixr.common.gesture.Curtain.NONE)
+
+    /** Paint stage: a held press asks for the controls tray (event only; the tray calls [onPaintTrayConsumed]). */
+    fun onPaintTrayRequested() {
+        _uiState.update { it.copy(paintTrayRequested = true) }
+    }
+
+    fun onPaintTrayConsumed() {
+        _uiState.update { it.copy(paintTrayRequested = false) }
+    }
+
     /** True (and the locked notice shown) when the AR placement is pinned, so Align must not move it. */
     fun arPlacementLocked(): Boolean {
         val locked = _uiState.value.modeAdjustments[EditorMode.AR]?.isTransformLocked == true
