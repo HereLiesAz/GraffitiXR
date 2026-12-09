@@ -1,5 +1,7 @@
 # GraffitiXR — Complete Feature & Options Reference
 
+> **Revamp note:** the AzNavRail host, rail items, reactive guidance and help overlay described below were retired in the Picture · Place · Paint revamp. Their actions live in the Tools sheet (`ToolsScope`, `StageChrome`); see [UI_UX.md](UI_UX.md). References to the rail below are historical.
+
 > The exhaustive reference for every mode, tool, setting, and option in GraffitiXR.
 > Companion to the conceptual docs (`ARCHITECTURE.md`, `NATIVE_ENGINE.md`, `TELEOLOGICAL_SLAM.md`,
 > `RELOC_MAP_DESIGN.md`, `SELF_GROWING_DOODLE.md`, `STENCILS.md`). Those explain *how*;
