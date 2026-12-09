@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -85,11 +88,25 @@ fun MainScreen(
 ) {
     val activeLayer = uiState.design
     val isImageLocked = activeLayer?.isImageLocked ?: false
+    // Paint stage: the placement is locked, so the screen belongs to opacity and the curtain.
+    val isPaintStage = com.hereliesaz.graffitixr.common.model.StageRules.stageFor(
+        uiState.editorMode,
+        activeLayer != null,
+        uiState.modeAdjustments[EditorMode.AR]?.isTransformLocked == true,
+    ) == com.hereliesaz.graffitixr.common.model.Stage.PAINT
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     // Last isCaptureRequested pushed to the renderer (edge detection; see the AndroidView update).
     val captureRequestApplied = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val rendererRef = remember { mutableStateOf<ArRenderer?>(null) }
+    // Paint-stage curtain to the renderer; outside Paint the picture is always whole.
+    LaunchedEffect(rendererRef.value, uiState.paintCurtain, isPaintStage) {
+        rendererRef.value?.let { r ->
+            val c = if (isPaintStage) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
+            r.curtainFraction = c.fraction
+            r.curtainFromRight = c.edge == com.hereliesaz.graffitixr.common.gesture.CurtainEdge.RIGHT
+        }
+    }
     // ARCore mode publishes metres/pixel through ArRenderer. Standalone SphereSLAM has no
     // ArRenderer, so its CameraX/KPM path publishes the same wall-unit/pixel quantity here.
     var standaloneArUnitsPerPixel by remember { mutableFloatStateOf(0f) }
@@ -1002,9 +1019,48 @@ fun MainScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining) {
+                    .pointerInput(isPaintStage, isTouchLocked) {
+                        // Paint: vertical drag = opacity, horizontal drag = curtain, hold = tray.
+                        if (!isPaintStage || isTouchLocked) return@pointerInput
+                        val cfg = com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig(pxPerDp = density)
+                        var g = com.hereliesaz.graffitixr.common.gesture.PaintGestureState()
+                        fun push(r: com.hereliesaz.graffitixr.common.gesture.PaintGestureResult) {
+                            g = r.state
+                            r.opacity?.let { editorViewModel.onOpacityChanged(it) }
+                            r.curtain?.let { editorViewModel.onPaintCurtainChanged(it) }
+                            if (r.openTray) editorViewModel.onPaintTrayRequested()
+                        }
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            g = g.copy(
+                                curtain = editorViewModel.uiState.value.paintCurtain,
+                                opacity = editorViewModel.uiState.value.modeAdjustments[EditorMode.AR]?.opacity ?: 1f,
+                            )
+                            push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Down(
+                                    down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()), cfg))
+                            while (true) {
+                                val ev = withTimeoutOrNull(com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig.HOLD_MS) {
+                                    awaitPointerEvent()
+                                }
+                                if (ev == null) {
+                                    push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                        g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.HoldElapsed, cfg))
+                                    continue
+                                }
+                                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ch.pressed) { ch.consume(); break }
+                                push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                    g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Move(ch.position.x, ch.position.y), cfg))
+                                ch.consume()
+                            }
+                            push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Up, cfg))
+                        }
+                    }
+                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining, isPaintStage) {
                         // The outline is placed with the capture button, not screen taps: swallow them.
-                        if (isOutlining) return@pointerInput
+                        if (isOutlining || isPaintStage) return@pointerInput
                         // Guests edit too since co-op v4: their edits are sent to the host. Target
                         // capture stays host-only (below).
 
@@ -1036,9 +1092,9 @@ fun MainScreen(
                             )
                         }
                     }
-                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining) {
+                    .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining, isPaintStage) {
                         // While measuring, a drag must not also move the artwork it is measuring under.
-                        if (isOutlining) return@pointerInput
+                        if (isOutlining || isPaintStage) return@pointerInput
                         // Outside Design the whole design is the single layer, so transform gestures
                         // always drive the mode adjustment instead of a per-layer transform.
                         val editingMode = uiState.editorMode != EditorMode.DESIGN
