@@ -17,7 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import com.hereliesaz.aznavrail.AzButton
+import com.hereliesaz.graffitixr.design.components.GxrButton
 import com.hereliesaz.aznavrail.model.AzButtonShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -150,11 +150,9 @@ fun DoodleCreationUi(
                                 ShutterButton(saved = hasCleanWall, onClick = onCleanWallPhoto)
                                 Spacer(Modifier.height(16.dp))
                             }
-                            AzButton(
+                            GxrButton(
                                 text = strings.common.cancel.uppercase(),
                                 onClick = onCancel,
-                                color = HotPink,
-                                shape = AzButtonShape.RECTANGLE
                             )
                         }
                     }
@@ -217,18 +215,14 @@ private fun DoodleInstructionCard(
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AzButton(
+            GxrButton(
                 text = strings.common.cancel.uppercase(),
                 onClick = onCancel,
-                color = HotPink,
-                shape = AzButtonShape.RECTANGLE
             )
             if (onNext != null) {
-                AzButton(
+                GxrButton(
                     text = strings.common.next.uppercase(),
                     onClick = onNext,
-                    color = HotPink,
-                    shape = AzButtonShape.RECTANGLE
                 )
             }
         }
