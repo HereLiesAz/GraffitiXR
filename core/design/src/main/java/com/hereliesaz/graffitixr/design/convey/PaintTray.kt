@@ -63,6 +63,9 @@ fun PaintTray(
     handlers: PaintTrayHandlers,
     labels: PaintTrayLabels,
     modifier: Modifier = Modifier,
+    /** Picture stage: the picture's own tone only, so no placement opacity and no plane grid. */
+    showOpacity: Boolean = true,
+    showGrid: Boolean = true,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -73,7 +76,7 @@ fun PaintTray(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Top,
         ) {
-            TrayField(
+            if (showOpacity) TrayField(
                 label = labels.opacity,
                 value = PaintMapping.opacityToUi(values.opacity),
                 range = PaintMapping.OpacityRange,
@@ -109,7 +112,7 @@ fun PaintTray(
         ) {
             TraySwitch(labels.invert, values.invert, handlers.onInvert)
             TraySwitch(labels.lines, values.lines, handlers.onLines)
-            TraySwitch(labels.grid, values.grid, handlers.onGrid)
+            if (showGrid) TraySwitch(labels.grid, values.grid, handlers.onGrid)
         }
     }
 }
