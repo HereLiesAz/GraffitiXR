@@ -11,16 +11,15 @@ The editor is organised as three stages, **Picture · Place · Paint**, plus **T
 * **Picture:** choose or make the image and set its tone.
 * Palette: `BrandColors` (`core/design`). Plan and phases: `tasks/ui-revamp.md`.
 
-The Rail was removed in P5: the stage switch and a Tools button sit at the bottom; Tools lists every mode, project and design action the Rail used to hold (`ToolsScope`, `StageChrome`). Section 1 below describes the retired Rail and is kept as history until it is rewritten.
+The Rail is retired; section 1 describes its replacement.
 
-## 1. The Rail (AzNavRail) — retired
+## 1. Stage chrome and Tools
 
-* **Position:** Vertical strip **left-docked by default** (`isRightHanded = true` maps to a left-side dock; toggle handedness in Settings to move it to the right).
-* **Philosophy:** "Thumb Range Only." If you have to reach for the top of the screen, the UI failed.
-    * Controls that take a tap and are not on the rail (Recapture, the Link Leave banner, the glasses banner) sit at the bottom on the rail's side. The adjustment knobs stay centred over the open area, like undo/redo. Badges that are only read (lock state, distance, the CV legend) stay at the top. The rule covers work in progress, not the project library, whose New / Import / Settings sit together between the intro and the project list.
-* **Hierarchy:** three top-level accordion hosts — **Modes** (AR, Overlay, Mockup, Trace), **Edit** (a small set of whole-design toggles — Adjust, Balance, Invert, Outline, Isolate — not general layer tools), and **Project** (new, save, load, export, settings) — plus two plain top-level items: **Open** (add a layer, switching into Design mode as a side effect; there is no separate "Design" accordion host) and **Help**.
-    * **Context Actions:** per-mode options appear as expanding sub-items / nested rails from the active Modes host.
-* **Reactive guide:** an in-app onboarding guide (AzNavRail 10.18's status-driven guidance) can point a callout at the next thing to do based on your current mode and state, and suppresses itself during gestures. Per-mode goals are registered with `autoStartWhen = "az.screen.<MODE>"` in `GuidanceDefinitions.kt`, so the guide **does auto-start on mode entry** (see [`docs/DSL.md`](DSL.md)). The **Help** rail item no longer replays it — Help instead opens AzNavRail's built-in help overlay.
+* **Position:** the stage switch and the Tools button sit at the bottom of the screen, in thumb range. The camera or canvas fills everything else; nothing is docked to a side.
+* **Rule:** a control that cannot be used right now is not shown. Stages you cannot enter, Place chips without a possible action and Tools entries that are disabled are omitted, not greyed.
+* **Stage switch:** Picture · Place · Paint (see section 0). Trace, Mockup and Overlay have no stage; only Tools shows there.
+* **Tools:** a sheet listing every mode (Design, AR, Mockup, Trace; Overlay only when AR tracking has failed or Overlay is active), each mode's own actions (Doodle, Light, Lock, Freeze, Outline, Align, Link/co-op, wall photo, Gyro), design edits (Open, Stencil, Adjust, Balance, Invert, Blend, Outline, Isolate, Lock) and project actions (New, Save, Export, Load, Settings). The actions are registered through `ToolsScope` in `ConfigureRailItems` (MainActivity.kt); `StageChrome.kt` renders them.
+* **Retired:** the AzNavRail host, its reactive guidance graph and its help overlay. The first-run walkthrough (draw a scribble, detect it) is independent of them and remains.
 
 ## 2. The Viewport & Gestures
 
