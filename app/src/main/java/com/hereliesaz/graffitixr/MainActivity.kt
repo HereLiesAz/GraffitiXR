@@ -2765,6 +2765,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Overlay is a fallback, not a stage: offered only when AR cannot track or Overlay is already on.
+            if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.trackingFailed) {
             azRailHostItem(
                 id = "mode.overlay",
                 text = navStrings.overlay,
@@ -2811,6 +2813,8 @@ class MainActivity : AppCompatActivity() {
             // was carrying a Wall ▸ Photo/File/Clear folder and a Mockup Lock that could not act on
             // anything they were looking at. Tapping Mockup routes into the mode, so the tools are one
             // tap away rather than gone.
+            }
+
             azRailHostItem(
                 id = "mode.mockup",
                 text = navStrings.mockup,
