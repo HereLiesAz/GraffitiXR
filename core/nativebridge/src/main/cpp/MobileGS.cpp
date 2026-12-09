@@ -761,7 +761,7 @@ bool MobileGS::refinePriorFromOutline(const cv::Mat& gray, const double K4[4],
     // Cross-check: with every corner of a quad (or more) in frame, an independent PnP must put the
     // camera where the rays did. Two agreeing methods are evidence; one is a guess.
     if (used >= 4 && used == (int)cornersFp.size()) {
-        const cv::Mat K = (cv::Mat_<double>(3, 3) << K4[0], 0, K4[2], 0, K4[1], K4[3], 0, 0, 1);
+        const cv::Mat K(cv::Matx33d(K4[0], 0, K4[2], 0, K4[1], K4[3], 0, 0, 1));
         cv::Mat rvec;
         cv::Rodrigues(cv::Mat(R), rvec);
         cv::Mat tvec = cv::Mat(-(R * centre));
