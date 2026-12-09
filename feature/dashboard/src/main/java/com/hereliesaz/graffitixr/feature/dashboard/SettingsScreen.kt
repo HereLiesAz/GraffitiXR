@@ -188,7 +188,7 @@ fun SettingsScreen(
                 Column {
                     Text(
                         text = strings.settings.crashTokenDesc,
-                        color = Color.Gray,
+                        color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -255,7 +255,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.8f))
+            .background(com.hereliesaz.graffitixr.design.theme.BrandColors.Ink)
             .clickable(enabled = true) {}, // Block clicks
     ) {
         Box(
@@ -408,7 +408,7 @@ fun SettingsScreen(
                                 Text(
                                     text = releasesPageError ?: RELEASES_PAGE_DISPLAY,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray,
+                                    color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                                 )
                             }
                             // Only permissions the app actually declares: there is no notification
@@ -470,7 +470,7 @@ fun SettingsScreen(
                                         }
                                     },
                                 )
-                                if (benchText.isNotEmpty()) Text(text = benchText, color = Color.Gray, fontSize = 12.sp)
+                                if (benchText.isNotEmpty()) Text(text = benchText, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
                                 SettingsSectionTitle(strings.settings.anticipationSection)
                                 AnticipationSettingsControls(anticipation, onAnticipationChanged, strings)
                                 // What the next target's doodle is made of: tap to cycle.
@@ -485,7 +485,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = doodleFeaturesDescription(doodleFeatures, strings),
-                                    color = Color.Gray,
+                                    color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                                     fontSize = 12.sp,
                                 )
                                 SettingsSwitch(strings.settings.diagOverlay, showDiagOverlay, { onDiagOverlayChanged() })
@@ -499,7 +499,7 @@ fun SettingsScreen(
                     Text(
                         text = strings.settings.copyright,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .padding(top = 16.dp)
@@ -556,7 +556,7 @@ private fun CoverageGlowSettings(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = strings.settings.glowIntensity, fontWeight = FontWeight.Medium)
-        Text(text = "$percent%", color = Color.Gray)
+        Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
     Slider(
         value = appearance.safeIntensity,
@@ -574,7 +574,7 @@ private fun CoverageGlowSettings(
     )
     Text(
         text = glowStyleDescription(appearance.style, strings),
-        color = Color.Gray,
+        color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
         fontSize = 12.sp,
     )
 }
@@ -590,7 +590,7 @@ private fun AnticipationSettingsControls(
     strings: AppStrings,
 ) {
     val s = settings.sanitized()
-    Text(text = strings.settings.anticipationDesc, color = Color.Gray, fontSize = 12.sp)
+    Text(text = strings.settings.anticipationDesc, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
     StepSlider(strings.settings.anticipationDistance, s.distance, 0, AnticipationSettings.MAX_DISTANCE) { onChanged(s.copy(distance = it)) }
     // The stored field names are historical and swapped relative to geography: `latitude` counts the
     // MERIDIANS (lines of longitude) and `longitude` the circles of latitude (see HalfSphere.plans).
@@ -598,7 +598,7 @@ private fun AnticipationSettingsControls(
     StepSlider(strings.settings.anticipationLongitude, s.latitude, 0, AnticipationSettings.MAX_LATITUDE) { onChanged(s.copy(latitude = it)) }
     StepSlider(strings.settings.anticipationLatitude, s.longitude, 0, AnticipationSettings.MAX_LONGITUDE) { onChanged(s.copy(longitude = it)) }
     StepSlider(strings.settings.anticipationRoll, s.roll, 1, AnticipationSettings.MAX_ROLL) { onChanged(s.copy(roll = it)) }
-    Text(text = strings.settings.anticipationViews(s.maxViews), color = Color.Gray, fontSize = 12.sp)
+    Text(text = strings.settings.anticipationViews(s.maxViews), color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
     WeightSlider(strings.settings.anticipationBattery, s.batteryWeight) { onChanged(s.copy(batteryWeight = it)) }
     WeightSlider(strings.settings.anticipationHeat, s.heatWeight) { onChanged(s.copy(heatWeight = it)) }
     WeightSlider(strings.settings.anticipationCompute, s.computeWeight) { onChanged(s.copy(computeWeight = it)) }
@@ -612,7 +612,7 @@ private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = "$value", color = Color.Gray)
+        Text(text = "$value", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
     Slider(
         value = value.toFloat(),
@@ -632,7 +632,7 @@ private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = "$percent%", color = Color.Gray)
+        Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
     Slider(
         value = value,
@@ -670,7 +670,7 @@ private fun GlowColorSwatch(
             )
             .padding(6.dp)
             .background(Color(argb.toLong() and 0xFFFFFFFFL), CircleShape)
-            .border(width = 0.5.dp, color = Color.Gray, shape = CircleShape)
+            .border(width = 0.5.dp, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, shape = CircleShape)
     )
 }
 
@@ -750,7 +750,7 @@ fun SettingsItem(label: String, value: String, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = value, color = Color.Gray)
+        Text(text = value, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
 }
 
@@ -777,7 +777,7 @@ private fun SettingsSwitch(
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = label, fontWeight = FontWeight.Medium)
             if (description != null) {
-                Text(text = description, color = Color.Gray, fontSize = 12.sp)
+                Text(text = description, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
             }
         }
         Switch(checked = checked, onCheckedChange = null)
