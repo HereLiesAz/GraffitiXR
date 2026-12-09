@@ -1138,13 +1138,7 @@ class MainActivity : AppCompatActivity() {
                 val navItemColor = remember(canvasBg) { contrastColorFor(canvasBg) }
 
 
-                // Captured so Settings' "Reset Tutorials" (below, but lexically INSIDE this same
-                // call's content lambda — its own onResetTutorials closure can't see a `val`
-                // assigned from this call's return value, since that assignment only completes
-                // after the whole call, including this content lambda, finishes) can also clear
-                // this controller's own persisted completion state. AzHostActivityLayout returns
-                // the controller instance directly; recomposition keeps this var current well
-                // before Settings' button is ever tapped.
+                // The Tools sheet over the stage chrome (StageChromeHost).
                 var toolsOpen by rememberSaveable { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize()) {
 

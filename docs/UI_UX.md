@@ -11,9 +11,9 @@ The editor is organised as three stages, **Picture · Place · Paint**, plus **T
 * **Picture:** choose or make the image and set its tone.
 * Palette: `BrandColors` (`core/design`). Plan and phases: `tasks/ui-revamp.md`.
 
-Until phase P5 lands, the Rail below remains the live navigation; this section describes the target and the parts already merged.
+The Rail was removed in P5: the stage switch and a Tools button sit at the bottom; Tools lists every mode, project and design action the Rail used to hold (`ToolsScope`, `StageChrome`). Section 1 below describes the retired Rail and is kept as history until it is rewritten.
 
-## 1. The Rail (AzNavRail)
+## 1. The Rail (AzNavRail) — retired
 
 * **Position:** Vertical strip **left-docked by default** (`isRightHanded = true` maps to a left-side dock; toggle handedness in Settings to move it to the right).
 * **Philosophy:** "Thumb Range Only." If you have to reach for the top of the screen, the UI failed.
