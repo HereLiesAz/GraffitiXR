@@ -247,6 +247,10 @@ data class EditorUiState(
     val paintCurtain: Curtain = Curtain.NONE,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
     val paintTrayRequested: Boolean = false,
+    /** Bumped on every touch in Paint so the tray's idle timer restarts. */
+    val paintTrayNonce: Int = 0,
+    /** A finger is down on the Paint surface: the tray stays up. */
+    val paintTouching: Boolean = false,
     val isRightHanded: Boolean = true,
     val gestureInProgress: Boolean = false,
     // A tone/opacity adjustment-slider drag is in progress. Deliberately separate from

@@ -1020,7 +1020,7 @@ fun MainScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(isPaintStage, isTouchLocked) {
-                        // Paint: vertical drag = opacity, horizontal drag = curtain, hold = tray.
+                        // Paint: vertical drag = opacity, edge drag = curtain; any touch shows the tray, which hides when left alone.
                         if (!isPaintStage || isTouchLocked) return@pointerInput
                         val cfg = com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig(pxPerDp = density)
                         var g = com.hereliesaz.graffitixr.common.gesture.PaintGestureState()
@@ -1032,6 +1032,7 @@ fun MainScreen(
                         }
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            editorViewModel.onPaintTouch(true)
                             g = g.copy(
                                 curtain = editorViewModel.uiState.value.paintCurtain,
                                 opacity = editorViewModel.uiState.value.modeAdjustments[EditorMode.AR]?.opacity ?: 1f,
@@ -1056,6 +1057,7 @@ fun MainScreen(
                             }
                             push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                 g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Up, cfg))
+                            editorViewModel.onPaintTouch(false)
                         }
                     }
                     .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining, isPaintStage) {
