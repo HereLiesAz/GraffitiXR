@@ -1,0 +1,9 @@
+# Lessons
+
+~~~
+- Convey scrub fields live in HereLiesAz/convey, not hereliesaz/conveyance. Conveyance is the ruleset; convey is the library.
+- Before building on a dependency, check that its artifacts resolve. Sandbox Maven 429s are rate limits, not code errors; never remove the dependency for them.
+- Derive state (stage) from existing state; do not store a second copy.
+- Do not document an unlanded design as live behavior. Mark it in-progress until the phase merges.
+- GitHub here: REST only. Open PRs as draft with `gh api --input file.json`; avoid `-f base=main` and `branch -f` (hook false-positive).
+~~~
