@@ -870,4 +870,16 @@
     <string name="diag_induce_loss">Verlies</string>
     <string name="diag_rec_start">Opn. ▶</string>
     <string name="diag_rec_stop">Opn. ■</string>
+    <string name="stage_picture">Beeld</string>
+    <string name="stage_place">Plaatsen</string>
+    <string name="stage_paint">Verven</string>
+    <string name="stage_tools">Gereedschap</string>
+    <string name="stage_lock_to_wall">Vastzetten op muur</string>
+    <string name="tray_opacity">Dekking</string>
+    <string name="tray_light">Licht</string>
+    <string name="tray_contrast">Contrast</string>
+    <string name="tray_color">Kleur</string>
+    <string name="tray_invert">Omkeren</string>
+    <string name="tray_lines">Lijnen</string>
+    <string name="tray_grid">Raster</string>
 </resources>

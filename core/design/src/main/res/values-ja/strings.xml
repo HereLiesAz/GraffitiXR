@@ -874,4 +874,16 @@
     <string name="diag_induce_loss">ロスト</string>
     <string name="diag_rec_start">録画 ▶</string>
     <string name="diag_rec_stop">録画 ■</string>
+    <string name="stage_picture">画像</string>
+    <string name="stage_place">配置</string>
+    <string name="stage_paint">ペイント</string>
+    <string name="stage_tools">ツール</string>
+    <string name="stage_lock_to_wall">壁に固定</string>
+    <string name="tray_opacity">不透明度</string>
+    <string name="tray_light">明るさ</string>
+    <string name="tray_contrast">コントラスト</string>
+    <string name="tray_color">色</string>
+    <string name="tray_invert">反転</string>
+    <string name="tray_lines">線</string>
+    <string name="tray_grid">グリッド</string>
 </resources>

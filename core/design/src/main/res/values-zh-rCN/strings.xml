@@ -873,4 +873,16 @@
     <string name="diag_induce_loss">丢失</string>
     <string name="diag_rec_start">录制 ▶</string>
     <string name="diag_rec_stop">录制 ■</string>
+    <string name="stage_picture">图片</string>
+    <string name="stage_place">定位</string>
+    <string name="stage_paint">绘制</string>
+    <string name="stage_tools">工具</string>
+    <string name="stage_lock_to_wall">锁定到墙面</string>
+    <string name="tray_opacity">不透明度</string>
+    <string name="tray_light">亮度</string>
+    <string name="tray_contrast">对比度</string>
+    <string name="tray_color">颜色</string>
+    <string name="tray_invert">反相</string>
+    <string name="tray_lines">线条</string>
+    <string name="tray_grid">网格</string>
 </resources>

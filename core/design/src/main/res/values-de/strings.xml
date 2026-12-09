@@ -865,4 +865,16 @@
     <string name="diag_induce_loss">Verlust</string>
     <string name="diag_rec_start">Aufn. ▶</string>
     <string name="diag_rec_stop">Aufn. ■</string>
+    <string name="stage_picture">Bild</string>
+    <string name="stage_place">Platzieren</string>
+    <string name="stage_paint">Malen</string>
+    <string name="stage_tools">Werkzeuge</string>
+    <string name="stage_lock_to_wall">An Wand fixieren</string>
+    <string name="tray_opacity">Deckkraft</string>
+    <string name="tray_light">Licht</string>
+    <string name="tray_contrast">Kontrast</string>
+    <string name="tray_color">Farbe</string>
+    <string name="tray_invert">Invertieren</string>
+    <string name="tray_lines">Linien</string>
+    <string name="tray_grid">Raster</string>
 </resources>

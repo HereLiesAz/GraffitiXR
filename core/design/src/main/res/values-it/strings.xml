@@ -865,4 +865,16 @@
     <string name="diag_induce_loss">Perdita</string>
     <string name="diag_rec_start">Reg. ▶</string>
     <string name="diag_rec_stop">Reg. ■</string>
+    <string name="stage_picture">Immagine</string>
+    <string name="stage_place">Posiziona</string>
+    <string name="stage_paint">Dipingi</string>
+    <string name="stage_tools">Strumenti</string>
+    <string name="stage_lock_to_wall">Blocca al muro</string>
+    <string name="tray_opacity">Opacità</string>
+    <string name="tray_light">Luce</string>
+    <string name="tray_contrast">Contrasto</string>
+    <string name="tray_color">Colore</string>
+    <string name="tray_invert">Inverti</string>
+    <string name="tray_lines">Linee</string>
+    <string name="tray_grid">Griglia</string>
 </resources>

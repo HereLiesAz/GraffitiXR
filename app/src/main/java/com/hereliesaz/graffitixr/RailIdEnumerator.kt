@@ -4,7 +4,7 @@ import com.hereliesaz.graffitixr.common.model.EditorMode
 
 /**
  * Returns the rail-item IDs that ConfigureRailItems registers for the given mode. Pure function; no
- * Compose. Used by tests (RailIdUniquenessTest) and the debug-only RailIntegrityCheck.
+ * Compose. Used by tests (RailIdUniquenessTest).
  *
  * Conditional registration in ConfigureRailItems is mirrored here. Each mode's sub-host is
  * registered whenever its mode is reachable (it is the navigation entry); that mode's tools are
@@ -76,7 +76,6 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
     )
 
     // Global tools
-    ids += "item.help"
 
     return ids
 }
@@ -84,14 +83,14 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
 /**
  * The `hostId` of every sub-item/sub-host-item in ConfigureRailItems, keyed by the child's own id —
  * the single source of truth: ConfigureRailItems does not spell a hostId out, it passes
- * `hostId = railHostOf(id)`, so what [RailIntegrityCheck] validates is exactly what the rail
+ * `hostId = railHostOf(id)`, so what RailWiringSourceTest validates is exactly what the rail
  * registers. (It used to be a hand-written mirror of string literals in the DSL, and the two had
  * already drifted: `design.blend` was registered but appeared nowhere here.) RailWiringSourceTest
  * pins that every sub-item call site goes through [railHostOf] with its own id. A top-level
  * `azRailItem`/`azRailHostItem` (no `hostId`) simply has no entry here. Mode-independent: a child's declared parent doesn't change
  * across modes, only whether the child is registered at all does (see [enumerateRailItemIdRegistrations]).
  *
- * Feeds [RailIntegrityCheck]'s FATAL hostId-validity check: every entry's value must itself be a
+ * Backs the hostId-validity check: every entry's value must itself be a
  * registered id whenever the entry's key is registered, or the sub-item silently fails to render
  * (AzNavRail resolves an unrecognised `hostId` to nothing, with no crash and no log line) — the same
  * silent-orphan class of bug this whole enumerator exists to catch for help/guidance ids.
