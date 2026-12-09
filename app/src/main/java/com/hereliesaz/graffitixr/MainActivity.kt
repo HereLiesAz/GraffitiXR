@@ -1393,7 +1393,6 @@ class MainActivity : AppCompatActivity() {
                         if (firstRunStage == FirstRunStage.DRAW && !showSettings && drawState != null) {
                             com.hereliesaz.graffitixr.onboarding.ScribbleDrawScreen(
                                 scribble = drawState.scribble,
-                                artwork = drawState.artwork,
                                 title = stringResource(DesignR.string.first_run_draw_title),
                                 hint = stringResource(DesignR.string.first_run_draw_hint),
                                 doneLabel = stringResource(DesignR.string.first_run_draw_done),
