@@ -28,7 +28,7 @@ data class StageLabels(val picture: String, val place: String, val paint: String
 
 /**
  * Picture / Place / Paint in a glass pill: 44dp tall, 36dp inner buttons. A stage that cannot be entered
- * ([enabled] false) is locked, not greyed: pressing it calls [onRefuse] instead of [onSelect].
+ * ([enabled] false) is not shown; the selected stage always is. [onRefuse] is kept for callers and unused.
  * [state] is the control's convey state (caller-owned), e.g. Blocked/Refused while explaining a refusal.
  */
 @Composable
@@ -50,12 +50,11 @@ fun StageSwitch(
         contentAlignment = Alignment.Center,
     ) {
         ConveySegmentedControl(
-            options = Stage.entries,
+            // A stage that cannot be entered now is not shown at all.
+            options = Stage.entries.filter { enabled(it) || it == selected },
             selected = selected,
             onSelect = onSelect,
             state = state,
-            isLocked = { !enabled(it) },
-            onRefuse = onRefuse,
         ) { stage, isSelected ->
             Box(
                 modifier = Modifier.height(StageSwitchButtonHeight).padding(horizontal = 14.dp),

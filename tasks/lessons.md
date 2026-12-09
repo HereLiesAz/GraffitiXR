@@ -7,3 +7,7 @@
 - Do not document an unlanded design as live behavior. Mark it in-progress until the phase merges.
 - GitHub here: REST only. Open PRs as draft with `gh api --input file.json`; avoid `-f base=main` and `branch -f` (hook false-positive).
 ~~~
+
+~~~
+- A control that cannot be used right now is not shown (user rule). No greyed, locked or disabled controls: filter them out of lists, switches and chip rows.
+~~~
