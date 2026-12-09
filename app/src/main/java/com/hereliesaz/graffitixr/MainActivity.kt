@@ -1386,7 +1386,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
 
-                        // First-run DRAW stage: the scribble owns the whole screen while the user
+                        // First-run DRAW stage: the scribble is laid over the camera view while the user
                         // copies it. Mounted before the AR coaching below and returns early, so
                         // nothing else in this layer can draw over it.
                         val drawState = firstRunDraw

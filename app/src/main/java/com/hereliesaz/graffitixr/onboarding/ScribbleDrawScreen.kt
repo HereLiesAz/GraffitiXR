@@ -28,11 +28,9 @@ import com.hereliesaz.graffitixr.design.R as DesignR
 /**
  * First-run step one: show the scribble and wait while the user copies it onto their wall.
  *
- * Deliberately **not** an AR view. Nothing here needs the camera, a tracked plane or an anchor —
- * the user is looking at their phone and drawing on a wall, so the scribble gets the whole screen
- * at maximum legibility instead of competing with a live camera feed and a pose that isn't
- * established yet. Detection happens afterwards, as its own step, once there is actually something
- * drawn to detect.
+ * Drawn over the live camera view (the layer below stays mounted), not on a solid ground: the marks
+ * are copied onto the real surface, so they are seen against it. Nothing here needs a tracked plane
+ * or an anchor; detection happens afterwards, as its own step, once there is something drawn.
  *
  * The scribble fills the biggest box of its own shape (the artwork's, see [ScribbleFit]) that fits the
  * screen, which is what makes it big enough to copy at arm's length.
@@ -55,9 +53,9 @@ fun ScribbleDrawScreen(
     Box(
         modifier
             .fillMaxSize()
-            // Opaque: this is a step in its own right, not a translucent coaching layer, and a solid
-            // ground keeps the marks maximally readable.
-            .background(Color.Black)
+            // Over the live camera, never a solid ground: the marks are placed against the real surface they
+            // are copied onto. Only a light scrim, so the title and buttons stay legible on any wall.
+            .background(Color.Black.copy(alpha = 0.2f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 28.dp),
