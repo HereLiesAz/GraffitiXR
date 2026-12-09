@@ -192,13 +192,11 @@ fun ProjectLibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(projects) { project ->
-                        Card(
+                        compose.conveyance.foundation.ConveyCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
-                                .border(1.dp, BrandColors.Line, CardDefaults.shape)
                                 .clickable { onLoadProject(project) },
-                            colors = CardDefaults.cardColors(containerColor = BrandColors.Panel)
                         ) {
                             // The project's design imagery fills the whole box (full-bleed); the
                             // name, date and delete control are overlaid over a bottom scrim so they

@@ -90,3 +90,7 @@ the crash-report token dialog) is localized — 15 `values*` directories, now in
 number of meridians (the stored `latitude` field), **Latitude** the number of circles (the stored
 `longitude` field); the stored names are unchanged. A Knob adjusted through an accessibility action
 (TalkBack set-progress) is recorded for undo and saved exactly like a drag or double-tap.
+
+## Convey first
+
+Every UI component is a convey composable unless convey has nothing for the need. In use: `ConveyChip` (buttons, stage pills, Place chips, Lock, Tools entries), `ConveySegmentedControl` (stage switch), `ConveySheet` (Tools), `ConveyScrubField` (tone controls), `ConveySwitch` and `ConveySlider` (Settings, tray), `ConveyCard` (project cards). Kept as ours because convey 0.7.0 has no equivalent: `GxrDialog` (modal confirmation), progress indicator, icons, plain text.
