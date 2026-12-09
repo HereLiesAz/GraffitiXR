@@ -238,6 +238,7 @@ dependencies {
     implementation(libs.play.app.update.ktx)
 
     implementation(libs.az.nav.rail)
+    implementation(libs.convey)
     implementation(libs.coil.compose)
     implementation(libs.compose.ui.text.google.fonts)
 
