@@ -93,7 +93,7 @@ fun HudMessageHost(modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite }
         ) {
-            Text(message.text, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            Text(message.text, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Bone, style = MaterialTheme.typography.bodyMedium)
         }
     }
     }

@@ -54,7 +54,7 @@ fun GxrDialog(
         dismissButton = dismissLabel?.let { label ->
             {
                 TextButton(onClick = onDismiss) {
-                    Text(label, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+                    Text(label, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, style = MaterialTheme.typography.labelLarge)
                 }
             }
         },

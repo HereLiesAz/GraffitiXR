@@ -73,7 +73,7 @@ fun UndoRedoRow(
                     Icon(
                         Icons.AutoMirrored.Filled.Undo,
                         contentDescription = strings.adj.undo,
-                        tint = if (canUndo) Color.White else DisabledContent
+                        tint = if (canUndo) com.hereliesaz.graffitixr.design.theme.BrandColors.Bone else DisabledContent
                     )
                 }
             }
@@ -97,7 +97,7 @@ fun UndoRedoRow(
                 Icon(
                     if (isResetActive) Icons.Filled.SettingsBackupRestore else Icons.Filled.RestartAlt,
                     contentDescription = if (isResetActive) strings.adj.restorePlacement else strings.adj.reset,
-                    tint = if (canReset) Color.White else DisabledContent
+                    tint = if (canReset) com.hereliesaz.graffitixr.design.theme.BrandColors.Bone else DisabledContent
                 )
             }
         }
@@ -123,7 +123,7 @@ fun UndoRedoRow(
                     Icon(
                         Icons.AutoMirrored.Filled.Redo,
                         contentDescription = strings.adj.redo,
-                        tint = if (canRedo) Color.White else DisabledContent
+                        tint = if (canRedo) com.hereliesaz.graffitixr.design.theme.BrandColors.Bone else DisabledContent
                     )
                 }
             }
@@ -147,7 +147,7 @@ fun AdjustmentsKnobsRow(
     strings: AppStrings,
     modifier: Modifier = Modifier,
     /** See [Knob]'s labelColor: defaults to white, pass a luminance-aware color for light canvases. */
-    labelColor: Color = Color.White
+    labelColor: Color = com.hereliesaz.graffitixr.design.theme.BrandColors.Bone
 ) {
     Row(
         modifier = modifier
@@ -222,7 +222,7 @@ fun ColorBalanceKnobsRow(
     strings: AppStrings,
     modifier: Modifier = Modifier,
     /** See [Knob]'s labelColor: defaults to white, pass a luminance-aware color for light canvases. */
-    labelColor: Color = Color.White
+    labelColor: Color = com.hereliesaz.graffitixr.design.theme.BrandColors.Bone
 ) {
     Row(
         modifier = modifier
