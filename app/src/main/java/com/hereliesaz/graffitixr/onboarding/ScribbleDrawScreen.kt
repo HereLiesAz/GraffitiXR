@@ -126,7 +126,7 @@ fun ScribbleDrawScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                AzButton(text = doneLabel, onClick = onDrawn, shape = AzButtonShape.RECTANGLE)
+                com.hereliesaz.graffitixr.design.components.GxrButton(text = doneLabel, onClick = onDrawn, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary)
                 Text(
                     text = skipLabel,
                     color = Color.White.copy(alpha = 0.6f),

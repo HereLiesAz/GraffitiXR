@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
-import com.hereliesaz.aznavrail.AzButton
+import com.hereliesaz.graffitixr.design.components.GxrButton
+import com.hereliesaz.graffitixr.design.components.GxrButtonKind
+import com.hereliesaz.graffitixr.design.theme.BrandColors
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 import java.text.SimpleDateFormat
@@ -108,7 +110,7 @@ fun ProjectLibraryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(BrandColors.Ink)
     ) {
         Column(
             modifier = Modifier
@@ -127,16 +129,15 @@ fun ProjectLibraryScreen(
                     Text(
                         text = strings.lib.title,
                         style = MaterialTheme.typography.headlineLarge,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Justify
+                        color = BrandColors.Bone,
+                        textAlign = TextAlign.Start
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = strings.lib.description,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Justify
+                        color = BrandColors.Mute,
+                        textAlign = TextAlign.Start
                     )
                 }
             }
@@ -147,18 +148,15 @@ fun ProjectLibraryScreen(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AzButton(
+                GxrButton(
                     text = strings.lib.newProject,
                     onClick = onNewProject,
-                    modifier = Modifier.width(120.dp),
-                    shape = com.hereliesaz.aznavrail.model.AzButtonShape.RECTANGLE
+                    kind = GxrButtonKind.Primary,
                 )
                 Spacer(modifier = Modifier.width(16.dp))
-                AzButton(
+                GxrButton(
                     text = strings.lib.importProject,
                     onClick = { importLauncher.launch("*/*") },
-                    modifier = Modifier.width(120.dp),
-                    shape = com.hereliesaz.aznavrail.model.AzButtonShape.RECTANGLE
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 // The only route to Settings before a project exists — see onOpenSettings' doc.
@@ -198,9 +196,9 @@ fun ProjectLibraryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), CardDefaults.shape)
+                                .border(1.dp, BrandColors.Line, CardDefaults.shape)
                                 .clickable { onLoadProject(project) },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            colors = CardDefaults.cardColors(containerColor = BrandColors.Panel)
                         ) {
                             // The project's design imagery fills the whole box (full-bleed); the
                             // name, date and delete control are overlaid over a bottom scrim so they
@@ -262,11 +260,11 @@ fun ProjectLibraryScreen(
                                         Text(
                                             text = project.name,
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
+                                            color = BrandColors.Bone,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Spacer(Modifier.height(4.dp))
                                         Text(
                                             text = if (project.isDamaged) {
                                                 androidx.compose.ui.res.stringResource(
@@ -276,7 +274,7 @@ fun ProjectLibraryScreen(
                                                 lastModifiedFormat.format(Date(project.lastModified))
                                             },
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color.White.copy(alpha = 0.85f)
+                                            color = BrandColors.Mute
                                         )
                                     }
 
