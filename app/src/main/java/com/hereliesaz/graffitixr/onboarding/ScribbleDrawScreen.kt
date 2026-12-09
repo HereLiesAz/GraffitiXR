@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,10 +51,7 @@ fun ScribbleDrawScreen(
     onDrawn: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
-    artwork: FirstRunArtwork? = null,
 ) {
-    // How much of the picture shows under the glyphs. The glyphs themselves are always fully opaque.
-    var artworkAlpha by rememberSaveable { mutableFloatStateOf(DEFAULT_ARTWORK_ALPHA) }
     Box(
         modifier
             .fillMaxSize()
@@ -86,39 +80,17 @@ fun ScribbleDrawScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                if (artwork != null) {
-                    ScribbleOverArtwork(
-                        scribble = scribble,
-                        artwork = artwork,
-                        artworkAlpha = artworkAlpha,
-                        modifier = Modifier.aspectRatio(scribble.aspect),
-                    )
-                } else {
-                    ScribbleView(
-                        scribble = scribble,
-                        modifier = Modifier.aspectRatio(scribble.aspect),
-                    )
-                }
+                // Only the marks, never the picture: they are drawn on the wall or canvas, not on the image.
+                ScribbleView(
+                    scribble = scribble,
+                    modifier = Modifier.aspectRatio(scribble.aspect),
+                )
             }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (artwork != null) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(DesignR.string.adj_opacity),
-                            color = Color.White.copy(alpha = 0.75f),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        Slider(
-                            value = artworkAlpha,
-                            onValueChange = { artworkAlpha = it },
-                            valueRange = 0f..1f,
-                        )
-                    }
-                }
                 Text(
                     text = hint,
                     color = Color.White.copy(alpha = 0.75f),
@@ -142,5 +114,3 @@ fun ScribbleDrawScreen(
     }
 }
 
-/** The picture starts half shown: the glyphs are clear on it, and so is what it is a picture of. */
-private const val DEFAULT_ARTWORK_ALPHA = 0.5f
