@@ -283,6 +283,10 @@ class ArRenderer(
     // trustworthy: the anchor, its rotation correction and the engine all restart over a session, and
     // a re-send of an unchanged outline costs nothing and changes nothing native-side.
     @Volatile var surfaceOutlineProvider: (() -> List<Float>?)? = null
+
+    /** Paint-stage curtain: share (0..1) of the screen width hidden from the left (or right) edge. */
+    @Volatile var curtainFraction: Float = 0f
+    @Volatile var curtainFromRight: Boolean = false
     private var outlineMaskSent = false
 
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
@@ -3599,6 +3603,7 @@ class ArRenderer(
             val contentRot = buildContentRotation(overlayRotationX, overlayRotationY)
             // The artwork stops at the artist's surface outline, when there is one.
             overlayRenderer.setClip(surfaceOutlineProvider?.invoke()?.toFloatArray(), overlayLocalScratch)
+            overlayRenderer.setCurtain(CurtainMask.hiddenRangePx(curtainFromRight, curtainFraction, surfaceWidth))
 
             overlayRenderer.draw(viewMatrix, projMatrix, overlayComposedScratch,
                 if (hasMeshData) meshVerticesBuffer else null,

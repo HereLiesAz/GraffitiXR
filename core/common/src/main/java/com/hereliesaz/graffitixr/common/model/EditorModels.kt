@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import com.hereliesaz.graffitixr.common.gesture.Curtain
 import com.hereliesaz.graffitixr.common.serialization.BlendModeSerializer
 import com.hereliesaz.graffitixr.common.serialization.OffsetSerializer
 import com.hereliesaz.graffitixr.common.serialization.UriSerializer
@@ -242,6 +243,10 @@ data class EditorUiState(
     val activePanel: EditorPanel = EditorPanel.NONE,
     val editorMode: EditorMode = EditorMode.AR,
     val hideUiForCapture: Boolean = false,
+    /** Paint stage: the curtain across the picture (held between touches); [Curtain.NONE] shows it whole. */
+    val paintCurtain: Curtain = Curtain.NONE,
+    /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
+    val paintTrayRequested: Boolean = false,
     val isRightHanded: Boolean = true,
     val gestureInProgress: Boolean = false,
     // A tone/opacity adjustment-slider drag is in progress. Deliberately separate from
