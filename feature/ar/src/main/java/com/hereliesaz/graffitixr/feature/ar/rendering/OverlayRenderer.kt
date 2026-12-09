@@ -90,11 +90,11 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
     }
 
     private var curtainHandle = 0
-    private var curtainRange = CurtainMask.NONE
+    private var curtainRange = CurtainMask.NONE_BOX
 
     /**
-     * Hides a vertical band of the screen (the Paint stage's curtain): [rangePx] is `[lo, hi)` in
-     * framebuffer pixels from [CurtainMask.hiddenRangePx]; the empty band draws everything.
+     * Hides a box of the screen (the Paint stage's curtain): [rangePx] is `[xlo, xhi, ylo, yhi)` in
+     * framebuffer pixels from [CurtainMask.hiddenBoxPx]; the empty box draws everything.
      */
     fun setCurtain(rangePx: FloatArray) {
         curtainRange = rangePx
@@ -121,7 +121,7 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
         localToBaseHandle = GLES30.glGetUniformLocation(program, "u_LocalToBase")
         clipCountHandle = GLES30.glGetUniformLocation(program, "u_ClipCount")
         clipPolyHandle = GLES30.glGetUniformLocation(program, "u_ClipPoly")
-        curtainHandle = GLES30.glGetUniformLocation(program, "u_CurtainX")
+        curtainHandle = GLES30.glGetUniformLocation(program, "u_CurtainBox")
 
         GLES30.glGenTextures(1, textureIds, 0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[0])
@@ -262,7 +262,7 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
         GLES30.glUniformMatrix4fv(localToBaseHandle, 1, false, clipLocalToBase, 0)
         GLES30.glUniform1i(clipCountHandle, clipPoly.size / 2)
         if (clipPoly.isNotEmpty()) GLES30.glUniform2fv(clipPolyHandle, clipPoly.size / 2, clipPoly, 0)
-        GLES30.glUniform2f(curtainHandle, curtainRange[0], curtainRange[1])
+        GLES30.glUniform4f(curtainHandle, curtainRange[0], curtainRange[1], curtainRange[2], curtainRange[3])
 
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[0])
@@ -448,11 +448,12 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
             in vec2 v_BaseXY;
             uniform int u_ClipCount;
             uniform vec2 u_ClipPoly[64];
-            uniform vec2 u_CurtainX;
+            uniform vec4 u_CurtainBox;
             out vec4 FragColor;
             void main() {
-                // Paint-stage curtain: the hidden screen band [lo, hi) in framebuffer pixels (CurtainMask).
-                if (u_CurtainX.y > u_CurtainX.x && gl_FragCoord.x >= u_CurtainX.x && gl_FragCoord.x < u_CurtainX.y) discard;
+                // Paint-stage curtain: the hidden screen box (xlo, xhi, ylo, yhi) in framebuffer pixels (CurtainMask).
+                if (u_CurtainBox.y > u_CurtainBox.x && gl_FragCoord.x >= u_CurtainBox.x && gl_FragCoord.x < u_CurtainBox.y
+                    && gl_FragCoord.y >= u_CurtainBox.z && gl_FragCoord.y < u_CurtainBox.w) discard;
                 // Even-odd point-in-polygon against the surface outline (same rule as OutlineClip.contains).
                 if (u_ClipCount >= 3) {
                     bool inside = false;

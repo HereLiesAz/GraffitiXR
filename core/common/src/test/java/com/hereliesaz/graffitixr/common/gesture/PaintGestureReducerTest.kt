@@ -276,4 +276,34 @@ class PaintGestureReducerTest {
         assertEquals(250f, PaintGestureReducer.curtainEdgeX(Curtain(CurtainEdge.LEFT, 0.25f), 1000f), 0f)
         assertEquals(750f, PaintGestureReducer.curtainEdgeX(Curtain(CurtainEdge.RIGHT, 0.25f), 1000f), 0f)
     }
+
+    @Test fun `top edge pulls a curtain down under the finger`() {
+        val (s, _) = PaintGestureState().send(down(500f, 5f), move(500f, 60f), move(500f, 800f))
+        assertEquals(Curtain(CurtainEdge.TOP, 0.4f), s.curtain)
+        assertEquals(GestureAxis.VERTICAL, s.axis)
+    }
+
+    @Test fun `bottom edge pulls a curtain up under the finger`() {
+        val (s, _) = PaintGestureState(opacity = 0.5f).send(down(500f, 1995f), move(500f, 1940f), move(500f, 1400f))
+        assertEquals(Curtain(CurtainEdge.BOTTOM, 0.3f), s.curtain)
+        assertEquals(0.5f, s.opacity, 0f)
+    }
+
+    @Test fun `vertical drag away from the edges is still opacity`() {
+        val (s, _) = PaintGestureState(opacity = 0.5f).send(down(500f, 1000f), move(500f, 900f), move(500f, 850f))
+        assertTrue(s.curtain.isNone)
+        assertTrue(s.opacity > 0.5f)
+    }
+
+    @Test fun `a held top curtain is continued by a vertical drag from its edge`() {
+        val held = PaintGestureState(curtain = Curtain(CurtainEdge.TOP, 0.25f)) // edge y=500
+        val (s, _) = held.send(down(500f, 500f), move(500f, 560f), move(500f, 700f))
+        assertEquals(CurtainEdge.TOP, s.curtain.edge)
+        assertTrue(s.curtain.fraction > 0.25f)
+    }
+
+    @Test fun `curtainEdgeY per edge`() {
+        assertEquals(500f, PaintGestureReducer.curtainEdgeY(Curtain(CurtainEdge.TOP, 0.25f), 2000f), 0f)
+        assertEquals(1500f, PaintGestureReducer.curtainEdgeY(Curtain(CurtainEdge.BOTTOM, 0.25f), 2000f), 0f)
+    }
 }

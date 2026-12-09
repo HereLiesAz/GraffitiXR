@@ -104,7 +104,7 @@ fun MainScreen(
         rendererRef.value?.let { r ->
             val c = if (isPaintStage) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
             r.curtainFraction = c.fraction
-            r.curtainFromRight = c.edge == com.hereliesaz.graffitixr.common.gesture.CurtainEdge.RIGHT
+            r.curtainEdge = c.edge
         }
     }
     // ARCore mode publishes metres/pixel through ArRenderer. Standalone SphereSLAM has no
