@@ -1252,6 +1252,7 @@ class MainActivity : AppCompatActivity() {
                                 permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
                             }
                         },
+                        onLoadRequested = { navController.navigate(LIBRARY_ROUTE) { launchSingleTop = true } },
                         onExportRequested = {
                             withGalleryWritePermission(GalleryExportRequest.RAIL_EXPORT, performRailExport)
                         },
@@ -2440,6 +2441,7 @@ class MainActivity : AppCompatActivity() {
         onShowJoinScanner: () -> Unit = {},
         onManageStencilLayers: () -> Unit = {},
         onWallPhoto: () -> Unit = {},
+        onLoadRequested: () -> Unit,
         onExportRequested: () -> Unit,
     ) {
         val navStrings = strings.nav
@@ -2932,7 +2934,7 @@ class MainActivity : AppCompatActivity() {
                 hostId = railHostOf("proj.load"),
                 text = navStrings.load,
                 disabled = showLibrary,
-                onClick = { navController.navigate(LIBRARY_ROUTE) { launchSingleTop = true } },
+                onClick = onLoadRequested,
             )
             azRailSubItem(
                 id = "proj.settings",
