@@ -2288,7 +2288,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     // Nothing in the chrome is usable from the Library or Settings, so none of it is shown there.
-                    if (!showLibrary && !showSettings) StageChromeHost(
+                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,
