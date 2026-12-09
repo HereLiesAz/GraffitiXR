@@ -50,6 +50,7 @@ import com.hereliesaz.graffitixr.design.theme.BrandColors
 @Composable
 internal fun StageChrome(
     stage: Stage?,
+    hasPicture: Boolean,
     canEnter: (Stage) -> Boolean,
     onStage: (Stage) -> Unit,
     tools: List<ToolEntry>,
@@ -91,12 +92,14 @@ internal fun StageChrome(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                if (stage == Stage.PAINT && trayOpen) {
+                if ((stage == Stage.PAINT && trayOpen) || (stage == Stage.PICTURE && hasPicture)) {
                     Box(
                         Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(24.dp))
-                            .background(BrandColors.Panel).clickable(onClick = onTrayDismiss)
+                            .background(BrandColors.Panel).clickable(enabled = stage == Stage.PAINT, onClick = onTrayDismiss)
                     ) {
                         PaintTray(
+                            showOpacity = stage == Stage.PAINT,
+                            showGrid = stage == Stage.PAINT,
                             values = trayValues,
                             handlers = trayHandlers,
                             labels = PaintTrayLabels(
@@ -243,6 +246,7 @@ internal fun StageChromeHost(
     }
     StageChrome(
         stage = stage,
+        hasPicture = hasPicture,
         canEnter = { rules.canEnter(it, hasPicture, locked) },
         onStage = { target ->
             when (target) {

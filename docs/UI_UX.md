@@ -8,7 +8,7 @@ The editor is organised as three stages, **Picture · Place · Paint**, plus **T
 
 * **Paint (locked):** drag up or down to change opacity. Drag left or right and the finger acts as a curtain, hiding the picture from the screen edge; the curtain holds where the finger lifts, and a swipe from its edge continues or reveals. Holding opens the tray of tone controls, built from convey scrub fields (`ConveyScrubField`).
 * **Place:** chips for fit and mockup, with Lock to wall as the one primary action.
-* **Picture:** choose or make the image and set its tone.
+* **Picture:** choose or make the image and set its tone: a panel of convey scrub fields (Light, Contrast, Color) and Invert and Lines switches, shown once a picture exists. Opacity and Grid belong to Paint.
 * Palette: `BrandColors` (`core/design`). Plan and phases: `tasks/ui-revamp.md`.
 
 The Rail is retired; section 1 describes its replacement.
