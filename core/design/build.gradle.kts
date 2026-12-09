@@ -37,6 +37,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.az.nav.rail)
+    // api: ConveyState / ConveyScrubColors appear in the public signatures of design.convey.
+    api(libs.convey)
 
     testImplementation(libs.junit)
 }
