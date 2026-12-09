@@ -21,7 +21,7 @@ This document lists key files in the repository and their purposes.
 *   `MainViewModel.kt`: Cross-cutting state — touch lock, Overlay ▸ Gyro toggle (`isOverlayGyroActive`), `CaptureStep` wizard for target creation, and the persisted first-run flag for the AR-unavailable explainer.
 *   `GuidanceDefinitions.kt`: The reactive status-driven guidance graph (AzNavRail 10.18) that replaced the old scripted-tutorial API and the hand-built onboarding coach. Declares `azStatus`/`azEdge`/`azGoal`/`azSuppressGuide` reusing the existing `onboarding_*` strings; per-mode goals self-activate on mode entry and persist completion.
 *   `onboarding/ScribbleGenerator.kt`, `ScribbleFit.kt`, `ScribbleFitLoader.kt`, `ScribbleDrawScreen.kt`, `ScribbleView.kt`,
-    `ScribbleOverArtwork.kt`, `GlyphColor.kt`: the first-run "draw this on your surface" step. The characters are
+    implement the first-run "draw this on your surface" step. The characters are
     distinct ones from `GLYPH_POOL`, chosen for how much the tracker has to hold on to (corners and crossings:
     `#`, `&`, `m`, `4`, not the smooth `O`, `l`, `C`), one per look-alike group since they are drawn at random
     angles. The layout is made after the artwork is picked, **inside the subject's silhouette**
@@ -32,13 +32,10 @@ This document lists key files in the repository and their purposes.
     a speck) a pile on the deepest part of the subject, each as big as its spot allows. There is no layout
     outside the subject; small glyphs (`Scribble.thin`) are drawn in a thin typeface so they stay legible. Without
     a mask (no artwork, or a subject that fills its box) the old grid at the subject's aspect is used.
-    `ScribbleDrawScreen` draws it at that aspect ratio **over that part of the artwork** (`ScribbleOverArtwork`):
-    the picture at the slider's opacity on black, and over it each glyph pixel in `GlyphColor.opposite` of the
-    pixel behind it: not the per-channel negative (a grey's is a grey) but the vivid opposite, hue half way round
-    the wheel (cyan over a dark neutral, hot pink over a light one), saturation and value turned over, and
-    pushed away until it is `MIN_SEPARATION` from the backdrop. Always fully opaque, with a dark halo underneath.
-    The glyph pixels are recoloured only when the slider crosses one of 32 steps. `FirstRunArtwork` /
-    `FirstRunDraw` / `loadFirstRunArtwork` carry the decoded picture from `MainActivity`.
+    `ScribbleDrawScreen` draws the marks at that aspect ratio over the live camera preview, never the artwork.
+    During DRAW, `MainActivity` mounts only `CameraPreview` instead of `MainScreen` and returns before
+    any library or editor UI is drawn. `loadFirstRunSubject` returns only subject geometry and releases
+    its decoded bitmap. If camera permission is missing, no marks are shown; Skip remains available.
 *   `HelpItemsBuilder.kt`: Builds the `helpList` map for the rail's help overlay (rail-item id → help text).
 *   `RailIntegrityCheck.kt`: Debug-only invariants — validates helpList keys and guidance highlight ids against the registered rail items.
 

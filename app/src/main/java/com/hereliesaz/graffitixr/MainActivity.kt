@@ -112,6 +112,7 @@ import com.hereliesaz.graffitixr.ui.coop.CoopJoinQrScannerOverlay
 import com.hereliesaz.graffitixr.ui.coop.CoopSpectatorBanner
 import com.hereliesaz.graffitixr.ui.coop.CoopTripodView
 import com.hereliesaz.graffitixr.feature.ar.DoodleCreationUi
+import com.hereliesaz.graffitixr.feature.ar.CameraPreview
 import com.hereliesaz.graffitixr.feature.ar.rememberCameraController
 import com.hereliesaz.graffitixr.feature.ar.takePictureAsBitmap
 import com.hereliesaz.graffitixr.feature.dashboard.DashboardViewModel
@@ -200,7 +201,7 @@ private const val STATE_PENDING_GALLERY_EXPORT = "pending_gallery_export"
 
 /**
  * Stages of the first-run "drawing in 60 seconds" flow. Split because the two halves need different
- * things from the device: DRAW is a plain screen (no camera), DETECT needs AR.
+ * things from the device: DRAW is a camera-only preview, DETECT needs AR tracking.
  */
 private enum class FirstRunStage { NONE, DRAW, DETECT }
 
@@ -1005,10 +1006,9 @@ class MainActivity : AppCompatActivity() {
                 // --- First-run "drawing in 60 seconds" onboarding coordinator ---
                 // Two explicit stages, because they need different things from the device:
                 //
-                //   DRAW    show the scribble full-screen and wait. No camera, no plane, no anchor —
-                //           the user is looking at the phone and marking a wall. Trying to do this in
-                //           AR meant fighting for screen space with a live feed and depending on a
-                //           pose being established before there was anything drawn to anchor to.
+                //   DRAW    show the scribble over a live camera-only preview while the user marks
+                //           the wall. No artwork renderer, no plane, no anchor — never show the marks
+                //           over the selected image, even when its project opens or the route changes.
                 //   DETECT  now that marks exist, point the camera at them and let the doodle
                 //           builder latch on. Completion means "detected", not "held still long
                 //           enough".
@@ -1035,24 +1035,33 @@ class MainActivity : AppCompatActivity() {
                 var firstRunImageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
                 // Saved, so rotating the phone mid-draw gives back the same scribble.
                 val firstRunScribbleSeed = rememberSaveable { kotlin.random.Random.nextLong() }
-                // The scribble is made once the artwork is known, in the shape of its subject, and the draw
-                // screen waits for it: null until then. It is shown over the artwork (an inverting mask over
-                // the picture). A picture that cannot be read gives the square layout on black.
-                val firstRunDraw by produceState<com.hereliesaz.graffitixr.onboarding.FirstRunDraw?>(
+                // Artwork supplies layout geometry only; its bitmap never reaches the DRAW screen.
+                // While loading, show the camera without marks. An unreadable image uses a square layout.
+                val firstRunDraw by produceState<com.hereliesaz.graffitixr.onboarding.Scribble?>(
                     initialValue = null, firstRunImageUri, firstRunScribbleSeed,
                 ) {
                     val picked = firstRunImageUri
                     value = if (picked == null) null else {
-                        val artwork = runCatching {
-                            com.hereliesaz.graffitixr.onboarding.loadFirstRunArtwork(this@MainActivity, picked)
+                        val subject = runCatching {
+                            com.hereliesaz.graffitixr.onboarding.loadFirstRunSubject(this@MainActivity, picked)
                         }.getOrNull()
-                        com.hereliesaz.graffitixr.onboarding.FirstRunDraw(
-                            com.hereliesaz.graffitixr.onboarding.ScribbleGenerator.generate(
-                                kotlin.random.Random(firstRunScribbleSeed), aspect = artwork?.subject?.aspect ?: 1f,
-                                subject = artwork?.subject?.mask,
-                            ),
-                            artwork,
+                        com.hereliesaz.graffitixr.onboarding.ScribbleGenerator.generate(
+                            kotlin.random.Random(firstRunScribbleSeed), aspect = subject?.aspect ?: 1f,
+                            subject = subject?.mask,
                         )
+                    }
+                }
+                // DRAW temporarily unmounts the NavHost. After a configuration recreation its graph may
+                // not exist yet, so wait for the host to return before navigating on Drawn or Skip.
+                var firstRunArNavigationPending by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(firstRunArNavigationPending, navController) {
+                    if (firstRunArNavigationPending) {
+                        navController.currentBackStackEntryFlow.first()
+                        navController.navigate(EditorMode.AR.name) {
+                            popUpTo(LIBRARY_ROUTE) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                        firstRunArNavigationPending = false
                     }
                 }
                 // Gates firstRunImagePicker behind a one-or-two-sentence explainer so a brand-new user
@@ -1276,36 +1285,74 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
 
-                        MainScreen(
-                            uiState = editorUiState,
-                            arUiState = arUiState,
-                            isTouchLocked = mainUiState.isTouchLocked,
-                            isCameraActive = !showLibrary,
-                            isWaitingForTap = mainUiState.isWaitingForTap,
-                            mainUiState = mainUiState,
-                            mainViewModel = mainViewModel,
-                            editorViewModel = editorViewModel,
-                            arViewModel = arViewModel,
-                            slamManager = slamManager,
-                            hasCameraPermission = hasCameraPermission,
-                            cameraController = cameraController,
-                            // Was omitted, so MainScreen always saw the parameter default (false) and
-                            // the flag was inert everywhere it is read. Wiring it makes the rail and
-                            // the loading/segmentation overlays actually step aside for an export, as
-                            // the export contract describes. (Suppressing the renderer's perception
-                            // layers is handled inside ArViewModel.requestExport, which doesn't have
-                            // to wait for a recomposition to reach the GL thread.)
-                            isExporting = isExporting,
-                            // The detect stage still needs the renderer's tap-free auto-anchor, but the
-                            // scribble is no longer projected onto the wall — it was drawn there.
-                            doodleDetectActive = firstRunStage == FirstRunStage.DETECT,
-                            standaloneUiHost = standaloneUiHost,
-                        )
+                        // DRAW owns the background regardless of navigation mode or project state.
+                        // The editor canvas/AR renderer must not be mounted underneath the scribble.
+                        if (firstRunStage == FirstRunStage.DRAW) {
+                            if (hasCameraPermission) {
+                                CameraPreview(
+                                    controller = cameraController,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        } else {
+                            MainScreen(
+                                uiState = editorUiState,
+                                arUiState = arUiState,
+                                isTouchLocked = mainUiState.isTouchLocked,
+                                isCameraActive = !showLibrary,
+                                isWaitingForTap = mainUiState.isWaitingForTap,
+                                mainUiState = mainUiState,
+                                mainViewModel = mainViewModel,
+                                editorViewModel = editorViewModel,
+                                arViewModel = arViewModel,
+                                slamManager = slamManager,
+                                hasCameraPermission = hasCameraPermission,
+                                cameraController = cameraController,
+                                // Was omitted, so MainScreen always saw the parameter default (false) and
+                                // the flag was inert everywhere it is read. Wiring it makes the rail and
+                                // the loading/segmentation overlays actually step aside for an export, as
+                                // the export contract describes. (Suppressing the renderer's perception
+                                // layers is handled inside ArViewModel.requestExport, which doesn't have
+                                // to wait for a recomposition to reach the GL thread.)
+                                isExporting = isExporting,
+                                // The detect stage still needs the renderer's tap-free auto-anchor, but the
+                                // scribble is no longer projected onto the wall — it was drawn there.
+                                doodleDetectActive = firstRunStage == FirstRunStage.DETECT,
+                                standaloneUiHost = standaloneUiHost,
+                            )
+                        }
 
                     }
 
                     Box(Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) onscreen@{
                         if (isExporting) return@onscreen
+
+                        // DRAW owns the onscreen layer even while the layout is loading or camera
+                        // permission is missing. Do not fall through to the library/editor overlays.
+                        if (firstRunStage == FirstRunStage.DRAW) {
+                            com.hereliesaz.graffitixr.onboarding.ScribbleDrawScreen(
+                                scribble = if (hasCameraPermission) firstRunDraw else null,
+                                title = stringResource(DesignR.string.first_run_draw_title),
+                                hint = stringResource(DesignR.string.first_run_draw_hint),
+                                doneLabel = stringResource(DesignR.string.first_run_draw_done),
+                                skipLabel = stringResource(DesignR.string.first_run_draw_skip),
+                                onDrawn = {
+                                    firstRunStage = FirstRunStage.DETECT
+                                    firstRunArNavigationPending = true
+                                },
+                                onSkip = {
+                                    firstRunStage = FirstRunStage.NONE
+                                    mainViewModel.markTutorialCompletePersistent(firstRunDoodleKey)
+                                    firstRunArNavigationPending = true
+                                },
+                            )
+                            if (!hasCameraPermission) {
+                                CameraPermissionDeniedBanner(
+                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+                                )
+                            }
+                            return@onscreen
+                        }
 
                         // Single source of truth for the auto-fired-overlay modal gate. The rule
                         // is that auto overlays (onboarding, AR-unavailable explainer) must
@@ -1384,41 +1431,6 @@ class MainActivity : AppCompatActivity() {
                             ) {
                                 com.hereliesaz.graffitixr.design.components.GxrDialogText(stringResource(DesignR.string.first_run_photo_text))
                             }
-                        }
-
-                        // First-run DRAW stage: the scribble is laid over the camera view while the user
-                        // copies it. Mounted before the AR coaching below and returns early, so
-                        // nothing else in this layer can draw over it.
-                        val drawState = firstRunDraw
-                        if (firstRunStage == FirstRunStage.DRAW && !showSettings && drawState != null) {
-                            com.hereliesaz.graffitixr.onboarding.ScribbleDrawScreen(
-                                scribble = drawState.scribble,
-                                title = stringResource(DesignR.string.first_run_draw_title),
-                                hint = stringResource(DesignR.string.first_run_draw_hint),
-                                doneLabel = stringResource(DesignR.string.first_run_draw_done),
-                                skipLabel = stringResource(DesignR.string.first_run_draw_skip),
-                                onDrawn = {
-                                    firstRunStage = FirstRunStage.DETECT
-                                    navController.navigate(EditorMode.AR.name) {
-                                        popUpTo(LIBRARY_ROUTE) { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                },
-                                // Out of the walkthrough entirely: no detect stage, no marks needed. Still
-                                // lands in AR with the picked project open — the user chose an image to
-                                // trace, they only declined the guided marks — so the pick isn't orphaned
-                                // on the library behind a stray project. Marked done so it doesn't
-                                // re-offer on every launch.
-                                onSkip = {
-                                    firstRunStage = FirstRunStage.NONE
-                                    mainViewModel.markTutorialCompletePersistent(firstRunDoodleKey)
-                                    navController.navigate(EditorMode.AR.name) {
-                                        popUpTo(LIBRARY_ROUTE) { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                },
-                            )
-                            return@onscreen
                         }
 
                         // First-run DETECT coaching — over the AR camera feed while we look for the

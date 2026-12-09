@@ -120,7 +120,9 @@ Report (screenshot, AR target review): white text on red is highlighted, black t
 - Known limits: the subject is a bounding box, not a silhouette; on API 26-27 an EXIF-rotated photo can have its
   sides swapped; measured on DejaVu Bold, not the app's font, and on synthetic marks, not hand-painted ones.
 
-# First-run scribble over the artwork (inverting mask, adjustable picture opacity)
+# First-run scribble over the artwork (historical; superseded)
+
+Superseded by the camera-only DRAW requirement of 2026-12-09. The artwork-compositing renderer is removed.
 
 - Request: show the suggested doodle over the user's image as a mask that inverts whatever is behind it, with the
   picture's opacity adjustable while the doodle's stays fixed.
@@ -138,7 +140,9 @@ Report (screenshot, AR target review): white text on red is highlighted, black t
 - Verified on the JVM: the region logic (29 tests). Unbuilt: `ScribbleOverArtwork`, `ScribbleDrawScreen`, the loader,
   the `MainActivity` wiring, and the drawing itself (`saveLayer` + colour filter + `DST_IN` on a hardware canvas).
 
-# First-run scribble: inside the subject, vivid over the picture
+# First-run scribble: inside the subject, vivid over the picture (historical)
+
+Subject geometry remains in use; displaying the picture behind the glyphs is superseded by camera-only DRAW.
 
 - Request: the doodles must be contained within the subject of the image (not just its aspect ratio), glyphs over
   grey must be full-blown saturation, not more grey, and no layout fallback outside the subject: thin glyphs,
