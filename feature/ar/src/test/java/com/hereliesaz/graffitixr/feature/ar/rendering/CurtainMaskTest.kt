@@ -38,4 +38,13 @@ class CurtainMaskTest {
         assertArrayEquals(CurtainMask.NONE, CurtainMask.hiddenRangePx(false, Float.NaN, 1000), 0f)
         assertArrayEquals(CurtainMask.NONE, CurtainMask.hiddenRangePx(true, -1f, 1000), 0f)
     }
+
+    @Test fun `box per edge, origin bottom-left`() {
+        val E = com.hereliesaz.graffitixr.common.gesture.CurtainEdge
+        assertArrayEquals(floatArrayOf(0f, 250f, 0f, 2000f), CurtainMask.hiddenBoxPx(E.LEFT, 0.25f, 1000, 2000), 0f)
+        assertArrayEquals(floatArrayOf(750f, 1000f, 0f, 2000f), CurtainMask.hiddenBoxPx(E.RIGHT, 0.25f, 1000, 2000), 0f)
+        assertArrayEquals(floatArrayOf(0f, 1000f, 1500f, 2000f), CurtainMask.hiddenBoxPx(E.TOP, 0.25f, 1000, 2000), 0f)
+        assertArrayEquals(floatArrayOf(0f, 1000f, 0f, 500f), CurtainMask.hiddenBoxPx(E.BOTTOM, 0.25f, 1000, 2000), 0f)
+        assertArrayEquals(CurtainMask.NONE_BOX, CurtainMask.hiddenBoxPx(E.TOP, 0f, 1000, 2000), 0f)
+    }
 }

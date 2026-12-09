@@ -286,7 +286,8 @@ class ArRenderer(
 
     /** Paint-stage curtain: share (0..1) of the screen width hidden from the left (or right) edge. */
     @Volatile var curtainFraction: Float = 0f
-    @Volatile var curtainFromRight: Boolean = false
+    @Volatile var curtainEdge: com.hereliesaz.graffitixr.common.gesture.CurtainEdge =
+        com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT
     private var outlineMaskSent = false
 
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
@@ -3603,7 +3604,7 @@ class ArRenderer(
             val contentRot = buildContentRotation(overlayRotationX, overlayRotationY)
             // The artwork stops at the artist's surface outline, when there is one.
             overlayRenderer.setClip(surfaceOutlineProvider?.invoke()?.toFloatArray(), overlayLocalScratch)
-            overlayRenderer.setCurtain(CurtainMask.hiddenRangePx(curtainFromRight, curtainFraction, surfaceWidth))
+            overlayRenderer.setCurtain(CurtainMask.hiddenBoxPx(curtainEdge, curtainFraction, surfaceWidth, surfaceHeight))
 
             overlayRenderer.draw(viewMatrix, projMatrix, overlayComposedScratch,
                 if (hasMeshData) meshVerticesBuffer else null,

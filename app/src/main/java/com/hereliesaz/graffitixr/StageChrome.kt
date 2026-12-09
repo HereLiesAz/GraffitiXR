@@ -98,7 +98,7 @@ internal fun StageChrome(
                             .background(BrandColors.Panel).clickable(enabled = stage == Stage.PAINT, onClick = onTrayDismiss)
                     ) {
                         PaintTray(
-                            showOpacity = stage == Stage.PAINT,
+                            showOpacity = true,
                             showGrid = stage == Stage.PAINT,
                             values = trayValues,
                             handlers = trayHandlers,

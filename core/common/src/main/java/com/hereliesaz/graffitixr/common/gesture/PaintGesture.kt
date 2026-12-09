@@ -4,11 +4,16 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /** The screen edge a curtain was pulled from. */
-enum class CurtainEdge { LEFT, RIGHT }
+enum class CurtainEdge {
+    LEFT, RIGHT, TOP, BOTTOM;
+
+    /** Pulled along the x axis (from the left or right edge); otherwise along y. */
+    val isHorizontal: Boolean get() = this == LEFT || this == RIGHT
+}
 
 /**
- * A curtain across the picture. [fraction] (0..1) is the share of the screen width it covers, measured
- * from [edge]. Zero means no curtain; [edge] is then meaningless.
+ * A curtain across the picture. [fraction] (0..1) is the share of the screen it covers along its axis (width for
+ * LEFT/RIGHT, height for TOP/BOTTOM), measured from [edge]. Zero means no curtain; [edge] is then meaningless.
  */
 data class Curtain(val edge: CurtainEdge = CurtainEdge.LEFT, val fraction: Float = 0f) {
     val isNone: Boolean get() = fraction <= 0f
@@ -60,10 +65,13 @@ data class PaintGestureState(
     val axis: GestureAxis = GestureAxis.NONE,
     val phase: GesturePhase = GesturePhase.IDLE,
     internal val width: Float = 0f,
+    internal val height: Float = 0f,
     internal val downX: Float = 0f,
     internal val downY: Float = 0f,
     /** Edge the touch started on when it may pull a new curtain; null otherwise. */
     internal val pullEdge: CurtainEdge? = null,
+    /** Second candidate edge near a corner (the vertical one); the axis lock picks between the two. */
+    internal val pullEdgeY: CurtainEdge? = null,
     /** The touch started on a held curtain's edge. */
     internal val grabbed: Boolean = false,
     /** The grabbed curtain's edge, kept for the touch because the curtain itself may be cleared mid-drag. */
@@ -103,9 +111,11 @@ data class PaintGestureResult(
  * Pure reducer for the locked Paint stage, where the whole screen is one surface:
  *
  * - A vertical drag adjusts opacity (up = more; [PaintGestureConfig.OPACITY_RANGE_DP] sweeps 0..1).
- * - A horizontal drag from a screen edge pulls a [Curtain] that hides the picture behind the finger. It
- *   holds where the finger lifts. A later horizontal drag starting on the curtain's edge (grab zone)
- *   continues hiding or, reversed, reveals; dragging it fully back clears it.
+ * - A drag from any screen edge, inward, pulls a [Curtain] that hides the picture behind the finger,
+ *   following it in whichever direction it came from (left, right, top, bottom). It holds where the
+ *   finger lifts. A later drag starting on the curtain's edge (grab zone) continues hiding or, reversed,
+ *   reveals; dragging it fully back clears it. A vertical drag that starts at the top or bottom edge is a
+ *   curtain; elsewhere it is opacity.
  * - A still press of [PaintGestureConfig.HOLD_MS] opens the tray (event only).
  *
  * The first movement past slop locks the axis to the larger delta (a tie goes vertical) for the rest of
@@ -131,25 +141,46 @@ object PaintGestureReducer {
             else PaintGestureResult(state.copy(curtain = Curtain.NONE), curtain = Curtain.NONE)
     }
 
-    /** The x of the curtain's leading edge in a screen [width] wide. */
+    /** The x of a LEFT/RIGHT curtain's leading edge in a screen [width] wide. */
     fun curtainEdgeX(curtain: Curtain, width: Float): Float = when (curtain.edge) {
         CurtainEdge.LEFT -> curtain.fraction * width
         CurtainEdge.RIGHT -> width - curtain.fraction * width
+        else -> 0f
+    }
+
+    /** The y of a TOP/BOTTOM curtain's leading edge in a screen [height] tall. */
+    fun curtainEdgeY(curtain: Curtain, height: Float): Float = when (curtain.edge) {
+        CurtainEdge.TOP -> curtain.fraction * height
+        CurtainEdge.BOTTOM -> height - curtain.fraction * height
+        else -> 0f
     }
 
     private fun down(s: PaintGestureState, i: PaintGestureInput.Down, c: PaintGestureConfig): PaintGestureResult {
         val w = i.width
-        val grabbed = !s.curtain.isNone && w > 0f && abs(i.x - curtainEdgeX(s.curtain, w)) <= c.grabZonePx
-        val pull = when {
-            grabbed || !s.curtain.isNone || w <= 0f -> null
+        val h = i.height
+        val held = !s.curtain.isNone
+        val grabbed = held && w > 0f && h > 0f && when {
+            s.curtain.edge.isHorizontal -> abs(i.x - curtainEdgeX(s.curtain, w)) <= c.grabZonePx
+            else -> abs(i.y - curtainEdgeY(s.curtain, h)) <= c.grabZonePx
+        }
+        val canPull = !grabbed && !held && w > 0f && h > 0f
+        val pullX = when {
+            !canPull -> null
             i.x <= c.edgeZonePx -> CurtainEdge.LEFT
             i.x >= w - c.edgeZonePx -> CurtainEdge.RIGHT
             else -> null
         }
+        val pullY = when {
+            !canPull -> null
+            i.y <= c.edgeZonePx -> CurtainEdge.TOP
+            i.y >= h - c.edgeZonePx -> CurtainEdge.BOTTOM
+            else -> null
+        }
         return PaintGestureResult(
             s.copy(
-                axis = GestureAxis.NONE, phase = GesturePhase.PRESSED, width = w,
-                downX = i.x, downY = i.y, pullEdge = pull, grabbed = grabbed, grabEdge = s.curtain.edge,
+                axis = GestureAxis.NONE, phase = GesturePhase.PRESSED, width = w, height = h,
+                downX = i.x, downY = i.y, pullEdge = pullX, pullEdgeY = pullY,
+                grabbed = grabbed, grabEdge = s.curtain.edge,
             )
         )
     }
@@ -177,38 +208,46 @@ object PaintGestureReducer {
 
     private fun apply(s: PaintGestureState, i: PaintGestureInput.Move, c: PaintGestureConfig): PaintGestureResult =
         when (s.axis) {
-            GestureAxis.VERTICAL -> {
+            GestureAxis.VERTICAL -> if (s.pullEdgeY != null || (s.grabbed && !s.grabEdge.isHorizontal)) {
+                curtainAlong(s, i.y, s.height, c)
+            } else {
                 val next = (s.anchorOpacity + (s.anchorY - i.y) / c.opacityRangePx).coerceIn(0f, 1f)
                 if (next == s.opacity) PaintGestureResult(s)
                 else PaintGestureResult(s.copy(opacity = next), opacity = next)
             }
-            GestureAxis.HORIZONTAL -> horizontal(s, i, c)
+            GestureAxis.HORIZONTAL ->
+                if (s.pullEdge != null || (s.grabbed && s.grabEdge.isHorizontal)) curtainAlong(s, i.x, s.width, c)
+                else PaintGestureResult(s)
             GestureAxis.NONE -> PaintGestureResult(s)
         }
 
-    private fun horizontal(s: PaintGestureState, i: PaintGestureInput.Move, c: PaintGestureConfig): PaintGestureResult {
-        val w = s.width
-        if (w <= 0f) return PaintGestureResult(s)
-        val pull = s.pullEdge
+    /**
+     * Drives the curtain from the finger's coordinate [pos] along the axis of length [len]: the pulled
+     * edge sits under the finger; a grabbed edge moves by the finger's travel since the axis locked.
+     */
+    private fun curtainAlong(s: PaintGestureState, pos: Float, len: Float, c: PaintGestureConfig): PaintGestureResult {
+        if (len <= 0f) return PaintGestureResult(s)
+        val horizontal = s.axis == GestureAxis.HORIZONTAL
+        val pull = if (horizontal) s.pullEdge else s.pullEdgeY
         val next: Curtain = when {
-            pull != null -> {
-                // The curtain's edge sits under the finger.
+            pull != null && !s.grabbed -> {
                 val f = when (pull) {
-                    CurtainEdge.LEFT -> i.x / w
-                    CurtainEdge.RIGHT -> (w - i.x) / w
+                    CurtainEdge.LEFT, CurtainEdge.TOP -> pos / len
+                    CurtainEdge.RIGHT, CurtainEdge.BOTTOM -> (len - pos) / len
                 }.coerceIn(0f, 1f)
                 Curtain(pull, f)
             }
             s.grabbed -> {
-                // The edge moves by the finger's travel since the lock, in the hiding direction.
-                val dir = if (s.grabEdge == CurtainEdge.LEFT) 1f else -1f
+                val fromStart = s.grabEdge == CurtainEdge.LEFT || s.grabEdge == CurtainEdge.TOP
+                val dir = if (fromStart) 1f else -1f
+                val anchor = if (horizontal) s.anchorX else s.anchorY
                 // The finger keeps its offset from the edge it grabbed, so it could never reach the screen
                 // edge to clear or fill: a finger within the edge zone of either end snaps to that end.
-                val toOrigin = if (s.grabEdge == CurtainEdge.LEFT) i.x else w - i.x
+                val toOrigin = if (fromStart) pos else len - pos
                 val f = when {
                     toOrigin <= c.edgeZonePx -> 0f
-                    w - toOrigin <= c.edgeZonePx -> 1f
-                    else -> (s.anchorFraction + dir * (i.x - s.anchorX) / w).coerceIn(0f, 1f)
+                    len - toOrigin <= c.edgeZonePx -> 1f
+                    else -> (s.anchorFraction + dir * (pos - anchor) / len).coerceIn(0f, 1f)
                 }
                 Curtain(s.grabEdge, f)
             }
@@ -224,7 +263,7 @@ object PaintGestureReducer {
     private fun up(s: PaintGestureState): PaintGestureResult {
         val tap = s.phase == GesturePhase.PRESSED
         return PaintGestureResult(
-            s.copy(axis = GestureAxis.NONE, phase = GesturePhase.IDLE, pullEdge = null, grabbed = false),
+            s.copy(axis = GestureAxis.NONE, phase = GesturePhase.IDLE, pullEdge = null, pullEdgeY = null, grabbed = false),
             tap = tap,
         )
     }
