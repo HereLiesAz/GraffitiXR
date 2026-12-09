@@ -18,6 +18,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +54,9 @@ import com.hereliesaz.graffitixr.design.theme.BrandColors
  * [stage] is null in Trace, Mockup and Overlay, which sit outside the three stages: the switch is then
  * hidden and only Tools remains, so the way back is always one tap away.
  */
+/** How long the Paint tray stays up after the last touch or change. */
+private const val TRAY_IDLE_HIDE_MS = 2500L
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StageChrome(
@@ -59,6 +70,8 @@ internal fun StageChrome(
     toolsOpen: Boolean,
     onToolsOpen: (Boolean) -> Unit,
     trayOpen: Boolean,
+    trayNonce: Int,
+    touching: Boolean,
     onTrayDismiss: () -> Unit,
     trayValues: PaintTrayValues,
     trayHandlers: PaintTrayHandlers,
@@ -72,6 +85,16 @@ internal fun StageChrome(
     onLock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
+    // no value changing, for IDLE_HIDE_MS.
+    var trayPressed by remember { mutableStateOf(false) }
+    val showTray = (stage == Stage.PAINT && trayOpen) || (stage == Stage.PICTURE && hasPicture)
+    LaunchedEffect(stage, trayOpen, trayNonce, touching, trayPressed, trayValues) {
+        if (stage == Stage.PAINT && trayOpen && !touching && !trayPressed) {
+            delay(TRAY_IDLE_HIDE_MS)
+            onTrayDismiss()
+        }
+    }
     GxrConveyTheme {
         Box(modifier.fillMaxSize()) {
             Column(
@@ -92,10 +115,19 @@ internal fun StageChrome(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                if ((stage == Stage.PAINT && trayOpen) || (stage == Stage.PICTURE && hasPicture)) {
+                if (showTray) {
                     Box(
                         Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(24.dp))
-                            .background(BrandColors.Panel).clickable(enabled = stage == Stage.PAINT, onClick = onTrayDismiss)
+                            .background(BrandColors.Panel)
+                            .pointerInput(Unit) {
+                                // Watch, never consume: the fields underneath still get the touch.
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                                        trayPressed = e.changes.any { it.pressed }
+                                    }
+                                }
+                            }
                     ) {
                         PaintTray(
                             showOpacity = true,
@@ -261,6 +293,8 @@ internal fun StageChromeHost(
         toolsOpen = toolsOpen,
         onToolsOpen = onToolsOpen,
         trayOpen = editorUiState.paintTrayRequested,
+        trayNonce = editorUiState.paintTrayNonce,
+        touching = editorUiState.paintTouching,
         onTrayDismiss = { editorViewModel.onPaintTrayConsumed() },
         trayValues = PaintTrayValues(
             opacity = adj.opacity,

@@ -1352,11 +1352,16 @@ class EditorViewModel @Inject constructor(
 
     /** Paint stage: a held press asks for the controls tray (event only; the tray calls [onPaintTrayConsumed]). */
     fun onPaintTrayRequested() {
-        _uiState.update { it.copy(paintTrayRequested = true) }
+        _uiState.update { it.copy(paintTrayRequested = true, paintTrayNonce = it.paintTrayNonce + 1) }
+    }
+
+    /** Paint stage: a finger went down (shows the tray) or lifted (starts its idle timer). */
+    fun onPaintTouch(down: Boolean) {
+        _uiState.update { it.copy(paintTrayRequested = true, paintTouching = down, paintTrayNonce = it.paintTrayNonce + 1) }
     }
 
     fun onPaintTrayConsumed() {
-        _uiState.update { it.copy(paintTrayRequested = false) }
+        _uiState.update { it.copy(paintTrayRequested = false, paintTouching = false) }
     }
 
     /** True (and the locked notice shown) when the AR placement is pinned, so Align must not move it. */
