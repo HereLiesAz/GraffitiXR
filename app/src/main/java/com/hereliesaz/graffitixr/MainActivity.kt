@@ -81,9 +81,6 @@ import androidx.core.content.FileProvider
 import java.io.File
 import com.google.android.gms.common.GoogleApiAvailability
 import androidx.compose.foundation.layout.windowInsetsPadding
-import com.hereliesaz.aznavrail.*
-import com.hereliesaz.aznavrail.model.*
-import com.hereliesaz.aznavrail.HiddenMenuScope
 import com.hereliesaz.graffitixr.common.model.CaptureStep
 import com.hereliesaz.graffitixr.common.model.ScanPhase
 import com.hereliesaz.graffitixr.common.model.EditorMode
@@ -3033,7 +3030,7 @@ private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {
                 color = Color.LightGray,
                 textAlign = TextAlign.Center
             )
-            AzButton(
+            ConveyActionButton(
                 text = stringResource(DesignR.string.install_arcore),
                 onClick = {
                     try {
@@ -3048,7 +3045,6 @@ private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {
                         )
                     }
                 },
-                shape = AzButtonShape.RECTANGLE
             )
         }
     }
@@ -3071,7 +3067,7 @@ private fun CameraPermissionDeniedBanner(modifier: Modifier = Modifier) {
                 color = Color.White,
                 textAlign = TextAlign.Center
             )
-            AzButton(
+            ConveyActionButton(
                 text = stringResource(DesignR.string.open_settings),
                 onClick = {
                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -3079,11 +3075,39 @@ private fun CameraPermissionDeniedBanner(modifier: Modifier = Modifier) {
                     }
                     context.startActivity(intent)
                 },
-                color = com.hereliesaz.graffitixr.design.theme.Danger,
-                shape = AzButtonShape.RECTANGLE
+                selectedColor = com.hereliesaz.graffitixr.design.theme.Danger,
+                selectedContentColor = Color.White,
             )
         }
     }
+}
+
+@Composable
+private fun ConveyActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = true,
+    selectedColor: Color = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors.selected,
+    selectedContentColor: Color = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors.onSelected,
+) {
+    val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
+    compose.conveyance.foundation.ConveyChip(
+        modifier = modifier.heightIn(min = 44.dp),
+        selected = selected,
+        onClick = onClick,
+        selectedColor = selectedColor,
+        selectedContentColor = selectedContentColor,
+        unselectedColor = colors.unselected,
+        unselectedContentColor = colors.onUnselected,
+        role = androidx.compose.ui.semantics.Role.Button,
+        label = {
+            Text(
+                text = text,
+                color = if (selected) selectedContentColor else colors.onUnselected,
+            )
+        },
+    )
 }
 
 @Composable
@@ -3236,18 +3260,15 @@ private fun CoopNotFoundDialog(
                 )
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AzButton(
+                    ConveyActionButton(
                         text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_host),
                         onClick = { if (canHost) onHost() },
-                        color = if (canHost) HotPink else Color.Gray,
-                        shape = AzButtonShape.RECTANGLE,
+                        selected = canHost,
                         modifier = Modifier.weight(1f)
                     )
-                    AzButton(
+                    ConveyActionButton(
                         text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_search),
                         onClick = onSearch,
-                        color = HotPink,
-                        shape = AzButtonShape.RECTANGLE,
                         modifier = Modifier.weight(1f)
                     )
                 }
