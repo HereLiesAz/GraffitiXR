@@ -247,7 +247,6 @@ private fun ToolsList(
                 Pill(
                     text = host.text,
                     selected = route != null && route == currentRoute,
-                    enabled = !host.disabled,
                     onClick = {
                         if (route != null) onRoute(route)
                         onDismiss()
@@ -273,25 +272,24 @@ private fun ToolChip(entry: ToolEntry, kids: List<ToolEntry>, onDismiss: () -> U
     Pill(
         text = entry.text,
         selected = entry.active,
-        enabled = !entry.disabled && entry.onClick != null,
         onClick = { entry.onClick?.invoke(); if (kids.isEmpty()) onDismiss() },
     )
     kids.forEach { ToolChip(it, emptyList(), onDismiss) }
 }
 
 @Composable
-private fun Pill(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
+private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
     compose.conveyance.foundation.ConveyChip(
         modifier = Modifier.heightIn(min = 44.dp),
         selected = selected,
-        onClick = if (enabled) onClick else ({}),
+        onClick = onClick,
         selectedColor = colors.selected,
         selectedContentColor = colors.onSelected,
         unselectedColor = colors.unselected,
         unselectedContentColor = colors.onUnselected,
         role = Role.Button,
-        label = { Text(text, color = if (enabled) (if (selected) colors.onSelected else colors.onUnselected) else BrandColors.Mute) },
+        label = { Text(text, color = if (selected) colors.onSelected else colors.onUnselected) },
     )
 }
 
