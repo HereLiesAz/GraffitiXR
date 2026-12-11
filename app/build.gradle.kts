@@ -235,7 +235,8 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     implementation(libs.play.services.base)
-    implementation(libs.play.app.update.ktx)
+    implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
+    implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-play-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
 
     implementation(libs.convey)
     implementation(libs.coil.compose)
