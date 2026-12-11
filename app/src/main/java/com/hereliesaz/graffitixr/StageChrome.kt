@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -121,9 +122,11 @@ internal fun StageChrome(
                     )
                 }
                 if (showTray) {
+                    // Above everything beside it, and not clipped: a scrub field draws its guide outside its own
+                    // bounds while it is dragged, and that must stay visible over the stage bar and the camera.
                     Box(
-                        Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(24.dp))
-                            .background(BrandColors.Panel)
+                        Modifier.zIndex(10f).padding(horizontal = 8.dp)
+                            .background(BrandColors.Panel, RoundedCornerShape(24.dp))
                             .pointerInput(Unit) {
                                 // Watch, never consume: the fields underneath still get the touch.
                                 awaitPointerEventScope {
@@ -172,11 +175,13 @@ internal fun StageChrome(
                     )
                 }
                 Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (stage != null) {
                         StageSwitch(
+                            modifier = Modifier.weight(1f),
                             selected = stage,
                             enabled = canEnter,
                             onSelect = onStage,
