@@ -60,8 +60,6 @@ dependencies {
     // not vendored. `api` so downstream modules (data, feature:*) see org.opencv.* transitively.
     api(libs.opencv)
 
-    // AzNavRail (Fixes NoClassDefFoundError for AzOrientation)
-    api(libs.az.nav.rail)
 
     // SphereSLAM's pure value types shared with the SLAM layer: `sensor/CameraIntrinsics` and the
     // hybrid-KPM diagnostics records are typealiases of the library's own classes. `api` so every

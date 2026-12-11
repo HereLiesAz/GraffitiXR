@@ -114,7 +114,6 @@ dependencies {
     // API that litert-gpu 1.4.2 needs.
     implementation(libs.onnxruntime.android)
 
-    implementation(libs.az.nav.rail)
     implementation(libs.androidx.activity.compose)
     implementation(libs.navigation.compose)
 
