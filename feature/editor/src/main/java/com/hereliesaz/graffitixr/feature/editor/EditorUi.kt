@@ -73,7 +73,8 @@ fun EditorUi(
                     isRightHanded = uiState.isRightHanded,
                     isCapturingDoodle = isCapturingDoodle,
                     activeLayer = overlayLayer,
-                    showUndoRedo = true,
+                    // History lives in the stage chrome (app StageChrome); this panel no longer draws a row under it.
+                    showUndoRedo = false,
                     canvasBackground = uiState.canvasBackground,
                 ),
                 // In a Mode the adjust knobs are the off-rail tools (opacity/saturation/…); in Design
