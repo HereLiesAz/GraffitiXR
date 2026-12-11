@@ -55,14 +55,14 @@ Library: `com.github.HereLiesAz.convey:convey:0.7.0` (scrub fields, chips, switc
 
 Gesture feel, the scrub field's spring, bright-wall legibility and one-handed reach need a device.
 
-## Status (2026-12-09)
+## Status (2026-12-10)
 ~~~
 P1 stage rules + palette ........ merged (#2144)
-P2 paint gestures + curtain ..... in #2145 (uncompiled)
-P3 Place chips / lock ........... in #2145 (uncompiled)
-P4 Picture tone ................. tray fields only; no separate Picture screen
-P5 rail removed ................. in #2145 (uncompiled); actions kept in ToolsScope
-P6 tokens, Overlay fallback ..... in #2145; Library/Settings/Trace layouts unchanged
-P7 strings (15 locales), docs ... done in #2145; first-run scribble kept
+P2 paint gestures + curtain ..... merged + Eye button added (#2162)
+P3 Place chips / lock ........... merged (#2145); Mockup still routes to EditorMode.MOCKUP
+P4 Picture tone + CTA ........... tray (tone/color/lines, no opacity) + Place on wall CTA (#2162)
+P5 rail removed ................. merged (#2145); AzNavRail dep kept for AzButton in Settings/Doodle
+P6 tokens, Overlay fallback ..... merged (#2145); Library/Settings/Trace layouts & first-run scribble kept
+P7 strings (15 locales), docs ... done (#2145)
 ~~~
 Rule: nothing unusable is shown. GitHub compiles; fix what it reports.
