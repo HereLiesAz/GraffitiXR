@@ -1922,6 +1922,14 @@ class ArViewModel @Inject constructor(
     // checker, and so monocular depth knows whether ARCore depth can be the source. Null until resolved.
     @Volatile private var arCoreCheckResult: ArAvailabilityChecker.Result? = null
 
+    private val _arCoreInstallNeeded = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /** True once ARCore is supported but missing or too old: the host asks Play to install or update it. */
+    val arCoreInstallNeeded: kotlinx.coroutines.flow.StateFlow<Boolean> = _arCoreInstallNeeded
+
+    /** The host has shown the install prompt; do not show it again this process. */
+    fun onArCoreInstallPrompted() { _arCoreInstallNeeded.value = false }
+
     // The open project asked for the standalone tracker (see prepareCloseRangeBackend).
     private val closeRangeStandalone = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -1999,6 +2007,7 @@ class ArViewModel @Inject constructor(
             // first-launch "AR unavailable" onboarding step.
             val result = ArAvailabilityChecker.check(appContext)
             arCoreCheckResult = result
+            if (result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate) _arCoreInstallNeeded.value = true
             // Only a fully INSTALLED ARCore routes into the ARCore Session path. A device that is
             // ARCore-capable but has no Google Play Services for AR installed (or too old an APK) reports
             // NeedsInstallOrUpdate — and nothing in this app ever calls ArCoreApk.requestInstall, so
