@@ -892,6 +892,8 @@
     <string name="stage_paint">Paint</string>
     <string name="stage_tools">Tools</string>
     <string name="stage_lock_to_wall">Lock to wall</string>
+    <string name="stage_place_on_wall">Place on wall</string>
+    <string name="stage_show_whole_picture">Show whole picture</string>
     <string name="tray_opacity">Opacity</string>
     <string name="tray_light">Light</string>
     <string name="tray_contrast">Contrast</string>

@@ -16,6 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,8 +85,9 @@ internal fun StageChrome(
     onPoints: () -> Unit,
     onEdges: () -> Unit,
     onMockup: () -> Unit,
-    placementLocked: Boolean,
     onLock: () -> Unit,
+    curtainActive: Boolean = false,
+    onShowWholePicture: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
@@ -130,7 +135,7 @@ internal fun StageChrome(
                             }
                     ) {
                         PaintTray(
-                            showOpacity = true,
+                            showOpacity = stage == Stage.PAINT,
                             showGrid = stage == Stage.PAINT,
                             values = trayValues,
                             handlers = trayHandlers,
@@ -146,6 +151,26 @@ internal fun StageChrome(
                         )
                     }
                 }
+                if (stage == Stage.PICTURE && hasPicture) {
+                    val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
+                    compose.conveyance.foundation.ConveyChip(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 60.dp),
+                        selected = true,
+                        onClick = { onStage(Stage.PLACE) },
+                        selectedColor = colors.selected,
+                        selectedContentColor = colors.onSelected,
+                        unselectedColor = colors.unselected,
+                        unselectedContentColor = colors.onUnselected,
+                        role = Role.Button,
+                        label = {
+                            Text(
+                                text = stringResource(DesignR.string.stage_place_on_wall),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onSelected,
+                            )
+                        },
+                    )
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -160,6 +185,26 @@ internal fun StageChrome(
                                 place = stringResource(DesignR.string.stage_place),
                                 paint = stringResource(DesignR.string.stage_paint),
                             ),
+                        )
+                    }
+                    if (stage == Stage.PAINT && curtainActive) {
+                        val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
+                        compose.conveyance.foundation.ConveyChip(
+                            modifier = Modifier.heightIn(min = 44.dp),
+                            selected = true,
+                            onClick = onShowWholePicture,
+                            selectedColor = colors.selected,
+                            selectedContentColor = colors.onSelected,
+                            unselectedColor = colors.unselected,
+                            unselectedContentColor = colors.onUnselected,
+                            role = Role.Button,
+                            label = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Visibility,
+                                    contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
+                                    tint = colors.onSelected,
+                                )
+                            },
                         )
                     }
                     Pill(
@@ -327,7 +372,8 @@ internal fun StageChromeHost(
         onPoints = { tool("doodle.create")?.onClick?.invoke() },
         onEdges = { tool("mode.ar.outline")?.onClick?.invoke() },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
-        placementLocked = locked,
         onLock = { setLocked(true) },
+        curtainActive = editorUiState.paintCurtain.fraction > 0f,
+        onShowWholePicture = { editorViewModel.onShowWholePicture() },
     )
 }
