@@ -663,6 +663,13 @@ class MainActivity : AppCompatActivity() {
                 // zones). The rail's Target action opens the shared capture flow directly.
                 val standaloneUiHost = remember { com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUiHost() }
                 val hostQr by arViewModel.hostQrPayload.collectAsState()
+                val arCoreInstallNeeded by arViewModel.arCoreInstallNeeded.collectAsState()
+                LaunchedEffect(arCoreInstallNeeded) {
+                    if (arCoreInstallNeeded) {
+                        com.hereliesaz.graffitixr.feature.ar.ArAvailabilityChecker.requestInstall(this@MainActivity)
+                        arViewModel.onArCoreInstallPrompted()
+                    }
+                }
                 val dashboardUiState by dashboardViewModel.uiState.collectAsState()
                 // null until the stored value has actually been read (see SettingsViewModel.language).
                 val storedLanguage by settingsViewModel.language.collectAsState()
@@ -2296,7 +2303,10 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     // Nothing in the chrome is usable from the Library or Settings, so none of it is shown there.
-                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE) StageChromeHost(
+                    // Not while a doodle is being captured: that flow owns the bottom of the screen
+                    // (shutter, cancel, hints), and the chrome would sit on top of it.
+                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
+                        !mainUiState.isWaitingForTap && !mainUiState.isCapturingDoodle) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,

@@ -55,4 +55,16 @@ object ArAvailabilityChecker {
 
     private const val POLL_INTERVAL_MS = 200L
     private const val RESOLVE_TIMEOUT_MS = 4_000L
+
+    /**
+     * Asks Play to install or update ARCore. Returns normally either way: the app keeps working on the
+     * standalone path without it, so a declined or failed install is not an error.
+     */
+    fun requestInstall(activity: android.app.Activity) {
+        try {
+            ArCoreApk.getInstance().requestInstall(activity, true)
+        } catch (t: Throwable) {
+            Timber.w(t, "ArCoreApk.requestInstall failed; staying on the standalone path")
+        }
+    }
 }
