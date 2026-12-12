@@ -93,4 +93,4 @@ number of meridians (the stored `latitude` field), **Latitude** the number of ci
 
 ## Convey first
 
-Every UI component is a convey composable unless convey has nothing for the need. In use: `ConveyChip` (buttons, stage pills, Place chips, Lock, Tools entries), `ConveySegmentedControl` (stage switch), `ConveySheet` (Tools), `ConveyScrubField` (tone controls), `ConveySwitch` and `ConveySlider` (Settings, tray), `ConveyCard` (project cards). Kept as ours because convey 0.7.0 has no equivalent: `GxrDialog` (modal confirmation), progress indicator, icons, plain text.
+Every UI component is a convey composable unless convey has nothing for the need. In use: `ConveyChip` (buttons, stage pills, Place chips, Lock, Tools entries), `ConveySegmentedControl` (stage switch), `ConveySheet` (Tools), `ConveyScrubField` (tone controls), `ConveySwitch` and `ConveySlider` (Settings, tray), `ConveyCard` (project cards). Kept as ours because convey 0.8.7 has no equivalent: `GxrDialog` (modal confirmation), progress indicator, icons, plain text.
