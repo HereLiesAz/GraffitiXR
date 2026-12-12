@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":core:common"))
 
     // UI Frameworks
+    implementation(libs.androidx.core.ktx) // WindowCompat in Theme.kt; formerly arrived transitively via az-nav-rail
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.material3)

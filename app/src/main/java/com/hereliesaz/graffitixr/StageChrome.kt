@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -88,6 +89,12 @@ internal fun StageChrome(
     onLock: () -> Unit,
     curtainActive: Boolean = false,
     onShowWholePicture: () -> Unit = {},
+    undoCount: Int = 0,
+    redoCount: Int = 0,
+    resetActive: Boolean = false,
+    onUndo: () -> Unit = {},
+    onRedo: () -> Unit = {},
+    onReset: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
@@ -121,9 +128,11 @@ internal fun StageChrome(
                     )
                 }
                 if (showTray) {
+                    // Above everything beside it, and not clipped: a scrub field draws its guide outside its own
+                    // bounds while it is dragged, and that must stay visible over the stage bar and the camera.
                     Box(
-                        Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(24.dp))
-                            .background(BrandColors.Panel)
+                        Modifier.zIndex(10f).padding(horizontal = 8.dp)
+                            .background(BrandColors.Panel, RoundedCornerShape(24.dp))
                             .pointerInput(Unit) {
                                 // Watch, never consume: the fields underneath still get the touch.
                                 awaitPointerEventScope {
@@ -171,12 +180,23 @@ internal fun StageChrome(
                         },
                     )
                 }
+                // History, in the chrome rather than a row of its own under the stage bar. What cannot be used
+                // now (nothing to undo or redo) is not shown.
+                if (hasPicture && (stage == Stage.PLACE || undoCount > 0 || redoCount > 0 || resetActive)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (undoCount > 0) Pill(stringResource(DesignR.string.adj_undo), false, onUndo)
+                        Pill(stringResource(DesignR.string.adj_reset), resetActive, onReset)
+                        if (redoCount > 0) Pill(stringResource(DesignR.string.adj_redo), false, onRedo)
+                    }
+                }
                 Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (stage != null) {
                         StageSwitch(
+                            modifier = Modifier.weight(1f),
                             selected = stage,
                             enabled = canEnter,
                             onSelect = onStage,
@@ -373,5 +393,11 @@ internal fun StageChromeHost(
         onLock = { setLocked(true) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         onShowWholePicture = { editorViewModel.onShowWholePicture() },
+        undoCount = editorUiState.undoCount,
+        redoCount = editorUiState.redoCount,
+        resetActive = editorUiState.transformStash != null,
+        onUndo = { editorViewModel.onUndoClicked() },
+        onRedo = { editorViewModel.onRedoClicked() },
+        onReset = { editorViewModel.onResetClicked() },
     )
 }
