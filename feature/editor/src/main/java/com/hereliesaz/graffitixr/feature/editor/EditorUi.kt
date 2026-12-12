@@ -80,8 +80,9 @@ fun EditorUi(
                 // In a Mode the adjust knobs are the off-rail tools (opacity/saturation/…); in Design
                 // they're rail-triggered via the Adjust panel. Hidden while capturing a target so they
                 // don't overlap the target-creation dialog.
-                showKnobs = !isCapturingDoodle &&
-                    (uiState.activePanel == EditorPanel.ADJUST || (inMode && uiState.design != null)),
+                // Off: the stage chrome's tray (Picture, Paint) is the tone control now. The knob row drew under
+                // the stage bar and collided with the Place chips and the history chips.
+                showKnobs = false,
                 showColorBalance = uiState.activePanel == EditorPanel.COLOR,
                 isLandscape = isLandscape,
                 screenHeight = screenHeight,
