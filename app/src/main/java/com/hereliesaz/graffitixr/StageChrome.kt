@@ -182,10 +182,10 @@ internal fun StageChrome(
                 }
                 // History, in the chrome rather than a row of its own under the stage bar. What cannot be used
                 // now (nothing to undo or redo) is not shown.
-                if (hasPicture && (stage == Stage.PLACE || undoCount > 0 || redoCount > 0 || resetActive)) {
+                if (hasPicture && stage != Stage.PLACE && (undoCount > 0 || redoCount > 0 || resetActive)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (undoCount > 0) Pill(stringResource(DesignR.string.adj_undo), false, onUndo)
-                        Pill(stringResource(DesignR.string.adj_reset), resetActive, onReset)
+                        if (resetActive) Pill(stringResource(DesignR.string.adj_reset), true, onReset)
                         if (redoCount > 0) Pill(stringResource(DesignR.string.adj_redo), false, onRedo)
                     }
                 }
