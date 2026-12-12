@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,12 +50,16 @@ fun PlaceChips(
     modifier: Modifier = Modifier,
     lockStateLine: String? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // A chip that cannot be used now (null) is not shown.
-            points?.let { PlaceChip(Icons.Outlined.ScatterPlot, it, onPoints, Modifier.weight(1f)) }
-            edges?.let { PlaceChip(Icons.Outlined.Timeline, it, onEdges, Modifier.weight(1f)) }
-            mockup?.let { PlaceChip(Icons.Outlined.Image, it, onMockup, Modifier.weight(1f)) }
+            points?.let { PlaceChip(Icons.Outlined.ScatterPlot, it, onPoints, Modifier) }
+            edges?.let { PlaceChip(Icons.Outlined.Timeline, it, onEdges, Modifier) }
+            mockup?.let { PlaceChip(Icons.Outlined.Image, it, onMockup, Modifier) }
         }
         LockToWallButton(lockLabel, onLock, stateLine = lockStateLine)
     }
@@ -66,7 +70,7 @@ private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, 
     val colors = GxrConvey.chipColors
     val content = if (state.selected) colors.onSelected else colors.onUnselected
     ConveyChip(
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 40.dp),
         selected = state.selected,
         onClick = onClick,
         selectedColor = colors.selected,
@@ -75,25 +79,23 @@ private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, 
         unselectedContentColor = colors.onUnselected,
         role = Role.Checkbox,
         label = {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(24.dp))
+            // One line: icon, label, and the mono state beside it. A chip is a toggle, not a panel.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
                 Text(
                     text = state.label,
                     style = MaterialTheme.typography.labelLarge,
                     color = content,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 4.dp),
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
                 Text(
                     text = state.stateLine,
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = content,
-                    textAlign = TextAlign.Center,
                     maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp),
                 )
             }
         },
@@ -110,7 +112,7 @@ fun LockToWallButton(
 ) {
     val colors = GxrConvey.chipColors
     ConveyChip(
-        modifier = modifier.fillMaxWidth().height(60.dp),
+        modifier = modifier.heightIn(min = 44.dp),
         selected = true,
         onClick = onClick,
         selectedColor = colors.selected,
