@@ -334,8 +334,19 @@ internal fun StageChromeHost(
     val locked = editorUiState.modeAdjustments[ar]?.isTransformLocked == true
     val rules = com.hereliesaz.graffitixr.common.model.StageRules
     val stage = rules.stageFor(mode, hasPicture, locked)
-    val adj = editorUiState.modeAdjustments[mode] ?: com.hereliesaz.graffitixr.common.model.ModeAdjustment()
     val design = editorUiState.design
+    // Where the tone handlers write decides where the tray reads (see EditorViewModel
+    // dispatchModeAdjustIfInMode): the picture itself in Design, the mode's adjustment in every other mode.
+    val adj = if (mode == com.hereliesaz.graffitixr.common.model.EditorMode.DESIGN && design != null) {
+        com.hereliesaz.graffitixr.common.model.ModeAdjustment(
+            opacity = design.opacity,
+            brightness = design.brightness,
+            contrast = design.contrast,
+            saturation = design.saturation,
+        )
+    } else {
+        editorUiState.modeAdjustments[mode] ?: com.hereliesaz.graffitixr.common.model.ModeAdjustment()
+    }
     fun tool(id: String) = tools.firstOrNull { it.id == id }
     fun setLocked(want: Boolean) {
         if (locked != want) editorViewModel.onToggleModeTransformLocked(ar)
