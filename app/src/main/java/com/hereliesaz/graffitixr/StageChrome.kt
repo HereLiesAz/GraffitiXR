@@ -171,7 +171,6 @@ internal fun StageChrome(
                     com.hereliesaz.graffitixr.design.components.GxrChip(
                         onClick = { onStage(Stage.PLACE) },
                         selected = true,
-                        minHeight = 36.dp,
                     ) {
                         Text(
                             text = stringResource(DesignR.string.stage_place_on_wall),
@@ -293,7 +292,7 @@ private fun ToolChip(entry: ToolEntry, kids: List<ToolEntry>, onDismiss: () -> U
 @Composable
 private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-    com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClick, selected = selected, minHeight = 30.dp) {
+    com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClick, selected = selected) {
         Text(text, color = if (selected) colors.onSelected else colors.onUnselected)
     }
 }

@@ -32,7 +32,6 @@ fun GxrButton(
         onClick = if (enabled) onClick else ({}),
         modifier = modifier,
         selected = primary,
-        minHeight = 30.dp,
     ) {
         Text(
             text,

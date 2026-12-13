@@ -555,7 +555,6 @@ private fun CoverageGlowSettings(
         shape = compose.conveyance.foundation.ConveyScrubShape.Square,
         colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
         valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
-        valueLabel = { "${(it * 100f).roundToInt()}%" },
     )
 
     SettingsItem(
@@ -621,7 +620,6 @@ private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit
         shape = compose.conveyance.foundation.ConveyScrubShape.Square,
         colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
         valueRange = 0f..1f,
-        valueLabel = { "${(it * 100f).roundToInt()}%" },
     )
 }
 

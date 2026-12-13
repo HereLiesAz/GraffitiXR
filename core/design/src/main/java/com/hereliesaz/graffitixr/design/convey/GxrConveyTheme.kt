@@ -78,6 +78,8 @@ object GxrConvey {
         tone = ConveyTone.Accent(BrandColors.Accent, BrandColors.Ink),
         shape = ConveyShapeSet.Rectangle,
         palette = Palette,
+        // The app's own typeface for every convey element (convey 0.8.10's ConveyStyle.fontFamily).
+        fontFamily = com.hereliesaz.graffitixr.design.theme.BlackoutFontFamily,
     )
 
     /** The outline every chip and card wears: the former UI's rectangle-with-an-outline, in the accent. */

@@ -102,7 +102,7 @@ fun LockToWallButton(
     stateLine: String? = null,
 ) {
     val colors = GxrConvey.chipColors
-    GxrChip(onClick = onClick, modifier = modifier, selected = true, minHeight = 36.dp) {
+    GxrChip(onClick = onClick, modifier = modifier, selected = true) {
         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.onSelected, modifier = Modifier.size(22.dp))
             Column(Modifier.padding(start = 10.dp)) {

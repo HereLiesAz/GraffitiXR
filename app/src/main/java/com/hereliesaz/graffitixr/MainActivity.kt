@@ -3098,9 +3098,13 @@ private fun ConveyActionButton(
     selectedContentColor: Color = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors.onSelected,
 ) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-    // Sized from inside, as GxrChip is: see its doc. The colours differ per caller, so it is built here.
+    // The colours differ per caller, so it is built here rather than through GxrChip.
     compose.conveyance.foundation.ConveyChip(
-        modifier = modifier.gxrOutline(),
+        modifier = modifier,
+        outline = androidx.compose.foundation.BorderStroke(
+            com.hereliesaz.graffitixr.design.convey.GxrConvey.OutlineWidth,
+            com.hereliesaz.graffitixr.design.theme.BrandColors.Accent,
+        ),
         selected = selected,
         onClick = onClick,
         selectedColor = selectedColor,
@@ -3108,14 +3112,11 @@ private fun ConveyActionButton(
         unselectedColor = colors.unselected,
         unselectedContentColor = colors.onUnselected,
         role = androidx.compose.ui.semantics.Role.Button,
-        minTouchTarget = androidx.compose.ui.unit.Dp.Unspecified,
         label = {
-            Box(Modifier.heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = text,
-                    color = if (selected) selectedContentColor else colors.onUnselected,
-                )
-            }
+            Text(
+                text = text,
+                color = if (selected) selectedContentColor else colors.onUnselected,
+            )
         },
     )
 }
