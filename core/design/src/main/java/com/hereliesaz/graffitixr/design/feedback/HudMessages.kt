@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.theme.Danger
 import com.hereliesaz.graffitixr.design.theme.HudPillShape
 import com.hereliesaz.graffitixr.design.theme.HudScrim
+import compose.conveyance.foundation.ConveyLabels
+import compose.conveyance.foundation.ConveyNotice
+import compose.conveyance.foundation.ConveyState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -84,17 +87,15 @@ fun HudMessageHost(modifier: Modifier = Modifier) {
     ) {
     AnimatedVisibility(visible = current != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
         val message = current ?: return@AnimatedVisibility
-        Box(
-            Modifier
+        // convey's notice: a status message that is one element and says its words in its own state. It is
+        // Settled (done) for news, Refused (it failed, shakes once) for an error.
+        ConveyNotice(
+            modifier = Modifier
                 .widthIn(max = 420.dp)
-                .padding(horizontal = 16.dp)
-                .background(HudScrim, HudPillShape)
-                .then(if (message.error) Modifier.border(1.dp, Danger, HudPillShape) else Modifier)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite }
-        ) {
-            Text(message.text, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Bone, style = MaterialTheme.typography.bodyMedium)
-        }
+                .padding(horizontal = 16.dp),
+            state = if (message.error) ConveyState.Refused else ConveyState.Settled,
+            labels = ConveyLabels(settled = message.text, refused = message.text),
+        )
     }
     }
 }

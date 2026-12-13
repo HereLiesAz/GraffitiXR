@@ -317,9 +317,10 @@ fun ProjectLibraryScreen(
         // Surfaces isLoading (set while loading the library or importing a project) so a large
         // .gxr import doesn't leave the user staring at an unresponsive screen with no feedback.
         if (isLoading) {
-            CircularProgressIndicator(
+            com.hereliesaz.graffitixr.design.components.GxrYieldBar(
+                progress = null,
                 modifier = Modifier.align(Alignment.Center),
-                color = Color.White
+                width = 160.dp,
             )
         }
     }

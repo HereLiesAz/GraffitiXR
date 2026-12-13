@@ -1652,12 +1652,7 @@ class MainActivity : AppCompatActivity() {
                                             style = MaterialTheme.typography.labelLarge,
                                         )
                                         Spacer(Modifier.height(4.dp))
-                                        androidx.compose.material3.LinearProgressIndicator(
-                                            progress = { step.fraction },
-                                            modifier = Modifier.width(150.dp),
-                                            color = Color.White,
-                                            trackColor = Color.White.copy(alpha = 0.25f),
-                                        )
+                                        com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = step.fraction)
                                     }
                                 }
                             }
