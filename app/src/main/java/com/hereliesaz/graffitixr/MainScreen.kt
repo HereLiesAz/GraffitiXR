@@ -99,6 +99,10 @@ fun MainScreen(
     // Last isCaptureRequested pushed to the renderer (edge detection; see the AndroidView update).
     val captureRequestApplied = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val rendererRef = remember { mutableStateOf<ArRenderer?>(null) }
+    // Overlay's curtain: an edge drag pulls it, and while one is under the finger the design's own drag,
+    // pinch and twist must not also move the artwork.
+    val isOverlayMode = uiState.editorMode == EditorMode.OVERLAY
+    val curtainTouch = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     // Paint-stage curtain to the renderer; outside Paint the picture is always whole.
     LaunchedEffect(rendererRef.value, uiState.paintCurtain, isPaintStage) {
         rendererRef.value?.let { r ->
@@ -920,12 +924,29 @@ fun MainScreen(
                     // Read in the draw phase only: per-frame updates redraw, never recompose.
                     .drawWithContent {
                         val h = if (uiState.editorMode == EditorMode.OVERLAY) gyroHomography.value else null
+                        // Overlay's curtain: the band it covers is left undrawn, as AR's shader discards it.
+                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
+                        fun drawMasked() {
+                            if (curtain.isNone) { drawContent(); return }
+                            val f = curtain.fraction.coerceIn(0f, 1f)
+                            val w = size.width
+                            val ht = size.height
+                            val (l, t, r, b) = when (curtain.edge) {
+                                com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT -> listOf(0f, 0f, f * w, ht)
+                                com.hereliesaz.graffitixr.common.gesture.CurtainEdge.RIGHT -> listOf(w - f * w, 0f, w, ht)
+                                com.hereliesaz.graffitixr.common.gesture.CurtainEdge.TOP -> listOf(0f, 0f, w, f * ht)
+                                com.hereliesaz.graffitixr.common.gesture.CurtainEdge.BOTTOM -> listOf(0f, ht - f * ht, w, ht)
+                            }
+                            androidx.compose.ui.graphics.drawscope.clipRect(l, t, r, b, androidx.compose.ui.graphics.ClipOp.Difference) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
                         if (h == null) {
-                            drawContent()
+                            drawMasked()
                         } else {
                             gyroMatrix.setValues(h)
                             drawIntoCanvas { it.nativeCanvas.save(); it.nativeCanvas.concat(gyroMatrix) }
-                            drawContent()
+                            drawMasked()
                             drawIntoCanvas { it.nativeCanvas.restore() }
                         }
                     }
@@ -1019,6 +1040,46 @@ fun MainScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .pointerInput(isOverlayMode, isTouchLocked) {
+                        // Overlay: a drag that starts at a screen edge pulls the curtain along that axis, as in Paint. A
+                        // touch anywhere else is left alone, so the design still moves under the finger.
+                        if (!isOverlayMode || isTouchLocked) return@pointerInput
+                        val zone = 24.dp.toPx()
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val w = size.width.toFloat()
+                            val h = size.height.toFloat()
+                            val x0 = down.position.x
+                            val y0 = down.position.y
+                            val edge = when {
+                                x0 < zone -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT
+                                x0 > w - zone -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.RIGHT
+                                y0 < zone -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.TOP
+                                y0 > h - zone -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.BOTTOM
+                                else -> return@awaitEachGesture
+                            }
+                            curtainTouch.set(true)
+                            try {
+                                while (true) {
+                                    val ev = awaitPointerEvent()
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) { ch.consume(); break }
+                                    val f = when (edge) {
+                                        com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT -> ch.position.x / w
+                                        com.hereliesaz.graffitixr.common.gesture.CurtainEdge.RIGHT -> (w - ch.position.x) / w
+                                        com.hereliesaz.graffitixr.common.gesture.CurtainEdge.TOP -> ch.position.y / h
+                                        com.hereliesaz.graffitixr.common.gesture.CurtainEdge.BOTTOM -> (h - ch.position.y) / h
+                                    }.coerceIn(0f, 1f)
+                                    editorViewModel.onPaintCurtainChanged(
+                                        com.hereliesaz.graffitixr.common.gesture.Curtain(edge, f)
+                                    )
+                                    ch.consume()
+                                }
+                            } finally {
+                                curtainTouch.set(false)
+                            }
+                        }
+                    }
                     .pointerInput(isPaintStage, isTouchLocked) {
                         // Paint: vertical drag = opacity, edge drag = curtain; any touch shows the tray, which hides when left alone.
                         if (!isPaintStage || isTouchLocked) return@pointerInput
@@ -1105,9 +1166,10 @@ fun MainScreen(
                         if (!isTouchLocked && !isWaitingForTap && (editingMode || (!isImageLocked && activeLayer != null))) {
                             detectSmartOverlayGestures(
                                 getValidBounds = { androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height.toFloat()) },
-                                onGestureStart = { editorViewModel.onGestureStart() },
-                                onGestureEnd = { editorViewModel.onGestureEnd() },
+                                onGestureStart = { if (!curtainTouch.get()) editorViewModel.onGestureStart() },
+                                onGestureEnd = { if (!curtainTouch.get()) editorViewModel.onGestureEnd() },
                                 onGesture = { _, pan, zoom, rotation ->
+                                    if (curtainTouch.get()) return@detectSmartOverlayGestures
                                     // Model convention: positive rotationZ is clockwise in
                                     // screen coordinates, matching Compose's graphicsLayer
                                     // (y-down, CW+) and calculateRotation()'s return value.

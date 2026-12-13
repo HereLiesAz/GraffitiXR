@@ -110,6 +110,7 @@ internal fun StageChrome(
     curtainActive: Boolean = false,
     onShowWholePicture: () -> Unit = {},
     isRightHanded: Boolean = true,
+    overlayTools: Boolean = false,
     flashlightAvailable: Boolean = false,
     flashlightOn: Boolean = false,
     onFlashlight: () -> Unit = {},
@@ -124,7 +125,8 @@ internal fun StageChrome(
     // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
     // no value changing, for IDLE_HIDE_MS.
     var trayPressed by remember { mutableStateOf(false) }
-    val showTray = (stage == Stage.PAINT && trayOpen) || (stage == Stage.PICTURE && hasPicture)
+    // Overlay has no stage, but it has AR's adjustment tools: the same tray, always up with a picture.
+    val showTray = (stage == Stage.PAINT && trayOpen) || (stage == Stage.PICTURE && hasPicture) || (overlayTools && hasPicture)
     LaunchedEffect(stage, trayOpen, trayNonce, touching, trayPressed, trayValues) {
         if (stage == Stage.PAINT && trayOpen && !touching && !trayPressed) {
             delay(TRAY_IDLE_HIDE_MS)
@@ -168,7 +170,7 @@ internal fun StageChrome(
                             }
                     ) {
                         PaintTray(
-                            showOpacity = stage == Stage.PAINT,
+                            showOpacity = stage == Stage.PAINT || overlayTools,
                             showGrid = stage == Stage.PAINT,
                             values = trayValues,
                             handlers = trayHandlers,
@@ -230,7 +232,7 @@ internal fun StageChrome(
                         }
                     }
                     val wholePicture: @Composable () -> Unit = {
-                        if (stage == Stage.PAINT && curtainActive) {
+                        if ((stage == Stage.PAINT || overlayTools) && curtainActive) {
                             com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onShowWholePicture, selected = true) {
                                 Icon(
                                     imageVector = Icons.Outlined.Visibility,
@@ -435,6 +437,7 @@ internal fun StageChromeHost(
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         isRightHanded = editorUiState.isRightHanded,
+        overlayTools = mode == com.hereliesaz.graffitixr.common.model.EditorMode.OVERLAY,
         flashlightAvailable = flashlightTool != null,
         flashlightOn = arUiState.isFlashlightOn,
         onFlashlight = { flashlightTool?.onClick?.invoke() },
