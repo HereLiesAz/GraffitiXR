@@ -9,7 +9,7 @@ The editor is organised as three stages, **Picture · Place · Paint**, plus **T
 * **Paint (locked):** drag up or down to change opacity. Drag inward from any screen edge (left, right, top or bottom) and the finger acts as a curtain, hiding the picture in the direction it travels; the curtain holds where the finger lifts, and a swipe from its edge continues or reveals. A vertical drag that starts away from the top and bottom edges is opacity. Touching the screen shows the four tone controls (Opacity, Light, Contrast, Color, built from convey scrub fields) with Invert, Lines and Grid; they stay usable while you paint and hide by themselves 2.5 s after the last touch or change.
 * **Place:** chips for fit and mockup, with Lock to wall as the one primary action.
 * **Picture:** choose or make the image and set its tone: a panel of convey scrub fields (Opacity, Light, Contrast, Color) and Invert and Lines switches, shown once a picture exists. Grid belongs to Paint.
-* Palette: `BrandColors` (`core/design`): black ground, white text, hot pink accent, cyan for AR guides, neon green for ok. The old app's scheme. Shapes: rectangles with an accent outline; convey has no rectangle, so chips use its Soft set with `gxrOutline()` and scrub fields are Square. Plan and phases: `tasks/ui-revamp.md`.
+* Palette: `BrandColors` (`core/design`): black ground, white text, hot pink accent, cyan for AR guides, neon green for ok. The old app's scheme. Shapes: rectangles with an accent outline; chips use convey's `ConveyShapeSet.Rectangle` (0.8.8+) with `gxrOutline()`, and scrub fields are Square. Plan and phases: `tasks/ui-revamp.md`.
 
 The Rail is retired; section 1 describes its replacement.
 

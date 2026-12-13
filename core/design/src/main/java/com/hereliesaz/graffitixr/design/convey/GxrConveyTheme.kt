@@ -42,17 +42,17 @@ data class GxrSwitchColors(
 
 object GxrConvey {
     /**
- * convey offers no rectangle: its shape sets are Pill, Soft and Organic. Soft is the squarest, so that is
- * what the app uses, with a hot-pink outline (see [gxrOutline]) to carry the old outlined-button look.
+ * convey 0.8.8 added a Rectangle shape set (Pill, Soft, Organic, Rectangle). The app uses it, with a hot-pink
+ * outline (see [gxrOutline]) to carry the old outlined-button look.
  */
     val Style: ConveyStyle = ConveyStyle(
         tone = ConveyTone.Accent(BrandColors.Accent, BrandColors.Ink),
-        shape = ConveyShapeSet.Soft,
+        shape = ConveyShapeSet.Rectangle,
     )
 
     /** The outline every chip and card wears: the former UI's rectangle-with-an-outline, in the accent. */
     val OutlineWidth = 1.5.dp
-    val ControlShape = ConveyShapeSet.Soft.control
+    val ControlShape = ConveyShapeSet.Rectangle.control
 
     /** Bone number on a raised ink disc, accent outline, dot and line. */
     fun scrubColors(): ConveyScrubColors = ConveyScrubColors(

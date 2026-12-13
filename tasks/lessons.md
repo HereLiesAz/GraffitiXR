@@ -10,5 +10,5 @@
 
 ~~~
 - A control that cannot be used right now is not shown (user rule). No greyed, locked or disabled controls: filter them out of lists, switches and chip rows.
-- "Change the appearance of convey's components" means match the former UI: rectangles with outlines, and the old palette (hot pink, cyan, neon green on black, white text). I invented an orange palette and left convey pills; the user did not ask for either. Read what the app looked like before changing its look. convey 0.8.7 has no rectangle shape set (Pill, Soft, Organic), so chips use Soft plus an accent outline and scrub fields use Square.
+- "Change the appearance of convey's components" means match the former UI: rectangles with outlines, and the old palette (hot pink, cyan, neon green on black, white text). I invented an orange palette and left convey pills; the user did not ask for either. Read what the app looked like before changing its look. convey 0.8.8 has `ConveyShapeSet.Rectangle` (0.8.7 did not), so chips use it plus an accent outline and scrub fields use Square.
 ~~~
