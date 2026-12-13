@@ -70,7 +70,7 @@ private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, 
     val colors = GxrConvey.chipColors
     val content = if (state.selected) colors.onSelected else colors.onUnselected
     ConveyChip(
-        modifier = modifier.heightIn(min = 40.dp),
+        modifier = modifier.heightIn(min = 40.dp).gxrOutline(),
         selected = state.selected,
         onClick = onClick,
         selectedColor = colors.selected,
@@ -112,7 +112,7 @@ fun LockToWallButton(
 ) {
     val colors = GxrConvey.chipColors
     ConveyChip(
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 44.dp).gxrOutline(),
         selected = true,
         onClick = onClick,
         selectedColor = colors.selected,

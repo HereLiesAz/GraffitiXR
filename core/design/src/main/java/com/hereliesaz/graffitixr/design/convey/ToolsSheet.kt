@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,8 +80,8 @@ private fun Tile(tile: ToolTile, modifier: Modifier) {
     Column(
         modifier = modifier
             .heightIn(min = 96.dp)
-            .clip(RoundedCornerShape(20.dp))
             .background(bg)
+            .border(1.5.dp, BrandColors.Accent)
             .clickable(role = Role.Button, onClick = tile.onClick)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

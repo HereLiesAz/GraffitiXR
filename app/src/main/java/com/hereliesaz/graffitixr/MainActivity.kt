@@ -1,6 +1,7 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainActivity.kt
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import com.hereliesaz.graffitixr.common.util.StencilTones
 import android.Manifest
 import android.content.pm.PackageManager
@@ -3103,7 +3104,7 @@ private fun ConveyActionButton(
 ) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
     compose.conveyance.foundation.ConveyChip(
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 44.dp).gxrOutline(),
         selected = selected,
         onClick = onClick,
         selectedColor = selectedColor,

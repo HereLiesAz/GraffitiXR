@@ -40,7 +40,7 @@ fun GxrDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = androidx.compose.ui.graphics.RectangleShape,
         containerColor = DialogSurface,
         titleContentColor = White,
         textContentColor = White,

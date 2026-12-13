@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +29,7 @@ fun GxrButton(
     val colors = GxrConvey.chipColors
     val primary = kind == GxrButtonKind.Primary
     ConveyChip(
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = 44.dp).gxrOutline(),
         selected = primary,
         onClick = if (enabled) onClick else ({}),
         selectedColor = colors.selected,

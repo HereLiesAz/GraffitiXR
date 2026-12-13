@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -44,8 +45,8 @@ fun StageSwitch(
     Box(
         modifier = modifier
             .height(StageSwitchHeight)
-            .clip(CircleShape)
             .background(BrandColors.Glass)
+            .border(1.5.dp, BrandColors.Accent)
             .padding(StageSwitchInset),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr
 
+import androidx.compose.foundation.border
+import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -134,7 +136,8 @@ internal fun StageChrome(
                     // bounds while it is dragged, and that must stay visible over the stage bar and the camera.
                     Box(
                         Modifier.zIndex(10f).padding(horizontal = 8.dp)
-                            .background(BrandColors.Panel, RoundedCornerShape(24.dp))
+                            .background(BrandColors.Panel)
+                            .border(1.5.dp, BrandColors.Accent)
                             .pointerInput(Unit) {
                                 // Watch, never consume: the fields underneath still get the touch.
                                 awaitPointerEventScope {
@@ -165,7 +168,7 @@ internal fun StageChrome(
                 if (stage == Stage.PICTURE && hasPicture) {
                     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
                     compose.conveyance.foundation.ConveyChip(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 60.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 60.dp).gxrOutline(),
                         selected = true,
                         onClick = { onStage(Stage.PLACE) },
                         selectedColor = colors.selected,
@@ -212,7 +215,7 @@ internal fun StageChrome(
                     if (stage == Stage.PAINT && curtainActive) {
                         val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
                         compose.conveyance.foundation.ConveyChip(
-                            modifier = Modifier.heightIn(min = 44.dp),
+                            modifier = Modifier.heightIn(min = 44.dp).gxrOutline(),
                             selected = true,
                             onClick = onShowWholePicture,
                             selectedColor = colors.selected,
@@ -303,7 +306,7 @@ private fun ToolChip(entry: ToolEntry, kids: List<ToolEntry>, onDismiss: () -> U
 private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
     compose.conveyance.foundation.ConveyChip(
-        modifier = Modifier.heightIn(min = 44.dp),
+        modifier = Modifier.heightIn(min = 44.dp).gxrOutline(),
         selected = selected,
         onClick = onClick,
         selectedColor = colors.selected,

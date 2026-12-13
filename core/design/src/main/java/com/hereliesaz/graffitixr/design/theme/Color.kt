@@ -37,4 +37,4 @@ val DisabledContainer = BrandColors.Raised
 val DisabledContent = Color(0x99FFFFFF)
 
 /** The one shape of every HUD pill, card and banner over the camera. */
-val HudPillShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+val HudPillShape = androidx.compose.ui.graphics.RectangleShape

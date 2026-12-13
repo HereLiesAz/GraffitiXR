@@ -1,6 +1,7 @@
 // FILE: feature/dashboard/src/main/java/com/hereliesaz/graffitixr/feature/dashboard/ProjectLibraryScreen.kt
 package com.hereliesaz.graffitixr.feature.dashboard
 
+import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -196,6 +197,7 @@ fun ProjectLibraryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
+                                .gxrOutline()
                                 .clickable { onLoadProject(project) },
                         ) {
                             // The project's design imagery fills the whole box (full-bleed); the
