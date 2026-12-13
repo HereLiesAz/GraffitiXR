@@ -98,3 +98,8 @@ Every UI component is a convey composable unless convey has nothing for the need
 ## One function, one place
 
 The Tools sheet does not repeat what the stage chrome offers. Not listed there: Design and AR entries (the Picture/Place/Paint bar), Mockup, Doodle and Surface Outline (the Place chips), the AR lock (Lock to wall), and Invert, Lines and tone adjustment (the tray). They still exist as registered tools, because the chips and buttons call them; `CHROME_OWNED_TOOLS` and `CHROME_OWNED_MODES` in `StageChrome.kt` are the list. The "Place on wall" and "Lock to wall" buttons are gone: the Place tab and the Paint tab do that (tapping Paint from Place locks the placement). A new control goes in one place only.
+
+## Overlay
+
+Overlay is a fallback (offered only when AR cannot track) and has no stage, but it has AR's adjustment tools: the tone tray with opacity is always up when there is a picture, and a drag that starts at a screen edge pulls the curtain along that axis, with the eye button to show the whole picture again. A drag that starts anywhere else still moves the design. The curtain is drawn in Compose here (`MainScreen.kt`), not in the AR renderer's shader.
+
