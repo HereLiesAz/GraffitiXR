@@ -60,7 +60,7 @@ fun Knob(
             label = text,
             axis = ConveyScrubAxis.Vertical,
             size = ConveyScrubSize.Diameter(64.dp),
-            shape = ConveyScrubShape.Circle,
+            shape = ConveyScrubShape.Square,
             colors = GxrConvey.scrubColors(),
             valueRange = (valueRange.start * 100f)..(valueRange.endInclusive * 100f),
             step = 1f,

@@ -1147,11 +1147,7 @@ fun MainScreen(
                     .background(Color.Black.copy(alpha = 0.45f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(56.dp),
-                    color = com.hereliesaz.graffitixr.design.theme.HotPink,
-                    strokeWidth = 4.dp
-                )
+                com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = null, width = 160.dp)
             }
         }
 

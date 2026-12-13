@@ -89,8 +89,11 @@ fun GraffitiXRTheme(
         Surface(
             color = colorScheme.background,
             modifier = Modifier.fillMaxSize(),
-            content = content
-        )
+        ) {
+            // One convey system for the whole app, in the app's palette and shapes, so every convey element
+            // (sheet, field, notice, hold, card) draws in them and not in convey's own Material baseline.
+            com.hereliesaz.graffitixr.design.convey.GxrConveyTheme(content = content)
+        }
     }
 }
 

@@ -44,10 +44,7 @@ fun CalibrationOverlay(
                 "Hold the phone so it sees the surface. Tap the surface to calibrate.",
                 color = Color.White,
             )
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = progress, modifier = Modifier.fillMaxWidth())
         }
     }
 }

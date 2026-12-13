@@ -1,10 +1,7 @@
 package com.hereliesaz.graffitixr.feature.dashboard
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +15,8 @@ import androidx.compose.ui.text.input.ImeAction
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.components.GxrDialog
 import com.hereliesaz.graffitixr.design.theme.AppStrings
-import com.hereliesaz.graffitixr.design.theme.HotPink
+import compose.conveyance.foundation.ConveyField
+import compose.conveyance.foundation.ConveyState
 
 @Composable
 fun SaveProjectDialog(
@@ -42,22 +40,16 @@ fun SaveProjectDialog(
         dismissLabel = strings.common.cancel,
         onDismiss = { if (!isBusy) onDismissRequest() },
     ) {
-        OutlinedTextField(
+        // convey's field: the label travels up when there is a value; busy is its own state (async work in
+        // place), which also stops it taking input, so there is no disabled field.
+        ConveyField(
             value = name,
             onValueChange = { name = it },
-            enabled = !isBusy,
-            singleLine = true,
-            placeholder = { Text(strings.editor.saveProjectHint) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { save() }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = HotPink,
-                unfocusedBorderColor = HotPink.copy(alpha = 0.6f),
-                cursorColor = HotPink,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-            ),
+            label = strings.editor.saveProjectHint,
             modifier = Modifier.fillMaxWidth(),
+            state = if (isBusy) ConveyState.Yielding else ConveyState.Rest,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onSubmit = { save() },
         )
     }
 }

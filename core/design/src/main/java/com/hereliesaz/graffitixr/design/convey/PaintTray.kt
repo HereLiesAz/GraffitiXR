@@ -132,7 +132,7 @@ private fun TrayField(
             label = label,
             axis = ConveyScrubAxis.Vertical,
             size = ConveyScrubSize.Diameter(76.dp),
-            shape = ConveyScrubShape.Circle,
+            shape = ConveyScrubShape.Square,
             colors = GxrConvey.scrubColors(),
             valueRange = range,
             step = 1f,
