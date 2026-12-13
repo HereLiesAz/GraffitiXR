@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FlashlightOff
+import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +74,8 @@ private val CHROME_OWNED_TOOLS = setOf(
     "design.invert",     // the tray's Invert
     "design.outline",    // the tray's Lines
     "design.adjust",     // the tray's tone fields
+    "mode.ar.light",     // the flashlight button
+    "mode.overlay.light", // the flashlight button
 )
 
 /** Modes the chrome enters itself: Design and AR by the stage bar, Mockup by its Place chip. */
@@ -105,6 +110,10 @@ internal fun StageChrome(
     onMockup: () -> Unit,
     curtainActive: Boolean = false,
     onShowWholePicture: () -> Unit = {},
+    isRightHanded: Boolean = true,
+    flashlightAvailable: Boolean = false,
+    flashlightOn: Boolean = false,
+    onFlashlight: () -> Unit = {},
     undoCount: Int = 0,
     redoCount: Int = 0,
     resetActive: Boolean = false,
@@ -190,6 +199,49 @@ internal fun StageChrome(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val chipColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
+                    // Settings (it opens the Tools sheet, Settings among its entries) on the thumb's far side,
+                    // the flashlight where the Tools button was. Left-handed mirrors them.
+                    val settings: @Composable () -> Unit = {
+                        com.hereliesaz.graffitixr.design.components.GxrChip(
+                            onClick = { onToolsOpen(!toolsOpen) },
+                            selected = toolsOpen,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = stringResource(DesignR.string.stage_tools),
+                                tint = if (toolsOpen) chipColors.onSelected else chipColors.onUnselected,
+                            )
+                        }
+                    }
+                    val flashlight: @Composable () -> Unit = {
+                        // Only where a light can be used (AR, Overlay): what cannot be used is not shown.
+                        if (flashlightAvailable) {
+                            com.hereliesaz.graffitixr.design.components.GxrChip(
+                                onClick = onFlashlight,
+                                selected = flashlightOn,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                            ) {
+                                Icon(
+                                    imageVector = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
+                                    contentDescription = stringResource(DesignR.string.nav_light),
+                                    tint = if (flashlightOn) chipColors.onSelected else chipColors.onUnselected,
+                                )
+                            }
+                        }
+                    }
+                    val wholePicture: @Composable () -> Unit = {
+                        if (stage == Stage.PAINT && curtainActive) {
+                            com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onShowWholePicture, selected = true) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Visibility,
+                                    contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
+                                    tint = chipColors.onSelected,
+                                )
+                            }
+                        }
+                    }
+                    if (isRightHanded) settings() else flashlight()
                     if (stage != null) {
                         StageSwitch(
                             modifier = Modifier.weight(1f),
@@ -202,22 +254,11 @@ internal fun StageChrome(
                                 paint = stringResource(DesignR.string.stage_paint),
                             ),
                         )
+                    } else {
+                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                     }
-                    if (stage == Stage.PAINT && curtainActive) {
-                        val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-                        com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onShowWholePicture, selected = true) {
-                            Icon(
-                                imageVector = Icons.Outlined.Visibility,
-                                contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
-                                tint = colors.onSelected,
-                            )
-                        }
-                    }
-                    Pill(
-                        text = stringResource(DesignR.string.stage_tools),
-                        selected = toolsOpen,
-                        onClick = { onToolsOpen(!toolsOpen) },
-                    )
+                    wholePicture()
+                    if (isRightHanded) flashlight() else settings()
                 }
             }
             if (toolsOpen) {
@@ -337,6 +378,7 @@ internal fun StageChromeHost(
         editorUiState.modeAdjustments[mode] ?: com.hereliesaz.graffitixr.common.model.ModeAdjustment()
     }
     fun tool(id: String) = tools.firstOrNull { it.id == id }
+    val flashlightTool = (tool("mode.ar.light") ?: tool("mode.overlay.light"))?.takeIf { !it.disabled && it.onClick != null }
     fun setLocked(want: Boolean) {
         if (locked != want) editorViewModel.onToggleModeTransformLocked(ar)
     }
@@ -393,6 +435,10 @@ internal fun StageChromeHost(
         onEdges = { tool("mode.ar.outline")?.onClick?.invoke() },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
+        isRightHanded = editorUiState.isRightHanded,
+        flashlightAvailable = flashlightTool != null,
+        flashlightOn = arUiState.isFlashlightOn,
+        onFlashlight = { flashlightTool?.onClick?.invoke() },
         onShowWholePicture = { editorViewModel.onShowWholePicture() },
         undoCount = editorUiState.undoCount,
         redoCount = editorUiState.redoCount,
