@@ -546,28 +546,16 @@ private fun CoverageGlowSettings(
         }
     }
 
-    val percent = (appearance.safeIntensity * 100f).roundToInt()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = strings.settings.glowIntensity, fontWeight = FontWeight.Medium)
-        Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
-    }
     compose.conveyance.foundation.ConveySlider(
         appearance.safeIntensity,
         onIntensityChanged,
         strings.settings.glowIntensity,
         modifier = Modifier.fillMaxWidth(),
-        // The row above already says what this is, in the app's face; convey's own title (set in a system
-        // face) is kept for the screen reader and drawn invisible. The handle is square, in the scrub colours.
+        // convey's slider carries its own title and value; the handle takes the app's square scrub look.
         shape = compose.conveyance.foundation.ConveyScrubShape.Square,
         colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
-        titleColor = Color.Transparent,
         valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
+        valueLabel = { "${(it * 100f).roundToInt()}%" },
     )
 
     SettingsItem(
@@ -609,24 +597,14 @@ private fun AnticipationSettingsControls(
 
 @Composable
 private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = "$value", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
-    }
     compose.conveyance.foundation.ConveySlider(
         value.toFloat(),
         { v -> val n = v.roundToInt(); if (n != value) onChanged(n) },
         label,
         modifier = Modifier.fillMaxWidth(),
-        // The row above already says what this is, in the app's face; convey's own title (set in a system
-        // face) is kept for the screen reader and drawn invisible. The handle is square, in the scrub colours.
+        // convey's slider carries its own title and value; the handle takes the app's square scrub look.
         shape = compose.conveyance.foundation.ConveyScrubShape.Square,
         colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
-        titleColor = Color.Transparent,
         valueRange = min.toFloat()..max.toFloat(),
         step = 1f,
     )
@@ -634,26 +612,16 @@ private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged:
 
 @Composable
 private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit) {
-    val percent = (value * 100f).roundToInt()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
-    }
     compose.conveyance.foundation.ConveySlider(
         value,
         onChanged,
         label,
         modifier = Modifier.fillMaxWidth(),
-        // The row above already says what this is, in the app's face; convey's own title (set in a system
-        // face) is kept for the screen reader and drawn invisible. The handle is square, in the scrub colours.
+        // convey's slider carries its own title and value; the handle takes the app's square scrub look.
         shape = compose.conveyance.foundation.ConveyScrubShape.Square,
         colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
-        titleColor = Color.Transparent,
         valueRange = 0f..1f,
+        valueLabel = { "${(it * 100f).roundToInt()}%" },
     )
 }
 
