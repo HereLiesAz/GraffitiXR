@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Zet het ontwerp vast zodat knijpen en slepen het niet verplaatsen. Tik nogmaals op Vergrendelen om het los te maken.</string>
+    <string name="nav_lock_info">Zet het ontwerp vast zodat knijpen en slepen het niet verplaatsen. Tik nogmaals op Bevriezen om het los te maken.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Verwijderen</string>
     <string name="new_project_name">Nieuw project</string>
 
-    <string name="lock_button">Slot</string>
+    <string name="lock_button">Bevriezen</string>
 
     <string name="freeze_button">Bevriezen</string>
 
@@ -849,7 +849,7 @@
     <string name="msg_share_failed">Project kon niet worden voorbereid om te delen. Probeer het opnieuw.</string>
     <string name="msg_export_failed">Exporteren mislukt. Probeer het opnieuw.</string>
     <string name="status_preparing_tracking">AR voorbereiden…</string>
-    <string name="msg_locked">Vergrendeld. Tik nogmaals op Vergrendelen om het te verplaatsen.</string>
+    <string name="msg_locked">Bevroren. Tik nogmaals op Bevriezen om het te verplaatsen.</string>
     <string name="msg_export_timeout">Exporteren duurde te lang. Probeer het opnieuw.</string>
     <string name="msg_project_save_failed">Project kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="coop_none_title">Geen sessies gevonden</string>
@@ -874,7 +874,6 @@
     <string name="stage_place">Plaatsen</string>
     <string name="stage_paint">Verven</string>
     <string name="stage_tools">Gereedschap</string>
-    <string name="stage_lock_to_wall">Vastzetten op muur</string>
     <string name="tray_opacity">Dekking</string>
     <string name="tray_light">Licht</string>
     <string name="tray_contrast">Contrast</string>

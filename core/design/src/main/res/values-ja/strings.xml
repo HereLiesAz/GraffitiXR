@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">デザインを固定し、ピンチやドラッグで動かないようにします。もう一度ロックをタップすると解除します。</string>
+    <string name="nav_lock_info">デザインを固定し、ピンチやドラッグで動かないようにします。もう一度フリーズをタップすると解除します。</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">削除</string>
     <string name="new_project_name">新規プロジェクト</string>
 
-    <string name="lock_button">ロック</string>
+    <string name="lock_button">フリーズ</string>
 
     <string name="freeze_button">フリーズ</string>
 
@@ -853,7 +853,7 @@
     <string name="msg_share_failed">共有の準備ができませんでした。もう一度お試しください。</string>
     <string name="msg_export_failed">書き出しに失敗しました。もう一度お試しください。</string>
     <string name="status_preparing_tracking">AR を準備中…</string>
-    <string name="msg_locked">ロックしました。動かすにはもう一度ロックをタップします。</string>
+    <string name="msg_locked">フリーズしました。動かすにはもう一度フリーズをタップします。</string>
     <string name="msg_export_timeout">書き出しがタイムアウトしました。もう一度お試しください。</string>
     <string name="msg_project_save_failed">プロジェクトを保存できませんでした。もう一度お試しください。</string>
     <string name="coop_none_title">セッションが見つかりません</string>
@@ -878,7 +878,6 @@
     <string name="stage_place">配置</string>
     <string name="stage_paint">ペイント</string>
     <string name="stage_tools">ツール</string>
-    <string name="stage_lock_to_wall">壁に固定</string>
     <string name="tray_opacity">不透明度</string>
     <string name="tray_light">明るさ</string>
     <string name="tray_contrast">コントラスト</string>

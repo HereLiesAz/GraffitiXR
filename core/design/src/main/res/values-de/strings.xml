@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Fixiert das Design, damit Ziehen und Zoomen es nicht verschieben. Tippe erneut auf Sperren, um es zu lösen.</string>
+    <string name="nav_lock_info">Fixiert das Design, damit Ziehen und Zoomen es nicht verschieben. Tippe erneut auf Einfrieren, um es zu lösen.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Löschen</string>
     <string name="new_project_name">Neues Projekt</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Sperren</string>
+    <string name="lock_button">Einfrieren</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Einfrieren</string>
 
@@ -844,7 +844,7 @@
     <string name="msg_share_failed">Projekt konnte nicht zum Teilen vorbereitet werden. Versuch es erneut.</string>
     <string name="msg_export_failed">Export fehlgeschlagen. Versuch es erneut.</string>
     <string name="status_preparing_tracking">AR wird vorbereitet…</string>
-    <string name="msg_locked">Gesperrt. Tippe erneut auf Sperren, um es zu bewegen.</string>
+    <string name="msg_locked">Eingefroren. Tippe erneut auf Einfrieren, um es zu bewegen.</string>
     <string name="msg_export_timeout">Zeitüberschreitung beim Export. Versuch es erneut.</string>
     <string name="msg_project_save_failed">Projekt konnte nicht gespeichert werden. Versuch es erneut.</string>
     <string name="coop_none_title">Keine Sitzungen gefunden</string>
@@ -869,7 +869,6 @@
     <string name="stage_place">Platzieren</string>
     <string name="stage_paint">Malen</string>
     <string name="stage_tools">Werkzeuge</string>
-    <string name="stage_lock_to_wall">An Wand fixieren</string>
     <string name="tray_opacity">Deckkraft</string>
     <string name="tray_light">Licht</string>
     <string name="tray_contrast">Kontrast</string>

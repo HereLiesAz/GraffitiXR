@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Fija el diseño para que pellizcar y arrastrar no lo muevan. Toca Bloquear otra vez para soltarlo.</string>
+    <string name="nav_lock_info">Fija el diseño para que pellizcar y arrastrar no lo muevan. Toca Congelar otra vez para soltarlo.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Eliminar</string>
     <string name="new_project_name">Nuevo Proyecto</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Bloquear</string>
+    <string name="lock_button">Congelar</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Congelar</string>
 
@@ -844,7 +844,7 @@
     <string name="msg_share_failed">No se pudo preparar el proyecto para compartir. Inténtalo de nuevo.</string>
     <string name="msg_export_failed">Error al exportar. Inténtalo de nuevo.</string>
     <string name="status_preparing_tracking">Preparando AR…</string>
-    <string name="msg_locked">Bloqueado. Toca Bloquear otra vez para moverlo.</string>
+    <string name="msg_locked">Congelado. Toca Congelar otra vez para moverlo.</string>
     <string name="msg_export_timeout">La exportación tardó demasiado. Inténtalo de nuevo.</string>
     <string name="msg_project_save_failed">No se pudo guardar el proyecto. Inténtalo de nuevo.</string>
     <string name="coop_none_title">No se encontraron sesiones</string>
@@ -869,7 +869,6 @@
     <string name="stage_place">Ubicar</string>
     <string name="stage_paint">Pintar</string>
     <string name="stage_tools">Herramientas</string>
-    <string name="stage_lock_to_wall">Fijar a la pared</string>
     <string name="tray_opacity">Opacidad</string>
     <string name="tray_light">Luz</string>
     <string name="tray_contrast">Contraste</string>

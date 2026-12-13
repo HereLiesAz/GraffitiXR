@@ -1737,7 +1737,9 @@ class MainActivity : AppCompatActivity() {
                                     Row(
                                         modifier = Modifier
                                             .align(Alignment.TopCenter)
-                                            .padding(top = 16.dp)
+                                            // Under the close-up progress pill when that is up: both sat at 16dp on the
+                                            // same centre and overprinted each other.
+                                            .padding(top = if (closeUpProgress != null) 72.dp else 16.dp)
                                             .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -2641,13 +2643,6 @@ class MainActivity : AppCompatActivity() {
                         disabled = showLibrary,
                         onClick = { arViewModel.toggleFlashlight() },
                     )
-                    azRailSubItem(
-                        id = "mode.ar.lock",
-                        hostId = railHostOf("mode.ar.lock"),
-                        text = strings.editor.lock,
-                        disabled = showLibrary,
-                        onClick = { editorViewModel.onToggleModeTransformLocked(EditorMode.AR) },
-                    )
                     // Freeze in AR, as in Trace: the whole touchscreen locked while painting, so a
                     // hand, a sleeve or a pocket can't drag the design, switch modes or re-capture.
                     azRailSubItem(
@@ -2978,8 +2973,6 @@ class MainActivity : AppCompatActivity() {
                 if (isWaitingForTap) azHighlight("doodle.create")
                 if (arUiState.isFlashlightOn) azHighlight("mode.ar.light")
                 if (arUiState.outline.active) azHighlight("mode.ar.outline")
-                if (editorUiState.modeAdjustments[EditorMode.AR]?.isTransformLocked == true)
-                    azHighlight("mode.ar.lock")
                 if (arUiState.coopRole == CoopRole.HOST) azHighlight("coop.host")
                 if (arUiState.coopRole == CoopRole.GUEST) azHighlight("coop.join")
             }
@@ -4082,7 +4075,9 @@ private fun OutlinePanel(
             saved = outline.grabbed >= 0,
             onClick = onShutter,
             label = nav.outlinePlaceCd,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp),
+            // Above the stage chrome (Place chips, stage bar), which owns the bottom of the screen: at 32dp the
+            // shutter sat behind the stage bar.
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 160.dp),
         )
     }
 }

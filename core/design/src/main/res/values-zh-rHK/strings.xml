@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">固定設計，捏合和拖曳都不會移動它。再按一次「鎖定」即可解除。</string>
+    <string name="nav_lock_info">固定設計，捏合和拖曳都不會移動它。再按一次「凍結定」即可解除。</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">刪除</string>
     <string name="new_project_name">新專案</string>
 
-    <string name="lock_button">鎖</string>
+    <string name="lock_button">凍結</string>
 
     <string name="freeze_button">凍結</string>
 
@@ -848,7 +848,7 @@
     <string name="msg_share_failed">無法準備要分享的專案。請再試一次。</string>
     <string name="msg_export_failed">匯出失敗。請再試一次。</string>
     <string name="status_preparing_tracking">正在準備 AR…</string>
-    <string name="msg_locked">已鎖定。再按一次「鎖定」即可移動。</string>
+    <string name="msg_locked">已凍結定。再按一次「凍結定」即可移動。</string>
     <string name="msg_export_timeout">匯出逾時。請再試一次。</string>
     <string name="msg_project_save_failed">無法儲存專案。請再試一次。</string>
     <string name="coop_none_title">找不到工作階段</string>
@@ -873,7 +873,6 @@
     <string name="stage_place">定位</string>
     <string name="stage_paint">繪製</string>
     <string name="stage_tools">工具</string>
-    <string name="stage_lock_to_wall">鎖定到牆面</string>
     <string name="tray_opacity">不透明度</string>
     <string name="tray_light">亮度</string>
     <string name="tray_contrast">對比度</string>

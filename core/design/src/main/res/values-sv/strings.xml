@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Fäster designen så att nyp och drag inte flyttar den. Tryck på Lås igen för att släppa den.</string>
+    <string name="nav_lock_info">Fäster designen så att nyp och drag inte flyttar den. Tryck på Frysa igen för att släppa den.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Radera</string>
     <string name="new_project_name">Nytt projekt</string>
 
-    <string name="lock_button">Låsa</string>
+    <string name="lock_button">Frysa</string>
 
     <string name="freeze_button">Frysa</string>
 
@@ -848,7 +848,7 @@
     <string name="msg_share_failed">Kunde inte förbereda projektet för delning. Försök igen.</string>
     <string name="msg_export_failed">Exporten misslyckades. Försök igen.</string>
     <string name="status_preparing_tracking">Förbereder AR…</string>
-    <string name="msg_locked">Låst. Tryck på Lås igen för att flytta den.</string>
+    <string name="msg_locked">Fruset. Tryck på Frysa igen för att flytta den.</string>
     <string name="msg_export_timeout">Exporten tog för lång tid. Försök igen.</string>
     <string name="msg_project_save_failed">Kunde inte spara projektet. Försök igen.</string>
     <string name="coop_none_title">Inga sessioner hittades</string>
@@ -873,7 +873,6 @@
     <string name="stage_place">Placera</string>
     <string name="stage_paint">Måla</string>
     <string name="stage_tools">Verktyg</string>
-    <string name="stage_lock_to_wall">Lås mot väggen</string>
     <string name="tray_opacity">Opacitet</string>
     <string name="tray_light">Ljus</string>
     <string name="tray_contrast">Kontrast</string>

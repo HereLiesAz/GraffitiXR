@@ -35,8 +35,8 @@ import compose.conveyance.foundation.ConveyChip
 data class ChipState(val label: String, val stateLine: String, val selected: Boolean = false)
 
 /**
- * Points, Edges and Mockup as three equal chips (icon, label, mono state line), then the Lock to wall
- * button. Each chip reports its own state; none explains itself.
+ * Points, Edges and Mockup as three chips (icon, label, mono state line). Each chip reports its own state;
+ * none explains itself. Locking is the Paint tab, not a button here.
  */
 @Composable
 fun PlaceChips(
@@ -46,10 +46,7 @@ fun PlaceChips(
     onPoints: () -> Unit,
     onEdges: () -> Unit,
     onMockup: () -> Unit,
-    lockLabel: String,
-    onLock: () -> Unit,
     modifier: Modifier = Modifier,
-    lockStateLine: String? = null,
 ) {
     Column(
         modifier = modifier,
@@ -62,7 +59,6 @@ fun PlaceChips(
             edges?.let { PlaceChip(Icons.Outlined.Timeline, it, onEdges, Modifier) }
             mockup?.let { PlaceChip(Icons.Outlined.Image, it, onMockup, Modifier) }
         }
-        LockToWallButton(lockLabel, onLock, stateLine = lockStateLine)
     }
 }
 
@@ -89,33 +85,6 @@ private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, 
                 maxLines = 1,
                 modifier = Modifier.padding(start = 6.dp),
             )
-        }
-    }
-}
-
-/** The Heroic act of the Place stage: accent fill, ink text, as a selected [GxrChip]. */
-@Composable
-fun LockToWallButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    stateLine: String? = null,
-) {
-    val colors = GxrConvey.chipColors
-    GxrChip(onClick = onClick, modifier = modifier, selected = true) {
-        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.onSelected, modifier = Modifier.size(22.dp))
-            Column(Modifier.padding(start = 10.dp)) {
-                Text(label, style = MaterialTheme.typography.titleMedium, color = colors.onSelected)
-                if (stateLine != null) {
-                    Text(
-                        stateLine,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = colors.onSelected,
-                    )
-                }
-            }
         }
     }
 }

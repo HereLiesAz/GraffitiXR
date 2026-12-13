@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Fest designet så kniping og dra ikke flytter det. Trykk på Lås igjen for å løsne det.</string>
+    <string name="nav_lock_info">Fest designet så kniping og dra ikke flytter det. Trykk på Fryse igjen for å løsne det.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Slett</string>
     <string name="new_project_name">Nytt prosjekt</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Låse</string>
+    <string name="lock_button">Fryse</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Fryse</string>
 
@@ -844,7 +844,7 @@
     <string name="msg_share_failed">Kunne ikke klargjøre prosjektet for deling. Prøv igjen.</string>
     <string name="msg_export_failed">Eksporten mislyktes. Prøv igjen.</string>
     <string name="status_preparing_tracking">Klargjør AR…</string>
-    <string name="msg_locked">Låst. Trykk på Lås igjen for å flytte det.</string>
+    <string name="msg_locked">Fryst. Trykk på Fryse igjen for å flytte det.</string>
     <string name="msg_export_timeout">Eksporten tok for lang tid. Prøv igjen.</string>
     <string name="msg_project_save_failed">Kunne ikke lagre prosjektet. Prøv igjen.</string>
     <string name="coop_none_title">Fant ingen økter</string>
@@ -869,7 +869,6 @@
     <string name="stage_place">Plasser</string>
     <string name="stage_paint">Mal</string>
     <string name="stage_tools">Verktøy</string>
-    <string name="stage_lock_to_wall">Lås til veggen</string>
     <string name="tray_opacity">Dekkevne</string>
     <string name="tray_light">Lys</string>
     <string name="tray_contrast">Kontrast</string>

@@ -202,7 +202,7 @@
     <string name="nav_help_info">Appuyez sur n\'importe quel bouton pendant que l\'Aide est active pour voir ce qu\'il fait.</string>
     <string name="nav_light">Lumière</string>
     <string name="nav_light_info">Activer/désactiver la lampe de poche de l\'appareil pour éclairer votre mur en travaillant par faible luminosité.</string>
-    <string name="nav_lock_info">Fige le design pour que pincer et glisser ne le déplacent pas. Touchez à nouveau Verrouiller pour le libérer.</string>
+    <string name="nav_lock_info">Fige le design pour que pincer et glisser ne le déplacent pas. Touchez à nouveau Geler pour le libérer.</string>
     <string name="nav_size">Taille</string>
     <string name="nav_color">Couleur</string>
     <string name="nav_kern">Créne</string>
@@ -222,7 +222,7 @@
     <string name="flatten_all">Aplatir tout</string>
     <string name="delete">Supprimer</string>
     <string name="new_project_name">Nouveau projet</string>
-    <string name="lock_button">Verrouiller</string>
+    <string name="lock_button">Geler</string>
     <string name="freeze_button">Geler</string>
     <string name="wall_source_title">Choisir Photo Mur</string>
     <string name="wall_source_text">Comment souhaitez-vous définir le mur d\'arrière-plan ?</string>
@@ -580,7 +580,7 @@
     <string name="msg_share_failed">Impossible de préparer le projet pour le partage. Réessayez.</string>
     <string name="msg_export_failed">Échec de l\'export. Réessayez.</string>
     <string name="status_preparing_tracking">Préparation de l\'AR…</string>
-    <string name="msg_locked">Verrouillé. Touchez à nouveau Verrouiller pour le déplacer.</string>
+    <string name="msg_locked">Gelé. Touchez à nouveau Geler pour le déplacer.</string>
     <string name="msg_export_timeout">L\'export a expiré. Réessayez.</string>
     <string name="msg_project_save_failed">Impossible d\'enregistrer le projet. Réessayez.</string>
     <string name="coop_none_title">Aucune session trouvée</string>
@@ -605,7 +605,6 @@
     <string name="stage_place">Placer</string>
     <string name="stage_paint">Peindre</string>
     <string name="stage_tools">Outils</string>
-    <string name="stage_lock_to_wall">Fixer au mur</string>
     <string name="tray_opacity">Opacité</string>
     <string name="tray_light">Lumière</string>
     <string name="tray_contrast">Contraste</string>

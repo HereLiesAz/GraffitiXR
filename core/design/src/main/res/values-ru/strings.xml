@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Закрепляет дизайн, чтобы щипки и перетаскивание его не сдвигали. Нажмите «Замок» ещё раз, чтобы освободить.</string>
+    <string name="nav_lock_info">Закрепляет дизайн, чтобы щипки и перетаскивание его не сдвигали. Нажмите «Заморозить» ещё раз, чтобы освободить.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Удалить</string>
     <string name="new_project_name">Новый проект</string>
 
-    <string name="lock_button">Замок</string>
+    <string name="lock_button">Заморозить</string>
 
     <string name="freeze_button">Заморозить</string>
 
@@ -849,7 +849,7 @@
     <string name="msg_share_failed">Не удалось подготовить проект к отправке. Попробуйте снова.</string>
     <string name="msg_export_failed">Ошибка экспорта. Попробуйте снова.</string>
     <string name="status_preparing_tracking">Подготовка AR…</string>
-    <string name="msg_locked">Закреплено. Нажмите «Замок» ещё раз, чтобы двигать.</string>
+    <string name="msg_locked">Заморожено. Нажмите «Заморозить» ещё раз, чтобы двигать.</string>
     <string name="msg_export_timeout">Время экспорта истекло. Попробуйте снова.</string>
     <string name="msg_project_save_failed">Не удалось сохранить проект. Попробуйте снова.</string>
     <string name="coop_none_title">Сеансы не найдены</string>
@@ -874,7 +874,6 @@
     <string name="stage_place">Размещение</string>
     <string name="stage_paint">Покраска</string>
     <string name="stage_tools">Инструменты</string>
-    <string name="stage_lock_to_wall">Закрепить на стене</string>
     <string name="tray_opacity">Непрозрачность</string>
     <string name="tray_light">Свет</string>
     <string name="tray_contrast">Контраст</string>

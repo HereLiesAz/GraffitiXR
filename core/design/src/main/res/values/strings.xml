@@ -166,7 +166,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Pin the design so pinches and drags don\'t move it. Tap Lock again to release it.</string>
+    <string name="nav_lock_info">Pin the design so pinches and drags don\'t move it. Tap Freeze again to release it.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -266,7 +266,7 @@
     <!-- Shown when an image was shared into the app before a project is open, so it can't be added yet. -->
     <string name="shared_image_pick_project">Open or create a project to add the shared image</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Lock</string>
+    <string name="lock_button">Freeze</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Freeze</string>
 
@@ -866,7 +866,7 @@
     <string name="msg_share_failed">Couldn\'t prepare the project to share. Try again.</string>
     <string name="msg_export_failed">Export failed. Try again.</string>
     <string name="status_preparing_tracking">Preparing AR…</string>
-    <string name="msg_locked">Locked. Tap Lock again to move it.</string>
+    <string name="msg_locked">Frozen. Tap Freeze again to move it.</string>
     <string name="msg_export_timeout">Export timed out. Try again.</string>
     <string name="msg_project_save_failed">Couldn\'t save the project. Try again.</string>
     <string name="coop_none_title">No sessions found</string>
@@ -891,7 +891,6 @@
     <string name="stage_place">Place</string>
     <string name="stage_paint">Paint</string>
     <string name="stage_tools">Tools</string>
-    <string name="stage_lock_to_wall">Lock to wall</string>
     <string name="stage_place_on_wall">Place on wall</string>
     <string name="stage_show_whole_picture">Show whole picture</string>
     <string name="tray_opacity">Opacity</string>
