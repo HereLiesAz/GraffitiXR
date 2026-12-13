@@ -1,6 +1,11 @@
 package com.hereliesaz.graffitixr.design.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import com.hereliesaz.graffitixr.design.theme.BrandColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -42,11 +47,12 @@ fun GxrDialog(
     confirmEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
+    // Inside the system bars, on black: the sheet fills the screen and the app draws edge to edge.
+    Box(modifier.fillMaxSize().background(BrandColors.Ink).systemBarsPadding()) {
     ConveySheet(
         open = true,
         title = title,
         onDismiss = onDismiss,
-        modifier = modifier,
         actions = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -70,6 +76,7 @@ fun GxrDialog(
         },
     ) {
         content?.invoke()
+    }
     }
 }
 

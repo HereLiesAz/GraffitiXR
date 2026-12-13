@@ -2,7 +2,7 @@
 
 Source of truth for the design: the concept canvas (artifact 8FmSRDoJKThaAQxt3myqEv). Rules: Conveyance
 (no instruction copy, elements report state, one Heroic Act per screen, reversible destruction).
-Library: `com.github.HereLiesAz.convey:convey:0.8.9` (scrub fields, chips, switches).
+Library: `com.github.HereLiesAz.convey:convey:0.8.10` (scrub fields, chips, switches).
 
 ## Target
 

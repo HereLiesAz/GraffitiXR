@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.dashboard
 
+import androidx.compose.foundation.layout.systemBarsPadding
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -257,15 +258,14 @@ fun SettingsScreen(
             .background(com.hereliesaz.graffitixr.design.theme.BrandColors.Ink)
             .clickable(enabled = true) {}, // Block clicks
     ) {
+        // The whole screen inside the system bars, not a floating rounded card: that left a blank band above and below.
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .fillMaxHeight(0.8f),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxSize(),
+                shape = androidx.compose.ui.graphics.RectangleShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
@@ -546,22 +546,14 @@ private fun CoverageGlowSettings(
         }
     }
 
-    val percent = (appearance.safeIntensity * 100f).roundToInt()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = strings.settings.glowIntensity, fontWeight = FontWeight.Medium)
-        Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
-    }
     compose.conveyance.foundation.ConveySlider(
         appearance.safeIntensity,
         onIntensityChanged,
         strings.settings.glowIntensity,
         modifier = Modifier.fillMaxWidth(),
+        // convey's slider carries its own title and value; the handle takes the app's square scrub look.
+        shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+        colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
         valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
     )
 
@@ -604,19 +596,14 @@ private fun AnticipationSettingsControls(
 
 @Composable
 private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = "$value", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
-    }
     compose.conveyance.foundation.ConveySlider(
         value.toFloat(),
         { v -> val n = v.roundToInt(); if (n != value) onChanged(n) },
         label,
         modifier = Modifier.fillMaxWidth(),
+        // convey's slider carries its own title and value; the handle takes the app's square scrub look.
+        shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+        colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
         valueRange = min.toFloat()..max.toFloat(),
         step = 1f,
     )
@@ -624,20 +611,14 @@ private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged:
 
 @Composable
 private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit) {
-    val percent = (value * 100f).roundToInt()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, fontWeight = FontWeight.Medium)
-        Text(text = "$percent%", color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
-    }
     compose.conveyance.foundation.ConveySlider(
         value,
         onChanged,
         label,
         modifier = Modifier.fillMaxWidth(),
+        // convey's slider carries its own title and value; the handle takes the app's square scrub look.
+        shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+        colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
         valueRange = 0f..1f,
     )
 }

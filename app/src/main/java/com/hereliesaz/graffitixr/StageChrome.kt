@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -167,23 +168,16 @@ internal fun StageChrome(
                 }
                 if (stage == Stage.PICTURE && hasPicture) {
                     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-                    compose.conveyance.foundation.ConveyChip(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 60.dp).gxrOutline(),
-                        selected = true,
+                    com.hereliesaz.graffitixr.design.components.GxrChip(
                         onClick = { onStage(Stage.PLACE) },
-                        selectedColor = colors.selected,
-                        selectedContentColor = colors.onSelected,
-                        unselectedColor = colors.unselected,
-                        unselectedContentColor = colors.onUnselected,
-                        role = Role.Button,
-                        label = {
-                            Text(
-                                text = stringResource(DesignR.string.stage_place_on_wall),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onSelected,
-                            )
-                        },
-                    )
+                        selected = true,
+                    ) {
+                        Text(
+                            text = stringResource(DesignR.string.stage_place_on_wall),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSelected,
+                        )
+                    }
                 }
                 // History, in the chrome rather than a row of its own under the stage bar. What cannot be used
                 // now (nothing to undo or redo) is not shown.
@@ -214,23 +208,13 @@ internal fun StageChrome(
                     }
                     if (stage == Stage.PAINT && curtainActive) {
                         val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-                        compose.conveyance.foundation.ConveyChip(
-                            modifier = Modifier.heightIn(min = 44.dp).gxrOutline(),
-                            selected = true,
-                            onClick = onShowWholePicture,
-                            selectedColor = colors.selected,
-                            selectedContentColor = colors.onSelected,
-                            unselectedColor = colors.unselected,
-                            unselectedContentColor = colors.onUnselected,
-                            role = Role.Button,
-                            label = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
-                                    tint = colors.onSelected,
-                                )
-                            },
-                        )
+                        com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onShowWholePicture, selected = true) {
+                            Icon(
+                                imageVector = Icons.Outlined.Visibility,
+                                contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
+                                tint = colors.onSelected,
+                            )
+                        }
                     }
                     Pill(
                         text = stringResource(DesignR.string.stage_tools),
@@ -258,6 +242,8 @@ private fun ToolsList(
     val usable = tools.filter { !it.disabled && (it.hostId == null || it.onClick != null) }
     val hosts = usable.filter { it.hostId == null }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
+    // The sheet fills the screen and the app draws edge to edge, so it sits inside the system bars, on black.
+    Box(Modifier.fillMaxSize().background(BrandColors.Ink).systemBarsPadding()) {
     compose.conveyance.foundation.ConveySheet(
         true,
         stringResource(DesignR.string.stage_tools),
@@ -289,6 +275,7 @@ private fun ToolsList(
             }
         }
     }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -305,17 +292,9 @@ private fun ToolChip(entry: ToolEntry, kids: List<ToolEntry>, onDismiss: () -> U
 @Composable
 private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-    compose.conveyance.foundation.ConveyChip(
-        modifier = Modifier.heightIn(min = 44.dp).gxrOutline(),
-        selected = selected,
-        onClick = onClick,
-        selectedColor = colors.selected,
-        selectedContentColor = colors.onSelected,
-        unselectedColor = colors.unselected,
-        unselectedContentColor = colors.onUnselected,
-        role = Role.Button,
-        label = { Text(text, color = if (selected) colors.onSelected else colors.onUnselected) },
-    )
+    com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClick, selected = selected) {
+        Text(text, color = if (selected) colors.onSelected else colors.onUnselected)
+    }
 }
 
 /**

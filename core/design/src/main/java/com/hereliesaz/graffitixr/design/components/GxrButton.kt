@@ -28,21 +28,15 @@ fun GxrButton(
 ) {
     val colors = GxrConvey.chipColors
     val primary = kind == GxrButtonKind.Primary
-    ConveyChip(
-        modifier = modifier.heightIn(min = 44.dp).gxrOutline(),
-        selected = primary,
+    GxrChip(
         onClick = if (enabled) onClick else ({}),
-        selectedColor = colors.selected,
-        selectedContentColor = colors.onSelected,
-        unselectedColor = colors.unselected,
-        unselectedContentColor = colors.onUnselected,
-        role = Role.Button,
-        label = {
-            Text(
-                text,
-                color = if (!enabled) colors.onUnselected.copy(alpha = 0.5f) else if (primary) colors.onSelected else colors.onUnselected,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        },
-    )
+        modifier = modifier,
+        selected = primary,
+    ) {
+        Text(
+            text,
+            color = if (!enabled) colors.onUnselected.copy(alpha = 0.5f) else if (primary) colors.onSelected else colors.onUnselected,
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
 }
