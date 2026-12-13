@@ -94,3 +94,7 @@ number of meridians (the stored `latitude` field), **Latitude** the number of ci
 ## Convey first
 
 Every UI component is a convey composable unless convey has nothing for the need. In use: `ConveyChip` (buttons, stage pills, Place chips, Lock, Tools entries), `ConveySegmentedControl` (stage switch), `ConveySheet` (Tools), `ConveyScrubField` (tone controls), `ConveySwitch` and `ConveySlider` (Settings, tray), `ConveyCard` (project cards). Migrated: confirmations and forms (`GxrDialog` is now a `ConveySheet`; a destructive action is a `ConveyHold`, held not tapped; an action that cannot be taken yet is not shown), the save-project name (`ConveyField`), progress (`GxrYieldBar`, a `ConveyYield`), and HUD messages (`ConveyNotice`). One `ConveySystem` sits at the root (`GraffitiXRTheme`) in the app's palette and shapes. Still not convey: the crash-token field (`ConveyField` has no password masking), the standalone reference-width field in the AR overlay, the Stencil layers `AlertDialog`, the HUD pills drawn over the camera, icons, plain text.
+
+## One function, one place
+
+The Tools sheet does not repeat what the stage chrome offers. Not listed there: Design and AR entries (the Picture/Place/Paint bar), Mockup, Doodle and Surface Outline (the Place chips), the AR lock (Lock to wall), and Invert, Lines and tone adjustment (the tray). They still exist as registered tools, because the chips and buttons call them; `CHROME_OWNED_TOOLS` and `CHROME_OWNED_MODES` in `StageChrome.kt` are the list. A new control goes in one place only.

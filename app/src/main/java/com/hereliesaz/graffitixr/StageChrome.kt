@@ -63,6 +63,19 @@ import com.hereliesaz.graffitixr.design.theme.BrandColors
  * [stage] is null in Trace, Mockup and Overlay, which sit outside the three stages: the switch is then
  * hidden and only Tools remains, so the way back is always one tap away.
  */
+/** Tools the stage chrome already offers, by [ToolEntry.id]. Not shown again in the Tools sheet. */
+private val CHROME_OWNED_TOOLS = setOf(
+    "doodle.create",     // the Place chip
+    "mode.ar.outline",   // the Place chip
+    "mode.ar.lock",      // the Lock to wall button
+    "design.invert",     // the tray's Invert
+    "design.outline",    // the tray's Lines
+    "design.adjust",     // the tray's tone fields
+)
+
+/** Modes the chrome enters itself: Design and AR by the stage bar, Mockup by its Place chip. */
+private val CHROME_OWNED_MODES = setOf("DESIGN", "AR", "MOCKUP")
+
 /** How long the Paint tray stays up after the last touch or change. */
 private const val TRAY_IDLE_HIDE_MS = 2500L
 
@@ -238,8 +251,12 @@ private fun ToolsList(
     onRoute: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // What cannot be used now is not shown.
-    val usable = tools.filter { !it.disabled && (it.hostId == null || it.onClick != null) }
+    // What cannot be used now is not shown, and neither is what the stage chrome already offers: one function,
+    // one place. The Picture/Place/Paint bar owns entering Design and AR, the Place chips own Mockup, Doodle
+    // and Surface Outline, the Lock to wall button owns the AR lock, and the tray owns Invert, Lines and tone.
+    val usable = tools.filter {
+        !it.disabled && (it.hostId == null || it.onClick != null) && it.id !in CHROME_OWNED_TOOLS
+    }
     val hosts = usable.filter { it.hostId == null }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
     // The sheet fills the screen and the app draws edge to edge, so it sits inside the system bars, on black.
@@ -255,14 +272,18 @@ private fun ToolsList(
         ) {
             hosts.forEach { host ->
                 val route = host.route
-                Pill(
-                    text = host.text,
-                    selected = route != null && route == currentRoute,
-                    onClick = {
-                        if (route != null) onRoute(route)
-                        onDismiss()
-                    },
-                )
+                // A folder whose own entry is a mode the stage bar or a Place chip already enters keeps its
+                // tools but not a second way in.
+                if (route !in CHROME_OWNED_MODES) {
+                    Pill(
+                        text = host.text,
+                        selected = route != null && route == currentRoute,
+                        onClick = {
+                            if (route != null) onRoute(route)
+                            onDismiss()
+                        },
+                    )
+                }
                 val kids = childrenOf[host.id].orEmpty()
                 if (kids.isNotEmpty()) {
                     FlowRow(
