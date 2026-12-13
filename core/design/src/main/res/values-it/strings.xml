@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Blocca il design così pizzichi e trascinamenti non lo spostano. Tocca di nuovo Blocca per sbloccarlo.</string>
+    <string name="nav_lock_info">Congela il design così pizzichi e trascinamenti non lo spostano. Tocca di nuovo Congela per sbloccarlo.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Elimina</string>
     <string name="new_project_name">Nuovo Progetto</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Blocca</string>
+    <string name="lock_button">Congela</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Congela</string>
 
@@ -844,7 +844,7 @@
     <string name="msg_share_failed">Impossibile preparare il progetto per la condivisione. Riprova.</string>
     <string name="msg_export_failed">Esportazione non riuscita. Riprova.</string>
     <string name="status_preparing_tracking">Preparazione AR…</string>
-    <string name="msg_locked">Bloccato. Tocca di nuovo Blocca per spostarlo.</string>
+    <string name="msg_locked">Congelato. Tocca di nuovo Congela per spostarlo.</string>
     <string name="msg_export_timeout">Esportazione scaduta. Riprova.</string>
     <string name="msg_project_save_failed">Impossibile salvare il progetto. Riprova.</string>
     <string name="coop_none_title">Nessuna sessione trovata</string>
@@ -869,7 +869,6 @@
     <string name="stage_place">Posiziona</string>
     <string name="stage_paint">Dipingi</string>
     <string name="stage_tools">Strumenti</string>
-    <string name="stage_lock_to_wall">Blocca al muro</string>
     <string name="tray_opacity">Opacità</string>
     <string name="tray_light">Luce</string>
     <string name="tray_contrast">Contrasto</string>

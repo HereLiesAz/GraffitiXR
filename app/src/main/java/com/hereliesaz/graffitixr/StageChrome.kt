@@ -70,7 +70,6 @@ import com.hereliesaz.graffitixr.design.theme.BrandColors
 private val CHROME_OWNED_TOOLS = setOf(
     "doodle.create",     // the Place chip
     "mode.ar.outline",   // the Place chip
-    "mode.ar.lock",      // the Lock to wall button
     "design.invert",     // the tray's Invert
     "design.outline",    // the tray's Lines
     "design.adjust",     // the tray's tone fields

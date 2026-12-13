@@ -53,7 +53,7 @@
     <string name="nav_help_info">I-tap ang anumang button habang aktibo ang Help para makita kung ano ang ginagawa nito.</string>
     <string name="nav_light">Liwanag</string>
     <string name="nav_light_info">I-toggle ang flashlight ng device upang maipaliwanag ang iyong dingding habang nagtatrabaho sa mahinang ilaw.</string>
-    <string name="nav_lock_info">I-pin ang design para hindi ito gumalaw kapag nag-pinch o nag-drag. I-tap muli ang Lock para bitawan ito.</string>
+    <string name="nav_lock_info">I-pin ang design para hindi ito gumalaw kapag nag-pinch o nag-drag. I-tap muli ang I-freeze para bitawan ito.</string>
     <string name="nav_size">Sukat</string>
     <string name="nav_color">Kulay</string>
     <string name="nav_kern">Kern</string>
@@ -73,7 +73,7 @@
     <string name="flatten_all">Patag Lahat</string>
     <string name="delete">Tanggalin</string>
     <string name="new_project_name">Bagong Proyekto</string>
-    <string name="lock_button">Lock</string>
+    <string name="lock_button">I-freeze</string>
     <string name="freeze_button">I-freeze</string>
     <string name="wall_source_title">Piliin ang Wall Photo</string>
     <string name="wall_source_text">Paano mo gustong itakda ang background wall?</string>
@@ -558,7 +558,7 @@
     <string name="msg_share_failed">Hindi maihanda ang project para i-share. Subukan ulit.</string>
     <string name="msg_export_failed">Nabigo ang pag-export. Subukan ulit.</string>
     <string name="status_preparing_tracking">Inihahanda ang AR…</string>
-    <string name="msg_locked">Naka-lock. I-tap muli ang Lock para galawin ito.</string>
+    <string name="msg_locked">Naka-freeze. I-tap muli ang I-freeze para galawin ito.</string>
     <string name="msg_export_timeout">Nag-time out ang pag-export. Subukan ulit.</string>
     <string name="msg_project_save_failed">Hindi ma-save ang project. Subukan ulit.</string>
     <string name="coop_none_title">Walang nahanap na session</string>
@@ -583,7 +583,6 @@
     <string name="stage_place">Ilagay</string>
     <string name="stage_paint">Magpinta</string>
     <string name="stage_tools">Mga kasangkapan</string>
-    <string name="stage_lock_to_wall">I-lock sa dingding</string>
     <string name="tray_opacity">Opasidad</string>
     <string name="tray_light">Liwanag</string>
     <string name="tray_contrast">Kontrast</string>

@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Rögzíti a dizájnt, hogy a csippentés és a húzás ne mozdítsa el. A feloldáshoz koppints újra a Zárolásra.</string>
+    <string name="nav_lock_info">Rögzíti a dizájnt, hogy a csippentés és a húzás ne mozdítsa el. A feloldáshoz koppints újra a Fagyasztásra.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Törlés</string>
     <string name="new_project_name">Új Projekt</string>
 
-    <string name="lock_button">Zárolás</string>
+    <string name="lock_button">Fagyasztás</string>
 
     <string name="freeze_button">Fagyasztás</string>
 
@@ -849,7 +849,7 @@
     <string name="msg_share_failed">Nem sikerült előkészíteni a projektet a megosztáshoz. Próbáld újra.</string>
     <string name="msg_export_failed">Az exportálás sikertelen. Próbáld újra.</string>
     <string name="status_preparing_tracking">Az AR előkészítése…</string>
-    <string name="msg_locked">Zárolva. A mozgatáshoz koppints újra a Zárolásra.</string>
+    <string name="msg_locked">Lefagyasztva. A mozgatáshoz koppints újra a Fagyasztásra.</string>
     <string name="msg_export_timeout">Az exportálás túllépte az időkorlátot. Próbáld újra.</string>
     <string name="msg_project_save_failed">Nem sikerült menteni a projektet. Próbáld újra.</string>
     <string name="coop_none_title">Nincs munkamenet</string>
@@ -874,7 +874,6 @@
     <string name="stage_place">Elhelyezés</string>
     <string name="stage_paint">Festés</string>
     <string name="stage_tools">Eszközök</string>
-    <string name="stage_lock_to_wall">Falhoz rögzítés</string>
     <string name="tray_opacity">Átlátszatlanság</string>
     <string name="tray_light">Fény</string>
     <string name="tray_contrast">Kontraszt</string>
