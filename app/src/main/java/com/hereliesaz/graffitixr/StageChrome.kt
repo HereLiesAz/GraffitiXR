@@ -103,7 +103,6 @@ internal fun StageChrome(
     onPoints: () -> Unit,
     onEdges: () -> Unit,
     onMockup: () -> Unit,
-    onLock: () -> Unit,
     curtainActive: Boolean = false,
     onShowWholePicture: () -> Unit = {},
     undoCount: Int = 0,
@@ -140,8 +139,6 @@ internal fun StageChrome(
                         onPoints = onPoints,
                         onEdges = onEdges,
                         onMockup = onMockup,
-                        lockLabel = stringResource(DesignR.string.stage_lock_to_wall),
-                        onLock = onLock,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -176,19 +173,6 @@ internal fun StageChrome(
                                 lines = stringResource(DesignR.string.tray_lines),
                                 grid = stringResource(DesignR.string.tray_grid),
                             ),
-                        )
-                    }
-                }
-                if (stage == Stage.PICTURE && hasPicture) {
-                    val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-                    com.hereliesaz.graffitixr.design.components.GxrChip(
-                        onClick = { onStage(Stage.PLACE) },
-                        selected = true,
-                    ) {
-                        Text(
-                            text = stringResource(DesignR.string.stage_place_on_wall),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSelected,
                         )
                     }
                 }
@@ -359,7 +343,9 @@ internal fun StageChromeHost(
     StageChrome(
         stage = stage,
         hasPicture = hasPicture,
-        canEnter = { rules.canEnter(it, hasPicture, locked) },
+        // Paint is entered by tapping its tab from Place, which locks the placement: the tab is the one way in,
+        // not a second one beside a Lock to wall button.
+        canEnter = { rules.canEnter(it, hasPicture, locked) || (it == Stage.PAINT && stage == Stage.PLACE) },
         onStage = { target ->
             when (target) {
                 Stage.PICTURE -> onRoute(rules.modeFor(target).name)
@@ -406,7 +392,6 @@ internal fun StageChromeHost(
         onPoints = { tool("doodle.create")?.onClick?.invoke() },
         onEdges = { tool("mode.ar.outline")?.onClick?.invoke() },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
-        onLock = { setLocked(true) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         onShowWholePicture = { editorViewModel.onShowWholePicture() },
         undoCount = editorUiState.undoCount,

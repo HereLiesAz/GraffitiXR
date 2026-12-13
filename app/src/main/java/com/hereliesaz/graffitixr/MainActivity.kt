@@ -4084,9 +4084,9 @@ private fun OutlinePanel(
             saved = outline.grabbed >= 0,
             onClick = onShutter,
             label = nav.outlinePlaceCd,
-            // Above the stage chrome (Place chips, Lock, stage bar), which owns the bottom of the screen: at
-            // 32dp the shutter sat behind the stage bar.
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 230.dp),
+            // Above the stage chrome (Place chips, stage bar), which owns the bottom of the screen: at 32dp the
+            // shutter sat behind the stage bar.
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 160.dp),
         )
     }
 }
