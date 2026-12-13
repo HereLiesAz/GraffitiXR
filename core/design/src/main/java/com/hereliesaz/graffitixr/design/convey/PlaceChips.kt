@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.components.GxrChip
 import com.hereliesaz.graffitixr.design.theme.BrandColors
 import compose.conveyance.foundation.ConveyChip
 
@@ -69,40 +70,30 @@ fun PlaceChips(
 private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, modifier: Modifier) {
     val colors = GxrConvey.chipColors
     val content = if (state.selected) colors.onSelected else colors.onUnselected
-    ConveyChip(
-        modifier = modifier.heightIn(min = 40.dp).gxrOutline(),
-        selected = state.selected,
-        onClick = onClick,
-        selectedColor = colors.selected,
-        selectedContentColor = colors.onSelected,
-        unselectedColor = colors.unselected,
-        unselectedContentColor = colors.onUnselected,
-        role = Role.Checkbox,
-        label = {
-            // One line: icon, label, and the mono state beside it. A chip is a toggle, not a panel.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
-                Text(
-                    text = state.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = content,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-                Text(
-                    text = state.stateLine,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = content,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-            }
-        },
-    )
+    GxrChip(onClick = onClick, modifier = modifier, selected = state.selected, role = Role.Checkbox) {
+        // One line: icon, label, and the mono state beside it. A chip is a toggle, not a panel.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            Text(
+                text = state.label,
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            Text(
+                text = state.stateLine,
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = content,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+    }
 }
 
-/** The Heroic act of the Place stage: 60dp, accent fill, ink text, as a selected [ConveyChip]. */
+/** The Heroic act of the Place stage: accent fill, ink text, as a selected [GxrChip]. */
 @Composable
 fun LockToWallButton(
     label: String,
@@ -111,30 +102,20 @@ fun LockToWallButton(
     stateLine: String? = null,
 ) {
     val colors = GxrConvey.chipColors
-    ConveyChip(
-        modifier = modifier.heightIn(min = 44.dp).gxrOutline(),
-        selected = true,
-        onClick = onClick,
-        selectedColor = colors.selected,
-        selectedContentColor = colors.onSelected,
-        unselectedColor = colors.unselected,
-        unselectedContentColor = colors.onUnselected,
-        role = Role.Button,
-        label = {
-            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.onSelected, modifier = Modifier.size(22.dp))
-                Column(Modifier.padding(start = 10.dp)) {
-                    Text(label, style = MaterialTheme.typography.titleMedium, color = colors.onSelected)
-                    if (stateLine != null) {
-                        Text(
-                            stateLine,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = colors.onSelected,
-                        )
-                    }
+    GxrChip(onClick = onClick, modifier = modifier, selected = true, minHeight = 36.dp) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.onSelected, modifier = Modifier.size(22.dp))
+            Column(Modifier.padding(start = 10.dp)) {
+                Text(label, style = MaterialTheme.typography.titleMedium, color = colors.onSelected)
+                if (stateLine != null) {
+                    Text(
+                        stateLine,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = colors.onSelected,
+                    )
                 }
             }
-        },
-    )
+        }
+    }
 }

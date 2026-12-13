@@ -194,6 +194,8 @@ fun ProjectLibraryScreen(
                 ) {
                     items(projects) { project ->
                         compose.conveyance.foundation.ConveyCard(
+                            // An explicit fill, because convey fills a card in the accent whenever the style's tone is one.
+                            color = com.hereliesaz.graffitixr.design.theme.BrandColors.Raised,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)

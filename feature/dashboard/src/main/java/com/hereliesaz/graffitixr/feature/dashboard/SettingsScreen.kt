@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.dashboard
 
+import androidx.compose.foundation.layout.systemBarsPadding
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -257,15 +258,14 @@ fun SettingsScreen(
             .background(com.hereliesaz.graffitixr.design.theme.BrandColors.Ink)
             .clickable(enabled = true) {}, // Block clicks
     ) {
+        // The whole screen inside the system bars, not a floating rounded card: that left a blank band above and below.
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
             Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .fillMaxHeight(0.8f),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxSize(),
+                shape = androidx.compose.ui.graphics.RectangleShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
@@ -562,6 +562,11 @@ private fun CoverageGlowSettings(
         onIntensityChanged,
         strings.settings.glowIntensity,
         modifier = Modifier.fillMaxWidth(),
+        // The row above already says what this is, in the app's face; convey's own title (set in a system
+        // face) is kept for the screen reader and drawn invisible. The handle is square, in the scrub colours.
+        shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+        colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
+        titleColor = Color.Transparent,
         valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
     )
 
@@ -617,6 +622,11 @@ private fun StepSlider(label: String, value: Int, min: Int, max: Int, onChanged:
         { v -> val n = v.roundToInt(); if (n != value) onChanged(n) },
         label,
         modifier = Modifier.fillMaxWidth(),
+        // The row above already says what this is, in the app's face; convey's own title (set in a system
+        // face) is kept for the screen reader and drawn invisible. The handle is square, in the scrub colours.
+        shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+        colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
+        titleColor = Color.Transparent,
         valueRange = min.toFloat()..max.toFloat(),
         step = 1f,
     )
@@ -638,6 +648,11 @@ private fun WeightSlider(label: String, value: Float, onChanged: (Float) -> Unit
         onChanged,
         label,
         modifier = Modifier.fillMaxWidth(),
+        // The row above already says what this is, in the app's face; convey's own title (set in a system
+        // face) is kept for the screen reader and drawn invisible. The handle is square, in the scrub colours.
+        shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+        colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
+        titleColor = Color.Transparent,
         valueRange = 0f..1f,
     )
 }
