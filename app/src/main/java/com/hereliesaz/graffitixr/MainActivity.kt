@@ -762,7 +762,11 @@ class MainActivity : AppCompatActivity() {
                 val pendingCleanWall = arUiState.cleanWallBitmap
                 LaunchedEffect(pendingCleanWall) {
                     if (pendingCleanWall != null) {
-                        mainViewModel.saveCleanWallPhoto(pendingCleanWall) { saved -> arViewModel.onCleanWallPhotoPersisted(saved) }
+                        mainViewModel.saveCleanWallPhoto(
+                            pendingCleanWall,
+                            // The bare-wall shot is also the Mockup background, when there is none yet.
+                            onSavedUri = { editorViewModel.useAsBackgroundIfNone(it) },
+                        ) { saved -> arViewModel.onCleanWallPhotoPersisted(saved) }
                     }
                 }
 
@@ -1002,10 +1006,32 @@ class MainActivity : AppCompatActivity() {
                 val backgroundImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
                     uri?.let { editorViewModel.setBackgroundImage(it) }
                 }
+                // Asked, not assumed: a Mockup photo as the blank-wall reference changes what the painted-area check
+                // later compares against, so it is only offered, and only while no blank-wall photo exists.
+                var askWallPhotoAsCleanWall by remember { mutableStateOf(false) }
                 val takePictureLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
                     if (success) {
                         cameraUri?.let { editorViewModel.setBackgroundImage(it.toUri()) }
+                        if (!arUiState.hasCleanWall) askWallPhotoAsCleanWall = true
                     }
+                }
+                if (askWallPhotoAsCleanWall) {
+                    com.hereliesaz.graffitixr.design.components.GxrDialog(
+                        title = stringResource(DesignR.string.wall_photo_clean_title),
+                        confirmLabel = stringResource(DesignR.string.wall_photo_clean_yes),
+                        onConfirm = {
+                            editorUiState.backgroundBitmap?.let { mainViewModel.saveCleanWallPhoto(it) }
+                            askWallPhotoAsCleanWall = false
+                        },
+                        dismissLabel = stringResource(DesignR.string.wall_photo_clean_no),
+                        onDismiss = { askWallPhotoAsCleanWall = false },
+                    ) {
+                        com.hereliesaz.graffitixr.design.components.GxrDialogText(stringResource(DesignR.string.wall_photo_clean_text))
+                    }
+                }
+                // Mockup with no background: use the project's wall photo for it.
+                LaunchedEffect(editorUiState.editorMode, editorUiState.projectId) {
+                    if (editorUiState.editorMode == EditorMode.MOCKUP) editorViewModel.useWallPhotoAsBackgroundIfNone()
                 }
 
                 // --- First-run "drawing in 60 seconds" onboarding coordinator ---

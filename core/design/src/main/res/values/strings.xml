@@ -839,6 +839,10 @@
     <string name="crash_dismiss">Dismiss</string>
     <string name="ar_feedback_host_no_lan">Link needs Wi-Fi. Join a Wi-Fi network or start a hotspot, then host again.</string>
     <string name="hud_progress">Progress</string>
+    <string name="wall_photo_clean_title">Use as the blank-wall photo too?</string>
+    <string name="wall_photo_clean_text">The painted-area check compares the live wall with a photo of the bare wall. This photo can be that reference from the next time the project opens. It was not taken through the AR view, so the comparison may be less exact.</string>
+    <string name="wall_photo_clean_yes">Use it</string>
+    <string name="wall_photo_clean_no">Not now</string>
     <string name="replace_design_title">Replace design?</string>
     <string name="replace_design_text">This swaps out the current design and its placement. You can undo it.</string>
     <string name="replace_design_confirm">Replace</string>
