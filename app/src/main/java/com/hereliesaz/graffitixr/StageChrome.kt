@@ -206,18 +206,19 @@ internal fun StageChrome(
                     // Settings (a ConveyMenu drop-up, Settings among its entries) on the thumb's far side,
                     // the flashlight where the Tools button was. Left-handed mirrors them.
                     val settings: @Composable () -> Unit = {
-                        val items = remember(tools, currentRoute) { toolMenuItems(tools, currentRoute, onRoute) }
+                        val menu = remember(tools, currentRoute) { toolMenu(tools, currentRoute, onRoute) }
                         compose.conveyance.foundation.ConveyMenu(
                             label = stringResource(DesignR.string.stage_tools),
-                            items = items.map { it.first },
+                            icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                            iconOnly = true,
+                            items = menu.items,
                             expanded = toolsOpen,
                             onExpandedChange = onToolsOpen,
                             onItemClick = { picked ->
-                                items.firstOrNull { it.first.key == picked.key }?.second?.invoke()
+                                menu.actions[picked.key]?.invoke()
                                 onToolsOpen(false)
                             },
                             direction = compose.conveyance.foundation.ConveyMenuDirection.Up,
-                            triggerWidth = 96.dp,
                         )
                     }
                     val flashlight: @Composable () -> Unit = {
@@ -271,38 +272,47 @@ internal fun StageChrome(
     }
 }
 
+private class ToolMenu(
+    val items: List<compose.conveyance.foundation.ConveyMenuItem>,
+    val actions: Map<Any, () -> Unit>,
+)
+
 /**
- * The Tools drop-up's entries, top to bottom in registry order (convey puts item 0 nearest the trigger, so the
- * list is reversed). What cannot be used now is not listed, and neither is what the stage chrome already
- * offers: one function, one place. Each item carries the action it stands for.
+ * The Tools drop-up's entries, in registry order top to bottom (convey puts item 0 nearest the trigger, so
+ * the top level is reversed). A folder keeps its tools as nested options. What cannot be used now is not
+ * listed, and neither is what the stage chrome already offers: one function, one place.
  */
-private fun toolMenuItems(
-    tools: List<ToolEntry>,
-    currentRoute: String?,
-    onRoute: (String) -> Unit,
-): List<Pair<compose.conveyance.foundation.ConveyMenuItem, () -> Unit>> {
+private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (String) -> Unit): ToolMenu {
     val usable = tools.filter {
         !it.disabled && (it.hostId == null || it.onClick != null) && it.id !in CHROME_OWNED_TOOLS
     }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
-    val out = mutableListOf<ToolEntry>()
-    fun walk(e: ToolEntry) {
-        childrenOf[e.id].orEmpty().forEach { out += it; walk(it) }
-    }
-    usable.filter { it.hostId == null }.forEach { host ->
-        // A folder whose own entry is a mode the stage bar or a Place chip already enters keeps its tools but
-        // not a second way in.
-        if (host.route != null && host.route !in CHROME_OWNED_MODES) out += host
-        walk(host)
-    }
-    return out.asReversed().map { e ->
+    val actions = mutableMapOf<Any, () -> Unit>()
+    fun item(e: ToolEntry, withKids: Boolean = true): compose.conveyance.foundation.ConveyMenuItem {
         val selected = e.active || (e.route != null && e.route == currentRoute)
-        compose.conveyance.foundation.ConveyMenuItem(
+        actions[e.id] = { if (e.hostId == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
+        val kids = if (withKids) childrenOf[e.id].orEmpty().map { item(it) } else emptyList()
+        return compose.conveyance.foundation.ConveyMenuItem(
             label = e.text,
             state = if (selected) compose.conveyance.foundation.ConveyState.Selected else compose.conveyance.foundation.ConveyState.Rest,
             key = e.id,
-        ) to { if (e.hostId == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
+            children = kids,
+        )
     }
+    val top = usable.filter { it.hostId == null }.mapNotNull { host ->
+        val kids = childrenOf[host.id].orEmpty()
+        val routeOpen = host.route != null && host.route !in CHROME_OWNED_MODES
+        when {
+            kids.isEmpty() -> if (routeOpen) item(host) else null
+            else -> compose.conveyance.foundation.ConveyMenuItem(
+                label = host.text,
+                key = host.id,
+                children = (if (routeOpen) listOf(item(host, withKids = false).copy(key = host.id + ".open")) else emptyList()) +
+                    kids.map { item(it) },
+            ).also { if (routeOpen) actions[host.id + ".open"] = { host.route?.let(onRoute); Unit } }
+        }
+    }
+    return ToolMenu(top.asReversed(), actions)
 }
 
 @Composable
