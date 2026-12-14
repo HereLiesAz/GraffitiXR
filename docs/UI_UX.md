@@ -106,3 +106,8 @@ Overlay is a fallback (offered only when AR cannot track) and has no stage, but 
 ## Place: Doodle and Area, last used first
 
 Place has two ways to capture: Doodle, and Area (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time, and not when a Doodle already exists). In Mockup both chips show too. The stage bar and chips stay up while Doodle capture waits for its tap; the capture's own controls sit above them, and the chrome hides only once a capture is under review.
+
+## One wall photo
+
+The blank-wall photo and the Mockup wall photo are the same idea, so they are shared. A blank-wall shot taken in Doodle capture becomes the Mockup background automatically when there is none. Entering Mockup with no background fills it from the blank-wall photo, else the Doodle's capture photo, once per project per session (so Clear stays cleared). Both only ever fill an empty background. The other way is asked, not assumed: a photo taken in Mockup is offered as the blank-wall reference only while none exists, because it changes what the painted-area check compares against and was not taken through the AR view. A gallery file is never offered; a Doodle cannot be made from a photo, because it needs the live camera pose and wall plane.
+

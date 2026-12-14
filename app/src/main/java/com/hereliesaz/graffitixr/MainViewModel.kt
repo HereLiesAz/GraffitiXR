@@ -203,7 +203,11 @@ class MainViewModel @Inject constructor(
      * Saves a clean-wall photo (pass B's reference) into the current project, replacing any earlier
      * one. The native side already has it; this makes it survive a restart.
      */
-    fun saveCleanWallPhoto(bitmap: android.graphics.Bitmap, onResult: (saved: Boolean) -> Unit = {}) {
+    fun saveCleanWallPhoto(
+        bitmap: android.graphics.Bitmap,
+        onSavedUri: (android.net.Uri) -> Unit = {},
+        onResult: (saved: Boolean) -> Unit = {},
+    ) {
         val projectId = projectRepository.currentProject.value?.id
         if (projectId == null) { onResult(false); return }
         viewModelScope.launch(Dispatchers.IO) {
@@ -225,7 +229,10 @@ class MainViewModel @Inject constructor(
                     }
                 }
             }
-            withContext(Dispatchers.Main) { onResult(path != null && committed) }
+            withContext(Dispatchers.Main) {
+                if (path != null && committed) onSavedUri(android.net.Uri.parse("file://$path"))
+                onResult(path != null && committed)
+            }
         }
     }
 

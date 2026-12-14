@@ -922,6 +922,30 @@ class EditorViewModel @Inject constructor(
 
     // ── Background (Mockup wall photo) ────────────────────────────────────────
 
+    /** The project whose wall photo has already been offered as the Mockup background, so Clear stays cleared. */
+    private var wallPhotoOfferedFor: String? = null
+
+    /**
+     * Entering Mockup with no background: use the project's wall photo for it, the blank-wall photo first (no marks
+     * on it), else the Doodle's capture photo. Only an empty background is ever filled, and only once per project
+     * per session, so a background the user chose or cleared is left as it is.
+     */
+    fun useWallPhotoAsBackgroundIfNone() {
+        val project = projectRepository.currentProject.value ?: return
+        if (wallPhotoOfferedFor == project.id) return
+        wallPhotoOfferedFor = project.id
+        if (_uiState.value.backgroundBitmap != null || project.backgroundImageUri != null) return
+        val uri = project.cleanWallUri ?: project.arCoreCaptureImageUri ?: return
+        setBackgroundImage(uri)
+    }
+
+    /** A new blank-wall photo becomes the Mockup background too, but only if there is none yet. */
+    fun useAsBackgroundIfNone(uri: Uri) {
+        val project = projectRepository.currentProject.value ?: return
+        if (_uiState.value.backgroundBitmap != null || project.backgroundImageUri != null) return
+        setBackgroundImage(uri)
+    }
+
     fun setBackgroundImage(uri: Uri) {
         val projectId = _uiState.value.projectId ?: return
         backgroundLoadJob?.cancel()
