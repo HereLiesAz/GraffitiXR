@@ -2303,6 +2303,9 @@ class MainActivity : AppCompatActivity() {
                     // Nothing in the chrome is usable from the Library or Settings, so none of it is shown there.
                     // Not once a doodle is captured and under review: that flow owns the screen. While it waits for the
                     // tap (the default in Place) the chrome stays, and the capture controls sit above it.
+                    var placeAreaMode by remember {
+                        mutableStateOf(getSharedPreferences("graffitixr_ui", MODE_PRIVATE).getBoolean("place_area_mode", false))
+                    }
                     val chromePolicy = arRailBackendPolicy(
                         arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
                         arCoreAvailable = arUiState.isArCoreAvailable,
@@ -2322,6 +2325,13 @@ class MainActivity : AppCompatActivity() {
                         onToolsOpen = { toolsOpen = it },
                         onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
                         doodleAvailable = doodleAvailable,
+                        doodleCapturing = mainUiState.isWaitingForTap,
+                        // The capture mode last used persists: Place starts in it next time.
+                        areaMode = placeAreaMode,
+                        onModeUsed = { area ->
+                            placeAreaMode = area
+                            getSharedPreferences("graffitixr_ui", MODE_PRIVATE).edit().putBoolean("place_area_mode", area).apply()
+                        },
                         autoDoodle = doodleAvailable && hasCameraPermission && !mainUiState.isWaitingForTap &&
                             mainUiState.hasExistingDoodle != true && !arUiState.outline.active,
                         onDoodleMode = {
