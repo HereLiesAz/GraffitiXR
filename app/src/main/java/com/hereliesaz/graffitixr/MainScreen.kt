@@ -1,6 +1,7 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainScreen.kt
 package com.hereliesaz.graffitixr
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -937,7 +938,7 @@ fun MainScreen(
                                 com.hereliesaz.graffitixr.common.gesture.CurtainEdge.TOP -> listOf(0f, 0f, w, f * ht)
                                 com.hereliesaz.graffitixr.common.gesture.CurtainEdge.BOTTOM -> listOf(0f, ht - f * ht, w, ht)
                             }
-                            androidx.compose.ui.graphics.drawscope.clipRect(l, t, r, b, androidx.compose.ui.graphics.ClipOp.Difference) {
+                            clipRect(l, t, r, b, androidx.compose.ui.graphics.ClipOp.Difference) {
                                 this@drawWithContent.drawContent()
                             }
                         }
