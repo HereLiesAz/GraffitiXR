@@ -97,7 +97,7 @@ Every UI component is a convey composable unless convey has nothing for the need
 
 ## One function, one place
 
-The Tools sheet does not repeat what the stage chrome offers. Not listed there: Design and AR entries (the Picture/Place/Paint bar), Mockup, Doodle and Surface Outline (the Place chips), the AR lock (Lock to wall), and Invert, Lines and tone adjustment (the tray). They still exist as registered tools, because the chips and buttons call them; `CHROME_OWNED_TOOLS` and `CHROME_OWNED_MODES` in `StageChrome.kt` are the list. The "Place on wall" and "Lock to wall" buttons are gone: the Place tab and the Paint tab do that (tapping Paint from Place locks the placement). A new control goes in one place only.
+The Tools menu is a convey `ConveyMenu` drop-up (its own text trigger, "Tools", replaces the gear icon: convey draws the trigger). It does not repeat what the stage chrome offers. Not listed there: Design and AR entries (the Picture/Place/Paint bar), Mockup, Doodle and Surface Outline (the Place chips), the AR lock (Lock to wall), and Invert, Lines and tone adjustment (the tray). They still exist as registered tools, because the chips and buttons call them; `CHROME_OWNED_TOOLS` and `CHROME_OWNED_MODES` in `StageChrome.kt` are the list. The "Place on wall" and "Lock to wall" buttons are gone: the Place tab and the Paint tab do that (tapping Paint from Place locks the placement). A new control goes in one place only.
 
 ## Overlay
 
