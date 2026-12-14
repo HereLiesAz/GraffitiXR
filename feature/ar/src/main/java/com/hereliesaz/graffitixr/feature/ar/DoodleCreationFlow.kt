@@ -135,7 +135,8 @@ fun DoodleCreationUi(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .navigationBarsPadding()
-                                .padding(bottom = 32.dp),
+                                // Above the stage chrome, which stays up while the capture waits for its tap.
+                                .padding(bottom = 148.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             if (onCleanWallPhoto != null) {

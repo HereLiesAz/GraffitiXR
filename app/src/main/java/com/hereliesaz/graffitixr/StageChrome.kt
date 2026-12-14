@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -111,6 +112,7 @@ internal fun StageChrome(
     onShowWholePicture: () -> Unit = {},
     isRightHanded: Boolean = true,
     overlayTools: Boolean = false,
+    showModeChips: Boolean = false,
     flashlightAvailable: Boolean = false,
     flashlightOn: Boolean = false,
     onFlashlight: () -> Unit = {},
@@ -141,7 +143,7 @@ internal fun StageChrome(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (stage == Stage.PLACE) {
+                if (showModeChips) {
                     PlaceChips(
                         points = pointsState,
                         edges = edgesState,
@@ -358,6 +360,13 @@ internal fun StageChromeHost(
     toolsOpen: Boolean,
     onToolsOpen: (Boolean) -> Unit,
     onRoute: (String) -> Unit,
+    doodleAvailable: Boolean = false,
+    autoDoodle: Boolean = false,
+    doodleCapturing: Boolean = false,
+    areaMode: Boolean = false,
+    onModeUsed: (Boolean) -> Unit = {},
+    onDoodleMode: () -> Unit = {},
+    onAreaMode: () -> Unit = {},
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -382,6 +391,23 @@ internal fun StageChromeHost(
     val flashlightTool = (tool("mode.ar.light") ?: tool("mode.overlay.light"))?.takeIf { !it.disabled && it.onClick != null }
     fun setLocked(want: Boolean) {
         if (locked != want) editorViewModel.onToggleModeTransformLocked(ar)
+    }
+    val outlining = arUiState.outline.active
+    val inMockup = mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP
+    val doodleChip = ChipState(stringResource(DesignR.string.nav_grid), arUiState.splatCount.toString(), doodleCapturing)
+    val areaChip = tool("mode.ar.outline")?.takeIf { !it.disabled }?.let {
+        ChipState(stringResource(DesignR.string.nav_surface_outline), if (outlining) "●" else "—", outlining)
+    }
+    fun enterAr() { if (mode != ar) onRoute(ar.name) }
+    // Entering Place starts the capture mode last used (Doodle the first time), once. Doodle is skipped when a
+    // Doodle already exists; Area is skipped when it is not available yet.
+    val autoDoodleNow by rememberUpdatedState(autoDoodle)
+    val areaModeNow by rememberUpdatedState(areaMode)
+    val areaReady by rememberUpdatedState(areaChip != null)
+    LaunchedEffect(stage) {
+        if (stage != Stage.PLACE) return@LaunchedEffect
+        if (areaModeNow && areaReady) onAreaMode()
+        else if (autoDoodleNow) onDoodleMode()
     }
     StageChrome(
         stage = stage,
@@ -423,17 +449,16 @@ internal fun StageChromeHost(
             onLines = { if (it != (design?.isSketch == true)) editorViewModel.onToggleOutline() },
             onGrid = { if (it != editorUiState.showPlaneGrids) editorViewModel.togglePlaneGrids() },
         ),
-        pointsState = tool("doodle.create")?.takeIf { !it.disabled }?.let {
-            ChipState(it.text, arUiState.splatCount.toString(), it.active)
-        },
-        edgesState = tool("mode.ar.outline")?.takeIf { !it.disabled }?.let {
-            ChipState(it.text, if (arUiState.outline.active) "●" else "—", arUiState.outline.active)
-        },
-        mockupState = tool("mode.mockup")?.takeIf { !it.disabled }?.let {
+        // Place has two ways to capture, Doodle and Area (outlining the wall or canvas edges), and both are always
+        // offered: use one, then the other. The one last used starts by itself on entering Place. In Mockup both show too.
+        showModeChips = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP,
+        pointsState = doodleChip.takeIf { doodleAvailable },
+        edgesState = areaChip,
+        mockupState = tool("mode.mockup")?.takeIf { !it.disabled && !inMockup }?.let {
             ChipState(it.text, if (editorUiState.backgroundBitmap != null) "●" else "—", false)
         },
-        onPoints = { tool("doodle.create")?.onClick?.invoke() },
-        onEdges = { tool("mode.ar.outline")?.onClick?.invoke() },
+        onPoints = { enterAr(); onModeUsed(false); onDoodleMode() },
+        onEdges = { enterAr(); onModeUsed(true); onAreaMode() },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         isRightHanded = editorUiState.isRightHanded,
