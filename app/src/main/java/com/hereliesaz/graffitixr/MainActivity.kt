@@ -2301,10 +2301,18 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     // Nothing in the chrome is usable from the Library or Settings, so none of it is shown there.
-                    // Not while a doodle is being captured: that flow owns the bottom of the screen
-                    // (shutter, cancel, hints), and the chrome would sit on top of it.
+                    // Not once a doodle is captured and under review: that flow owns the screen. While it waits for the
+                    // tap (the default in Place) the chrome stays, and the capture controls sit above it.
+                    val chromePolicy = arRailBackendPolicy(
+                        arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
+                        arCoreAvailable = arUiState.isArCoreAvailable,
+                        sphereSlamAvailabilityResolved = arUiState.isSphereSlamAvailabilityResolved,
+                        sphereSlamAvailable = arUiState.isSphereSlamAvailable,
+                    )
+                    val doodleAvailable = chromePolicy.doodleRailEnabled &&
+                        !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
                     if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
-                        !mainUiState.isWaitingForTap && !mainUiState.isCapturingDoodle) StageChromeHost(
+                        !mainUiState.isCapturingDoodle) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,
@@ -2313,6 +2321,27 @@ class MainActivity : AppCompatActivity() {
                         toolsOpen = toolsOpen,
                         onToolsOpen = { toolsOpen = it },
                         onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
+                        doodleAvailable = doodleAvailable,
+                        autoDoodle = doodleAvailable && hasCameraPermission && !mainUiState.isWaitingForTap &&
+                            mainUiState.hasExistingDoodle != true && !arUiState.outline.active,
+                        onDoodleMode = {
+                            if (!mainUiState.isWaitingForTap) {
+                                if (hasCameraPermission) {
+                                    // The same arming as the Doodle tool: clear the last capture, drop any outline (both
+                                    // own the screen's taps), then start.
+                                    arViewModel.clearCaptureForRetry()
+                                    arViewModel.cancelOutline()
+                                    arViewModel.prepareCloseRangeBackend()
+                                    mainViewModel.startDoodleCapture()
+                                } else {
+                                    permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                                }
+                            }
+                        },
+                        onAreaMode = {
+                            if (mainUiState.isWaitingForTap) mainViewModel.cancelTapMode()
+                            if (!arUiState.outline.active) arViewModel.startOutline()
+                        },
                     )
                 }
 

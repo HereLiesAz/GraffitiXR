@@ -103,3 +103,7 @@ The Tools sheet does not repeat what the stage chrome offers. Not listed there: 
 
 Overlay is a fallback (offered only when AR cannot track) and has no stage, but it has AR's adjustment tools: the tone tray with opacity is always up when there is a picture, and a drag that starts at a screen edge pulls the curtain along that axis, with the eye button to show the whole picture again. A drag that starts anywhere else still moves the design. The curtain is drawn in Compose here (`MainScreen.kt`), not in the AR renderer's shader.
 
+## Place: Doodle by default, Area as the alternative
+
+Place has two ways to capture and no third state. Doodle is the default and starts by itself on entering Place (unless a Doodle already exists). One chip beside Mockup switches mode: it reads Area (outline the wall or canvas edges) normally, and Doodle while outlining, so the way back is always there. In Mockup, which is neither, both Doodle and Area show. The stage bar and chips stay up while Doodle capture waits for its tap; the capture's own controls sit above them, and the chrome hides only once a capture is under review.
+
