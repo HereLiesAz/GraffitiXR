@@ -369,7 +369,7 @@
     <string name="status_tap_surface">Tap a surface to place anchor.</string>
     <string name="status_world_mapped">WORLD MAPPED: %1$d%%</string>
     <string name="status_ready">Ready. (%1$d pts)</string>
-    <string name="unlock_hint">Volume Up, Down, Up, Down — quickly — to unlock</string>
+    <string name="unlock_hint">Volume Up, Down, Up, Down — quickly — to unfreeze</string>
     <string name="rotation_axis_feedback">Rotating on %1$s axis</string>
     <string name="rotation_axis_x">X</string>
     <string name="rotation_axis_y">Y</string>
@@ -540,8 +540,8 @@
     <!-- Flashlight help text. -->
     <string name="help_light">Flashlight: Toggle device LED. Instructions: Use this to illuminate dark surfaces for better AR tracking.</string>
     <!-- Lock/Freeze help text. -->
-    <string name="help_lock_trace">Freeze: locks the whole touchscreen so tracing paper doesn\'t drag the design — unlike Lock, this also blocks scrolling and taps. To exit, press Volume Up, Down, Up, Down — quickly.</string>
-    <string name="help_lock_ar">Freeze: locks the whole touchscreen while you paint, so a hand, a sleeve or a pocket can\'t move the design or switch modes. The screen also locks by itself whenever it is covered (in a pocket, face-down). To exit Freeze, press Volume Up, Down, Up, Down — quickly.</string>
+    <string name="help_lock_trace">Freeze: freezes the whole touchscreen so tracing paper doesn\'t drag the design. To exit Freeze, press Volume Up, Down, Up, Down — quickly.</string>
+    <string name="help_lock_ar">Freeze: freezes the whole touchscreen while you paint, so a hand, a sleeve or a pocket can\'t move the design or switch modes. The screen also freezes by itself whenever it is covered (in a pocket, face-down). To exit Freeze, press Volume Up, Down, Up, Down — quickly.</string>
     <!-- Interactive 'Help' help text. -->
     <!-- Individual Layer help text. -->
 
