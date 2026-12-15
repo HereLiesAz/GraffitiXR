@@ -496,7 +496,9 @@ private fun FeatureSelectionReview(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(32.dp)
+                .navigationBarsPadding()
+                // Above the stage chrome, which stays up through the whole capture, review included.
+                .padding(start = 32.dp, end = 32.dp, top = 32.dp, bottom = 148.dp)
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {

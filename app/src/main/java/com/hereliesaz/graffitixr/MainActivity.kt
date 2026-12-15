@@ -2401,8 +2401,7 @@ class MainActivity : AppCompatActivity() {
                     )
                     val doodleAvailable = chromePolicy.doodleRailEnabled &&
                         !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
-                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
-                        !mainUiState.isConfirmingDoodle) StageChromeHost(
+                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,
