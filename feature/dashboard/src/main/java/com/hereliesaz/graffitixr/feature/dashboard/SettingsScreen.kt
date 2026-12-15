@@ -192,15 +192,12 @@ fun SettingsScreen(
                         fontSize = 12.sp,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    androidx.compose.material3.OutlinedTextField(
+                    compose.conveyance.foundation.ConveyField(
                         value = draft,
                         onValueChange = { draft = it },
-                        singleLine = true,
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Password
-                        ),
-                        label = { Text(strings.settings.crashTokenField) },
+                        label = strings.settings.crashTokenField,
+                        masked = true,
+                        revealable = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
