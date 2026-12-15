@@ -22,8 +22,9 @@ object SurfaceOutlinePersistence {
         projectId: String,
         points: FloatArray,
         earthFrame: FloatArray? = null,
-        isCurrent: () -> Boolean = { true },
         expectedOutline: List<Float>? = null,
+        // Last, so a trailing lambda binds to it.
+        isCurrent: () -> Boolean = { true },
     ): Boolean {
         if (points.isNotEmpty() && SurfaceOutline.validate(points) != SurfaceOutline.Validity.OK) return false
         val list = points.toList()
