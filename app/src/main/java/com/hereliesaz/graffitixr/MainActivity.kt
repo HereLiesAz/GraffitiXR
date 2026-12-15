@@ -1733,7 +1733,7 @@ class MainActivity : AppCompatActivity() {
                                 // Not while the target is still being built (stages 2-3 replace the doodle as
                                 // they go, so it can't match yet): the 20 s timer otherwise offered
                                 // "Recapture Doodle" mid-build.
-                                if (mainUiState.hasArCoreDoodle == true && !relocLocked && closeUpProgress == null) {
+                                if ((mainUiState.hasArCoreDoodle == true || arUiState.surfaceOutline.size >= 6) && !relocLocked && closeUpProgress == null) {
                                     // Shown with the bottom rail-side controls below (it carries Recapture).
                                     showDoodleSearch = true
                                 } else {
@@ -2367,7 +2367,7 @@ class MainActivity : AppCompatActivity() {
                             getSharedPreferences("graffitixr_ui", MODE_PRIVATE).edit().putBoolean("place_area_mode", area).apply()
                         },
                         autoDoodle = doodleAvailable && hasCameraPermission && !mainUiState.isWaitingForTap &&
-                            mainUiState.hasExistingDoodle != true && !arUiState.outline.active,
+                            mainUiState.hasExistingDoodle != true && arUiState.surfaceOutline.size < 6 && !arUiState.outline.active,
                         onDoodleMode = {
                             if (!mainUiState.isWaitingForTap) {
                                 if (hasCameraPermission) {

@@ -382,7 +382,7 @@ internal fun StageChromeHost(
     // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
     val areaModeNow by rememberUpdatedState(areaMode)
-    val hasEdges = arUiState.surfaceOutline.isNotEmpty()
+    val hasEdges = arUiState.surfaceOutline.size >= 6
     val existing = existingDoodle || hasEdges
     // Name what is already set: the Doodle, the edges, or both.
     val existingName = when {
