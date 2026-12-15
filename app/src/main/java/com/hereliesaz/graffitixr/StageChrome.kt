@@ -113,6 +113,7 @@ internal fun StageChrome(
     isRightHanded: Boolean = true,
     overlayTools: Boolean = false,
     showModeChips: Boolean = false,
+    captureHint: String? = null,
     flashlightAvailable: Boolean = false,
     flashlightOn: Boolean = false,
     onFlashlight: () -> Unit = {},
@@ -144,6 +145,19 @@ internal fun StageChrome(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (showModeChips) {
+                    // While a capture waits for its gesture the sentence sits right above the Edges chip, so it
+                    // reads into it: "Circle your Doodle, or mark the surface's" then [Edges].
+                    if (captureHint != null && edgesState != null) {
+                        Text(
+                            text = captureHint,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .padding(horizontal = 24.dp)
+                                .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
                     PlaceChips(
                         points = pointsState,
                         edges = edgesState,
@@ -341,6 +355,7 @@ internal fun StageChromeHost(
     autoDoodle: Boolean = false,
     doodleCapturing: Boolean = false,
     existingDoodle: Boolean = false,
+    onCaptureHintShown: (Boolean) -> Unit = {},
     areaMode: Boolean = false,
     onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
@@ -428,6 +443,11 @@ internal fun StageChromeHost(
             }
         }
     }
+    val chipsShown = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP
+    val captureHintShown = doodleCapturing && areaChip != null && chipsShown
+    LaunchedEffect(captureHintShown) { onCaptureHintShown(captureHintShown) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCaptureHintShown(false) } }
+    val captureHintText = if (captureHintShown) stringResource(DesignR.string.doodle_circle_or_edges_hint) else null
     StageChrome(
         stage = stage,
         hasPicture = hasPicture,
@@ -470,6 +490,7 @@ internal fun StageChromeHost(
         ),
         // Place has two ways to capture, Doodle and Area (outlining the wall or canvas edges), and both are always
         // offered: use one, then the other. The one last used starts by itself on entering Place. In Mockup both show too.
+        captureHint = captureHintText,
         showModeChips = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP,
         pointsState = doodleChip.takeIf { doodleAvailable },
         edgesState = areaChip,

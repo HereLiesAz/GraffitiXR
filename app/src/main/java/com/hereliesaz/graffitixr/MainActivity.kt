@@ -985,6 +985,7 @@ class MainActivity : AppCompatActivity() {
                 // No instructions: the system photo picker is its own screen and nothing can be drawn
                 // above it.
                 var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
+                var chromeCaptureHint by remember { mutableStateOf(false) }
                 // The photo is chosen while the project-name input is on screen, not after it: the picker opens as
                 // the dialog appears, and the pick waits here until Save creates the project. Cancelling the picker
                 // falls back to asking right after creation, as before.
@@ -2067,15 +2068,9 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     },
                                     onEraseAtPoint = { nx, ny -> arViewModel.removeMarkAt(nx, ny) },
-                                    // Edges is the stage chrome's chip (still up during capture); the hint only points at
-                                    // it where the Edges tool can be used (see "mode.ar.outline" on the rail).
-                                    edgesAvailable = arUiState.isAnchorEstablished && arUiState.measureAvailable &&
-                                        !arRailBackendPolicy(
-                                            arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
-                                            arCoreAvailable = arUiState.isArCoreAvailable,
-                                            sphereSlamAvailabilityResolved = arUiState.isSphereSlamAvailabilityResolved,
-                                            sphereSlamAvailable = arUiState.isSphereSlamAvailable,
-                                        ).standalone,
+                                    // The hint sentence is drawn by the stage chrome, right above its Edges chip, when
+                                    // that chip is on screen; only then is the centred hint left out here.
+                                    edgesAvailable = chromeCaptureHint,
                                 )
 
                             }
@@ -2404,6 +2399,7 @@ class MainActivity : AppCompatActivity() {
                         onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
+                        onCaptureHintShown = { chromeCaptureHint = it },
                         existingDoodle = mainUiState.hasExistingDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
@@ -2777,11 +2773,11 @@ class MainActivity : AppCompatActivity() {
                     // Outline — aim the crosshair at each corner of the wall or canvas and press the
                     // capture button. Needs the anchor's wall frame and the ARCore backend: standalone
                     // has no wall-plane path yet, and must offer one only for physically metric targets
-                    // (SPHERESLAM_TODO §3). Hidden while a target capture is under way: both own the
-                    // capture button.
+                    // (SPHERESLAM_TODO §3). Hidden while a capture is under review; while it waits for its tap the Edges
+                    // chip is the way over (its action cancels the tap mode first).
                     if (
                         arUiState.isAnchorEstablished && arUiState.measureAvailable &&
-                        !arRailPolicy.standalone && !isCapturingDoodle
+                        !arRailPolicy.standalone && (!isCapturingDoodle || isWaitingForTap)
                     ) azRailSubItem(
                         id = "mode.ar.outline",
                         hostId = railHostOf("mode.ar.outline"),

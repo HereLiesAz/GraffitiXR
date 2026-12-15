@@ -128,13 +128,10 @@ fun DoodleCreationUi(
                 if (isWaitingForTap) {
                     Box(Modifier.fillMaxSize()) {
                         // Over the middle: the grid is what gets tapped.
-                        // Where the stage chrome's Edges chip can be used the hint points at it (one Edges button,
-                        // in the chrome); elsewhere it is just the circle instruction.
-                        DoodleHint(
-                            text = stringResource(
-                                if (edgesAvailable) DesignR.string.doodle_circle_or_edges_hint
-                                else DesignR.string.doodle_tap_grid_hint
-                            ),
+                        // Where the stage chrome shows its Edges chip, the chrome draws the sentence right above it
+                        // (so it reads into the chip) and this centred hint is left out.
+                        if (!edgesAvailable) DoodleHint(
+                            text = stringResource(DesignR.string.doodle_tap_grid_hint),
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .offset(y = (-96).dp)
