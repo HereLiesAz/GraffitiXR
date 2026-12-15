@@ -904,9 +904,12 @@
     <string name="tray_invert">Invert</string>
     <string name="tray_lines">Lines</string>
     <string name="tray_grid">Grid</string>
-    <string name="place_existing_title">Use this Doodle?</string>
-    <string name="place_existing_text">A Doodle with %1$d points is already set for this wall. Use it, or capture it again.</string>
-    <string name="place_existing_use">Use this Doodle</string>
+    <string name="place_existing_title">Use what is already set?</string>
+    <string name="place_existing_doodle">A Doodle with %1$d points</string>
+    <string name="place_existing_edges">The surface edges</string>
+    <string name="place_existing_both">A Doodle with %1$d points and the surface edges</string>
+    <string name="place_existing_text">%1$s is already set for this wall. Use it, or capture it again.</string>
+    <string name="place_existing_use">Use it</string>
     <string name="place_existing_redo">Capture again</string>
-    <string name="place_progress">Doodle set, %1$d points. Your placement is kept.</string>
+    <string name="place_progress">%1$s set. Your placement is kept.</string>
 </resources>

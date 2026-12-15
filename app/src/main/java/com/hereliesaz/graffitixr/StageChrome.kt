@@ -382,20 +382,28 @@ internal fun StageChromeHost(
     // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
     val areaModeNow by rememberUpdatedState(areaMode)
-    val progressMessage = stringResource(DesignR.string.place_progress, arUiState.splatCount)
+    val hasEdges = arUiState.surfaceOutline.isNotEmpty()
+    val existing = existingDoodle || hasEdges
+    // Name what is already set: the Doodle, the edges, or both.
+    val existingName = when {
+        existingDoodle && hasEdges -> stringResource(DesignR.string.place_existing_both, arUiState.splatCount)
+        existingDoodle -> stringResource(DesignR.string.place_existing_doodle, arUiState.splatCount)
+        else -> stringResource(DesignR.string.place_existing_edges)
+    }
+    val progressMessage = stringResource(DesignR.string.place_progress, existingName)
     var armedThisVisit by remember { mutableStateOf(false) }
     var confirmExisting by remember { mutableStateOf(false) }
     LaunchedEffect(stage) { if (stage != Stage.PLACE) { armedThisVisit = false; confirmExisting = false } }
-    LaunchedEffect(stage, autoDoodle, existingDoodle, areaChip != null, doodleCapturing, outlining) {
+    LaunchedEffect(stage, autoDoodle, existing, areaChip != null, doodleCapturing, outlining) {
         if (stage != Stage.PLACE || armedThisVisit) return@LaunchedEffect
         // A capture already running is the visit's capture: ending it later must not arm another.
         if (doodleCapturing || outlining) { armedThisVisit = true; return@LaunchedEffect }
         val areaReady = areaChip != null
         when {
+            // Progress already made (a placement kept): show what is set and that progress, do not ask.
+            existing && locked -> com.hereliesaz.graffitixr.design.feedback.HudMessages.show(progressMessage, long = true)
+            existing -> confirmExisting = true
             areaModeNow && areaReady -> onAreaMode()
-            // Progress already made (a placement kept): show the Doodle and that progress, do not ask.
-            existingDoodle && locked -> com.hereliesaz.graffitixr.design.feedback.HudMessages.show(progressMessage, long = true)
-            existingDoodle -> confirmExisting = true
             autoDoodleNow -> onDoodleMode()
             areaReady -> onAreaMode()
             else -> return@LaunchedEffect
@@ -411,11 +419,11 @@ internal fun StageChromeHost(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 com.hereliesaz.graffitixr.design.components.GxrDialogText(
-                    stringResource(DesignR.string.place_existing_text, arUiState.splatCount)
+                    stringResource(DesignR.string.place_existing_text, existingName)
                 )
                 com.hereliesaz.graffitixr.design.components.GxrButton(
                     text = stringResource(DesignR.string.place_existing_redo),
-                    onClick = { confirmExisting = false; onDoodleMode() },
+                    onClick = { confirmExisting = false; if (areaModeNow && areaChip != null && (hasEdges || !existingDoodle)) onAreaMode() else onDoodleMode() },
                 )
             }
         }
