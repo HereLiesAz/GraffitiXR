@@ -105,11 +105,39 @@ Overlay is a fallback (offered only when AR cannot track) and has no stage, but 
 
 ## Place: Doodle and Edges, last used first
 
-Place has two ways to capture: Doodle, and Edges (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time; when a Doodle or the surface edges already exist, which of them is named and the user is asked: use it, or capture again (unless a placement is already kept: then the Doodle and that progress are shown instead, and nothing is asked); Place never skips ahead to Paint on its own). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. The stage bar and chips stay up while Doodle capture waits for its tap; the capture's own controls sit above them, and the chrome hides only once a capture is under review.
+Place has two ways to capture: Doodle, and Edges (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time; when a Doodle or the surface edges already exist, which of them is named and the user is asked: use it, or capture again (unless a placement is already kept: then the Doodle and that progress are shown instead, and nothing is asked); Place never skips ahead to Paint on its own). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. The stage chrome stays up while Doodle capture runs (the flashlight chip, the stage bar and the Doodle/Edges chips are all still there; the capture's own controls sit above it) through the whole capture, review included (Retake and Confirm sit above it). There is no second flashlight chip on the capture screen: one function, one place.
 
 A project with saved Edges and no Doodle is tracked by the Edges: on reopen, and after tracking is lost, the app finds the wall again from the corners it saved and the compass, with no Doodle capture, and the design, paint progress and capture photo come back the way a Doodle project's do. Point the phone at the outlined wall (at least three corners in view helps most). The compass sets the turn of the wall, so if the outline looks turned against the wall, outline the Edges again. With a Doodle present, the Doodle finds the wall as before; if it cannot (dim light), the Edges give a rough placement until it can, and the Doodle takes over the moment it does.
+
+## Circle the Doodle
+
+Doodle capture is a lasso, not a tap: the hint reads "Circle your Doodle to capture it." and the artist draws a closed loop with a finger around the marks. The stroke shows live in cyan with a dimmer closing line back to its start, and clears on release (`CircleGesture.kt`, `detectCircleOrTap` and `CircleLassoOverlay`; the maths is pure, in `core/common` `CircleCapture.kt`).
+
+* It is a circle when the stroke's longer bounding-box side is at least 15% of the shorter screen side (the shorter side at least 7.5%), its end lands within 25% of the bounding-box diagonal of its start, and it encloses at least 20% of the box. Its centroid is the capture "tap" (depth, support anchor, wall-plane hit-test and standalone placement are unchanged) and its polygon (at most 64 vertices) limits the marks.
+* A short touch, or a drag that is not a circle, behaves exactly as the old tap did: the tap point, the whole frame.
+* After the mark mask is built, everything outside the circle is cleared. The polygon goes from the screen into the upright capture photo with the camera view's `FILL_CENTER` crop (`mapPolygonToFrame`), the same for ARCore (the capture is rotated upright first) and standalone. The confirm path keeps features where mask alpha is above zero, so only features inside the circle are kept; the erase tools work on the restricted mask. The review's keypoint overlay still scans the whole photo.
+* While a capture waits for its gesture the stage chrome draws "Circle your Doodle, or mark the surface's" directly above its Edges chip, so the sentence reads into the chip and the word is not repeated. The Edges tool stays available during that wait (its action cancels the tap mode first); where the chip is not on screen, the capture screen draws "Circle your Doodle to capture it." in the middle instead.
+* A circle with no marks inside keeps the whole-frame mask and shows "No marks inside your circle. Using the whole photo." instead of failing.
 
 ## One wall photo
 
 The blank-wall photo and the Mockup wall photo are the same idea, so they are shared. A blank-wall shot taken in Doodle capture becomes the Mockup background automatically when there is none. Entering Mockup with no background fills it from the blank-wall photo, else the Doodle's capture photo, once per project per session (so Clear stays cleared). Both only ever fill an empty background. The other way is asked, not assumed: a photo taken in Mockup is offered as the blank-wall reference only while none exists, because it changes what the painted-area check compares against and was not taken through the AR view. A gallery file is never offered; a Doodle cannot be made from a photo, because it needs the live camera pose and wall plane.
 
+
+## New project: photo first
+
+The photo picker opens as the project-name input appears, so the photo is chosen while the name field is on screen. The pick waits until Save has created the project and it is live, then becomes its design (it can never land on a project that was open before). Cancelling the picker falls back to the old order: the picker opens right after the project exists.
+
+## Top HUD is one stack
+
+The read-only items at the top of the AR screen are rows of ONE Column in `MainActivity`, never pinned one by one with their own `Alignment` and fixed padding (they overprinted when two were up together). Top to bottom:
+
+~~~
+[ distance (start) ........ reloc badge (end) ]
+[ close-up build progress (centred, wraps)    ]
+[ low-light pill (centred)                    ]
+[ CV legend (end)                             ]
+[ diagnostic stats (start, opt-in)            ]
+~~~
+
+Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.

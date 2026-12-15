@@ -1,0 +1,172 @@
+package com.hereliesaz.graffitixr.common.util
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** "Circle the Doodle": stroke classification, polygon maths, coordinate mapping and the empty fallback. */
+class CircleCaptureTest {
+
+    private val square = floatArrayOf(0.2f, 0.2f, 0.8f, 0.2f, 0.8f, 0.8f, 0.2f, 0.8f)
+
+    private fun circle(cx: Float, cy: Float, r: Float, n: Int = 40, sweep: Double = 2 * Math.PI): Pair<FloatArray, FloatArray> {
+        val xs = FloatArray(n) { (cx + r * Math.cos(sweep * it / (n - 1))).toFloat() }
+        val ys = FloatArray(n) { (cy + r * Math.sin(sweep * it / (n - 1))).toFloat() }
+        return xs to ys
+    }
+
+    @Test
+    fun `point in polygon, inside outside and concave`() {
+        assertTrue(pointInPolygon(0.5f, 0.5f, square))
+        assertFalse(pointInPolygon(0.1f, 0.5f, square))
+        assertFalse(pointInPolygon(0.5f, 0.9f, square))
+        // An L shape: the notch is outside.
+        val l = floatArrayOf(0f, 0f, 1f, 0f, 1f, 0.4f, 0.4f, 0.4f, 0.4f, 1f, 0f, 1f)
+        assertTrue(pointInPolygon(0.2f, 0.8f, l))
+        assertFalse(pointInPolygon(0.8f, 0.8f, l))
+        assertFalse(pointInPolygon(0.5f, 0.5f, floatArrayOf(0f, 0f, 1f, 1f))) // fewer than 3 vertices
+    }
+
+    @Test
+    fun `a full circle is classified and its centroid is the centre`() {
+        val (xs, ys) = circle(540f, 960f, 300f)
+        val lasso = classifyLasso(xs, ys, 1080, 1920)
+        assertNotNull(lasso)
+        assertEquals(0.5f, lasso!!.centroidX, 0.02f)
+        assertEquals(0.5f, lasso.centroidY, 0.02f)
+        assertTrue(lasso.polygon.all { it in 0f..1f })
+    }
+
+    @Test
+    fun `a nearly closed circle still counts, an open arc does not`() {
+        val (cx, cy) = circle(540f, 960f, 300f, sweep = 2 * Math.PI * 0.93)
+        assertNotNull(classifyLasso(cx, cy, 1080, 1920))
+        val (ax, ay) = circle(540f, 960f, 300f, sweep = Math.PI) // a half circle: ends across the bbox
+        assertNull(classifyLasso(ax, ay, 1080, 1920))
+    }
+
+    @Test
+    fun `a tiny stroke, a line and a doubled-back scribble are not circles`() {
+        // Tiny: bbox far below 15% of the shorter side.
+        val (tx, ty) = circle(540f, 960f, 40f)
+        assertNull(classifyLasso(tx, ty, 1080, 1920))
+        // A straight line out and back: closes, but encloses nothing.
+        val lx = FloatArray(20) { if (it < 10) 100f + it * 60f else 100f + (19 - it) * 60f }
+        val ly = FloatArray(20) { 500f }
+        assertNull(classifyLasso(lx, ly, 1080, 1920))
+        // Too few points.
+        assertNull(classifyLasso(floatArrayOf(1f, 2f), floatArrayOf(1f, 2f), 1080, 1920))
+        assertNull(classifyLasso(FloatArray(5), FloatArray(5), 0, 0))
+    }
+
+    @Test
+    fun `a long stroke is thinned to the vertex cap, keeping the end`() {
+        val (xs, ys) = circle(540f, 960f, 300f, n = 1000)
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        assertEquals(LASSO_MAX_VERTICES, lasso.polygon.size / 2)
+    }
+
+    @Test
+    fun `fill-center mapping crops the long axis of the frame`() {
+        // A landscape 400x300 frame on a portrait 300x400 view: scale 4/3, the frame is 533x400, the
+        // middle 300 of 533 is visible.
+        val c = viewToFrameFillCenter(0.5f, 0.5f, 300, 400, 400, 300)
+        assertEquals(0.5f, c[0], 1e-4f); assertEquals(0.5f, c[1], 1e-4f)
+        val left = viewToFrameFillCenter(0f, 0.5f, 300, 400, 400, 300)
+        assertEquals((533.33f - 300f) / 2f / 533.33f, left[0], 1e-3f)
+        assertEquals(0.5f, left[1], 1e-4f)
+        val right = viewToFrameFillCenter(1f, 1f, 300, 400, 400, 300)
+        assertEquals(1f - left[0], right[0], 1e-3f)
+        assertEquals(1f, right[1], 1e-4f)
+    }
+
+    @Test
+    fun `fill-center is identity when the aspects match`() {
+        val p = viewToFrameFillCenter(0.3f, 0.7f, 1080, 1920, 540, 960)
+        assertEquals(0.3f, p[0], 1e-4f); assertEquals(0.7f, p[1], 1e-4f)
+    }
+
+    @Test
+    fun `a polygon maps into a frame with the same crop as a point`() {
+        val mapped = mapPolygonToFrame(floatArrayOf(0f, 0f, 1f, 1f), 300, 400, 400, 300)
+        val a = viewToFrameFillCenter(0f, 0f, 300, 400, 400, 300)
+        val b = viewToFrameFillCenter(1f, 1f, 300, 400, 400, 300)
+        assertArrayEquals(floatArrayOf(a[0], a[1], b[0], b[1]), mapped, 1e-6f)
+    }
+
+    @Test
+    fun `rotating a raw point clockwise matches Matrix postRotate for 0 90 180 270`() {
+        // A raw landscape point at (0.25, 0.1): its top-left-ish corner area.
+        assertArrayEquals(floatArrayOf(0.25f, 0.1f), rotateNormalizedClockwise(0.25f, 0.1f, 0), 1e-6f)
+        // 90 cw: the raw top edge becomes the right edge, the raw left edge becomes the top.
+        assertArrayEquals(floatArrayOf(0.9f, 0.25f), rotateNormalizedClockwise(0.25f, 0.1f, 90), 1e-6f)
+        assertArrayEquals(floatArrayOf(0.75f, 0.9f), rotateNormalizedClockwise(0.25f, 0.1f, 180), 1e-6f)
+        assertArrayEquals(floatArrayOf(0.1f, 0.75f), rotateNormalizedClockwise(0.25f, 0.1f, 270), 1e-6f)
+        // Four 90s is the identity; 360 and negatives normalize.
+        var p = floatArrayOf(0.3f, 0.6f)
+        repeat(4) { p = rotateNormalizedClockwise(p[0], p[1], 90) }
+        assertArrayEquals(floatArrayOf(0.3f, 0.6f), p, 1e-6f)
+        assertArrayEquals(rotateNormalizedClockwise(0.3f, 0.6f, 270), rotateNormalizedClockwise(0.3f, 0.6f, -90), 1e-6f)
+    }
+
+    @Test
+    fun `a polygon known in a raw frame lands on the same photo pixels after each rotation`() {
+        // A raw 8x4 frame with a mark at raw pixel (6, 1) (centre 6.5, 1.5).
+        val rawW = 8; val rawH = 4
+        val rx = 6.5f / rawW; val ry = 1.5f / rawH
+        for (rot in intArrayOf(0, 90, 180, 270)) {
+            val (uw, uh) = if (rot == 90 || rot == 270) rawH to rawW else rawW to rawH
+            val p = rotateNormalizedClockwise(rx, ry, rot)
+            val ux = (p[0] * uw).toInt(); val uy = (p[1] * uh).toInt()
+            // Same pixel as rotating the pixel grid itself.
+            val expected = when (rot) {
+                90 -> (rawH - 1 - 1) to 6
+                180 -> (rawW - 1 - 6) to (rawH - 1 - 1)
+                270 -> 1 to (rawW - 1 - 6)
+                else -> 6 to 1
+            }
+            assertEquals("rot $rot", expected, ux to uy)
+        }
+    }
+
+    private fun mask(w: Int, h: Int, vararg px: Pair<Int, Int>) = IntArray(w * h).also { m ->
+        for ((x, y) in px) m[y * w + x] = 0xFFFF00FF.toInt()
+    }
+
+    @Test
+    fun `restricting keeps only the marks inside the polygon`() {
+        val w = 20; val h = 20
+        val m = mask(w, h, 10 to 10, 11 to 10, 2 to 2, 18 to 18)
+        val kept = restrictMaskToPolygon(m, w, h, square)!! // 0.2..0.8 of 20 = pixels 4..15
+        assertEquals(2, kept.count { (it ushr 24) != 0 })
+        assertTrue((kept[10 * w + 10] ushr 24) != 0)
+        assertEquals(0, kept[2 * w + 2]); assertEquals(0, kept[18 * w + 18])
+        // The original is untouched.
+        assertEquals(4, m.count { (it ushr 24) != 0 })
+    }
+
+    @Test
+    fun `scanline fill agrees with point in polygon at pixel centres`() {
+        val w = 30; val h = 24
+        val poly = floatArrayOf(0.1f, 0.2f, 0.9f, 0.1f, 0.7f, 0.9f, 0.3f, 0.6f)
+        val m = IntArray(w * h) { 0xFFFFFFFF.toInt() }
+        clearOutsidePolygon(m, w, h, poly)
+        for (y in 0 until h) for (x in 0 until w) {
+            val inside = pointInPolygon((x + 0.5f) / w, (y + 0.5f) / h, poly)
+            assertEquals("($x,$y)", inside, (m[y * w + x] ushr 24) != 0)
+        }
+    }
+
+    @Test
+    fun `a circle with no marks inside restricts to null so the caller falls back to the whole frame`() {
+        val w = 20; val h = 20
+        val m = mask(w, h, 1 to 1, 18 to 18)
+        assertNull(restrictMaskToPolygon(m, w, h, square))
+        // A degenerate polygon also yields null, never an empty mask.
+        assertNull(restrictMaskToPolygon(m, w, h, floatArrayOf(0.2f, 0.2f, 0.8f, 0.8f)))
+    }
+}

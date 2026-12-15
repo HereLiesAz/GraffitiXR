@@ -985,6 +985,21 @@ class MainActivity : AppCompatActivity() {
                 // No instructions: the system photo picker is its own screen and nothing can be drawn
                 // above it.
                 var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
+                var chromeCaptureHint by remember { mutableStateOf(false) }
+                // The photo is chosen while the project-name input is on screen, not after it: the picker opens as
+                // the dialog appears, and the pick waits here until Save creates the project. Cancelling the picker
+                // falls back to asking right after creation, as before.
+                var newProjectPhoto by remember { mutableStateOf<android.net.Uri?>(null) }
+                var createdProjectPhoto by remember { mutableStateOf<android.net.Uri?>(null) }
+                val newProjectPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                    newProjectPhoto = uri
+                }
+                LaunchedEffect(dashboardUiState.showNewProjectDialog) {
+                    if (dashboardUiState.showNewProjectDialog) {
+                        newProjectPhoto = null
+                        newProjectPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
                 LaunchedEffect(
                     pickImageForNewProject,
                     dashboardUiState.isCreatingProject,
@@ -998,7 +1013,10 @@ class MainActivity : AppCompatActivity() {
                         editorUiState.projectId == dashboardUiState.currentProjectId
                     ) {
                         pickImageForNewProject = false
-                        overlayImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        val chosen = createdProjectPhoto
+                        createdProjectPhoto = null
+                        if (chosen != null) editorViewModel.onAddLayer(chosen)
+                        else overlayImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 }
                 val backgroundImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -1632,12 +1650,155 @@ class MainActivity : AppCompatActivity() {
                             // (gx.hasDoodle -> gx.arReady) is the one "now open a design" instruction.
 
                             // No second progress pill: the same paintingProgress already shows as
-                            // "n% painted" in RelocStatusBadge at TopEnd (below). A separate bar used to
+                            // "n% painted" in RelocStatusBadge in the top HUD stack (below). A separate bar used to
                             // sit at BottomEnd, on the redo button (device session 2026-12-07).
 
-                            if (editorUiState.editorMode == EditorMode.AR && arUiState.outline.active &&
-                                !showLibrary && !showSettings
+                            // ---- Top HUD: ONE stack (docs/UI_UX.md "Top HUD is one stack") ----
+                            // Every read-only top item used to pin itself with its own Alignment and a
+                            // fixed top padding, so they overprinted whenever two were up at once (device
+                            // screenshots 2026-12-15: SCANNING and the legend over the close-up progress
+                            // text, the dark pill into the legend). Now they are rows of one Column: each
+                            // takes the height it needs and the next starts below it, at any width.
+                            val closeUpProgress by com.hereliesaz.graffitixr.feature.ar.anchor.DoodleBuildProgress.state
+                                .collectAsState()
+                            val hudVisible = !showLibrary && !showSettings
+                            val inAr = editorUiState.editorMode == EditorMode.AR
+
+                            // Controls that take a tap sit at the bottom on the rail's side, in reach of the
+                            // thumb holding the phone (docs/UI_UX.md "Thumb Range Only"); badges that are
+                            // only read stay at the top.
+                            val railBottom = if (editorUiState.isRightHanded) Alignment.BottomStart else Alignment.BottomEnd
+
+                            // RelocState.IDLE means "target not yet confirmed" (UiState.kt) - SEARCHING/
+                            // TRACKING both require an established anchor, so the badge is only meaningful
+                            // once anchored.
+                            val anchoredHud = inAr && hudVisible && arUiState.isAnchorEstablished
+                            // Locked = relocalization has actually matched the saved target. Painting
+                            // progress is NOT a lock signal (it is 0 on an unpainted wall, and it stays
+                            // up after a loss). A standing fusion correction counts only while ARCore
+                            // tracks (isScanning): out of a pocket it is HOLDING the pre-loss pose,
+                            // which is searching, not locked, until a relock lands.
+                            val relocLocked = arUiState.relocDiagnostics.reject == RelocReject.OK ||
+                                (arUiState.isScanning && arUiState.fusionDiagnostics.state in setOf(
+                                    FusionState.COLD_SNAP, FusionState.BLENDING, FusionState.HOLDING
+                                ))
+                            // Not while the target is still being built (stages 2-3 replace the doodle as
+                            // they go, so it can't match yet): the 20 s timer otherwise offered
+                            // "Recapture Doodle" mid-build. Shown with the bottom rail-side controls below
+                            // (it carries Recapture) instead of the badge.
+                            val showDoodleSearch = anchoredHud &&
+                                (mainUiState.hasArCoreDoodle == true || arUiState.surfaceOutline.size >= 6) &&
+                                !relocLocked && closeUpProgress == null
+                            val showRelocBadge = anchoredHud && !showDoodleSearch
+
+                            // Low-light warning: darkness starves tracking (device session 2026-12-07: loss
+                            // clustered in the dark frames) and nothing outside the scan phase said so.
+                            var lowLight by remember { mutableStateOf(false) }
+                            LaunchedEffect(arUiState.lightLevel) {
+                                lowLight = LowLightWarningPolicy.next(lowLight, arUiState.lightLevel)
+                            }
+
+                            val distanceM = arUiState.distanceToAnchorMeters
+                            val showDistance = inAr && hudVisible && arUiState.isAnchorEstablished && distanceM > 0f
+                            val showCvLegend = inAr && hudVisible && arUiState.cvPreviewOn &&
+                                arUiState.cvPassLegend.isNotEmpty()
+                            val showDiag = inAr && editorUiState.showDiagOverlay && !arUiState.isAnchorEstablished
+
+                            // The stack's own height, so the outline's readout chip (a full-screen overlay
+                            // with its own crosshair canvas) can start below it.
+                            var hudStackHeightPx by remember { mutableStateOf(0) }
+                            val hudStackHeight = with(LocalDensity.current) { hudStackHeightPx.toDp() }
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .onSizeChanged { hudStackHeightPx = it.height }
+                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
+                                // 1. Distance (start) and relocalization badge (end), one row.
+                                if (showDistance || showRelocBadge) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (showDistance) {
+                                            DistanceBadge(
+                                                distanceMeters = distanceM,
+                                                imperial = arUiState.isImperialUnits,
+                                            )
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        if (showRelocBadge) {
+                                            RelocStatusBadge(
+                                                isAnchorEstablished = arUiState.isAnchorEstablished,
+                                                paintingProgress = arUiState.paintingProgress,
+                                                locked = relocLocked,
+                                                strings = strings
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // 2. Close-up build progress: wraps instead of overprinting.
+                                closeUpProgress?.let { step ->
+                                    if (hudVisible) {
+                                        Column(
+                                            modifier = Modifier
+                                                .widthIn(max = 420.dp)
+                                                .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Text(
+                                                text = strings.ar.doodleCloseUpsProgress(step.stage, step.stages, step.done, step.total),
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = step.fraction)
+                                        }
+                                    }
+                                }
+
+                                // 3. Low-light pill (read-only, so the top band: docs/UI_UX.md "Thumb Range Only").
+                                if (inAr && hudVisible && lowLight) {
+                                    Row(
+                                        modifier = Modifier
+                                            .widthIn(max = 420.dp)
+                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
+                                        Text(strings.ar.scanHintTooDark, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                    }
+                                }
+
+                                // 4. The CV view's legend: one row per way of looking, in the colour its dots
+                                // have on the design, with how many of its targets the wall has answered.
+                                if (showCvLegend) {
+                                    CvPreviewLegend(
+                                        title = strings.nav.cvLegendTitle,
+                                        rows = arUiState.cvPassLegend,
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
+                                }
+
+                                // 5. Diagnostic stats panel (opt-in), last so it never covers the rest.
+                                if (showDiag) {
+                                    DiagnosticOverlay(
+                                        uiState = arUiState,
+                                        modifier = Modifier.align(Alignment.Start)
+                                    )
+                                }
+                            }
+
+                            // Surface outline: its readout chip starts below the stack, wherever that ends.
+                            if (inAr && arUiState.outline.active && hudVisible) {
                                 OutlinePanel(
                                     outline = arUiState.outline,
                                     imperial = arUiState.isImperialUnits,
@@ -1648,141 +1809,14 @@ class MainActivity : AppCompatActivity() {
                                     onRemove = { arViewModel.removeOutlineCorner() },
                                     onSave = { arViewModel.saveOutline() },
                                     // TopCenter: BottomCenter is shared by the post-target and
-                                    // target-incomplete overlays; Top Start/End hold the distance and
-                                    // relocalization badges.
+                                    // target-incomplete overlays.
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .padding(top = 64.dp),
+                                        .padding(top = hudStackHeight + 8.dp),
                                 )
                             }
 
-                            // Close-up build progress: same row, height and pill style as the distance
-                            // chip (TopStart) and the relocalization badge (TopEnd).
-                            val closeUpProgress by com.hereliesaz.graffitixr.feature.ar.anchor.DoodleBuildProgress.state
-                                .collectAsState()
-                            closeUpProgress?.let { step ->
-                                if (!showLibrary && !showSettings) {
-                                    Column(
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .padding(top = 16.dp)
-                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-                                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Text(
-                                            text = strings.ar.doodleCloseUpsProgress(step.stage, step.stages, step.done, step.total),
-                                            color = Color.White,
-                                            style = MaterialTheme.typography.labelLarge,
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = step.fraction)
-                                    }
-                                }
-                            }
-
-                            val distanceM = arUiState.distanceToAnchorMeters
-                            if (editorUiState.editorMode == EditorMode.AR
-                                && arUiState.isAnchorEstablished
-                                && distanceM > 0f
-                                && !showLibrary && !showSettings
-                            ) {
-                                DistanceBadge(
-                                    distanceMeters = distanceM,
-                                    imperial = arUiState.isImperialUnits,
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(top = 16.dp, start = 16.dp)
-                                )
-                            }
-
-                            // The CV view's legend: one row per way of looking, in the colour its dots have on the
-                            // design, with how many of its targets the wall has answered.
-                            if (editorUiState.editorMode == EditorMode.AR && arUiState.cvPreviewOn &&
-                                arUiState.cvPassLegend.isNotEmpty() && !showLibrary && !showSettings
-                            ) {
-                                CvPreviewLegend(
-                                    title = strings.nav.cvLegendTitle,
-                                    rows = arUiState.cvPassLegend,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 16.dp, end = 16.dp)
-                                )
-                            }
-
-                            // RelocState.IDLE means "target not yet confirmed" (UiState.kt) — SEARCHING/
-                            // TRACKING both require the doodle to be active, i.e. an established
-                            // anchor. This badge is therefore only meaningful once anchored; gating it on
-                            // `!isAnchorEstablished` made every branch but IDLE dead (the badge always
-                            // returned immediately, per RelocStatusBadge's own state machine below).
-                            // Controls that take a tap sit at the bottom on the rail's side, in reach of the
-                            // thumb holding the phone (docs/UI_UX.md "Thumb Range Only"); badges that are
-                            // only read stay at the top.
-                            val railBottom = if (editorUiState.isRightHanded) Alignment.BottomStart else Alignment.BottomEnd
-                            var showDoodleSearch = false
-                            if (editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && arUiState.isAnchorEstablished) {
-                                // Locked = relocalization has actually matched the saved target. Painting
-                                // progress is NOT a lock signal (it is 0 on an unpainted wall, and it stays
-                                // up after a loss). A standing fusion correction counts only while ARCore
-                                // tracks (isScanning): out of a pocket it is HOLDING the pre-loss pose,
-                                // which is searching, not locked, until a relock lands.
-                                val relocLocked = arUiState.relocDiagnostics.reject == RelocReject.OK ||
-                                    (arUiState.isScanning && arUiState.fusionDiagnostics.state in setOf(
-                                        FusionState.COLD_SNAP, FusionState.BLENDING, FusionState.HOLDING
-                                    ))
-                                // Not while the target is still being built (stages 2-3 replace the doodle as
-                                // they go, so it can't match yet): the 20 s timer otherwise offered
-                                // "Recapture Doodle" mid-build.
-                                if ((mainUiState.hasArCoreDoodle == true || arUiState.surfaceOutline.size >= 6) && !relocLocked && closeUpProgress == null) {
-                                    // Shown with the bottom rail-side controls below (it carries Recapture).
-                                    showDoodleSearch = true
-                                } else {
-                                    RelocStatusBadge(
-                                        isAnchorEstablished = arUiState.isAnchorEstablished,
-                                        paintingProgress = arUiState.paintingProgress,
-                                        locked = relocLocked,
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(top = 16.dp, end = 16.dp),
-                                        strings = strings
-                                    )
-                                }
-                            }
-
-                            // Low-light warning: darkness starves tracking (device session 2026-12-07: loss
-                            // clustered in the dark frames) and nothing outside the scan phase said so.
-                            // Read-only badge, so top band (docs/UI_UX.md "Thumb Range Only").
-                            if (editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings) {
-                                var lowLight by remember { mutableStateOf(false) }
-                                LaunchedEffect(arUiState.lightLevel) {
-                                    lowLight = LowLightWarningPolicy.next(lowLight, arUiState.lightLevel)
-                                }
-                                if (lowLight) {
-                                    Row(
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            // Under the close-up progress pill when that is up: both sat at 16dp on the
-                                            // same centre and overprinted each other.
-                                            .padding(top = if (closeUpProgress != null) 72.dp else 16.dp)
-                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
-                                        Text(strings.ar.scanHintTooDark, style = MaterialTheme.typography.labelLarge, color = Color.White)
-                                    }
-                                }
-                            }
-
-                            if (editorUiState.editorMode == EditorMode.AR && editorUiState.showDiagOverlay && !arUiState.isAnchorEstablished) {
-                                DiagnosticOverlay(
-                                    uiState = arUiState,
-                                    modifier = Modifier.align(Alignment.TopStart).padding(top = 100.dp, start = 16.dp)
-                                )
-                                // Keep the diag-log readout clear of the stats panel above (both were
-                                // pinned TopStart and overlapped into an unreadable mess). Sit it in the
-                                // empty band below the panel and above the adjustment knobs.
+                            if (showDiag) {
                                 DiagPopup(
                                     diagLog = arUiState.diagLog,
                                     modifier = Modifier
@@ -2033,7 +2067,10 @@ class MainActivity : AppCompatActivity() {
                                             arViewModel.requestCapture()
                                         }
                                     },
-                                    onEraseAtPoint = { nx, ny -> arViewModel.removeMarkAt(nx, ny) }
+                                    onEraseAtPoint = { nx, ny -> arViewModel.removeMarkAt(nx, ny) },
+                                    // The hint sentence is drawn by the stage chrome, right above its Edges chip, when
+                                    // that chip is on screen; only then is the centred hint left out here.
+                                    edgesAvailable = chromeCaptureHint,
                                 )
 
                             }
@@ -2082,6 +2119,10 @@ class MainActivity : AppCompatActivity() {
                                     onDismissRequest = { dashboardViewModel.dismissNewProjectDialog() },
                                     isBusy = dashboardUiState.isCreatingProject,
                                     onSaveRequest = { name ->
+                                        // The chosen photo waits for the new project to be live (the effect above), so it can
+                                        // never land on a project that was open before.
+                                        createdProjectPhoto = newProjectPhoto
+                                        newProjectPhoto = null
                                         pickImageForNewProject = true
                                         dashboardViewModel.onCreateProject(name)
                                     },
@@ -2347,8 +2388,7 @@ class MainActivity : AppCompatActivity() {
                     )
                     val doodleAvailable = chromePolicy.doodleRailEnabled &&
                         !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
-                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
-                        !mainUiState.isCapturingDoodle) StageChromeHost(
+                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,
@@ -2359,6 +2399,7 @@ class MainActivity : AppCompatActivity() {
                         onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
+                        onCaptureHintShown = { chromeCaptureHint = it },
                         existingDoodle = mainUiState.hasExistingDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
@@ -2732,11 +2773,11 @@ class MainActivity : AppCompatActivity() {
                     // Outline — aim the crosshair at each corner of the wall or canvas and press the
                     // capture button. Needs the anchor's wall frame and the ARCore backend: standalone
                     // has no wall-plane path yet, and must offer one only for physically metric targets
-                    // (SPHERESLAM_TODO §3). Hidden while a target capture is under way: both own the
-                    // capture button.
+                    // (SPHERESLAM_TODO §3). Hidden while a capture is under review; while it waits for its tap the Edges
+                    // chip is the way over (its action cancels the tap mode first).
                     if (
                         arUiState.isAnchorEstablished && arUiState.measureAvailable &&
-                        !arRailPolicy.standalone && !isCapturingDoodle
+                        !arRailPolicy.standalone && (!isCapturingDoodle || isWaitingForTap)
                     ) azRailSubItem(
                         id = "mode.ar.outline",
                         hostId = railHostOf("mode.ar.outline"),

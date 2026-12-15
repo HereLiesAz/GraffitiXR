@@ -55,6 +55,8 @@ import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.FeedbackEvent
 import com.hereliesaz.graffitixr.feature.ar.ArViewModel
 import com.hereliesaz.graffitixr.feature.ar.CameraPreview
+import com.hereliesaz.graffitixr.feature.ar.CircleLassoOverlay
+import com.hereliesaz.graffitixr.feature.ar.detectCircleOrTap
 import com.hereliesaz.graffitixr.feature.ar.takePictureAsBitmap
 import com.hereliesaz.graffitixr.feature.ar.rendering.ArRenderer
 import com.hereliesaz.graffitixr.feature.editor.EditorViewModel
@@ -1039,6 +1041,10 @@ fun MainScreen(
         val isGuest = arUiState.coopRole == com.hereliesaz.graffitixr.common.model.CoopRole.GUEST
         val isOutlining = arUiState.outline.active && uiState.editorMode == EditorMode.AR
 
+        // The finger's path while circling the Doodle (see detectCircleOrTap).
+        var lassoPoints by remember { mutableStateOf<List<androidx.compose.ui.geometry.Offset>>(emptyList()) }
+        // The stroke clears once the capture is requested (or cancelled), so none lingers over the next one.
+        LaunchedEffect(isWaitingForTap) { lassoPoints = emptyList() }
         if (isCameraActive) {
             Box(
                 modifier = Modifier
@@ -1139,13 +1145,17 @@ fun MainScreen(
                             // Not for a guest: a new target would re-anchor only this device, and no
                             // Op carries that, so the peers' spatial frames would split.
                             if (!isGuest) {
-                                detectTapGestures { offset ->
-                                    val nx = offset.x / size.width
-                                    val ny = offset.y / size.height
-                                    // The pixel size lets standalone undo the FILL_CENTER preview
-                                    // crop; this Box and CameraPreview both fill the same screen.
-                                    arViewModel.onScreenTap(nx, ny, size.width, size.height)
-                                }
+                                // Circle the Doodle: a closed lasso's centroid is the capture "tap" and its
+                                // polygon limits the marks kept; a plain tap (or a drag that is not a
+                                // circle) behaves exactly as the old tap did.
+                                detectCircleOrTap(
+                                    onPoints = { pts -> lassoPoints = pts },
+                                    onCapture = { nx, ny, polygon ->
+                                        // The pixel size lets standalone undo the FILL_CENTER preview
+                                        // crop; this Box and CameraPreview both fill the same screen.
+                                        arViewModel.onScreenTap(nx, ny, size.width, size.height, polygon)
+                                    },
+                                )
                             }
                         } else if (!isTouchLocked && (editingMode || !isImageLocked)) {
                             detectTapGestures(
@@ -1203,6 +1213,8 @@ fun MainScreen(
                         }
                     }
             ) {}
+            // The lasso being drawn; empty (nothing drawn) outside Doodle capture and after release.
+            if (isWaitingForTap) CircleLassoOverlay(lassoPoints)
         }
 
         if (uiState.isLoading && !isExporting) {

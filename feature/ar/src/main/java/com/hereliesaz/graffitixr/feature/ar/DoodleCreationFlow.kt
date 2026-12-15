@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.FlashlightOff
+import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material3.*
 import com.hereliesaz.graffitixr.design.components.GxrButton
 import androidx.compose.runtime.*
@@ -79,6 +81,7 @@ fun DoodleCreationUi(
     onEraseAtPoint: (Float, Float) -> Unit,
     latestCapture: suspend () -> Pair<Bitmap?, Bitmap?> = { rawBitmap to annotatedBitmap },
     keypoints: FloatArray? = null,
+    edgesAvailable: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val currentLatestCapture by rememberUpdatedState(latestCapture)
@@ -125,7 +128,9 @@ fun DoodleCreationUi(
                 if (isWaitingForTap) {
                     Box(Modifier.fillMaxSize()) {
                         // Over the middle: the grid is what gets tapped.
-                        DoodleHint(
+                        // Where the stage chrome shows its Edges chip, the chrome draws the sentence right above it
+                        // (so it reads into the chip) and this centred hint is left out.
+                        if (!edgesAvailable) DoodleHint(
                             text = stringResource(DesignR.string.doodle_tap_grid_hint),
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -239,7 +244,9 @@ private fun DoodleHint(text: String, modifier: Modifier = Modifier) {
         textAlign = TextAlign.Center,
         modifier = modifier
             .padding(horizontal = 24.dp)
-            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+            // One scrim for every capture hint (was a private 60% black pill that read differently
+            // from the rest of the HUD over a bright wall).
+            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     )
 }
@@ -456,7 +463,9 @@ private fun FeatureSelectionReview(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(32.dp)
+                .navigationBarsPadding()
+                // Above the stage chrome, which stays up through the whole capture, review included.
+                .padding(start = 32.dp, end = 32.dp, top = 32.dp, bottom = 148.dp)
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {

@@ -794,7 +794,9 @@
     <string name="doodle_shutter_cd">Photograph the bare surface</string>
     <string name="doodle_shutter_retake_cd">Retake the bare-surface photo</string>
     <!-- Doodle grid screen: each line sits above the thing it explains. Over the middle of the screen: -->
-    <string name="doodle_tap_grid_hint">Tap your Doodle to capture it.</string>
+    <string name="doodle_tap_grid_hint">Circle your Doodle to capture it.</string>
+    <string name="doodle_circle_or_edges_hint">Circle your Doodle, or mark the surface\'s</string>
+    <string name="doodle_circle_empty_hint">No marks inside your circle. Using the whole photo.</string>
     <!-- Above the shutter, before and after the bare-wall photo is kept. -->
     <string name="doodle_blank_wall_hint">If the surface is blank, take a picture.</string>
     <string name="doodle_blank_wall_saved_hint">Blank surface saved. Now tap your Doodle.</string>
