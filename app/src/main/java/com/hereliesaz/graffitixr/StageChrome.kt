@@ -62,12 +62,12 @@ import com.hereliesaz.graffitixr.design.theme.BrandColors
 /**
  * The editor's whole chrome since the rail was removed: the stage switch and a Tools button at the
  * bottom (thumb range), the Place chips while placing, the Paint tray when a hold asks for it, and the
- * Tools sheet over everything. Stateless: the caller owns every value and action.
+ * Tools drop-up above the bottom row. Stateless: the caller owns every value and action.
  *
  * [stage] is null in Trace, Mockup and Overlay, which sit outside the three stages: the switch is then
  * hidden and only Tools remains, so the way back is always one tap away.
  */
-/** Tools the stage chrome already offers, by [ToolEntry.id]. Not shown again in the Tools sheet. */
+/** Tools the stage chrome already offers, by [ToolEntry.id]. Not shown again in the Tools menu. */
 private val CHROME_OWNED_TOOLS = setOf(
     "doodle.create",     // the Place chip
     "mode.ar.outline",   // the Place chip
@@ -203,19 +203,23 @@ internal fun StageChrome(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val chipColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-                    // Settings (it opens the Tools sheet, Settings among its entries) on the thumb's far side,
+                    // Settings (a ConveyMenu drop-up, Settings among its entries) on the thumb's far side,
                     // the flashlight where the Tools button was. Left-handed mirrors them.
                     val settings: @Composable () -> Unit = {
-                        com.hereliesaz.graffitixr.design.components.GxrChip(
-                            onClick = { onToolsOpen(!toolsOpen) },
-                            selected = toolsOpen,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = stringResource(DesignR.string.stage_tools),
-                                tint = if (toolsOpen) chipColors.onSelected else chipColors.onUnselected,
-                            )
-                        }
+                        val menu = remember(tools, currentRoute) { toolMenu(tools, currentRoute, onRoute) }
+                        compose.conveyance.foundation.ConveyMenu(
+                            label = stringResource(DesignR.string.stage_tools),
+                            icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                            iconOnly = true,
+                            items = menu.items,
+                            expanded = toolsOpen,
+                            onExpandedChange = onToolsOpen,
+                            onItemClick = { picked ->
+                                menu.actions[picked.key]?.invoke()
+                                onToolsOpen(false)
+                            },
+                            direction = compose.conveyance.foundation.ConveyMenuDirection.Up,
+                        )
                     }
                     val flashlight: @Composable () -> Unit = {
                         // Only where a light can be used (AR, Overlay): what cannot be used is not shown.
@@ -264,78 +268,51 @@ internal fun StageChrome(
                     if (isRightHanded) flashlight() else settings()
                 }
             }
-            if (toolsOpen) {
-                ToolsList(tools, currentRoute, onRoute, onDismiss = { onToolsOpen(false) })
-            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ToolsList(
-    tools: List<ToolEntry>,
-    currentRoute: String?,
-    onRoute: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    // What cannot be used now is not shown, and neither is what the stage chrome already offers: one function,
-    // one place. The Picture/Place/Paint bar owns entering Design and AR, the Place chips own Mockup, Doodle
-    // and Surface Outline, the Lock to wall button owns the AR lock, and the tray owns Invert, Lines and tone.
+private class ToolMenu(
+    val items: List<compose.conveyance.foundation.ConveyMenuItem>,
+    val actions: Map<Any, () -> Unit>,
+)
+
+/**
+ * The Tools drop-up's entries, in registry order top to bottom (convey puts item 0 nearest the trigger, so
+ * the top level is reversed). A folder keeps its tools as nested options. What cannot be used now is not
+ * listed, and neither is what the stage chrome already offers: one function, one place.
+ */
+private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (String) -> Unit): ToolMenu {
     val usable = tools.filter {
         !it.disabled && (it.hostId == null || it.onClick != null) && it.id !in CHROME_OWNED_TOOLS
     }
-    val hosts = usable.filter { it.hostId == null }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
-    // The sheet fills the screen and the app draws edge to edge, so it sits inside the system bars, on black.
-    Box(Modifier.fillMaxSize().background(BrandColors.Ink).systemBarsPadding()) {
-    compose.conveyance.foundation.ConveySheet(
-        true,
-        stringResource(DesignR.string.stage_tools),
-        onDismiss,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            hosts.forEach { host ->
-                val route = host.route
-                // A folder whose own entry is a mode the stage bar or a Place chip already enters keeps its
-                // tools but not a second way in.
-                if (route !in CHROME_OWNED_MODES) {
-                    Pill(
-                        text = host.text,
-                        selected = route != null && route == currentRoute,
-                        onClick = {
-                            if (route != null) onRoute(route)
-                            onDismiss()
-                        },
-                    )
-                }
-                val kids = childrenOf[host.id].orEmpty()
-                if (kids.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        kids.forEach { kid -> ToolChip(kid, childrenOf[kid.id].orEmpty(), onDismiss) }
-                    }
-                }
-            }
+    val actions = mutableMapOf<Any, () -> Unit>()
+    fun item(e: ToolEntry, withKids: Boolean = true): compose.conveyance.foundation.ConveyMenuItem {
+        val selected = e.active || (e.route != null && e.route == currentRoute)
+        actions[e.id] = { if (e.hostId == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
+        val kids = if (withKids) childrenOf[e.id].orEmpty().map { item(it) } else emptyList()
+        return compose.conveyance.foundation.ConveyMenuItem(
+            label = e.text,
+            state = if (selected) compose.conveyance.foundation.ConveyState.Selected else compose.conveyance.foundation.ConveyState.Rest,
+            key = e.id,
+            children = kids,
+        )
+    }
+    val top = usable.filter { it.hostId == null }.mapNotNull { host ->
+        val kids = childrenOf[host.id].orEmpty()
+        val routeOpen = host.route != null && host.route !in CHROME_OWNED_MODES
+        when {
+            kids.isEmpty() -> if (routeOpen) item(host) else null
+            else -> compose.conveyance.foundation.ConveyMenuItem(
+                label = host.text,
+                key = host.id,
+                children = (if (routeOpen) listOf(item(host, withKids = false).copy(key = host.id + ".open")) else emptyList()) +
+                    kids.map { item(it) },
+            ).also { if (routeOpen) actions[host.id + ".open"] = { host.route?.let(onRoute); Unit } }
         }
     }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ToolChip(entry: ToolEntry, kids: List<ToolEntry>, onDismiss: () -> Unit) {
-    Pill(
-        text = entry.text,
-        selected = entry.active,
-        onClick = { entry.onClick?.invoke(); if (kids.isEmpty()) onDismiss() },
-    )
-    kids.forEach { ToolChip(it, emptyList(), onDismiss) }
+    return ToolMenu(top.asReversed(), actions)
 }
 
 @Composable
