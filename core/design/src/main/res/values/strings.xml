@@ -91,8 +91,8 @@
     <string name="nav_isolate">Isolate</string>
     <!-- Label for the Align tool: fits the design to the AR anchor, or auto-tones it when there is none. -->
     <string name="nav_magic">Align</string>
-    <!-- Label for the Edges tool: generates a Canny edge-detect outline of the layer. -->
-    <string name="nav_edges">Edges</string>
+    <!-- Label for the Lines tool (the tray's Lines): generates a Canny edge-detect outline of the layer. -->
+    <string name="nav_edges">Lines</string>
     <!-- Description of the Isolate effect. -->
     <string name="nav_isolate_info">Keep only the subject of the design, making everything around it transparent. Tap again to bring the background back.</string>
 
