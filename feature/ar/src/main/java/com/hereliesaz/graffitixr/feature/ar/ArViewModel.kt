@@ -6734,7 +6734,7 @@ class ArViewModel @Inject constructor(
         outlineSaveJob = viewModelScope.launch {
             val saved = withContext(dispatchers.io) {
                 com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence
-                    .save(projectRepository, projectId, points, earthFrame) { outlineGeneration.get() == generation }
+                    .save(projectRepository, projectId, points, earthFrame, isCurrent = { outlineGeneration.get() == generation })
             }
             if (outlineGeneration.get() != generation) return@launch
             if (saved) {
