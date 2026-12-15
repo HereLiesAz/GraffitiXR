@@ -81,11 +81,6 @@ fun DoodleCreationUi(
     onEraseAtPoint: (Float, Float) -> Unit,
     latestCapture: suspend () -> Pair<Bitmap?, Bitmap?> = { rawBitmap to annotatedBitmap },
     keypoints: FloatArray? = null,
-    /** Flashlight chip for the capture screen (the stage chrome that normally owns it is hidden here). */
-    flashlightAvailable: Boolean = false,
-    flashlightOn: Boolean = false,
-    onFlashlight: () -> Unit = {},
-    isRightHanded: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val currentLatestCapture by rememberUpdatedState(latestCapture)
@@ -138,29 +133,6 @@ fun DoodleCreationUi(
                                 .align(Alignment.Center)
                                 .offset(y = (-96).dp)
                         )
-                        // Only where a light can be used: what cannot be used is not shown. Same chip as
-                        // StageChrome, on the same side (right-handed: end; left-handed mirrors).
-                        if (flashlightAvailable) {
-                            val chipColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-                            Box(
-                                Modifier
-                                    .align(if (isRightHanded) Alignment.BottomEnd else Alignment.BottomStart)
-                                    .navigationBarsPadding()
-                                    .padding(start = 16.dp, end = 16.dp, bottom = 148.dp)
-                            ) {
-                                com.hereliesaz.graffitixr.design.components.GxrChip(
-                                    onClick = onFlashlight,
-                                    selected = flashlightOn,
-                                    role = Role.Switch,
-                                ) {
-                                    Icon(
-                                        imageVector = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
-                                        contentDescription = stringResource(DesignR.string.nav_light),
-                                        tint = if (flashlightOn) chipColors.onSelected else chipColors.onUnselected,
-                                    )
-                                }
-                            }
-                        }
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)

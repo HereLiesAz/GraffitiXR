@@ -2010,9 +2010,6 @@ class MainActivity : AppCompatActivity() {
                                     value = null
                                     value = reviewPhoto?.let { arViewModel.detectReviewKeypoints(it) }
                                 }
-                                val captureLightTool = (tools.firstOrNull { it.id == "mode.ar.light" }
-                                    ?: tools.firstOrNull { it.id == "mode.overlay.light" })
-                                    ?.takeIf { !it.disabled && it.onClick != null }
                                 DoodleCreationUi(
                                     rawBitmap = arUiState.tempCaptureBitmap,
                                     annotatedBitmap = arUiState.annotatedCaptureBitmap,
@@ -2020,12 +2017,6 @@ class MainActivity : AppCompatActivity() {
                                     // Confirm reads the mask AFTER the queued mark erases are applied,
                                     // not from this composition's snapshot.
                                     latestCapture = { arViewModel.awaitLatestDoodleCapture() },
-                                    // The stage chrome (which owns the flashlight chip) is not drawn while a
-                                    // capture is up, yet the dark-wall hint says to turn the light on.
-                                    flashlightAvailable = captureLightTool != null,
-                                    flashlightOn = arUiState.isFlashlightOn,
-                                    onFlashlight = { captureLightTool?.onClick?.invoke() },
-                                    isRightHanded = editorUiState.isRightHanded,
                                     captureStep = mainUiState.captureStep,
                                     isWaitingForTap = mainUiState.isWaitingForTap,
                                     hasCleanWall = arUiState.hasCleanWall,
@@ -2394,7 +2385,7 @@ class MainActivity : AppCompatActivity() {
                     val doodleAvailable = chromePolicy.doodleRailEnabled &&
                         !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
                     if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
-                        !mainUiState.isCapturingDoodle) StageChromeHost(
+                        !mainUiState.isConfirmingDoodle) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,
