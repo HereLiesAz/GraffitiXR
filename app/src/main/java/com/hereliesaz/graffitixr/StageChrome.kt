@@ -382,6 +382,7 @@ internal fun StageChromeHost(
     // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
     val areaModeNow by rememberUpdatedState(areaMode)
+    val progressMessage = stringResource(DesignR.string.place_progress, arUiState.splatCount)
     var armedThisVisit by remember { mutableStateOf(false) }
     var confirmExisting by remember { mutableStateOf(false) }
     LaunchedEffect(stage) { if (stage != Stage.PLACE) { armedThisVisit = false; confirmExisting = false } }
@@ -392,6 +393,8 @@ internal fun StageChromeHost(
         val areaReady = areaChip != null
         when {
             areaModeNow && areaReady -> onAreaMode()
+            // Progress already made (a placement kept): show the Doodle and that progress, do not ask.
+            existingDoodle && locked -> com.hereliesaz.graffitixr.design.feedback.HudMessages.show(progressMessage, long = true)
             existingDoodle -> confirmExisting = true
             autoDoodleNow -> onDoodleMode()
             areaReady -> onAreaMode()
