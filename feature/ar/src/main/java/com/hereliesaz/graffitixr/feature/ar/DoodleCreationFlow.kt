@@ -81,7 +81,7 @@ fun DoodleCreationUi(
     onEraseAtPoint: (Float, Float) -> Unit,
     latestCapture: suspend () -> Pair<Bitmap?, Bitmap?> = { rawBitmap to annotatedBitmap },
     keypoints: FloatArray? = null,
-    onEdges: (() -> Unit)? = null,
+    edgesAvailable: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val currentLatestCapture by rememberUpdatedState(latestCapture)
@@ -128,15 +128,13 @@ fun DoodleCreationUi(
                 if (isWaitingForTap) {
                     Box(Modifier.fillMaxSize()) {
                         // Over the middle: the grid is what gets tapped.
-                        if (onEdges != null) {
-                            CircleOrEdgesHint(
-                                onEdges = onEdges,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .offset(y = (-96).dp)
-                            )
-                        } else DoodleHint(
-                            text = stringResource(DesignR.string.doodle_tap_grid_hint),
+                        // Where the stage chrome's Edges chip can be used the hint points at it (one Edges button,
+                        // in the chrome); elsewhere it is just the circle instruction.
+                        DoodleHint(
+                            text = stringResource(
+                                if (edgesAvailable) DesignR.string.doodle_circle_or_edges_hint
+                                else DesignR.string.doodle_tap_grid_hint
+                            ),
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .offset(y = (-96).dp)
@@ -235,34 +233,6 @@ private fun DoodleInstructionCard(
                     onClick = onNext,
                 )
             }
-        }
-    }
-}
-
-/**
- * "Circle your Doodle, or mark the surface's [Edges]": the capture hint ending in a button that switches
- * to Edges capture (the same action as the Place chip). Text and chip wrap together on narrow screens and
- * at large font, on the shared HUD scrim.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CircleOrEdgesHint(onEdges: () -> Unit, modifier: Modifier = Modifier) {
-    FlowRow(
-        modifier = modifier
-            .padding(horizontal = 24.dp)
-            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(DesignR.string.doodle_circle_or_edges_hint),
-            color = Color.White,
-            style = MaterialTheme.typography.labelLarge,
-        )
-        com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onEdges) {
-            Text(stringResource(DesignR.string.nav_surface_outline))
         }
     }
 }
