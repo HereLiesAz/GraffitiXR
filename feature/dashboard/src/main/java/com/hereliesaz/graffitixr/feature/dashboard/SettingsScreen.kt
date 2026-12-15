@@ -33,14 +33,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +63,7 @@ import com.hereliesaz.graffitixr.common.model.CoverageGlowIntensity
 import com.hereliesaz.graffitixr.common.model.CoverageGlowStyle
 import androidx.compose.material3.Slider
 import kotlin.math.roundToInt
+import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -234,13 +231,16 @@ fun SettingsScreen(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                RadioButton(selected = isSelected, onClick = null)
-                                Text(
-                                    text = lang.displayName,
-                                    fontSize = 18.sp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Unspecified,
-                                    modifier = Modifier.padding(start = 12.dp),
-                                )
+                                com.hereliesaz.graffitixr.design.components.GxrChip(
+                                    onClick = {
+                                        onLanguageChanged(lang)
+                                        showLanguageDialog = false
+                                    },
+                                    selected = isSelected,
+                                    role = Role.RadioButton,
+                                ) {
+                                    Text(text = lang.displayName, fontSize = 18.sp)
+                                }
                             }
                         }
                     }
@@ -260,10 +260,9 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-            Card(
-                modifier = Modifier.fillMaxSize(),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            compose.conveyance.foundation.ConveyCard(
+                color = com.hereliesaz.graffitixr.design.theme.BrandColors.Raised,
+                modifier = Modifier.fillMaxSize().gxrOutline(),
             ) {
                 Column(
                     modifier = Modifier
@@ -281,7 +280,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        IconButton(onClick = onClose) {
+                        com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClose) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.common.close)
                         }
                     }

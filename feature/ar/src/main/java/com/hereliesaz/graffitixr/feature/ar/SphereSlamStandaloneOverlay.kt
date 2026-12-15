@@ -16,6 +16,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.view.LifecycleCameraController
 import com.hereliesaz.graffitixr.common.model.CameraTargetFps
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,10 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +46,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.design.components.GxrButton
+import com.hereliesaz.graffitixr.design.components.GxrButtonKind
+import com.hereliesaz.graffitixr.design.theme.BrandColors
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntSize
@@ -596,7 +597,8 @@ fun SphereSlamStandaloneOverlay(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(
                         modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.82f), RoundedCornerShape(16.dp))
+                            .background(Color.Black.copy(alpha = 0.82f))
+                            .border(1.5.dp, BrandColors.Accent)
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -604,25 +606,17 @@ fun SphereSlamStandaloneOverlay(
                             stringResource(DesignR.string.standalone_width_prompt),
                             color = Color.White,
                         )
-                        OutlinedTextField(
+                        compose.conveyance.foundation.ConveyField(
                             value = referenceWidthInput,
                             onValueChange = { referenceWidthInput = it.take(12) },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        if (isImperialUnits) DesignR.string.standalone_width_label_imperial
-                                        else DesignR.string.standalone_width_label_metric,
-                                    ),
-                                )
-                            },
-                            // Unit notation (12' 6", 2.5) is the same in every language: not translated.
-                            placeholder = { Text(if (isImperialUnits) "12' 6\"" else "2.5") },
+                            label = stringResource(
+                                if (isImperialUnits) DesignR.string.standalone_width_label_imperial
+                                else DesignR.string.standalone_width_label_metric,
+                            ),
                             // Feet and inches need the ' and " marks, which the decimal pad lacks.
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = if (isImperialUnits) KeyboardType.Text else KeyboardType.Decimal,
                             ),
-                            singleLine = true,
-                            isError = referenceWidthInput.isNotBlank() && measuredWidth == null,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                         if (referenceWidthInput.isNotBlank() && measuredWidth == null) {
@@ -640,27 +634,27 @@ fun SphereSlamStandaloneOverlay(
                                 modifier = Modifier.padding(top = 8.dp),
                             )
                         }
-                        Button(
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_use_measured_width),
+                            kind = GxrButtonKind.Primary,
                             onClick = { acceptReference(pending, measuredWidth!!, true) },
                             enabled = measuredWidth != null,
                             modifier = Modifier.padding(top = 16.dp),
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_use_measured_width))
-                        }
-                        TextButton(
+                        )
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_continue_without_scale),
+                            kind = GxrButtonKind.Secondary,
                             onClick = { acceptReference(pending, 1f, false) },
                             modifier = Modifier.padding(top = 4.dp),
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_continue_without_scale))
-                        }
-                        TextButton(
+                        )
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_recapture),
+                            kind = GxrButtonKind.Secondary,
                             onClick = {
                                 pendingReferenceBitmap = null
                                 referenceWidthInput = ""
                             },
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_recapture))
-                        }
+                        )
                     }
                 }
             }
@@ -682,7 +676,9 @@ fun SphereSlamStandaloneOverlay(
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
-                        Button(
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_capture_wall_target),
+                            kind = GxrButtonKind.Primary,
                             onClick = {
                                 fatalMessage = null
                                 scope.launch {
@@ -696,9 +692,7 @@ fun SphereSlamStandaloneOverlay(
                                 }
                             },
                             modifier = Modifier.padding(bottom = 32.dp),
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_capture_wall_target))
-                        }
+                        )
                     }
                 }
             }
@@ -1555,17 +1549,18 @@ fun SphereSlamStandaloneOverlay(
                     // A target that never registers (another wall, a stale page) must not trap the artist:
                     // a new one is always one tap away.
                     if (referenceImage != null && newTargetAvailable) {
-                        Button(
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_new_target),
+                            kind = GxrButtonKind.Primary,
                             onClick = { requestNewTarget() },
                             modifier = Modifier.padding(top = 12.dp),
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_new_target))
-                        }
+                        )
                     }
                     if (currentFailure != null) {
-                        TextButton(onClick = { copyDiagnostics() }) {
-                            Text(stringResource(DesignR.string.standalone_copy_diagnostics))
-                        }
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_copy_diagnostics),
+                            onClick = { copyDiagnostics() },
+                        )
                     }
                 }
             }
@@ -1592,16 +1587,17 @@ fun SphereSlamStandaloneOverlay(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                     if (trackingState == StandaloneTrackingState.LOST && newTargetAvailable) {
-                        Button(
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_recapture_target),
+                            kind = GxrButtonKind.Primary,
                             onClick = { requestNewTarget() },
                             modifier = Modifier.padding(top = 12.dp),
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_recapture_target))
-                        }
+                        )
                     }
-                    TextButton(onClick = { copyDiagnostics() }) {
-                        Text(stringResource(DesignR.string.standalone_copy_diagnostics))
-                    }
+                    GxrButton(
+                        text = stringResource(DesignR.string.standalone_copy_diagnostics),
+                        onClick = { copyDiagnostics() },
+                    )
                 }
             }
         }
@@ -1650,22 +1646,24 @@ fun SphereSlamStandaloneOverlay(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
+                        .background(Color.Black.copy(alpha = 0.75f))
+                        .border(1.5.dp, BrandColors.Accent)
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(message.resolve(), color = Color.White)
                     if (newTargetAvailable) {
-                        Button(
+                        GxrButton(
+                            text = stringResource(DesignR.string.standalone_recapture_target),
+                            kind = GxrButtonKind.Primary,
                             onClick = { requestNewTarget() },
                             modifier = Modifier.padding(top = 12.dp),
-                        ) {
-                            Text(stringResource(DesignR.string.standalone_recapture_target))
-                        }
+                        )
                     }
-                    TextButton(onClick = { copyDiagnostics() }) {
-                        Text(stringResource(DesignR.string.standalone_copy_diagnostics))
-                    }
+                    GxrButton(
+                        text = stringResource(DesignR.string.standalone_copy_diagnostics),
+                        onClick = { copyDiagnostics() },
+                    )
                 }
             }
         }

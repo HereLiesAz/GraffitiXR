@@ -460,17 +460,20 @@ private fun FeatureSelectionReview(
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            FloatingActionButton(
-                onClick = onRetake,
-                containerColor = MaterialTheme.colorScheme.errorContainer
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = strings.common.retake)
+            val chipColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
+            com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onRetake) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = strings.common.retake,
+                    tint = chipColors.onUnselected,
+                )
             }
-            FloatingActionButton(
-                onClick = onConfirm,
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Icon(Icons.Default.Check, contentDescription = stringResource(DesignR.string.doodle_cd_confirm))
+            com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onConfirm, selected = true) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = stringResource(DesignR.string.doodle_cd_confirm),
+                    tint = chipColors.onSelected,
+                )
             }
         }
     }

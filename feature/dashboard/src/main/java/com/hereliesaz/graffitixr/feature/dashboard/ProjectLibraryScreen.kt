@@ -30,11 +30,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.hereliesaz.graffitixr.design.components.GxrButton
+import com.hereliesaz.graffitixr.design.components.GxrChip
 import com.hereliesaz.graffitixr.design.components.GxrButtonKind
 import com.hereliesaz.graffitixr.design.theme.BrandColors
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
@@ -161,7 +159,7 @@ fun ProjectLibraryScreen(
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 // The only route to Settings before a project exists — see onOpenSettings' doc.
-                IconButton(onClick = onOpenSettings) {
+                GxrChip(onClick = onOpenSettings) {
                     Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
                 }
             }
@@ -280,7 +278,7 @@ fun ProjectLibraryScreen(
                                         )
                                     }
 
-                                    IconButton(onClick = { pendingDeleteProject = project }) {
+                                    GxrChip(onClick = { pendingDeleteProject = project }) {
                                         Icon(
                                             Icons.Default.Delete,
                                             contentDescription = strings.lib.deleteProjectDesc(project.name),
