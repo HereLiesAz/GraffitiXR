@@ -336,6 +336,10 @@ class ProjectManager @Inject constructor(
                     wallWidthMeters = projectData.wallWidthMeters ?: existing.wallWidthMeters,
                     // Same rule: a stale whole-object writer must not erase the artist's outline.
                     surfaceOutline = projectData.surfaceOutline.ifEmpty { existing.surfaceOutline },
+                    // Belongs to the outline above; a writer that never saw it must not clear it. A deliberate
+                    // clear (outline deleted or redrawn without a compass) goes through updateProject.
+                    surfaceOutlineEarthFrame =
+                        projectData.surfaceOutlineEarthFrame.ifEmpty { existing.surfaceOutlineEarthFrame },
                 )
             } else projectData
         } else projectData

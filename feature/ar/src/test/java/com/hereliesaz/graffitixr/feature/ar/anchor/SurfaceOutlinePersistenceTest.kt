@@ -61,4 +61,37 @@ class SurfaceOutlinePersistenceTest {
         assertFalse(SurfaceOutlinePersistence.save(repo, "p", square) { false })
         assertTrue(stored!!.surfaceOutline.isEmpty())
     }
+
+    private val earthFrame = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0.5f, 1f, 2f)
+
+    @Test
+    fun `the earth-frame record is written with the outline`() = runTest {
+        stored = GraffitiProject(id = "p", name = "Wall")
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", square, earthFrame))
+        assertEquals(earthFrame.toList(), stored!!.surfaceOutlineEarthFrame)
+    }
+
+    @Test
+    fun `no compass means no record, and a redrawn outline drops the old one`() = runTest {
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = square.toList(), surfaceOutlineEarthFrame = earthFrame.toList())
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", square, null))
+        assertTrue(stored!!.surfaceOutlineEarthFrame.isEmpty())
+    }
+
+    @Test
+    fun `a record that is not a rotation is not stored`() = runTest {
+        stored = GraffitiProject(id = "p", name = "Wall")
+        val scaled = earthFrame.copyOf().also { it[0] = 2f }
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", square, scaled))
+        assertTrue(stored!!.surfaceOutlineEarthFrame.isEmpty())
+        assertEquals(square.toList(), stored!!.surfaceOutline)
+    }
+
+    @Test
+    fun `clearing the outline clears its record`() = runTest {
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = square.toList(), surfaceOutlineEarthFrame = earthFrame.toList())
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", FloatArray(0), earthFrame))
+        assertTrue(stored!!.surfaceOutline.isEmpty())
+        assertTrue(stored!!.surfaceOutlineEarthFrame.isEmpty())
+    }
 }

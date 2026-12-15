@@ -1283,6 +1283,21 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetSurfaceOutline(
     return gSlamEngine->setSurfaceOutline(buf.data(), (int)(len / 3)) ? JNI_TRUE : JNI_FALSE;
 }
 
+// Edges-only tracking: the overlay base frame in the world (column-major 4x4) while the renderer trusts it;
+// null or short clears it. See MobileGS::setEdgesWorldFromFrame.
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetEdgesWorldFromFrame(JNIEnv* env, jobject, jfloatArray m) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return;
+    if (!m || env->GetArrayLength(m) < 16) {
+        gSlamEngine->setEdgesWorldFromFrame(nullptr);
+        return;
+    }
+    float f[16];
+    env->GetFloatArrayRegion(m, 0, 16, f);
+    gSlamEngine->setEdgesWorldFromFrame(f);
+}
+
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetDepthPlacementEnabled(JNIEnv*, jobject, jboolean enabled) {
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);

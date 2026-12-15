@@ -153,6 +153,26 @@ the host, which persists and rebroadcasts). The outline is optional, but a proje
 outline, or both. `wallWidthMeters` and `Op.WallWidth` remain readable for old projects and peers; nothing
 writes them any more. Not offered on standalone SphereSLAM (no wall-plane path yet).
 
+**Edges as the tracking target (no Doodle).** A project with saved edges and no Doodle relocates and builds
+painting progress the way a Doodle project does; with a Doodle, nothing here applies and the Doodle path is
+unchanged. The edges' own frame `E` (the overlay base frame the corners were drawn in: origin at the anchor, +Z
+the wall normal, +Y world-up projected onto the wall) stands where the Doodle frame stands. `anchor/EdgeFrame.kt`
+holds the maths. **Save** also writes `GraffitiProject.surfaceOutlineEarthFrame` (12 floats, the same record
+`doodleEarthFrame` is: earth <- `E` rotation and the camera centre in `E`, from the compass attitude and ARCore's
+pose; empty when there was no compass). **Reopen / tracking loss:** native (`MobileGS::runEdgesOnlyPass`) builds a
+sensor guess of the camera in `E` from that record, snaps it onto the corners seen in the image
+(`refinePriorFromOutline`, at least 3 corners), and publishes it as an ordinary relock (a corner counts as 10
+inliers so PoseFusion's feature-count gates read it); the existing return-visit anchor and PoseFusion then build
+or correct the anchor from it with `captureAnchorCam = Q` (`EdgeFrame.anchorCam`, or the live anchor's own
+`EdgeFrame.liveAnchorCam`). **Placement:** the design is pushed to native by its pose in `E`
+(`DesignFootprint.rigidModelFrameLocal`). **Paint sampling:** while the anchor is trusted the renderer sends `E`'s
+world pose (`SlamManager.setEdgesWorldFromFrame`) and native derives each frame's camera pose from it, without
+a PnP solve, for the paint grid. **Persistence:** the paint grid, paint marks, capture photo and clean wall are
+restored on load for an edges-only project (`applyProjectDoodle`), keyed to `E`. Limits: the rotation of a
+relock comes from the compass, so it is only as good as the compass (only position is refined from the
+corners); no paint marks or self-grow are produced without a Doodle; floors and tabletops (a near-vertical
+normal) have no reproducible `E`. Written without a device run: see `tasks/edges-reloc.md`.
+
 ### 1.2a OVERLAY ▸ Gyro (tripod stabilisation)
 
 **Gyro** is a toggle sub-item under the Overlay rail folder (cyan while engaged). It is for a phone

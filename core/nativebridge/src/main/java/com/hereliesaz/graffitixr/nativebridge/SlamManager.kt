@@ -661,6 +661,16 @@ class SlamManager @Inject constructor(
      */
     fun setSurfaceOutline(xyz: FloatArray): Boolean = nativeSetSurfaceOutline(xyz.takeIf { it.isNotEmpty() })
 
+    /**
+     * Edges-only tracking (a project with a surface outline and no Doodle): the overlay base frame `E` in
+     * the world, column-major 4x4, while the renderer trusts its anchor; null when it does not. Native then
+     * derives this frame's camera pose from it for the paint grid instead of hunting for the outline.
+     * Send the outline itself as (x, y, 0) corners ([setSurfaceOutline]) and `E`'s earth-frame record
+     * ([setEarthFrame]) so a lost camera can find the edges again. No-op while a Doodle is loaded.
+     * See MobileGS::setEdgesWorldFromFrame.
+     */
+    fun setEdgesWorldFromFrame(worldFromFrame: FloatArray?) = nativeSetEdgesWorldFromFrame(worldFromFrame)
+
     @Volatile private var relocBackoffMs: Pair<Int, Int>? = null
 
     /**
@@ -1198,6 +1208,7 @@ class SlamManager @Inject constructor(
     private external fun nativeSetMapBuildEnabled(enabled: Boolean)
     private external fun nativeSetDepthPlacementEnabled(enabled: Boolean)
     private external fun nativeSetSurfaceOutline(xyz: FloatArray?): Boolean
+    private external fun nativeSetEdgesWorldFromFrame(m: FloatArray?)
     private external fun nativeSetRelocBackoffMs(lockedMs: Int, huntMs: Int)
     private external fun nativeSetLatestDepthMap(data: FloatArray?, w: Int, h: Int, frameW: Int, frameH: Int)
     private external fun nativeGetMapRelocCounts(out: IntArray)

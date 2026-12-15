@@ -290,8 +290,89 @@ class ArRenderer(
         com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT
     private var outlineMaskSent = false
 
+    // --- Edges-only tracking (saved surface edges, no Doodle) -------------------------------------
+    // The edges are then the tracking target: native keeps the outline in the overlay base frame E itself
+    // (the corners as (x, y, 0)), reads E's earth-frame record to find a fresh session's camera, and is told
+    // E's world pose each few frames while the anchor is trusted so the paint grid has a camera pose without
+    // a Doodle solve. See anchor/EdgeFrame.kt and MobileGS::runEdgesOnlyPass.
+    /** True when the project has saved edges and no Doodle. Set by the view model. */
+    @Volatile var edgesOnlyProvider: (() -> Boolean)? = null
+
+    /**
+     * The overlay base frame's earth-frame record ([com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.earthFrameRecord])
+     * as of a few frames ago, or null when there is no trusted anchor or no fresh compass attitude. What
+     * the view model writes with the outline when the artist saves the edges.
+     */
+    @Volatile var latestEdgeEarthFrame: FloatArray? = null
+    private var edgesWorldFrameSent = false
+    private var edgesOutlineSentKey = 0
+    private var edgeAnchorCamGeneration = -1L
+
+    /** GL thread, after [overlayBaseScratch] is final for this frame. */
+    private fun serveEdgesOnly(viewMatrix: FloatArray) {
+        val trusted = anchorEstablished && overlayRotationCorrectionApplied && !overlayRotationCorrectionPending
+        if (!trusted) latestEdgeEarthFrame = null
+        // A paused session's view is frozen while the compass is live: the pair would describe no real pose.
+        // The record, whenever the frame can be trusted: the edges are saved from a session that has no
+        // Doodle yet, so this cannot wait for the edges-only state to be on.
+        if (trusted && isTrackingNow && frameCount % 15 == 3) {
+            val att = relocAttitude?.invoke()
+                ?.takeIf { it.ageNs(android.os.SystemClock.elapsedRealtimeNanos()) <= com.hereliesaz.graffitixr.feature.ar.RelocAttitude.MAX_AGE_NS }
+            latestEdgeEarthFrame = att?.let {
+                com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.earthFrameRecord(
+                    overlayBaseScratch,
+                    viewMatrix,
+                    com.hereliesaz.graffitixr.feature.ar.RelocAttitude.earthFromCvCamera(
+                        it.quaternion,
+                        com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDeviceForDisplayFrame(
+                            displayRotationHelper.getRotation() * 90,
+                        ),
+                    ),
+                )
+            } ?: latestEdgeEarthFrame
+        }
+        if (edgesOnlyProvider?.invoke() != true) {
+            if (edgesWorldFrameSent) { slamManager.setEdgesWorldFromFrame(null); edgesWorldFrameSent = false }
+            edgesOutlineSentKey = 0
+            return
+        }
+        // The outline in E itself: sent whether or not the anchor exists yet, because the relock that
+        // creates the anchor needs it.
+        val pts = surfaceOutlineProvider?.invoke()?.toFloatArray()
+        if (pts != null && pts.size >= 6) {
+            val key = pts.contentHashCode()
+            if (key != edgesOutlineSentKey || frameCount % OUTLINE_MASK_PERIOD == 7) {
+                if (slamManager.setSurfaceOutline(com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.cornersXyz(pts))) {
+                    edgesOutlineSentKey = key
+                }
+            }
+        }
+        if (trusted && isTrackingNow) {
+            if (frameCount % 2 == 0) {
+                slamManager.setEdgesWorldFromFrame(overlayBaseScratch)
+                edgesWorldFrameSent = true
+            }
+            // Fusion composes a relock fix (a pose of E) with this to get the anchor's own pose; once per
+            // anchor, from the frame the overlay rotation correction was applied (still uncorrected).
+            if (edgeAnchorCamGeneration != anchorGeneration) {
+                com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.liveAnchorCam(overlayBaseScratch, anchorMatrixForEdges)
+                    ?.let {
+                        slamManager.captureAnchorCam = it
+                        edgeAnchorCamGeneration = anchorGeneration
+                    }
+            }
+        } else if (edgesWorldFrameSent) {
+            slamManager.setEdgesWorldFromFrame(null)
+            edgesWorldFrameSent = false
+        }
+    }
+    private var isTrackingNow = false
+    private var anchorMatrixForEdges = FloatArray(16)
+
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
     private fun applyOutlineMask(anchorMatrix: FloatArray, wallReady: Boolean) {
+        // An edges-only project keeps its outline in E (serveEdgesOnly), never in the anchor's frame.
+        if (edgesOnlyProvider?.invoke() == true) return
         if (!wallReady || frameCount % OUTLINE_MASK_PERIOD != 7) return
         val pts = surfaceOutlineProvider?.invoke()?.toFloatArray() ?: FloatArray(0)
         if (pts.isEmpty()) {
@@ -3486,6 +3567,9 @@ class ArRenderer(
             drainWallPointQueue(viewMatrix, projMatrix, wallReady = wallReady)
             publishOutlineScreen(viewMatrix, projMatrix, wallReady)
             applyOutlineMask(anchorMatrix, wallReady)
+            isTrackingNow = isTracking
+            System.arraycopy(anchorMatrix, 0, anchorMatrixForEdges, 0, 16)
+            serveEdgesOnly(viewMatrix)
 
             // Center the overlay on the matched-marks centroid instead of the screen-center anchor.
             // overlayMarkCenterLocal is the centroid in the doodle anchor's frame; reconstruct
@@ -3581,8 +3665,10 @@ class ArRenderer(
                 }
                 designPlaced = placed && invertible
                 if (designPlaced && designMoved) {
+                    // [overlayLocalScratch] is still the rigid pan/spin here (the scale goes in below): the
+                    // design's pose in the overlay base frame E, which an edges-only project places by.
                     footprint = com.hereliesaz.graffitixr.feature.ar.anchor.DoodlePartition
-                        .DesignFootprint(designRigidModel.copyOf(), newHalfW, newHalfH)
+                        .DesignFootprint(designRigidModel.copyOf(), newHalfW, newHalfH, overlayLocalScratch.copyOf())
                 }
             }
             // Re-checked here, not only at the top of the frame. `isDestroying` is set by

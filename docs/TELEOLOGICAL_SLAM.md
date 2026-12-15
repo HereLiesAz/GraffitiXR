@@ -210,6 +210,14 @@ more than 0.25 — `EarthFrameRecord.worthSaving`) and seeded back when the proj
 a session, with no lock yet, can ask which map points the compass says are in view. A record that is not a rotation
 is refused; a new target clears it.
 
+The same record serves a project whose tracking target is its surface edges and that has no Doodle
+(`GraffitiProject.surfaceOutlineEarthFrame`, in the edges' own frame `E`, written with the outline). With no wall
+features to match, `MobileGS::runEdgesOnlyPass` replaces the feature pass: with the record and the attitude it
+guesses the camera in `E`, snaps that onto the corners it finds (`refinePriorFromOutline`, at least 3), and
+publishes the result like a PnP solve; while the renderer's anchor is trusted it instead derives the camera pose
+from `E`'s world pose (`setEdgesWorldFromFrame`) for the paint grid. Self-grow, corroboration and paint marks need a
+Doodle and do not run. See `tasks/edges-reloc.md`.
+
 The map also grows from frames that did not lock. When tracking has held since the last lock (the standing pose is
 fresh, never a sensor guess) and the known marks in view — the doodle's and the map's own — vouch for that pose (at
 least 6 reproject within 4 px, and at least 60% of those in front of the camera: `poseAgreesWithCorrespondences`),

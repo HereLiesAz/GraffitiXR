@@ -390,6 +390,16 @@ data class GraffitiProject(
      */
     val surfaceOutline: List<Float> = emptyList(),
 
+    /**
+     * Where [surfaceOutline]'s frame sits relative to the earth, so the edges can be found again in a new
+     * AR session when the project has no Doodle: 12 floats, the rotation earth (East-North-Up) <- the
+     * outline's frame (9, row-major) then the camera's centre in that frame (3), captured from the compass
+     * attitude and ARCore's camera pose when the edges were saved. The same record `doodleEarthFrame` is
+     * for the Doodle frame. Empty = none (saved before this field, or no compass at the time), in which case
+     * the edges still draw and mask but cannot relocate a fresh session. Cleared with the outline.
+     */
+    val surfaceOutlineEarthFrame: List<Float> = emptyList(),
+
     // How and where the device was held when this project's target was captured — attitude,
     // ARCore's three poses, the frame rotations, and a location fix. Null on projects saved before
     // the app collected any of it. See CaptureEnvironment for why each group is independently
