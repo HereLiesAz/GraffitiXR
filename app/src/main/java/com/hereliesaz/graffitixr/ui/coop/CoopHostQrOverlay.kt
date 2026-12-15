@@ -3,7 +3,7 @@ package com.hereliesaz.graffitixr.ui.coop
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
+import com.hereliesaz.graffitixr.design.components.GxrButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +42,7 @@ fun CoopHostQrOverlay(
         ) {
             Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_scan_to_join), color = Color.White)
             bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "link QR") }
-            Button(onClick = onStopSharing) { Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing)) }
+            GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
         }
     }
 }

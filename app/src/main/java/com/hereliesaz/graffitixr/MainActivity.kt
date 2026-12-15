@@ -150,8 +150,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.core.os.LocaleListCompat
 import androidx.core.net.toUri
 import androidx.core.content.IntentCompat
@@ -2111,10 +2109,13 @@ class MainActivity : AppCompatActivity() {
 
                             if (showStencilLayers && editorUiState.design?.isStencil == true) {
                                 val stencil = editorUiState.design!!
-                                androidx.compose.material3.AlertDialog(
-                                    onDismissRequest = { showStencilLayers = false },
-                                    title = { Text("Stencil layers") },
-                                    text = {
+                                com.hereliesaz.graffitixr.design.components.GxrDialog(
+                                    title = "Stencil layers",
+                                    confirmLabel = "Done",
+                                    onConfirm = { showStencilLayers = false },
+                                    onDismiss = { showStencilLayers = false },
+                                ) {
+                                        val sw = com.hereliesaz.graffitixr.design.convey.GxrConvey.switchColors
                                         LazyColumn(Modifier.heightIn(max = 440.dp)) {
                                             if (stencil.stencilSheets.isNotEmpty()) {
                                                 items(stencil.stencilSheets.size) { index ->
@@ -2123,11 +2124,16 @@ class MainActivity : AppCompatActivity() {
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         modifier = Modifier.fillMaxWidth(),
                                                     ) {
-                                                        androidx.compose.material3.Checkbox(
+                                                        compose.conveyance.foundation.ConveySwitch(
                                                             checked = sheet.visible,
-                                                            onCheckedChange = {
-                                                                editorViewModel.onToggleImportedStencilSheet(index)
-                                                            },
+                                                            onCheckedChange = { editorViewModel.onToggleImportedStencilSheet(index) },
+                                                            affordance = compose.conveyance.ConveyAffordance.None,
+                                                            checkedTrackColor = sw.checkedTrack,
+                                                            checkedThumbColor = sw.checkedThumb,
+                                                            uncheckedTrackColor = sw.uncheckedTrack,
+                                                            uncheckedThumbColor = sw.uncheckedThumb,
+                                                            contentDescription = sheet.name,
+                                                            minTouchTarget = compose.conveyance.tokens.ConveySize.Component.MinTouchTarget,
                                                         )
                                                         Text(sheet.name)
                                                     }
@@ -2147,22 +2153,23 @@ class MainActivity : AppCompatActivity() {
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         modifier = Modifier.fillMaxWidth(),
                                                     ) {
-                                                        androidx.compose.material3.Checkbox(
+                                                        compose.conveyance.foundation.ConveySwitch(
                                                             checked = visible and StencilTones.visibleMask(sheet) != 0,
                                                             onCheckedChange = { editorViewModel.onToggleStencilSheet(sheet) },
+                                                            affordance = compose.conveyance.ConveyAffordance.None,
+                                                            checkedTrackColor = sw.checkedTrack,
+                                                            checkedThumbColor = sw.checkedThumb,
+                                                            uncheckedTrackColor = sw.uncheckedTrack,
+                                                            uncheckedThumbColor = sw.uncheckedThumb,
+                                                            contentDescription = sheet.name.lowercase().replaceFirstChar { it.uppercase() },
+                                                            minTouchTarget = compose.conveyance.tokens.ConveySize.Component.MinTouchTarget,
                                                         )
                                                         Text(sheet.name.lowercase().replaceFirstChar { it.uppercase() })
                                                     }
                                                 }
                                             }
                                         }
-                                    },
-                                    confirmButton = {
-                                        androidx.compose.material3.TextButton(
-                                            onClick = { showStencilLayers = false },
-                                        ) { Text("Done") }
-                                    },
-                                )
+                                }
                             }
 
                             if (showSettings && !showSaveDialog && !dashboardUiState.showNewProjectDialog) {
@@ -3075,9 +3082,10 @@ class MainActivity : AppCompatActivity() {
 @Composable
 private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    Card(
-        modifier = modifier.padding(24.dp),
-        colors = CardDefaults.cardColors(containerColor = com.hereliesaz.graffitixr.design.theme.DialogSurface)
+    compose.conveyance.foundation.ConveyCard(
+        // An explicit fill, because convey fills a card in the accent whenever the style's tone is one.
+        color = com.hereliesaz.graffitixr.design.theme.BrandColors.Raised,
+        modifier = modifier.padding(24.dp).gxrOutline(),
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -3761,13 +3769,11 @@ private fun RelocDiagnosticsOverlay(
         // Drift correction. Off means the overlay rides the raw ARCore anchor and will drift as
         // tracking does; on means each accepted relocalization pulls it back. The `Fusion` row above
         // reports what it is actually doing, so the pair reads as control-then-consequence.
-        androidx.compose.material3.TextButton(onClick = { onToggleFusion(!fusionEnabled) }) {
-            androidx.compose.material3.Text(
-                if (fusionEnabled) "Drift correction: ON" else "Drift correction: OFF",
-                color = if (fusionEnabled) androidx.compose.ui.graphics.Color.Green
-                else androidx.compose.ui.graphics.Color.Gray,
-            )
-        }
+        com.hereliesaz.graffitixr.design.components.GxrButton(
+            text = if (fusionEnabled) "Drift correction: ON" else "Drift correction: OFF",
+            onClick = { onToggleFusion(!fusionEnabled) },
+            kind = if (fusionEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
+        )
         // Self-grow. Promotes newly validated marks into the reloc doodle so relocalization
         // survives the original marks being painted over — the whole point of the teleological
         // doodle, and useless to an artist if it can only be switched on in a debug build.
@@ -3778,13 +3784,11 @@ private fun RelocDiagnosticsOverlay(
         // outright (`mWallDescriptors = d.clone()`) rather than merging into it, so the damage is
         // bounded to one target and is undone by an action the app already asks for when the overlay
         // misbehaves. Recoverable, then, but not free, and the colour should say so.
-        androidx.compose.material3.TextButton(onClick = { onToggleSelfGrow(!selfGrowEnabled) }) {
-            androidx.compose.material3.Text(
-                if (selfGrowEnabled) "Self-grow: ON (writes the map)" else "Self-grow: OFF",
-                color = if (selfGrowEnabled) com.hereliesaz.graffitixr.design.theme.StatusWarn
-                else androidx.compose.ui.graphics.Color.Gray,
-            )
-        }
+        com.hereliesaz.graffitixr.design.components.GxrButton(
+            text = if (selfGrowEnabled) "Self-grow: ON (writes the map)" else "Self-grow: OFF",
+            onClick = { onToggleSelfGrow(!selfGrowEnabled) },
+            kind = if (selfGrowEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
+        )
 
         // The persistent wall feature map (IMPLEMENTATION.md 2b/3): grow it from locked frames and
         // match against it. Amber for the same reason as self-grow — it is the other switch that
@@ -3796,20 +3800,17 @@ private fun RelocDiagnosticsOverlay(
         // intrinsics; FIXED's infinity lens is unusable at arm's length in low light. Applied to the
         // live session, so the two can be compared on the same wall without re-entering AR. Cyan,
         // not amber: unlike the two below it writes no persistent state.
-        androidx.compose.material3.TextButton(onClick = { onToggleAutoFocus(!autoFocusEnabled) }) {
-            androidx.compose.material3.Text(
-                if (autoFocusEnabled) "Focus: AUTO" else "Focus: FIXED (infinity)",
-                color = if (autoFocusEnabled) Cyan else androidx.compose.ui.graphics.Color.Gray,
-            )
-        }
+        com.hereliesaz.graffitixr.design.components.GxrButton(
+            text = if (autoFocusEnabled) "Focus: AUTO" else "Focus: FIXED (infinity)",
+            onClick = { onToggleAutoFocus(!autoFocusEnabled) },
+            kind = if (autoFocusEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
+        )
 
-        androidx.compose.material3.TextButton(onClick = { onToggleFeatureMap(!featureMapEnabled) }) {
-            androidx.compose.material3.Text(
-                if (featureMapEnabled) "Feature map: ON (builds + matches)" else "Feature map: OFF",
-                color = if (featureMapEnabled) com.hereliesaz.graffitixr.design.theme.StatusWarn
-                else androidx.compose.ui.graphics.Color.Gray,
-            )
-        }
+        com.hereliesaz.graffitixr.design.components.GxrButton(
+            text = if (featureMapEnabled) "Feature map: ON (builds + matches)" else "Feature map: OFF",
+            onClick = { onToggleFeatureMap(!featureMapEnabled) },
+            kind = if (featureMapEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
+        )
 
         // The whole overlay above answers "what is happening now" for someone holding the phone.
         // This button answers it for someone who is not: it copies an aggregated report of the
@@ -3817,13 +3818,11 @@ private fun RelocDiagnosticsOverlay(
         // every screenshot taken automatically along the way. Shipped in release beside the rest of
         // the overlay, because the person who can reproduce a field failure is the artist, and until
         // now the only way to get anything back from them was a photograph of a phone screen.
-        androidx.compose.material3.TextButton(onClick = onShareReport) {
-            androidx.compose.material3.Text(
-                if (captureCount > 0) "Copy + share report ($captureCount shots)"
-                else "Copy + share report",
-                color = androidx.compose.ui.graphics.Color.Cyan,
-            )
-        }
+        com.hereliesaz.graffitixr.design.components.GxrButton(
+            text = if (captureCount > 0) "Copy + share report ($captureCount shots)" else "Copy + share report",
+            onClick = onShareReport,
+            kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary,
+        )
     }
 }
 
@@ -3855,11 +3854,11 @@ private fun EvalOverlay(
         DiagnosticRow("FP pts", metrics.wallCount.toString(), androidx.compose.ui.graphics.Color.Green)
         DiagnosticRow("Batt", "%.0fmA".format(metrics.batteryMa), androidx.compose.ui.graphics.Color.White)
         androidx.compose.foundation.layout.Row {
-            androidx.compose.material3.TextButton(onClick = onStartLog) { androidx.compose.material3.Text(stringResource(DesignR.string.diag_log_start)) }
-            androidx.compose.material3.TextButton(onClick = onStopLog) { androidx.compose.material3.Text(stringResource(DesignR.string.diag_log_stop)) }
-            androidx.compose.material3.TextButton(onClick = onInduceLoss) { androidx.compose.material3.Text(stringResource(DesignR.string.diag_induce_loss)) }
-            androidx.compose.material3.TextButton(onClick = onStartRecord) { androidx.compose.material3.Text(stringResource(DesignR.string.diag_rec_start)) }
-            androidx.compose.material3.TextButton(onClick = onStopRecord) { androidx.compose.material3.Text(stringResource(DesignR.string.diag_rec_stop)) }
+            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_log_start), onClick = onStartLog)
+            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_log_stop), onClick = onStopLog)
+            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_induce_loss), onClick = onInduceLoss)
+            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_rec_start), onClick = onStartRecord)
+            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_rec_stop), onClick = onStopRecord)
             // Fusion and self-grow used to live here. They are on RelocDiagnosticsOverlay now,
             // which renders in release behind the same Diagnostic Overlay setting — and which
             // renders in debug too, so this panel loses nothing by not duplicating them. Two
@@ -3941,13 +3940,11 @@ private fun DoodleIncompleteOverlay(onRecapture: () -> Unit, modifier: Modifier 
             )
             Spacer(Modifier.height(16.dp))
             // Not a dead end: the one fix is one tap away.
-            androidx.compose.material3.Button(
+            com.hereliesaz.graffitixr.design.components.GxrButton(
+                text = stringResource(DesignR.string.doodle_recapture),
                 onClick = onRecapture,
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = HotPink, contentColor = Color.White),
-            ) {
-                Text(stringResource(DesignR.string.doodle_recapture), style = MaterialTheme.typography.labelLarge)
-            }
+                kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary,
+            )
         }
     }
 }
@@ -4129,10 +4126,10 @@ private fun OutlinePanel(
                 )
             }
             androidx.compose.foundation.layout.Row {
-                if (count > 0) androidx.compose.material3.TextButton(onClick = onUndo) { Text(nav.outlineUndo, color = Color.White) }
-                if (count > 0) androidx.compose.material3.TextButton(onClick = onClear) { Text(nav.outlineClear, color = Color.White) }
-                if (outline.grabbed >= 0) androidx.compose.material3.TextButton(onClick = onRemove) { Text(nav.outlineRemove, color = Color.White) }
-                if (outline.canSave) androidx.compose.material3.TextButton(onClick = onSave) { Text(nav.outlineSave, color = Color.Cyan) }
+                if (count > 0) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineUndo, onClick = onUndo, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
+                if (count > 0) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineClear, onClick = onClear, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
+                if (outline.grabbed >= 0) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineRemove, onClick = onRemove, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
+                if (outline.canSave) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineSave, onClick = onSave, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary)
             }
         }
         // The capture button from the doodle capture, reused: the whole press is the shutter.
@@ -4240,19 +4237,13 @@ private fun SavedDoodleSearchStatus(
         if (hintText != null) {
             Text(hintText, style = MaterialTheme.typography.bodyMedium, color = Color.White)
         }
-        if (phase == DoodleSearchPhase.OFFER_RECAPTURE) {
+        if (phase == DoodleSearchPhase.OFFER_RECAPTURE && canRecapture) {
             // The only way out of a lost track: a full-size (48 dp) button, not a small text link.
-            androidx.compose.material3.Button(
+            com.hereliesaz.graffitixr.design.components.GxrButton(
+                text = strings.ar.relocRecapture,
                 onClick = onRecapture,
-                enabled = canRecapture,
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = com.hereliesaz.graffitixr.design.theme.Cyan,
-                    contentColor = Color.Black,
-                ),
-            ) {
-                Text(strings.ar.relocRecapture, style = MaterialTheme.typography.labelLarge)
-            }
+                kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary,
+            )
         }
     }
 }

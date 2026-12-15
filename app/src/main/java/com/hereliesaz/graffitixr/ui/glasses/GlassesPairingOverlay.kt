@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
+import com.hereliesaz.graffitixr.design.components.GxrButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,7 +33,7 @@ fun GlassesPairingOverlay(
                 "Complete pairing in the Meta companion app, then return here.",
                 color = Color.White,
             )
-            Button(onClick = onCancel) { Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.dialog_cancel)) }
+            GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.dialog_cancel), onClick = onCancel)
         }
     }
 }

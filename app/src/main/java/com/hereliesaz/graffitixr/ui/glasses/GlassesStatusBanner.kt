@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import com.hereliesaz.graffitixr.design.components.GxrButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,9 +37,9 @@ fun GlassesStatusBanner(
             modifier = Modifier.weight(1f),
         )
         if (isFallback) {
-            Button(onClick = onReconnect) { Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.glasses_reconnect)) }
+            GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.glasses_reconnect), onClick = onReconnect)
         } else {
-            Button(onClick = onLeave) { Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.glasses_end)) }
+            GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.glasses_end), onClick = onLeave)
         }
     }
 }
