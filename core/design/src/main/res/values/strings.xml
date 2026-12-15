@@ -34,7 +34,7 @@
     <!-- Label for the Doodle menu in AR mode. -->
     <string name="nav_grid">Doodle</string>
     <!-- Description of the Doodle menu: capturing and managing the marks AR tracks. -->
-    <string name="nav_grid_info">Create and manage your Doodle. Photograph the painted reference marks on the surface to lock the projection in place.</string>
+    <string name="nav_grid_info">Create and manage your Doodle. Photograph the painted reference marks on the surface to freeze the projection in place.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -327,7 +327,7 @@
     <!-- Progress label for relocation tracking. -->
     <string name="matched_percent">%1$d%% painted</string>
     <!-- Message shown when the AR anchor is successfully locked. -->
-    <string name="anchor_locked">Anchor locked</string>
+    <string name="anchor_locked">Anchor frozen</string>
 
     <!-- Label shown when a peer is being synced. -->
     <string name="syncing">SYNCING...</string>
@@ -369,7 +369,7 @@
     <string name="status_tap_surface">Tap a surface to place anchor.</string>
     <string name="status_world_mapped">WORLD MAPPED: %1$d%%</string>
     <string name="status_ready">Ready. (%1$d pts)</string>
-    <string name="unlock_hint">Volume Up, Down, Up, Down — quickly — to unlock</string>
+    <string name="unlock_hint">Volume Up, Down, Up, Down — quickly — to unfreeze</string>
     <string name="rotation_axis_feedback">Rotating on %1$s axis</string>
     <string name="rotation_axis_x">X</string>
     <string name="rotation_axis_y">Y</string>
@@ -392,7 +392,7 @@
     <string name="settings_ar_section">AR</string>
     <string name="settings_glow_section">Coverage glow</string>
     <string name="settings_anticipation_section">Anticipation</string>
-    <string name="settings_anticipation_desc">Views of the Doodle from all around, so a lost overlay finds the surface again. More views relock from more angles and cost more battery and heat.</string>
+    <string name="settings_anticipation_desc">Views of the Doodle from all around, so a lost overlay finds the surface again. More views refreeze from more angles and cost more battery and heat.</string>
     <string name="settings_anticipation_distance">Distance</string>
     <string name="settings_anticipation_latitude">Latitude</string>
     <string name="settings_anticipation_longitude">Longitude</string>
@@ -476,7 +476,7 @@
     <string name="doodle_captured_desc">Captured Doodle</string>
     <string name="doodle_review_desc">Review Extracted Doodle</string>
     <string name="doodle_unwarp_hint">Drag corners to unwarp</string>
-    <string name="doodle_review_title">DOODLE LOCKED</string>
+    <string name="doodle_review_title">DOODLE FROZEN</string>
     <string name="doodle_closeups_progress">Learning the surface: stage %1$d of %2$d · step %3$d of %4$d</string>
 
     <string name="doodle_exclude">Exclude</string>
@@ -517,7 +517,7 @@
     <!-- Scan Resolution help text. -->
     <!-- Cloud Offset help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Capture Doodle: Photograph your Doodle marks to lock the projection. Instructions: Point at the marks and tap. The app tracks them from then on.</string>
+    <string name="help_create">Capture Doodle: Photograph your Doodle marks to freeze the projection. Instructions: Point at the marks and tap. The app tracks them from then on.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Import Image: Add a sketch or reference photo. Instructions: Select an image from your gallery. It becomes the design.</string>
@@ -540,8 +540,8 @@
     <!-- Flashlight help text. -->
     <string name="help_light">Flashlight: Toggle device LED. Instructions: Use this to illuminate dark surfaces for better AR tracking.</string>
     <!-- Lock/Freeze help text. -->
-    <string name="help_lock_trace">Freeze: locks the whole touchscreen so tracing paper doesn\'t drag the design — unlike Lock, this also blocks scrolling and taps. To exit, press Volume Up, Down, Up, Down — quickly.</string>
-    <string name="help_lock_ar">Freeze: locks the whole touchscreen while you paint, so a hand, a sleeve or a pocket can\'t move the design or switch modes. The screen also locks by itself whenever it is covered (in a pocket, face-down). To exit Freeze, press Volume Up, Down, Up, Down — quickly.</string>
+    <string name="help_lock_trace">Freeze: freezes the whole touchscreen so tracing paper doesn\'t drag the design. To exit Freeze, press Volume Up, Down, Up, Down — quickly.</string>
+    <string name="help_lock_ar">Freeze: freezes the whole touchscreen while you paint, so a hand, a sleeve or a pocket can\'t move the design or switch modes. The screen also freezes by itself whenever it is covered (in a pocket, face-down). To exit Freeze, press Volume Up, Down, Up, Down — quickly.</string>
     <!-- Interactive 'Help' help text. -->
     <!-- Individual Layer help text. -->
 
@@ -587,7 +587,7 @@
     <string-array name="onboarding_ar">
         <item>AR — projects your design onto the real surface and keeps it there as you move.</item>
         <item>Paint your Doodle: a few big, bold marks on the surface, spread out, not all the same shape.</item>
-        <item>Tap Doodle and photograph the marks. The app locks your design to them.</item>
+        <item>Tap Doodle and photograph the marks. The app freezes your design to them.</item>
         <item>Tap \'Open\' to add your design — it appears on the surface, held in place by your Doodle.</item>
         <item>Tip — a plain surface has nothing to track on its own. That is what your Doodle is for: bold marks that stand out from the surface.</item>
     </string-array>
@@ -601,7 +601,7 @@
          wall target, so this explains the difference instead of saying AR is unavailable. -->
     <string-array name="onboarding_ar_unavailable">
         <item>This device doesn\'t support ARCore, so AR mode uses standalone surface tracking instead.</item>
-        <item>In AR mode you\'ll first capture a photo of a textured patch of the surface and mark its four corners. Tracking then locks onto that target.</item>
+        <item>In AR mode you\'ll first capture a photo of a textured patch of the surface and mark its four corners. Tracking then freezes onto that target.</item>
         <item>Trace, Mockup and Overlay work as usual. Tap to dismiss.</item>
     </string-array>
     <string-array name="onboarding_mockup">
@@ -730,7 +730,7 @@
     <string name="ar_feedback_guest_edit_dropped">That change can\'t be shared with the host — it stays on this device</string>
     <string name="ar_feedback_backend_resolving">AR backend is still being resolved — try Host again in a moment</string>
     <string name="ar_feedback_open_project_first">Open a project before sharing — there\'s nothing to send to a guest yet</string>
-    <string name="ar_feedback_host_need_doodle_arcore">Capture and lock a current Doodle before hosting</string>
+    <string name="ar_feedback_host_need_doodle_arcore">Capture and freeze a current Doodle before hosting</string>
     <string name="ar_feedback_host_need_target_standalone">Capture your Doodle before hosting</string>
     <string name="ar_feedback_doodle_not_ready">Doodle is not ready yet — keep it in view and try Host again</string>
     <string name="ar_feedback_package_failed">Couldn\'t package this project to share — try saving it first</string>
@@ -748,7 +748,7 @@
     <string name="ar_feedback_camera_not_resumed">AR camera did not resume — try leaving and re-entering AR mode</string>
     <string name="ar_feedback_camera_permission">Camera unavailable — check the camera permission, then re-enter AR</string>
     <string name="ar_feedback_camera_not_paused">AR camera did not pause cleanly — it may keep running in the background</string>
-    <string name="ar_feedback_backbone_warning">The artwork covers nearly all the surface in view — only %1$d tracked features sit outside it. Make it smaller or step back, or the Doodle may not lock.</string>
+    <string name="ar_feedback_backbone_warning">The artwork covers nearly all the surface in view — only %1$d tracked features sit outside it. Make it smaller or step back, or the Doodle may not freeze.</string>
     <string name="ar_feedback_legacy_doodle_geometry">This project\'s saved Doodle was made by an older version and its 3D geometry can\'t be corrected. Create the Doodle again to use it.</string>
     <string name="ar_feedback_camera_no_frames">Camera isn\'t delivering frames — exit AR and try again</string>
     <string name="ar_feedback_camera_recovery_timeout">AR camera recovery timed out safely — exit and re-enter AR</string>
@@ -850,20 +850,20 @@
     <string name="delete_project_title">Delete “%1$s”?</string>
     <string name="delete_project_text">This deletes the project for good: its design, thumbnail and saved Doodle. A Doodle can\'t be captured again if the surface has changed since. This can\'t be undone.</string>
     <string name="save_project_title">Save project</string>
-    <string name="doodle_not_locked_title">Doodle not locked</string>
-    <string name="doodle_not_locked_text">Your design is placed, but the app couldn\'t lock onto your Doodle, so the overlay will drift. Capture it again: stand square to the surface, a little closer, with good light.</string>
+    <string name="doodle_not_locked_title">Doodle not frozen</string>
+    <string name="doodle_not_locked_text">Your design is placed, but the app couldn\'t freeze onto your Doodle, so the overlay will drift. Capture it again: stand square to the surface, a little closer, with good light.</string>
     <string name="doodle_recapture">Capture Doodle again</string>
     <string name="msg_capture_incomplete">Capture incomplete. Capture your Doodle again.</string>
     <string name="msg_map_not_ready">The surface isn\'t learned yet. Keep the camera on it and try again.</string>
     <string name="msg_no_project">No project open. Open or create one first: a Doodle is saved into a project.</string>
     <string name="msg_doodle_low_detail_selected">Not enough detail in what you kept. Keep more of your Doodle\'s marks.</string>
     <string name="msg_doodle_changed">Your Doodle changed while saving, so it wasn\'t saved. Try again.</string>
-    <string name="msg_doodle_saved">Doodle saved and locked</string>
+    <string name="msg_doodle_saved">Doodle saved and frozen</string>
     <string name="msg_doodle_save_failed">Couldn\'t save the Doodle. Try again.</string>
     <string name="msg_doodle_too_weak_kept">Not enough detail to track. Kept your previous Doodle.</string>
     <string name="msg_doodle_low_detail">Not enough detail to track. Bolder marks or more light will help.</string>
-    <string name="msg_doodle_session_only">Doodle saved for this session only: it couldn\'t be locked, so it won\'t come back when you reopen the project. Capture it again, holding steady.</string>
-    <string name="msg_doodle_anchor_failed">Couldn\'t lock your Doodle. Hold the phone steady on the surface and try again.</string>
+    <string name="msg_doodle_session_only">Doodle saved for this session only: it couldn\'t be frozen, so it won\'t come back when you reopen the project. Capture it again, holding steady.</string>
+    <string name="msg_doodle_anchor_failed">Couldn\'t freeze your Doodle. Hold the phone steady on the surface and try again.</string>
     <string name="msg_project_switched">Another project opened before the Doodle saved, so it wasn\'t saved. Capture it again.</string>
     <string name="msg_image_invalid">That image can\'t be opened, or no project is open.</string>
     <string name="msg_nothing_to_share">Nothing to share yet. Save the project first.</string>
