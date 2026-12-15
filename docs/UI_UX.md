@@ -105,7 +105,7 @@ Overlay is a fallback (offered only when AR cannot track) and has no stage, but 
 
 ## Place: Doodle and Edges, last used first
 
-Place has two ways to capture: Doodle, and Edges (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time; when a Doodle or the surface edges already exist, which of them is named and the user is asked: use it, or capture again (unless a placement is already kept: then the Doodle and that progress are shown instead, and nothing is asked); Place never skips ahead to Paint on its own). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. The stage bar and chips stay up while Doodle capture waits for its tap; the capture's own controls sit above them, and the chrome hides only once a capture is under review.
+Place has two ways to capture: Doodle, and Edges (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time; when a Doodle or the surface edges already exist, which of them is named and the user is asked: use it, or capture again (unless a placement is already kept: then the Doodle and that progress are shown instead, and nothing is asked); Place never skips ahead to Paint on its own). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. While Doodle capture is running the stage chrome is hidden and the capture screen carries its own controls (shutter, Cancel, and a flashlight chip, since the chrome's flashlight is not on screen).
 
 A project with saved Edges and no Doodle is tracked by the Edges: on reopen, and after tracking is lost, the app finds the wall again from the corners it saved and the compass, with no Doodle capture, and the design, paint progress and capture photo come back the way a Doodle project's do. Point the phone at the outlined wall (at least three corners in view helps most). The compass sets the turn of the wall, so if the outline looks turned against the wall, outline the Edges again. With a Doodle present, the Doodle finds the wall as before; if it cannot (dim light), the Edges give a rough placement until it can, and the Doodle takes over the moment it does.
 
@@ -117,3 +117,17 @@ The blank-wall photo and the Mockup wall photo are the same idea, so they are sh
 ## New project: photo first
 
 The photo picker opens as the project-name input appears, so the photo is chosen while the name field is on screen. The pick waits until Save has created the project and it is live, then becomes its design (it can never land on a project that was open before). Cancelling the picker falls back to the old order: the picker opens right after the project exists.
+
+## Top HUD is one stack
+
+The read-only items at the top of the AR screen are rows of ONE Column in `MainActivity`, never pinned one by one with their own `Alignment` and fixed padding (they overprinted when two were up together). Top to bottom:
+
+~~~
+[ distance (start) ........ reloc badge (end) ]
+[ close-up build progress (centred, wraps)    ]
+[ low-light pill (centred)                    ]
+[ CV legend (end)                             ]
+[ diagnostic stats (start, opt-in)            ]
+~~~
+
+Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.
