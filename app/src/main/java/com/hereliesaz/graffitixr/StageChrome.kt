@@ -340,6 +340,7 @@ internal fun StageChromeHost(
     doodleAvailable: Boolean = false,
     autoDoodle: Boolean = false,
     doodleCapturing: Boolean = false,
+    existingDoodle: Boolean = false,
     areaMode: Boolean = false,
     onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
@@ -376,25 +377,45 @@ internal fun StageChromeHost(
         ChipState(stringResource(DesignR.string.nav_surface_outline), if (outlining) "●" else "—", outlining)
     }
     fun enterAr() { if (mode != ar) onRoute(ar.name) }
-    // Entering Place arms a capture at once, so the user is never left wondering what to do next: the mode last
-    // used (Doodle the first time), else Doodle if none exists yet, else Area (the edges). It waits for whichever
-    // is ready, fires once per visit, and never overrides a capture the user already has running.
+    // Entering Place never leaves the user wondering what to do next: it arms the capture last used (Doodle the
+    // first time). When a Doodle already exists it does not skip ahead or recapture on its own: it names the Doodle
+    // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
     val areaModeNow by rememberUpdatedState(areaMode)
     var armedThisVisit by remember { mutableStateOf(false) }
-    LaunchedEffect(stage) { if (stage != Stage.PLACE) armedThisVisit = false }
-    LaunchedEffect(stage, autoDoodle, areaChip != null, doodleCapturing, outlining) {
+    var confirmExisting by remember { mutableStateOf(false) }
+    LaunchedEffect(stage) { if (stage != Stage.PLACE) { armedThisVisit = false; confirmExisting = false } }
+    LaunchedEffect(stage, autoDoodle, existingDoodle, areaChip != null, doodleCapturing, outlining) {
         if (stage != Stage.PLACE || armedThisVisit) return@LaunchedEffect
         // A capture already running is the visit's capture: ending it later must not arm another.
         if (doodleCapturing || outlining) { armedThisVisit = true; return@LaunchedEffect }
         val areaReady = areaChip != null
         when {
             areaModeNow && areaReady -> onAreaMode()
+            existingDoodle -> confirmExisting = true
             autoDoodleNow -> onDoodleMode()
             areaReady -> onAreaMode()
             else -> return@LaunchedEffect
         }
         armedThisVisit = true
+    }
+    if (confirmExisting && stage == Stage.PLACE) {
+        com.hereliesaz.graffitixr.design.components.GxrDialog(
+            title = stringResource(DesignR.string.place_existing_title),
+            confirmLabel = stringResource(DesignR.string.place_existing_use),
+            onConfirm = { confirmExisting = false },
+            onDismiss = { confirmExisting = false },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                    stringResource(DesignR.string.place_existing_text, arUiState.splatCount)
+                )
+                com.hereliesaz.graffitixr.design.components.GxrButton(
+                    text = stringResource(DesignR.string.place_existing_redo),
+                    onClick = { confirmExisting = false; onDoodleMode() },
+                )
+            }
+        }
     }
     StageChrome(
         stage = stage,

@@ -2359,6 +2359,7 @@ class MainActivity : AppCompatActivity() {
                         onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
+                        existingDoodle = mainUiState.hasExistingDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
                         onModeUsed = { area ->
