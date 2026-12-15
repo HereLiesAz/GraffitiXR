@@ -376,15 +376,25 @@ internal fun StageChromeHost(
         ChipState(stringResource(DesignR.string.nav_surface_outline), if (outlining) "●" else "—", outlining)
     }
     fun enterAr() { if (mode != ar) onRoute(ar.name) }
-    // Entering Place starts the capture mode last used (Doodle the first time), once. Doodle is skipped when a
-    // Doodle already exists; Area is skipped when it is not available yet.
+    // Entering Place arms a capture at once, so the user is never left wondering what to do next: the mode last
+    // used (Doodle the first time), else Doodle if none exists yet, else Area (the edges). It waits for whichever
+    // is ready, fires once per visit, and never overrides a capture the user already has running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
     val areaModeNow by rememberUpdatedState(areaMode)
-    val areaReady by rememberUpdatedState(areaChip != null)
-    LaunchedEffect(stage) {
-        if (stage != Stage.PLACE) return@LaunchedEffect
-        if (areaModeNow && areaReady) onAreaMode()
-        else if (autoDoodleNow) onDoodleMode()
+    var armedThisVisit by remember { mutableStateOf(false) }
+    LaunchedEffect(stage) { if (stage != Stage.PLACE) armedThisVisit = false }
+    LaunchedEffect(stage, autoDoodle, areaChip != null, doodleCapturing, outlining) {
+        if (stage != Stage.PLACE || armedThisVisit) return@LaunchedEffect
+        // A capture already running is the visit's capture: ending it later must not arm another.
+        if (doodleCapturing || outlining) { armedThisVisit = true; return@LaunchedEffect }
+        val areaReady = areaChip != null
+        when {
+            areaModeNow && areaReady -> onAreaMode()
+            autoDoodleNow -> onDoodleMode()
+            areaReady -> onAreaMode()
+            else -> return@LaunchedEffect
+        }
+        armedThisVisit = true
     }
     StageChrome(
         stage = stage,

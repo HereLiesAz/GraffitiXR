@@ -105,7 +105,7 @@ Overlay is a fallback (offered only when AR cannot track) and has no stage, but 
 
 ## Place: Doodle and Area, last used first
 
-Place has two ways to capture: Doodle, and Area (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time, and not when a Doodle already exists). In Mockup both chips show too. The stage bar and chips stay up while Doodle capture waits for its tap; the capture's own controls sit above them, and the chrome hides only once a capture is under review.
+Place has two ways to capture: Doodle, and Area (outlining the wall or canvas edges). Both chips are always offered, so a Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time; when a Doodle already exists, Area; so something is always armed and the user is never left wondering what to do). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. The stage bar and chips stay up while Doodle capture waits for its tap; the capture's own controls sit above them, and the chrome hides only once a capture is under review.
 
 ## One wall photo
 
