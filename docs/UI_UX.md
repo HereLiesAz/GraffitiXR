@@ -113,3 +113,7 @@ A project with saved Edges and no Doodle is tracked by the Edges: on reopen, and
 
 The blank-wall photo and the Mockup wall photo are the same idea, so they are shared. A blank-wall shot taken in Doodle capture becomes the Mockup background automatically when there is none. Entering Mockup with no background fills it from the blank-wall photo, else the Doodle's capture photo, once per project per session (so Clear stays cleared). Both only ever fill an empty background. The other way is asked, not assumed: a photo taken in Mockup is offered as the blank-wall reference only while none exists, because it changes what the painted-area check compares against and was not taken through the AR view. A gallery file is never offered; a Doodle cannot be made from a photo, because it needs the live camera pose and wall plane.
 
+
+## New project: photo first
+
+The photo picker opens as the project-name input appears, so the photo is chosen while the name field is on screen. The pick waits until Save has created the project and it is live, then becomes its design (it can never land on a project that was open before). Cancelling the picker falls back to the old order: the picker opens right after the project exists.

@@ -985,6 +985,20 @@ class MainActivity : AppCompatActivity() {
                 // No instructions: the system photo picker is its own screen and nothing can be drawn
                 // above it.
                 var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
+                // The photo is chosen while the project-name input is on screen, not after it: the picker opens as
+                // the dialog appears, and the pick waits here until Save creates the project. Cancelling the picker
+                // falls back to asking right after creation, as before.
+                var newProjectPhoto by remember { mutableStateOf<android.net.Uri?>(null) }
+                var createdProjectPhoto by remember { mutableStateOf<android.net.Uri?>(null) }
+                val newProjectPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                    newProjectPhoto = uri
+                }
+                LaunchedEffect(dashboardUiState.showNewProjectDialog) {
+                    if (dashboardUiState.showNewProjectDialog) {
+                        newProjectPhoto = null
+                        newProjectPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
                 LaunchedEffect(
                     pickImageForNewProject,
                     dashboardUiState.isCreatingProject,
@@ -998,7 +1012,10 @@ class MainActivity : AppCompatActivity() {
                         editorUiState.projectId == dashboardUiState.currentProjectId
                     ) {
                         pickImageForNewProject = false
-                        overlayImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        val chosen = createdProjectPhoto
+                        createdProjectPhoto = null
+                        if (chosen != null) editorViewModel.onAddLayer(chosen)
+                        else overlayImagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 }
                 val backgroundImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -2082,6 +2099,10 @@ class MainActivity : AppCompatActivity() {
                                     onDismissRequest = { dashboardViewModel.dismissNewProjectDialog() },
                                     isBusy = dashboardUiState.isCreatingProject,
                                     onSaveRequest = { name ->
+                                        // The chosen photo waits for the new project to be live (the effect above), so it can
+                                        // never land on a project that was open before.
+                                        createdProjectPhoto = newProjectPhoto
+                                        newProjectPhoto = null
                                         pickImageForNewProject = true
                                         dashboardViewModel.onCreateProject(name)
                                     },
