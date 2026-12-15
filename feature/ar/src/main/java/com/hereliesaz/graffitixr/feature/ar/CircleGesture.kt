@@ -1,0 +1,99 @@
+package com.hereliesaz.graffitixr.feature.ar
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.common.util.classifyLasso
+
+/** The lasso's colour: the old UI's cyan for AR guides. */
+private val LassoColor = Color(0xFF00FFFF)
+
+/**
+ * "Circle the Doodle". Watches one finger. A short touch (it never leaves the touch slop) is a plain
+ * tap: [onCapture] gets the tap point and a null polygon, exactly the old tap-to-capture. A drag is a
+ * lasso: [onPoints] streams the stroke so it can be drawn live, and on release, if it has the extent and
+ * closes on its start (see `classifyLasso`), [onCapture] gets the polygon's centroid and the polygon
+ * (normalized screen coordinates). A drag that is not a circle falls back to a tap at its end point.
+ * [onPoints] is called with an empty list when the gesture ends so the overlay clears.
+ */
+suspend fun PointerInputScope.detectCircleOrTap(
+    onPoints: (List<Offset>) -> Unit,
+    onCapture: (nx: Float, ny: Float, polygon: FloatArray?) -> Unit,
+) {
+    val w = size.width
+    val h = size.height
+    if (w <= 0 || h <= 0) return
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val path = ArrayList<Offset>()
+        path.add(down.position)
+        var dragging = false
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) {
+                // Lifted: this is where the stroke ends.
+                if (change.position != path.last()) path.add(change.position)
+                change.consume()
+                break
+            }
+            if (change.positionChange() != Offset.Zero) {
+                path.add(change.position)
+                if (!dragging) {
+                    val from = path.first()
+                    if ((change.position - from).getDistance() > viewConfiguration.touchSlop) dragging = true
+                }
+                if (dragging) onPoints(path.toList())
+                change.consume()
+            }
+        }
+        onPoints(emptyList())
+
+        val end = path.last()
+        if (dragging) {
+            val lasso = classifyLasso(
+                FloatArray(path.size) { path[it].x },
+                FloatArray(path.size) { path[it].y },
+                w, h,
+            )
+            if (lasso != null) {
+                onCapture(lasso.centroidX, lasso.centroidY, lasso.polygon)
+                return@awaitEachGesture
+            }
+        }
+        // A tap, or a drag that is not a circle: behave exactly as the old tap did.
+        onCapture((end.x / w).coerceIn(0f, 1f), (end.y / h).coerceIn(0f, 1f), null)
+    }
+}
+
+/** The live lasso: a cyan stroke through [points] with a closing line back to the start. Clears when empty. */
+@Composable
+fun CircleLassoOverlay(points: List<Offset>, modifier: Modifier = Modifier) {
+    if (points.size < 2) return
+    Canvas(modifier.fillMaxSize()) {
+        val path = Path().apply {
+            moveTo(points[0].x, points[0].y)
+            for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
+        }
+        val style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(path, LassoColor, style = style)
+        // The closing line, dimmer so it reads as "this is where it will close".
+        drawLine(
+            LassoColor.copy(alpha = 0.5f),
+            points.last(), points.first(),
+            strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round,
+        )
+    }
+}

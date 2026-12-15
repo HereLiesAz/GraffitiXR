@@ -2066,7 +2066,24 @@ class MainActivity : AppCompatActivity() {
                                             arViewModel.requestCapture()
                                         }
                                     },
-                                    onEraseAtPoint = { nx, ny -> arViewModel.removeMarkAt(nx, ny) }
+                                    onEraseAtPoint = { nx, ny -> arViewModel.removeMarkAt(nx, ny) },
+                                    // The Edges tool's own availability (see "mode.ar.outline" on the rail),
+                                    // minus its hidden-while-capturing clause: this IS the capture screen.
+                                    // Same action as the Place chip (StageChromeHost onAreaMode).
+                                    onEdges = if (
+                                        arUiState.isAnchorEstablished && arUiState.measureAvailable &&
+                                        !arRailBackendPolicy(
+                                            arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
+                                            arCoreAvailable = arUiState.isArCoreAvailable,
+                                            sphereSlamAvailabilityResolved = arUiState.isSphereSlamAvailabilityResolved,
+                                            sphereSlamAvailable = arUiState.isSphereSlamAvailable,
+                                        ).standalone
+                                    ) {
+                                        {
+                                            if (mainUiState.isWaitingForTap) mainViewModel.cancelTapMode()
+                                            if (!arUiState.outline.active) arViewModel.startOutline()
+                                        }
+                                    } else null,
                                 )
 
                             }

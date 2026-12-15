@@ -512,3 +512,17 @@ fun Bitmap.eraseColorBlob(nx: Float, ny: Float): Bitmap {
     val eraser = MarkEraser(this)
     return if (eraser.erase(nx, ny)) eraser.publish() else this
 }
+
+/**
+ * The marks of this [isolateMarkings] mask that lie inside [poly] (normalized to this bitmap), as a new
+ * bitmap, or null when the circle holds no mark pixel (the caller then keeps the whole-frame mask).
+ * See [restrictMaskToPolygon].
+ */
+fun Bitmap.restrictedToPolygon(poly: FloatArray): Bitmap? {
+    val px = IntArray(width * height)
+    getPixels(px, 0, width, 0, 0, width, height)
+    val kept = restrictMaskToPolygon(px, width, height, poly) ?: return null
+    val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    out.setPixels(kept, 0, width, 0, 0, width, height)
+    return out
+}

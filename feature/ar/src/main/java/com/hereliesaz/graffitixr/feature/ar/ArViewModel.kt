@@ -41,6 +41,8 @@ import com.hereliesaz.graffitixr.common.model.ScanPhase
 import com.hereliesaz.graffitixr.common.sensor.Vec3
 import com.hereliesaz.graffitixr.common.util.NativeLibLoader
 import com.hereliesaz.graffitixr.common.util.isolateMarkings
+import com.hereliesaz.graffitixr.common.util.mapPolygonToFrame
+import com.hereliesaz.graffitixr.common.util.restrictedToPolygon
 import com.hereliesaz.graffitixr.common.util.MarkEraser
 import com.hereliesaz.graffitixr.common.util.forDoodleReview
 import com.hereliesaz.graffitixr.common.wearable.ConnectionState
@@ -1904,6 +1906,14 @@ class ArViewModel @Inject constructor(
      */
     @Volatile
     private var pendingTapViewSize: Pair<Int, Int>? = null
+
+    /**
+     * The Doodle the artist circled, as an interleaved polygon of normalized screen coordinates, or
+     * null for a plain tap. It is restricted to a mask by [maskForLasso] once the photo exists; its
+     * view size is [pendingTapViewSize].
+     */
+    @Volatile
+    private var pendingLasso: FloatArray? = null
 
     @Volatile
     private var pendingStandaloneFingerprintPlacement: StandaloneFingerprintPlacement? = null
@@ -6104,6 +6114,28 @@ class ArViewModel @Inject constructor(
         )
 
     /**
+     * Restricts [markings] (the whole-frame mark mask of an upright photo) to the circle the artist drew:
+     * the lasso is mapped from the camera view (shown `FILL_CENTER`) into the photo and everything outside
+     * is cleared. With no lasso it returns [markings] unchanged. A circle holding no mark keeps the
+     * whole-frame mask and says so, rather than failing. Call off the main thread.
+     */
+    private fun maskForLasso(markings: Bitmap, lasso: FloatArray?, viewSize: Pair<Int, Int>?): Bitmap {
+        if (lasso == null || viewSize == null) return markings
+        val poly = mapPolygonToFrame(lasso, viewSize.first, viewSize.second, markings.width, markings.height)
+        val restricted = markings.restrictedToPolygon(poly)
+        if (restricted == null) {
+            _feedback.tryEmit(
+                com.hereliesaz.graffitixr.common.model.FeedbackEvent.Toast(
+                    appContext.getString(DesignR.string.doodle_circle_empty_hint)
+                )
+            )
+            return markings
+        }
+        markings.recycle()
+        return restricted
+    }
+
+    /**
      * CameraX/SphereSLAM counterpart to [onDoodleCaptured].
      *
      * Doodle capture sits above the pose backend, so standalone feeds the exact same review
@@ -6113,8 +6145,10 @@ class ArViewModel @Inject constructor(
     fun onStandaloneTargetCaptured(bitmap: Bitmap) {
         val captureTap = pendingTapPosition
         val captureTapViewSize = pendingTapViewSize
+        val captureLasso = pendingLasso
         pendingTapPosition = null
         pendingTapViewSize = null
+        pendingLasso = null
         pendingStandaloneFingerprintPlacement =
             buildStandaloneFingerprintPlacement(captureTap, captureTapViewSize)
         pendingStandaloneFingerprintPlacement?.let { placement ->
@@ -6157,7 +6191,8 @@ class ArViewModel @Inject constructor(
             val sourceHeight = bitmap.height
             val reviewBitmap = bitmap.forDoodleReview()
             try {
-                val markings = reviewBitmap.isolateMarkings()
+                // The review bitmap is upright; a circled Doodle keeps only the marks inside the circle.
+                val markings = maskForLasso(reviewBitmap.isolateMarkings(), captureLasso, captureTapViewSize)
                 if (reviewBitmap !== bitmap) {
                     // The CameraX JPEG can be 12+ MP. Once the bounded review/reference copy exists,
                     // keeping that original allocation only burns tens of MB and serves no runtime
@@ -6320,6 +6355,9 @@ class ArViewModel @Inject constructor(
         }
 
         val tapPos = pendingTapPosition
+        val lasso = pendingLasso
+        val lassoViewSize = pendingTapViewSize
+        pendingLasso = null
         val extent = computePhysicalExtent(
             depthBuffer, depthBufW, depthBufH, colorW, colorH, intrinsics, depthBufStride, displayRotation,
         )
@@ -6347,7 +6385,9 @@ class ArViewModel @Inject constructor(
                 val matrix = android.graphics.Matrix().apply { postRotate(displayRotation.toFloat()) }
                 Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
             } else bitmap
-            val markings = rotatedBmp.isolateMarkings()
+            // rotatedBmp is the upright photo the camera view shows FILL_CENTER; a circled Doodle keeps
+            // only the marks inside the circle (the confirm path keeps features where mask alpha > 0).
+            val markings = maskForLasso(rotatedBmp.isolateMarkings(), lasso, lassoViewSize)
             ensureActive()
 
             if (tapPos != null) {
@@ -6415,6 +6455,7 @@ class ArViewModel @Inject constructor(
      */
     fun onCaptureFailed(e: Throwable) {
         pendingTapPosition = null
+        pendingLasso = null
         onCaptureRequestHandled()
         appendDiag("Target capture failed: ${e.javaClass.simpleName}: ${e.message}")
         _feedback.tryEmit(
@@ -6717,13 +6758,24 @@ class ArViewModel @Inject constructor(
      * [viewHeightPx] are that view's size in pixels: ARCore maps view taps itself (hit test,
      * `transformCoordinates2d`), but the standalone path must undo CameraPreview's FILL_CENTER crop
      * to find the tapped pixel in the full frame. Omitted (0), the tap is taken as frame-relative.
+     * [lasso] is the circled Doodle's polygon when the artist circled it ((nx, ny) is then its centroid):
+     * the review mask keeps only the marks inside it. Null for a plain tap (the whole frame).
      */
-    fun onScreenTap(nx: Float, ny: Float, viewWidthPx: Int = 0, viewHeightPx: Int = 0) {
+    fun onScreenTap(
+        nx: Float,
+        ny: Float,
+        viewWidthPx: Int = 0,
+        viewHeightPx: Int = 0,
+        lasso: FloatArray? = null,
+    ) {
         // A co-op guest keeps the session's spatial frame: re-targeting re-anchors only this device
         // and no Op carries it, so it would split the peers' frames.
         if (_uiState.value.coopRole == com.hereliesaz.graffitixr.common.model.CoopRole.GUEST) return
         pendingTapPosition = nx to ny
         pendingTapViewSize = if (viewWidthPx > 0 && viewHeightPx > 0) viewWidthPx to viewHeightPx else null
+        // A circled Doodle: (nx, ny) is the circle's centroid and [lasso] its polygon (normalized screen
+        // coordinates). It needs the view size to map into the photo; without one it is a plain tap.
+        pendingLasso = if (pendingTapViewSize != null) lasso else null
         // Hand the tap to the renderer so it can measure the camera→point distance at that pixel
         // (and add a fusion support anchor) on the GL thread during capture.
         renderer?.pendingCaptureTap = floatArrayOf(nx, ny)
@@ -6732,6 +6784,7 @@ class ArViewModel @Inject constructor(
 
     fun clearTapHighlights() {
         pendingTapPosition = null
+        pendingLasso = null
         pendingStandaloneFingerprintPlacement = null
         _uiState.update {
             it.copy(
@@ -6750,6 +6803,7 @@ class ArViewModel @Inject constructor(
     fun clearCaptureForRetry() {
         slamManager.abortDoodleReplacement()
         pendingTapPosition = null
+        pendingLasso = null
         pendingStandaloneFingerprintPlacement = null
         resetCapturePipeline()
         _uiState.update {
