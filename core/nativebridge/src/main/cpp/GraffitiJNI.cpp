@@ -1298,6 +1298,42 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetEdgesWorldFromF
     gSlamEngine->setEdgesWorldFromFrame(f);
 }
 
+// Edge fallback (wall doodle AND surface outline): corners (x, y, 0 each) in E and E's 12-float earth-frame
+// record, either null to clear. See MobileGS::setEdgeFallback.
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetEdgeFallback(JNIEnv* env, jobject, jfloatArray xyz, jfloatArray record) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return;
+    if (!xyz || env->GetArrayLength(xyz) < 9) {
+        gSlamEngine->setEdgeFallback(nullptr, 0, nullptr);
+        return;
+    }
+    const int n = env->GetArrayLength(xyz) / 3;
+    std::vector<float> c((size_t)n * 3);
+    env->GetFloatArrayRegion(xyz, 0, n * 3, c.data());
+    float rec[12];
+    bool haveRec = false;
+    if (record && env->GetArrayLength(record) >= 12) {
+        env->GetFloatArrayRegion(record, 0, 12, rec);
+        haveRec = true;
+    }
+    gSlamEngine->setEdgeFallback(c.data(), n, haveRec ? rec : nullptr);
+}
+
+// The edge fallback's latest fix, 36 floats in the getRelocResult layout. Votes (slot 16) 0 = none.
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetEdgeFix(JNIEnv* env, jobject, jfloatArray out) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!out || env->GetArrayLength(out) < 36) return;
+    float buf[36];
+    if (!gSlamEngine) {
+        std::fill(buf, buf + 36, 0.0f);   // seq 0: no fix
+    } else {
+        gSlamEngine->getEdgeFix(buf);
+    }
+    env->SetFloatArrayRegion(out, 0, 36, buf);
+}
+
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetDepthPlacementEnabled(JNIEnv*, jobject, jboolean enabled) {
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);

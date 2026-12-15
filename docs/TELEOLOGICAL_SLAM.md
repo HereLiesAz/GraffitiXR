@@ -218,6 +218,16 @@ publishes the result like a PnP solve; while the renderer's anchor is trusted it
 from `E`'s world pose (`setEdgesWorldFromFrame`) for the paint grid. Self-grow, corroboration and paint marks need a
 Doodle and do not run. See `tasks/edges-reloc.md`.
 
+With a Doodle and edges both, the edges are a second, weaker witness measured beside the Doodle and never mixed
+into its solve. `MobileGS::runEdgeFallbackPass` (called from `runRelocPass` only while a doodle is loaded and
+`setEdgeFallback` has armed it) runs the same compass-guess-then-corner-snap as above into separate slots
+(`mEdgeFix*`, read with `getEdgeFix`), every 400 ms while the Doodle has not published within 2 s, every 5 s as a
+cross-check once it has. Kotlin arbitrates (`EdgeDoodleCoop`): the Doodle's lock always wins; an edge fix is an
+anchor source only after 3 s without one, needs two agreeing fixes, and is dropped when the Doodle locks; against a
+Doodle lock it is only compared (pose of `E`, distance and angle, flagged past 0.25 m or 10 degrees). A strong
+Doodle lock also rewrites `surfaceOutlineEarthFrame` from the Doodle's record and `E`'s pose in the Doodle frame, so
+the edge record is as good as the Doodle's. Not run on a device. See `tasks/edges-reloc.md`.
+
 The map also grows from frames that did not lock. When tracking has held since the last lock (the standing pose is
 fresh, never a sensor guess) and the known marks in view — the doodle's and the map's own — vouch for that pose (at
 least 6 reproject within 4 px, and at least 60% of those in front of the camera: `poseAgreesWithCorrespondences`),

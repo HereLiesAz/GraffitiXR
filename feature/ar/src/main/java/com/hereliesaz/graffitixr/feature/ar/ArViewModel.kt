@@ -4122,6 +4122,9 @@ class ArViewModel @Inject constructor(
         if (outgoing == null) {
             saveWallNormalIfChanged(projectId, currentProject)
             saveEarthFrameIfChanged(projectId, currentProject)
+            // A Doodle and edges: arm native's edge fallback (idempotent) and persist a healed record.
+            syncEdgeFallbackNativeState(currentProject)
+            healEdgeRecordIfWorthIt(projectId, currentProject)
         }
 
         val map = slamManager.getWallFeatureMap()?.takeIf { it.pointCount > 0 }
@@ -4456,6 +4459,74 @@ class ArViewModel @Inject constructor(
             return
         }
         slamManager.setDesignPlacement(local, design.halfW, design.halfH)
+    }
+
+    // ── Doodle AND saved edges cooperate (anchor/EdgeDoodleCoop.kt) ────────────────────────────────────
+    // Native measures the edges beside the Doodle into a slot of its own; the renderer arbitrates (the Doodle
+    // always wins). This side arms native with the corners in E and E's record, and persists a healed record.
+
+    /** True when [project] has a Doodle AND saved edges. */
+    private fun isCooperatingProject(project: com.hereliesaz.graffitixr.common.model.GraffitiProject?): Boolean =
+        project != null &&
+            com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.isCooperating(project.doodle != null, project.surfaceOutline)
+
+    /** What native's edge fallback was last armed with, so [syncEdgeFallbackNativeState] is idempotent. */
+    @Volatile private var edgeFallbackKey: Int? = null
+
+    /** The last Doodle lock whose healed record was written, so a lock writes at most once. */
+    @Volatile private var lastHealedLockSeq = 0f
+
+    /**
+     * Arm (or disarm) native's edge fallback for [project]: its corners as (x, y, 0) in E and E's saved
+     * earth-frame record. Idempotent on what it sends. Untouched while the project has no edges or no Doodle
+     * (the edges-only path owns the corners then), so Doodle-only and edges-only projects behave as before.
+     */
+    private fun syncEdgeFallbackNativeState(project: com.hereliesaz.graffitixr.common.model.GraffitiProject?) {
+        val edge = com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame
+        if (project != null && isCooperatingProject(project)) {
+            val record = project.surfaceOutlineEarthFrame.takeIf { edge.isUsableRecord(it) }
+            val key = java.util.Objects.hash(project.id, project.surfaceOutline, record)
+            if (edgeFallbackKey == key) return
+            slamManager.setEdgeFallback(edge.cornersXyz(project.surfaceOutline.toFloatArray()), record?.toFloatArray())
+            edgeFallbackKey = key
+        } else if (edgeFallbackKey != null) {
+            slamManager.setEdgeFallback(null, null)
+            edgeFallbackKey = null
+        }
+    }
+
+    /** A project load: forget the previous project's heal and cooperation state, then arm for this one. */
+    private fun resetEdgeCoopForLoad(project: com.hereliesaz.graffitixr.common.model.GraffitiProject?) {
+        lastHealedLockSeq = 0f
+        edgeFallbackKey = null
+        renderer?.healedEdgeRecord = null
+        renderer?.edgeCoopResetRequested = true
+        syncEdgeFallbackNativeState(project)
+    }
+
+    /**
+     * Write the record the renderer healed from a strong Doodle lock into the project, with its outline, when
+     * it is new or moved meaningfully, and at most once per lock ([EdgeDoodleCoop.shouldPersistHeal]). Only
+     * for a project with both; only while the healed record was made for the outline the project still holds.
+     */
+    private suspend fun healEdgeRecordIfWorthIt(
+        projectId: String,
+        currentProject: com.hereliesaz.graffitixr.common.model.GraffitiProject,
+    ) {
+        if (!isCooperatingProject(currentProject)) return
+        val healed = renderer?.healedEdgeRecord ?: return
+        val outline = currentProject.surfaceOutline
+        if (healed.outlineKey != outline.toFloatArray().contentHashCode()) return
+        if (!com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop.shouldPersistHeal(
+                currentProject.surfaceOutlineEarthFrame, healed.record, healed.lockSeq, lastHealedLockSeq)
+        ) return
+        val saved = com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence.save(
+            projectRepository, projectId, outline.toFloatArray(), healed.record, expectedOutline = outline,
+        )
+        if (saved) {
+            lastHealedLockSeq = healed.lockSeq
+            Timber.i("ARDIAG edge record healed from Doodle lock seq=${healed.lockSeq}")
+        }
     }
 
     fun onDesignFootprintChanged(design: DoodlePartition.DesignFootprint) {
@@ -4941,6 +5012,8 @@ class ArViewModel @Inject constructor(
             slamManager.setEarthFrame(project.doodleEarthFrame.takeIf { it.size == 12 }?.toFloatArray())
             // After the two lines above, which describe a Doodle's frame: edges-only replaces them with E's.
             syncEdgesOnlyNativeState(project)
+            // Doodle AND edges: the other cooperation. Mutually exclusive with the line above.
+            resetEdgeCoopForLoad(project)
             // The clear above took the registered design with it (and the paint grid restored just now
             // waits for one); give native the last composite for this same project back.
             if (edgesOnly) {
@@ -5213,6 +5286,7 @@ class ArViewModel @Inject constructor(
         // touches a SensorManager or a location client it does not own.
         renderer?.surfaceOutlineProvider = { projectRepository.currentProject.value?.surfaceOutline }
         renderer?.edgesOnlyProvider = { isEdgesOnlyProject(projectRepository.currentProject.value) }
+        renderer?.edgeCoopProvider = { isCooperatingProject(projectRepository.currentProject.value) }
         renderer?.attitudeSampler = { attitudeProvider?.snapshot() }
         renderer?.locationSampler = { locationFix() }
         renderer?.savedDesignHalfWidthProvider = {
@@ -6625,6 +6699,7 @@ class ArViewModel @Inject constructor(
             if (saved) {
                 // The edges may now be (or have stopped being) the project's tracking target.
                 syncEdgesOnlyNativeState(projectRepository.currentProject.value)
+                syncEdgeFallbackNativeState(projectRepository.currentProject.value)
                 collaborationManager.submitOp(com.hereliesaz.graffitixr.common.model.Op.SurfaceOutline(points.toList()))
                 cancelOutline()
             } else {

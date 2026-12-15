@@ -53,6 +53,45 @@ Fusion for edges-only uses `captureAnchorCam = Q = inverse(E) * A` (`EdgeFrame.l
 so a relock fix, a pose of E, becomes the anchor in the anchor's own convention (+Y = wall normal) whatever way the
 anchor was created.
 
+## Built (2026-12-15, second change): Doodle and edges cooperate (no device, not compiled here)
+
+A project with BOTH. Rule: the Doodle always wins; nothing here changes Doodle-only or edges-only behaviour (the new
+native pass runs only while a doodle is loaded and `setEdgeFallback` armed it; the Kotlin side runs only for a project
+with both, `EdgeFrame.isCooperating`). Pure logic and tests: `anchor/EdgeDoodleCoop.kt`, `EdgeDoodleCoopTest`.
+
+1. [~] Fallback. Native `runEdgeFallbackPass` (from `runRelocPass`, doodle loaded): compass guess from E's record,
+   `refinePriorFromOutline`, at least 3 corners; result in its OWN slot (`mEdgeFix*`, JNI `nativeGetEdgeFix`), never
+   `mPnp*`. Interval 400 ms while the doodle has not published for 2 s, 5 s once it has. Renderer `observeEdgeCoop` /
+   `onEdgeFix`: no Doodle lock for 3 s since the search began and `anchorEstablished` false -> two agreeing fixes
+   (`PoseFusion.diverged`, wall-orientation check) -> `pendingRelocAnchor` with `EdgeFrame.anchorCam()` as Q.
+   Handover: any Doodle lock (cold-snap gates, 20 inliers, ratio 0.7) clears the candidate and blocks the source for 2 s;
+   the existing PoseFusion correction (Doodle `captureAnchorCam`) pulls an edge-made anchor onto the Doodle.
+2. [~] Cross-check. On an edge sample within 2 s of a Doodle lock: world pose of E from the Doodle lock
+   (`composeCorrected` -> anchor -> overlay rule `overlayBaseFromAnchor`) vs from the edge fix (`worldFromFrameCv`);
+   `poseDisagreement` (metres, degrees); flagged past 0.25 m or 10 degrees: `Timber.w("ARDIAG edge-vs-doodle ...")`,
+   `onDiag("EDGECHECK ...")`, `ArRenderer.edgeDoodleCheckSummary`. `CrossCheck` carries no pose: it cannot move anything.
+3. [~] Heal. At a Doodle lock with 30 inliers, ratio 0.7 (at most every 2 s): `healRecord(doodleRecord, camFromDoodle,
+   camFromE)` = earth<-E = (earth<-D) R_DE, centre in E = R_DE^T (centre_D - t_DE), D<-E = inverse(camFromD) camFromE.
+   Published as `ArRenderer.healedEdgeRecord`; pushed to native as the edge fallback's prior when it moved (2 degrees /
+   0.25 m); the view model writes it with the outline on the autosave tick (`healEdgeRecordIfWorthIt`:
+   `shouldPersistHeal` = once per lock seq, and `EarthFrameRecord.worthSaving`; `SurfaceOutlinePersistence.save(...,
+   expectedOutline)` refuses if the edges were redrawn). It also fills a missing record (no compass at draw time).
+   The Doodle path's `refinePriorFromOutline` prior is the Doodle's own record, which native refreshes at every lock
+   with 12 or more inliers and an attitude; nothing more was needed there.
+
+Honest limit of the heal: it replaces the ARCore-anchor and single-sample compass inputs with the Doodle's PnP pose and
+the Doodle's lock-time compass sample. The compass is still the only absolute heading; a compass bias that differs
+between visits is reduced (the record is refreshed at each lock), not removed.
+
+Unverified / missing:
+- No native host test for `runEdgeFallbackPass` (needs a synthetic quad image). Native thresholds (400 ms, 5 s, 2 s) are guesses.
+- 0.25 m / 10 degrees, the 3 s grace and the 30-inlier heal bar are unmeasured.
+- The cross-check compares E as the Doodle's lock implies it (this session's overlay rule: normal and up rebuilt) with
+  E as the saved session defined it. A wall-normal difference between sessions shows as disagreement; that is true
+  signal but not only compass error.
+- The disagreement is logged and kept in a field and an `onDiag` line; it is not in `FusionDiagnostics` or the eval CSV.
+- `edgeFallbackKey` re-arming on the autosave tick covers a Doodle captured mid-session; not exercised.
+
 ## Not done / uncertain
 
 - The relock's ROTATION is the compass's: `refinePriorFromOutline` corrects position only. A few degrees of compass
@@ -78,8 +117,19 @@ anchor was created.
    edges, and is the error a turn about the vertical (compass) or a shift?
 2. Cover the camera / walk away and back with tracking lost: does it relock (FusionState COLD_SNAP) without a Doodle?
 3. Place a design, paint, leave, reopen: progress and the grid come back; the placement matches before and after.
-4. A Doodle project, with and without edges: behaviour identical to before (the new code is gated on no Doodle).
+4. A Doodle project WITHOUT edges: identical to before. A Doodle project with edges: see checks 6 to 9.
 5. Edges saved with the phone's compass off or unavailable: no record, relock does not run, nothing crashes.
+
+6. Doodle + edges, dim light or the Doodle covered: logcat "edge fallback fix" then "ARDIAG return-visit anchor from EDGE
+   fallback" after about 3 s; overlay roughly on the wall. Then light it: "ARDIAG return-visit anchor" / FusionState
+   COLD_SNAP from the Doodle and the overlay moves onto the wall, never away from it.
+7. Doodle + edges, normal light: "ARDIAG edge-vs-doodle dist=.. angle=.." every few seconds. Record the numbers on a
+   good lock (what is the real compass error: does 10 degrees / 0.25 m flag too often or never?). Cover half the wall
+   or aim at another wall: the Doodle lock must not move whatever the line says.
+8. Doodle + edges: "ARDIAG edge record healed from Doodle lock" once per visit, not per lock; project.json's
+   `surfaceOutlineEarthFrame` changes then and stays still for the rest of the session.
+9. Turn the compass off or hold the phone near steel at reopen of a healed project: edges-only fallback guess still
+   finds the corners (this is the case the heal is for); compare the angle with an unhealed project.
 
 ## Open questions
 

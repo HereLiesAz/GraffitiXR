@@ -13,6 +13,9 @@ object SurfaceOutlinePersistence {
      * is the one exception). True only when that project was the one written; false when the write
      * threw, a different project was current by the time the transform ran, or [isCurrent] went
      * false (the session was cancelled or restarted) — the caller keeps the shape and tells the artist.
+     * [expectedOutline], when given, makes the write conditional on the project still holding exactly that
+     * outline: a heal rewrites only the earth-frame record and must not land on top of edges the artist
+     * has since redrawn.
      */
     suspend fun save(
         repository: ProjectRepository,
@@ -20,6 +23,7 @@ object SurfaceOutlinePersistence {
         points: FloatArray,
         earthFrame: FloatArray? = null,
         isCurrent: () -> Boolean = { true },
+        expectedOutline: List<Float>? = null,
     ): Boolean {
         if (points.isNotEmpty() && SurfaceOutline.validate(points) != SurfaceOutline.Validity.OK) return false
         val list = points.toList()
@@ -30,7 +34,7 @@ object SurfaceOutlinePersistence {
         var applied = false
         return try {
             repository.updateProject {
-                if (it.id == projectId && isCurrent()) {
+                if (it.id == projectId && isCurrent() && (expectedOutline == null || it.surfaceOutline == expectedOutline)) {
                     applied = true
                     it.copy(surfaceOutline = list, surfaceOutlineEarthFrame = frame)
                 } else {

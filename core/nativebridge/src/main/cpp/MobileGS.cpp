@@ -697,6 +697,97 @@ bool MobileGS::runEdgesOnlyPass(const cv::Mat& frame, const float* relocView, co
     return true;
 }
 
+// ---- Edge fallback: a project with a wall doodle AND a surface outline --------------------------------
+// UNVERIFIED ON A DEVICE (written blind). Kotlin (EdgeDoodleCoop / ArRenderer) arbitrates; native only
+// measures. The fix goes in its OWN slot (mEdgeFix*), never in the doodle's mPnp* slots, so an edge fix can
+// not displace or pull a doodle lock whatever happens here. Read with getEdgeFix.
+
+void MobileGS::setEdgeFallback(const float* cornersXyz, int n, const float* record12) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    mHasEdgeFallback = false;
+    mHasEdgeFbPrior = false;
+    mEdgeFbCorners.clear();
+    mEdgeFixVotes = 0;   // a fix measured for other corners is not this one's; the seq only ever climbs
+    if (!cornersXyz || n < 3) return;
+    for (int i = 0; i < n * 3; ++i) if (!std::isfinite(cornersXyz[i])) return;
+    for (int i = 0; i < n; ++i) mEdgeFbCorners.emplace_back(cornersXyz[3 * i], cornersXyz[3 * i + 1], cornersXyz[3 * i + 2]);
+    mHasEdgeFallback = true;
+    if (!record12) return;
+    // Same acceptance as setEarthFrame: finite, and earth <- E a rotation.
+    for (int i = 0; i < 12; ++i) if (!std::isfinite(record12[i])) return;
+    const cv::Matx33d R((double)record12[0], record12[1], record12[2], record12[3], record12[4], record12[5],
+                        record12[6], record12[7], record12[8]);
+    if (std::abs(cv::determinant(R) - 1.0) > 1e-2) return;
+    const cv::Matx33d should = R * R.t();
+    for (int i = 0; i < 9; ++i) if (std::abs(should.val[i] - (i % 4 == 0 ? 1.0 : 0.0)) > 1e-2) return;
+    memcpy(mEdgeFbEarthFromE, record12, 9 * sizeof(float));
+    memcpy(mEdgeFbCentre, record12 + 9, 3 * sizeof(float));
+    mHasEdgeFbPrior = true;
+}
+
+// Same layout as getRelocResult (36 floats): pose camFromE (OpenCV camera), votes, votes, seq, solve view, -1.
+void MobileGS::getEdgeFix(float* out) const {
+    std::lock_guard<std::mutex> lock(mMutex);
+    memcpy(out, mEdgeFixPose, 16 * sizeof(float));
+    const int votes = mEdgeFixVotes;
+    out[16] = (float)votes;
+    out[17] = (float)votes;
+    out[18] = (float)mEdgeFixSeq.load(std::memory_order_relaxed);
+    memcpy(out + 19, mEdgeFixView, 16 * sizeof(float));
+    out[35] = -1.0f;
+}
+
+// One attempt, called from runRelocPass while a wall doodle is loaded. Hunting only (the compass guess snapped
+// onto the corners in view). Rate limited: often while the doodle has not locked, rarely (a cross-check
+// sample) while it has. Returns nothing: the result, if any, is in the edge slot.
+void MobileGS::runEdgeFallbackPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude) {
+    if (frame.empty() || !relocView || !relocAttitude) return;
+    const auto now = std::chrono::steady_clock::now();
+    float live4[4];
+    float priorPose[16];
+    uint64_t generation = 0;
+    std::vector<cv::Point3f> corners;
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        if (!mHasEdgeFallback || !mHasEdgeFbPrior || mEdgeFbCorners.size() < 3) return;
+        const bool doodleFresh = mPnpResultSeq.load(std::memory_order_relaxed) > 0 &&
+            (now - mPnpPublishTime) < std::chrono::milliseconds(kEdgeFbDoodleFreshMs);
+        const int interval = doodleFresh ? kEdgeFbCheckIntervalMs : kEdgeFbSearchIntervalMs;
+        if (now - mEdgeFbLastRun < std::chrono::milliseconds(interval)) return;
+        mEdgeFbLastRun = now;
+        memcpy(live4, mLiveIntrinsics, 4 * sizeof(float));
+        generation = mDoodleGeneration;
+        cv::Matx33d earthFromCam = cv::Matx33d::eye();
+        for (int i = 0; i < 9; ++i) earthFromCam.val[i] = relocAttitude[i];
+        const cv::Matx33d eE((double)mEdgeFbEarthFromE[0], mEdgeFbEarthFromE[1], mEdgeFbEarthFromE[2],
+                             mEdgeFbEarthFromE[3], mEdgeFbEarthFromE[4], mEdgeFbEarthFromE[5],
+                             mEdgeFbEarthFromE[6], mEdgeFbEarthFromE[7], mEdgeFbEarthFromE[8]);
+        const cv::Matx33d Rg = earthFromCam.t() * eE;                      // cam <- E
+        const cv::Vec3d ctr(mEdgeFbCentre[0], mEdgeFbCentre[1], mEdgeFbCentre[2]);
+        const cv::Vec3d tg = -(Rg * ctr);
+        glm::mat4 P(1.0f);                                                  // column-major
+        for (int r = 0; r < 3; ++r) { for (int k = 0; k < 3; ++k) P[k][r] = (float)Rg(r, k); P[3][r] = (float)tg[r]; }
+        memcpy(priorPose, glm::value_ptr(P), 16 * sizeof(float));
+        corners = mEdgeFbCorners;
+    }
+    double K[4];
+    if (!relocCameraIntrinsics(live4, nullptr, frame.cols, frame.rows, K)) return;
+    cv::Mat gray;
+    cv::cvtColor(frame, gray, cv::COLOR_RGB2GRAY);
+    normalizeForFeatures(gray);
+    int used = 0; double rms = 0.0;
+    if (!refinePriorFromOutline(gray, K, corners, priorPose, used, rms) || used < kEdgeFixMinCorners) return;
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        if (generation != mDoodleGeneration || !mHasEdgeFallback) return;
+        memcpy(mEdgeFixPose, priorPose, 16 * sizeof(float));
+        memcpy(mEdgeFixView, relocView, 16 * sizeof(float));
+        mEdgeFixVotes = used * kEdgeFixCornerWeight;
+        mEdgeFixSeq.fetch_add(1, std::memory_order_relaxed);
+    }
+    __android_log_print(ANDROID_LOG_INFO, "MobileGS", "edge fallback fix: %d corners, rms %.3f m", used, rms);
+}
+
 /**
  * One relocalization attempt over one frame: snapshot the doodle, detect, match, solve, publish.
  *
@@ -1046,6 +1137,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         mLastRelocReject.store(kRelocDisabled, std::memory_order_relaxed);
         return;
     }
+    // A doodle AND saved edges: measure the edges too, into their own slot (see runEdgeFallbackPass). Nothing
+    // below reads it; with no setEdgeFallback call this returns at its first check and changes nothing.
+    if (!wallDescs.empty() && !wallKps3d.empty()) runEdgeFallbackPass(frame, relocView, relocAttitude);
     if (wallDescs.empty() || wallKps3d.empty()) {
         // No doodle, or one carrying descriptors but no 3D points (the depth-path result when
         // the depth API is off). Either way PnP has nothing to solve against, so the whole thread
@@ -2796,6 +2890,7 @@ void MobileGS::invalidateRelocResultLocked() {
     mPnpInlierSpread = -1.0f;
     mLastRelocReject.store(kRelocNoDoodle, std::memory_order_relaxed);
     mHasEdgesWorldFrame = false;   // edges-only input; a doodle (re)load or clear ends it
+    mEdgeFixVotes = 0;   // a fix measured beside the old doodle is stale (the seq only ever climbs)
 }
 
 void MobileGS::restoreWallDoodle(const cv::Mat& d, const std::vector<cv::Point3f>& p) {

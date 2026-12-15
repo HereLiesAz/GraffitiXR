@@ -369,6 +369,152 @@ class ArRenderer(
     private var isTrackingNow = false
     private var anchorMatrixForEdges = FloatArray(16)
 
+    // --- Doodle AND saved edges cooperate (anchor/EdgeDoodleCoop.kt) --------------------------------
+    // Native also measures the edges while the Doodle is loaded, into its own slot (SlamManager.getEdgeFixInto);
+    // the Doodle's result is never touched. This only reads both and decides, on the GL thread, once a frame:
+    //  - FALLBACK: no Doodle lock for FALLBACK_GRACE_MS since the search began -> two agreeing edge fixes make a
+    //    return-visit anchor (A = worldFromE * Q), exactly like the edges-only path. A Doodle lock cancels it.
+    //  - CROSS-CHECK: an edge fix beside a fresh Doodle lock is only compared (log + diagnostic); never applied.
+    //  - HEAL: a strong Doodle lock rewrites E's earth-frame record from the Doodle's; the view model persists it.
+    /** True when the project has a Doodle AND saved edges. Set by the view model. */
+    @Volatile var edgeCoopProvider: (() -> Boolean)? = null
+
+    /** A healed earth-frame record of `E`, the Doodle lock ([lockSeq]) it came from, and the outline it was made for. */
+    class HealedEdgeRecord(val record: FloatArray, val lockSeq: Float, val outlineKey: Int)
+
+    /** The latest healed record, or null. Cleared by the view model when a project loads. */
+    @Volatile var healedEdgeRecord: HealedEdgeRecord? = null
+
+    /** The last edge-vs-Doodle comparison ([EdgeDoodleCoop.CrossCheck.summary]), for diagnostics; null before one. */
+    @Volatile var edgeDoodleCheckSummary: String? = null
+
+    /** Set by the view model on a project load; the GL thread drops its cooperation state at the next frame. */
+    @Volatile var edgeCoopResetRequested = false
+
+    private val coopDoodleBuf = FloatArray(com.hereliesaz.graffitixr.nativebridge.SlamManager.RELOC_RESULT_SIZE)
+    private val coopEdgeBuf = FloatArray(com.hereliesaz.graffitixr.nativebridge.SlamManager.RELOC_RESULT_SIZE)
+    private var coopWasOn = false
+    private var coopDoodleLastSeq = 0f
+    private var coopEdgeLastSeq = 0f
+    private var coopDoodleLockNs = 0L
+    private var coopDoodleWorldE: FloatArray? = null
+    private var coopSearchStartNs = 0L
+    private var coopEdgeCandidate: FloatArray? = null
+    private var coopLastHealNs = 0L
+    private var coopPushedRecord: List<Float> = emptyList()
+
+    private fun resetEdgeCoop() {
+        coopWasOn = false
+        coopDoodleLastSeq = 0f; coopEdgeLastSeq = 0f
+        coopDoodleLockNs = 0L; coopDoodleWorldE = null
+        coopSearchStartNs = 0L; coopEdgeCandidate = null
+        coopLastHealNs = 0L; coopPushedRecord = emptyList()
+        healedEdgeRecord = null; edgeDoodleCheckSummary = null
+    }
+
+    /** `E` as the Doodle lock [r] places it (its anchor, run through the overlay rule), or null while that is not defined yet. */
+    private fun doodleImpliedEdgeFrame(r: FloatArray, cac: FloatArray?): FloatArray? {
+        if (cac == null || !overlayRotationCorrectionApplied || overlayRotationCorrectionPending) return null
+        val v = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.solveViewOf(r) ?: return null
+        val anchor = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.composeCorrected(v, r.copyOf(16), cac)
+        return com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop.overlayBaseFromAnchor(anchor, overlayRotationCorrection)
+    }
+
+    /** GL thread, once per frame, before the return-visit anchor block. */
+    private fun observeEdgeCoop(frame: Frame) {
+        val coop = com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop
+        if (edgeCoopResetRequested) { edgeCoopResetRequested = false; resetEdgeCoop() }
+        if (edgeCoopProvider?.invoke() != true) {
+            if (coopWasOn) resetEdgeCoop()
+            return
+        }
+        coopWasOn = true
+        val ts = frame.timestamp
+        if (anchorEstablished) coopSearchStartNs = 0L else if (coopSearchStartNs == 0L) coopSearchStartNs = ts
+        val cac = slamManager.captureAnchorCam
+
+        // The Doodle: has it locked, and where does that lock put E?
+        val r = slamManager.getRelocResultInto(coopDoodleBuf)
+        if (r[18] > 0f && r[18] != coopDoodleLastSeq) {
+            coopDoodleLastSeq = r[18]
+            if (coop.isDoodleLock(r[16], r[17])) {
+                coopDoodleLockNs = ts
+                coopEdgeCandidate = null   // the Doodle has the wall: an edge fix is no longer an anchor source
+                coopDoodleWorldE = doodleImpliedEdgeFrame(r, cac)
+                if (coop.isHealQuality(r[16], r[17])) healEdgeRecord(r, ts)
+            }
+        }
+
+        // The edges: a new fix, measured into its own slot.
+        val er = slamManager.getEdgeFixInto(coopEdgeBuf)
+        if (er[18] > 0f && er[18] != coopEdgeLastSeq) {
+            coopEdgeLastSeq = er[18]
+            if (er[16] >= 1f) onEdgeFix(frame, er, ts)
+        }
+    }
+
+    private fun healEdgeRecord(r: FloatArray, ts: Long) {
+        val coop = com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop
+        val eD = coopDoodleWorldE ?: return
+        if (coopLastHealNs != 0L && ts - coopLastHealNs < 2_000_000_000L) return
+        val v = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.solveViewOf(r) ?: return
+        val recD = slamManager.getEarthFrame() ?: return
+        val healed = coop.healRecord(
+            recD, r.copyOf(16),
+            com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.camFromFrameCv(v, eD),
+        ) ?: return
+        val outline = surfaceOutlineProvider?.invoke()?.toFloatArray() ?: return
+        coopLastHealNs = ts
+        healedEdgeRecord = HealedEdgeRecord(healed, r[18], outline.contentHashCode())
+        // Refresh native's prior for the edge fallback from the Doodle's refined pose (in memory only; the
+        // view model decides whether the project file is worth rewriting).
+        if (coop.differsMeaningfully(coopPushedRecord, healed)) {
+            slamManager.setEdgeFallback(
+                com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.cornersXyz(outline), healed,
+            )
+            coopPushedRecord = healed.toList()
+        }
+    }
+
+    private fun onEdgeFix(frame: Frame, er: FloatArray, ts: Long) {
+        val coop = com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop
+        val v = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.solveViewOf(er) ?: return
+        if (coop.isDoodleLockFresh(coopDoodleLockNs, ts)) {
+            // The Doodle has the wall: compare, never apply. Whatever the edges say, the Doodle's lock stands.
+            coopEdgeCandidate = null
+            val check = coop.crossCheck(coopDoodleWorldE, coop.worldFromFrameCv(v, er.copyOf(16)))
+            edgeDoodleCheckSummary = check.summary()
+            if (check.flagged) {
+                Timber.w("ARDIAG edge-vs-doodle ${check.summary()} votes=${er[16].toInt()}")
+                onDiag("EDGECHECK ${check.summary()}")
+            } else {
+                Timber.i("ARDIAG edge-vs-doodle ${check.summary()} votes=${er[16].toInt()}")
+            }
+            return
+        }
+        // No Doodle lock. Stand in as a return-visit anchor only after the Doodle has had its grace period.
+        if (anchorEstablished || pendingAnchorEstablishment || isCapturingDoodle || slamManager.awaitingNewDoodle) return
+        if (frame.camera.trackingState != TrackingState.TRACKING) return
+        val searchMs = if (coopSearchStartNs > 0L) (ts - coopSearchStartNs) / 1_000_000L else 0L
+        if (coop.arbitrate(false, true, searchMs) != com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop.Source.EDGE) return
+        // Votes stand for feature inliers (native: corners x kEdgeFixCornerWeight); PoseFusion's own gates apply.
+        if (!coop.isDoodleLock(er[16], er[17])) { coopEdgeCandidate = null; return }
+        val pose = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.composeCorrected(
+            v, er.copyOf(16), com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.anchorCam(),
+        )
+        if (wallOrientationRejects(frame, pose)) { coopEdgeCandidate = null; return }
+        val prev = coopEdgeCandidate
+        if (prev != null && !com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.diverged(prev, pose)) {
+            coopEdgeCandidate = null
+            pendingRelocAnchor = pose
+            pendingAnchorEstablishment = true
+            Timber.i("ARDIAG return-visit anchor from EDGE fallback seq=${er[18]} votes=${er[16].toInt()} after ${searchMs}ms without a Doodle lock")
+            onDiag("EDGEFALLBACK anchor from edges after ${searchMs}ms (Doodle not locked)")
+        } else {
+            coopEdgeCandidate = pose
+        }
+    }
+
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
     private fun applyOutlineMask(anchorMatrix: FloatArray, wallReady: Boolean) {
         // An edges-only project keeps its outline in E (serveEdgesOnly), never in the anchor's frame.
@@ -1916,6 +2062,7 @@ class ArRenderer(
             lastStep = "planes"
             // Scan-time plane grids are now drawn with the throttled perception layers (see "debugView").
 
+            observeEdgeCoop(frame)
             lastStep = "anchorEstablish"
             // First-run doodle demo: once a surface exists and we're tracking, auto-establish the
             // wall anchor (same path as a capture confirm, minus the doodle) so the scribble has

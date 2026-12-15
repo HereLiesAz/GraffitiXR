@@ -42,6 +42,12 @@ object EdgeFrame {
     fun isEdgesOnly(hasDoodle: Boolean, outline: List<Float>): Boolean =
         !hasDoodle && outline.size >= 6 && outline.size % 2 == 0 && outline.all { it.isFinite() }
 
+    /**
+     * True when the project has a Doodle AND saved edges: the two cooperate ([EdgeDoodleCoop]). The exact
+     * complement of [isEdgesOnly] among projects with edges.
+     */
+    fun isCooperating(hasDoodle: Boolean, outline: List<Float>): Boolean = hasDoodle && isEdgesOnly(false, outline)
+
     /** The outline's corners as flat (x, y, 0) in `E`, which is the frame native keeps an edges-only outline in. */
     fun cornersXyz(outline: FloatArray): FloatArray {
         val n = outline.size / 2

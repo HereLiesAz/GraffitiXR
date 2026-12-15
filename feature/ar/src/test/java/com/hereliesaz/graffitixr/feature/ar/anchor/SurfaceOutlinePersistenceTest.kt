@@ -94,4 +94,20 @@ class SurfaceOutlinePersistenceTest {
         assertTrue(stored!!.surfaceOutline.isEmpty())
         assertTrue(stored!!.surfaceOutlineEarthFrame.isEmpty())
     }
+
+    @Test
+    fun `a heal lands only on the outline it was computed for`() = runTest {
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = square.toList())
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", square, earthFrame, expectedOutline = square.toList()))
+        assertEquals(earthFrame.toList(), stored!!.surfaceOutlineEarthFrame)
+    }
+
+    @Test
+    fun `a heal is dropped when the artist redrew the edges meanwhile`() = runTest {
+        val redrawn = listOf(0f, 0f, 3f, 0f, 3f, 1f, 0f, 1f)
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = redrawn)
+        assertFalse(SurfaceOutlinePersistence.save(repo, "p", square, earthFrame, expectedOutline = square.toList()))
+        assertEquals(redrawn, stored!!.surfaceOutline)
+        assertTrue(stored!!.surfaceOutlineEarthFrame.isEmpty())
+    }
 }
