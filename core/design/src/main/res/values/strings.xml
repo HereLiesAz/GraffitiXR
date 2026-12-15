@@ -753,7 +753,7 @@
     <string name="ar_feedback_camera_no_frames">Camera isn\'t delivering frames — exit AR and try again</string>
     <string name="ar_feedback_camera_recovery_timeout">AR camera recovery timed out safely — exit and re-enter AR</string>
     <string name="ar_feedback_target_prepare_failed">Couldn\'t prepare the captured target. Try again.</string>
-    <string name="nav_surface_outline">Surface outline</string>
+    <string name="nav_surface_outline">Edges</string>
     <string name="nav_surface_outline_info">Outline the real surface: aim the crosshair at each corner of the wall or canvas and press the button. Press the first corner again to close the shape. Then aim at a corner and press to pick it up, and press again to drop it. The outline limits what the app learns from the wall and what counts as painted.</string>
     <string name="outline_aim_first">Aim at a corner and press</string>
     <string name="outline_aim_next">Aim at the next corner and press</string>
@@ -765,9 +765,9 @@
     <string name="outline_clear">Clear</string>
     <string name="outline_remove">Remove corner</string>
     <string name="outline_failed">Couldn\'t place that corner. Aim at the surface and press again.</string>
-    <string name="outline_area">Area</string>
+    <string name="outline_area">Edges</string>
     <string name="outline_place_cd">Place corner</string>
-    <string name="ar_feedback_outline_save_failed">Couldn\'t save the surface outline. Try Save again.</string>
+    <string name="ar_feedback_outline_save_failed">Couldn\'t save the edges. Try Save again.</string>
     <string name="ar_feedback_wall_width_save_failed">Couldn\'t save the surface width. Try Save again.</string>
     <string name="ar_feedback_unknown_error">unknown error</string>
     <string name="reloc_looking">Looking for your Doodle…</string>
