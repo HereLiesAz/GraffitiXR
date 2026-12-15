@@ -340,6 +340,7 @@ internal fun StageChromeHost(
     doodleAvailable: Boolean = false,
     autoDoodle: Boolean = false,
     doodleCapturing: Boolean = false,
+    existingDoodle: Boolean = false,
     areaMode: Boolean = false,
     onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
@@ -376,15 +377,56 @@ internal fun StageChromeHost(
         ChipState(stringResource(DesignR.string.nav_surface_outline), if (outlining) "●" else "—", outlining)
     }
     fun enterAr() { if (mode != ar) onRoute(ar.name) }
-    // Entering Place starts the capture mode last used (Doodle the first time), once. Doodle is skipped when a
-    // Doodle already exists; Area is skipped when it is not available yet.
+    // Entering Place never leaves the user wondering what to do next: it arms the capture last used (Doodle the
+    // first time). When a Doodle already exists it does not skip ahead or recapture on its own: it names the Doodle
+    // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
     val areaModeNow by rememberUpdatedState(areaMode)
-    val areaReady by rememberUpdatedState(areaChip != null)
-    LaunchedEffect(stage) {
-        if (stage != Stage.PLACE) return@LaunchedEffect
-        if (areaModeNow && areaReady) onAreaMode()
-        else if (autoDoodleNow) onDoodleMode()
+    val hasEdges = arUiState.surfaceOutline.size >= 6
+    val existing = existingDoodle || hasEdges
+    // Name what is already set: the Doodle, the edges, or both.
+    val existingName = when {
+        existingDoodle && hasEdges -> stringResource(DesignR.string.place_existing_both, arUiState.splatCount)
+        existingDoodle -> stringResource(DesignR.string.place_existing_doodle, arUiState.splatCount)
+        else -> stringResource(DesignR.string.place_existing_edges)
+    }
+    val progressMessage = stringResource(DesignR.string.place_progress, existingName)
+    var armedThisVisit by remember { mutableStateOf(false) }
+    var confirmExisting by remember { mutableStateOf(false) }
+    LaunchedEffect(stage) { if (stage != Stage.PLACE) { armedThisVisit = false; confirmExisting = false } }
+    LaunchedEffect(stage, autoDoodle, existing, areaChip != null, doodleCapturing, outlining) {
+        if (stage != Stage.PLACE || armedThisVisit) return@LaunchedEffect
+        // A capture already running is the visit's capture: ending it later must not arm another.
+        if (doodleCapturing || outlining) { armedThisVisit = true; return@LaunchedEffect }
+        val areaReady = areaChip != null
+        when {
+            // Progress already made (a placement kept): show what is set and that progress, do not ask.
+            existing && locked -> com.hereliesaz.graffitixr.design.feedback.HudMessages.show(progressMessage, long = true)
+            existing -> confirmExisting = true
+            areaModeNow && areaReady -> onAreaMode()
+            autoDoodleNow -> onDoodleMode()
+            areaReady -> onAreaMode()
+            else -> return@LaunchedEffect
+        }
+        armedThisVisit = true
+    }
+    if (confirmExisting && stage == Stage.PLACE) {
+        com.hereliesaz.graffitixr.design.components.GxrDialog(
+            title = stringResource(DesignR.string.place_existing_title),
+            confirmLabel = stringResource(DesignR.string.place_existing_use),
+            onConfirm = { confirmExisting = false },
+            onDismiss = { confirmExisting = false },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                    stringResource(DesignR.string.place_existing_text, existingName)
+                )
+                com.hereliesaz.graffitixr.design.components.GxrButton(
+                    text = stringResource(DesignR.string.place_existing_redo),
+                    onClick = { confirmExisting = false; if (areaModeNow && areaChip != null && (hasEdges || !existingDoodle)) onAreaMode() else onDoodleMode() },
+                )
+            }
+        }
     }
     StageChrome(
         stage = stage,

@@ -1746,7 +1746,10 @@ class EditorViewModel @Inject constructor(
 
     /** Write a co-op [Op.SurfaceOutline] into the current project; same contract as [persistWallWidth]. */
     private fun persistSurfaceOutline(points: List<Float>, onWritten: () -> Unit = {}) =
-        persistProjectField("surface outline", onWritten) { it.copy(surfaceOutline = points) }
+        // A peer's outline is in the host's frame; this device's earth-frame record described its own, so it goes.
+        persistProjectField("surface outline", onWritten) {
+            it.copy(surfaceOutline = points, surfaceOutlineEarthFrame = emptyList())
+        }
 
     private fun persistProjectField(
         label: String,

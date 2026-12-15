@@ -172,6 +172,8 @@ fun MainScreen(
         if (hasCameraPermission && isCameraActive && uiState.editorMode != EditorMode.TRACE) {
             val selectedBackendHasDoodle: Boolean? = when {
             !arUiState.isArCoreAvailabilityResolved -> null
+            // Saved surface edges are a target too: they must not force a Doodle capture on every AR entry.
+            arUiState.surfaceOutline.size >= 6 -> true
             arUiState.isArCoreAvailable -> mainUiState.hasArCoreDoodle
             !arUiState.isSphereSlamAvailabilityResolved -> null
             arUiState.isSphereSlamAvailable -> mainUiState.hasSphereSlamTarget

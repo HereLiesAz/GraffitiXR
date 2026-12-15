@@ -85,6 +85,12 @@ object DoodlePartition {
         val rigidModelAnchorLocal: FloatArray,
         val halfW: Float,
         val halfH: Float,
+        /**
+         * The same pose relative to the overlay base frame (the surface edges' frame E) rather than the
+         * anchor: the artist's pan and spin, no scale. Null from a source that does not know it. An
+         * edges-only project places the design by this alone; the Doodle path never reads it.
+         */
+        val rigidModelFrameLocal: FloatArray? = null,
     ) {
         /** True when this describes a design with real extents; a zero/negative one cannot be Φ'd. */
         val isUsable: Boolean

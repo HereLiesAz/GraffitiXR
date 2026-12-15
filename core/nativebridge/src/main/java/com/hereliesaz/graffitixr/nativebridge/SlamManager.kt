@@ -661,6 +661,34 @@ class SlamManager @Inject constructor(
      */
     fun setSurfaceOutline(xyz: FloatArray): Boolean = nativeSetSurfaceOutline(xyz.takeIf { it.isNotEmpty() })
 
+    /**
+     * Edges-only tracking (a project with a surface outline and no Doodle): the overlay base frame `E` in
+     * the world, column-major 4x4, while the renderer trusts its anchor; null when it does not. Native then
+     * derives this frame's camera pose from it for the paint grid instead of hunting for the outline.
+     * Send the outline itself as (x, y, 0) corners ([setSurfaceOutline]) and `E`'s earth-frame record
+     * ([setEarthFrame]) so a lost camera can find the edges again. No-op while a Doodle is loaded.
+     * See MobileGS::setEdgesWorldFromFrame.
+     */
+    fun setEdgesWorldFromFrame(worldFromFrame: FloatArray?) = nativeSetEdgesWorldFromFrame(worldFromFrame)
+
+    /**
+     * Edge fallback (a project with a Doodle AND saved surface edges): the corners as flat (x, y, 0) in the
+     * overlay base frame `E`, and `E`'s 12-float earth-frame record (null for none). Native then also measures
+     * the edges while the Doodle is loaded, into a slot of its own ([getEdgeFixInto]); the Doodle's result is
+     * never touched. Null or short [cornersXyz] clears it. See MobileGS::setEdgeFallback.
+     */
+    fun setEdgeFallback(cornersXyz: FloatArray?, earthFrame: FloatArray?) = nativeSetEdgeFallback(cornersXyz, earthFrame)
+
+    /**
+     * The edge fallback's latest fix in the [getRelocResultInto] layout ([RELOC_RESULT_SIZE] floats; slot 18, the
+     * seq, only ever climbs; slot 16, the votes, is 0 when there is no current fix). Never the Doodle's result. Overwrites [out] in full.
+     */
+    fun getEdgeFixInto(out: FloatArray): FloatArray {
+        require(out.size >= RELOC_RESULT_SIZE) { "edge fix buffer must hold $RELOC_RESULT_SIZE floats" }
+        nativeGetEdgeFix(out)
+        return out
+    }
+
     @Volatile private var relocBackoffMs: Pair<Int, Int>? = null
 
     /**
@@ -1198,6 +1226,9 @@ class SlamManager @Inject constructor(
     private external fun nativeSetMapBuildEnabled(enabled: Boolean)
     private external fun nativeSetDepthPlacementEnabled(enabled: Boolean)
     private external fun nativeSetSurfaceOutline(xyz: FloatArray?): Boolean
+    private external fun nativeSetEdgesWorldFromFrame(m: FloatArray?)
+    private external fun nativeSetEdgeFallback(xyz: FloatArray?, record: FloatArray?)
+    private external fun nativeGetEdgeFix(out: FloatArray)
     private external fun nativeSetRelocBackoffMs(lockedMs: Int, huntMs: Int)
     private external fun nativeSetLatestDepthMap(data: FloatArray?, w: Int, h: Int, frameW: Int, frameH: Int)
     private external fun nativeGetMapRelocCounts(out: IntArray)

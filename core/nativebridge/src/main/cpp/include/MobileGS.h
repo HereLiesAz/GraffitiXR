@@ -110,6 +110,31 @@ public:
     // than 3 vertices, a non-finite value, or a degenerate (zero-area) shape. Thread-safe.
     bool setSurfaceOutline(const float* xyz, int n);
     bool hasSurfaceOutline() const { std::lock_guard<std::mutex> lock(mMutex); return !mOutline2D.empty(); }
+    // Edges-only tracking (a project with a surface outline and NO wall doodle). Native then treats the
+    // OUTLINE'S OWN FRAME E (the overlay base frame the corners were drawn in; hand the corners to
+    // setSurfaceOutline as (x, y, 0)) as the "doodle frame" and runs runEdgesOnlyPass in place of the
+    // feature pass, which has nothing to match. Two inputs drive it:
+    //  * setEarthFrame(record of E): lets a camera that has lost, or never had, tracking be guessed from the
+    //    compass and snapped onto the corners seen in the image. The result is published exactly like a PnP
+    //    solve (pose camFromE, seq, counts), with each corner standing for kEdgeFixCornerWeight inliers so
+    //    PoseFusion's feature-count gates read it; a fix needs kEdgeFixMinCorners corners.
+    //  * setEdgesWorldFromFrame(worldFromE): the renderer's live overlay base frame while its anchor is
+    //    trusted. While it is fresh (kEdgesWorldFrameMaxAgeMs) native does not hunt: it derives the camera
+    //    pose camFromE = diag(1,-1,-1) * relocView * worldFromE for the frame, stores it as the standing pose
+    //    WITHOUT bumping the result seq (so fusion never sees it as a new fix), marks the reject code Ok and
+    //    runs updatePaintGrid. That is the "paint-sampling pose that needs no Doodle PnP".
+    // nullptr clears it. Never used while a wall doodle is loaded.
+    void setEdgesWorldFromFrame(const float* worldFromE16);
+    // Edge fallback (a project with a wall doodle AND a surface outline). [cornersXyz] are the corners as (x, y, 0)
+    // in the overlay base frame E (NOT the doodle-frame outline of setSurfaceOutline); [record12] is E's
+    // earth-frame record (the setEarthFrame format), or null. While a doodle is loaded, runRelocPass also runs
+    // runEdgeFallbackPass: the compass guess from the record, snapped onto the corners in view, published into
+    // a SEPARATE slot (never the doodle's mPnp* result). Often while the doodle has not locked, every
+    // kEdgeFbCheckIntervalMs once it has (a cross-check sample). getEdgeFix: 36 floats, the getRelocResult layout
+    // (pose camFromE, votes, votes, seq, solve view, -1). Votes 0 = no fix; the seq only ever climbs.
+    // null / n < 3 clears the corners and the fix.
+    void setEdgeFallback(const float* cornersXyz, int n, const float* record12);
+    void getEdgeFix(float* out) const;
     // Pause between reloc passes, locked / hunting. Defaults 200 / 60 ms; the host raises them under
     // device stress (thermal, power-save, low battery). Clamped to [kRelocBackoffMinMs, kRelocBackoffMaxMs];
     // read before each pause, so a change applies from the next pass.
@@ -836,6 +861,17 @@ private:
      * background worker or inline from the caller in eval sync mode.
      */
     void runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude = nullptr);
+    // The edges-only counterpart of the feature pass (see setEdgesWorldFromFrame). True when it handled the
+    // attempt (the caller returns); false when there is nothing for it to do (no outline, or neither input).
+    bool runEdgesOnlyPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude);
+    bool edgesOnlyTargetLocked() const;
+    void runEdgeFallbackPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude);
+    static constexpr int kEdgeFbSearchIntervalMs = 400;    // doodle has not locked: look often
+    static constexpr int kEdgeFbCheckIntervalMs = 5000;    // doodle locked: one cross-check sample now and then
+    static constexpr int kEdgeFbDoodleFreshMs = 2000;      // a doodle result this recent counts as locked
+    static constexpr int kEdgeFixMinCorners = 3;
+    static constexpr int kEdgeFixCornerWeight = 10;
+    static constexpr int kEdgesWorldFrameMaxAgeMs = 1500;
     // mMutex held. The stored wall doodle is being replaced or cleared: advance
     // mDoodleGeneration and drop the latched PnP result that belongs to the old one.
     void invalidateRelocResultLocked();
@@ -1169,6 +1205,22 @@ private:
 
     // Surface outline (see setSurfaceOutline). mOutline2D empty = none. Plane basis: origin, u, v, normal.
     std::vector<cv::Point2f> mOutline2D;
+    // Edges-only: the renderer's overlay base frame in the world (column-major), when it has one, and when it
+    // arrived. Guarded by mMutex. See setEdgesWorldFromFrame.
+    float mEdgesWorldFromFrame[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    bool mHasEdgesWorldFrame = false;
+    // Edge fallback (see setEdgeFallback). Guarded by mMutex; the seq is atomic like the doodle's.
+    std::vector<cv::Point3f> mEdgeFbCorners;
+    float mEdgeFbEarthFromE[9] = {1,0,0, 0,1,0, 0,0,1};
+    float mEdgeFbCentre[3] = {0.f, 0.f, 0.f};
+    bool mHasEdgeFallback = false;
+    bool mHasEdgeFbPrior = false;
+    float mEdgeFixPose[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    float mEdgeFixView[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    int mEdgeFixVotes = 0;
+    std::atomic<long> mEdgeFixSeq{0};
+    std::chrono::steady_clock::time_point mEdgeFbLastRun{};
+    std::chrono::steady_clock::time_point mEdgesWorldFrameTime{};
     glm::vec3 mOutlineO{0.f}, mOutlineU{1.f, 0.f, 0.f}, mOutlineV{0.f, 1.f, 0.f}, mOutlineN{0.f, 0.f, 1.f};
     // True when [p] lies on the outline's plane (within kOutlinePlaneSlackM) but outside the shape
     // (beyond kOutlineMarginM). False with no outline. Caller holds mMutex.

@@ -153,6 +153,46 @@ the host, which persists and rebroadcasts). The outline is optional, but a proje
 outline, or both. `wallWidthMeters` and `Op.WallWidth` remain readable for old projects and peers; nothing
 writes them any more. Not offered on standalone SphereSLAM (no wall-plane path yet).
 
+**Edges as the tracking target (no Doodle).** A project with saved edges and no Doodle relocates and builds
+painting progress the way a Doodle project does; with a Doodle, the paragraph after this one applies and the
+Doodle path is unchanged. The edges' own frame `E` (the overlay base frame the corners were drawn in: origin at the anchor, +Z
+the wall normal, +Y world-up projected onto the wall) stands where the Doodle frame stands. `anchor/EdgeFrame.kt`
+holds the maths. **Save** also writes `GraffitiProject.surfaceOutlineEarthFrame` (12 floats, the same record
+`doodleEarthFrame` is: earth <- `E` rotation and the camera centre in `E`, from the compass attitude and ARCore's
+pose; empty when there was no compass). **Reopen / tracking loss:** native (`MobileGS::runEdgesOnlyPass`) builds a
+sensor guess of the camera in `E` from that record, snaps it onto the corners seen in the image
+(`refinePriorFromOutline`, at least 3 corners), and publishes it as an ordinary relock (a corner counts as 10
+inliers so PoseFusion's feature-count gates read it); the existing return-visit anchor and PoseFusion then build
+or correct the anchor from it with `captureAnchorCam = Q` (`EdgeFrame.anchorCam`, or the live anchor's own
+`EdgeFrame.liveAnchorCam`). **Placement:** the design is pushed to native by its pose in `E`
+(`DesignFootprint.rigidModelFrameLocal`). **Paint sampling:** while the anchor is trusted the renderer sends `E`'s
+world pose (`SlamManager.setEdgesWorldFromFrame`) and native derives each frame's camera pose from it, without
+a PnP solve, for the paint grid. **Persistence:** the paint grid, paint marks, capture photo and clean wall are
+restored on load for an edges-only project (`applyProjectDoodle`), keyed to `E`. Limits: the rotation of a
+relock comes from the compass, so it is only as good as the compass (only position is refined from the
+corners); no paint marks or self-grow are produced without a Doodle; floors and tabletops (a near-vertical
+normal) have no reproducible `E`. Written without a device run: see `tasks/edges-reloc.md`.
+
+**Doodle and edges together.** A project with both lets the two methods cooperate, and the Doodle always wins
+(`anchor/EdgeDoodleCoop.kt`). *Fallback:* native also measures the edges while the Doodle is loaded
+(`MobileGS::runEdgeFallbackPass`: the compass guess from `surfaceOutlineEarthFrame`, snapped onto the corners seen),
+into a slot of its own (`SlamManager.getEdgeFixInto`), never the Doodle's result. If the Doodle has not locked 3 s
+after the search began (dim light), two agreeing edge fixes make a rough return-visit anchor; the moment the Doodle
+locks, that source is dropped and PoseFusion's normal correction pulls the anchor onto the Doodle's pose.
+*Cross-check:* while the Doodle is locked, native takes an edge sample about every 5 s; the renderer compares the
+world pose of `E` that the Doodle's lock implies with the edge fix's, logs `ARDIAG edge-vs-doodle dist=... angle=...`
+and sets `edgeDoodleCheckSummary`; past 0.25 m or 10 degrees it is flagged (log warning and an `EDGECHECK` diagnostic
+line). It is only ever a comparison: it carries no pose and cannot move a lock. *Heal:* at a strong Doodle lock (30
+inliers, ratio 0.7, at most every 2 s) the record of `E` is recomputed from the Doodle's own record and `E`'s pose
+relative to the Doodle frame (`EdgeDoodleCoop.healRecord`), so it comes from the Doodle's PnP-precise pose and that
+lock's compass sample rather than the one compass sample taken while the edges were drawn; it also refreshes native's
+prior for the edge fallback. It is written to the project with the outline (`SurfaceOutlinePersistence.save`, only
+for the outline it was made for) at most once per lock and only when it differs from the saved record by more than
+about 2 degrees or 0.25 m. The compass is still the only absolute heading, so a compass bias that differs between
+visits is reduced, not removed. The Doodle path's own use of the outline (`refinePriorFromOutline` on the Doodle's
+sensor prior) already takes its prior from the latest lock's record; nothing changed there. Written without a device
+run: see `tasks/edges-reloc.md`.
+
 ### 1.2a OVERLAY ▸ Gyro (tripod stabilisation)
 
 **Gyro** is a toggle sub-item under the Overlay rail folder (cyan while engaged). It is for a phone

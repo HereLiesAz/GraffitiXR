@@ -466,6 +466,22 @@ class ProjectManagerTest {
     }
 
     @Test
+    fun `stale whole-object save keeps the outline's earth frame, an exact save can clear it`() = runTest {
+        val outline = listOf(0f, 0f, 4f, 0f, 4f, 3f, 0f, 3f)
+        val frame = listOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0.5f, 1f, 2f)
+        manager.saveProject(
+            mockContext,
+            GraffitiProject(id = "sof", name = "Wall", surfaceOutline = outline, surfaceOutlineEarthFrame = frame),
+        )
+        manager.saveProject(mockContext, GraffitiProject(id = "sof", name = "Renamed"))
+        val kept = manager.loadProjectMetadata(mockContext, "sof")
+        assertEquals(outline, kept?.surfaceOutline)
+        assertEquals(frame, kept?.surfaceOutlineEarthFrame)
+        manager.saveProjectExact(mockContext, GraffitiProject(id = "sof", name = "Wall", surfaceOutline = outline))
+        assertEquals(emptyList<Float>(), manager.loadProjectMetadata(mockContext, "sof")?.surfaceOutlineEarthFrame)
+    }
+
+    @Test
     fun `stale whole-object save keeps the surface outline`() = runTest {
         val outline = listOf(0f, 0f, 4f, 0f, 4f, 3f, 0f, 3f)
         manager.saveProject(mockContext, GraffitiProject(id = "so", name = "Wall", surfaceOutline = outline))
