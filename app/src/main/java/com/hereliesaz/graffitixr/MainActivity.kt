@@ -2388,7 +2388,13 @@ class MainActivity : AppCompatActivity() {
                     )
                     val doodleAvailable = chromePolicy.doodleRailEnabled &&
                         !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
-                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE) StageChromeHost(
+                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
+                        // A confirmation sheet is a full-screen layer of its own: the chrome would draw over its
+                        // buttons (the first-run photo sheet showed no way to choose a photo).
+                        !showFirstRunPhotoExplainer && editorUiState.pendingReplaceUri == null &&
+                        !(showStencilLayers && editorUiState.design?.isStencil == true) &&
+                        !askWallPhotoAsCleanWall && !showSaveDialog && !dashboardUiState.showNewProjectDialog &&
+                        pendingCrashReport == null) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,

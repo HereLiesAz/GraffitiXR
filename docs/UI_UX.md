@@ -141,3 +141,7 @@ The read-only items at the top of the AR screen are rows of ONE Column in `MainA
 ~~~
 
 Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.
+
+## Sheets cover the chrome
+
+The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report): those are full-screen layers with their own buttons, and the chrome would draw over them.
