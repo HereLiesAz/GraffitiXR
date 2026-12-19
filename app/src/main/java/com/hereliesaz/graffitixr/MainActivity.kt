@@ -1156,7 +1156,21 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                LaunchedEffect(arUiState.isArCoreAvailabilityResolved, firstRunCompletedTutorials, hasCameraPermission, currentRoute) {
+                // The explainer is a full-screen opaque sheet (GxrDialog), so one left up while the editor opens
+                // hides the picture entirely: a black Picture stage with the tone tray floating over it. It only
+                // belongs to the library; leaving the library (e.g. New project created while ARCore availability
+                // or the camera permission was still resolving) retires it without marking the tutorial complete.
+                LaunchedEffect(showLibrary, showFirstRunPhotoExplainer) {
+                    if (showFirstRunPhotoExplainer && !showLibrary) showFirstRunPhotoExplainer = false
+                }
+                LaunchedEffect(
+                    arUiState.isArCoreAvailabilityResolved, firstRunCompletedTutorials, hasCameraPermission, currentRoute,
+                    dashboardUiState.showNewProjectDialog, dashboardUiState.isCreatingProject, pickImageForNewProject,
+                ) {
+                    // A new project is already being made by hand: never interrupt it with the first-run offer.
+                    if (dashboardUiState.showNewProjectDialog || dashboardUiState.isCreatingProject || pickImageForNewProject) {
+                        return@LaunchedEffect
+                    }
                     if (!firstRunTriggered &&
                         firstRunDoodleKey !in firstRunCompletedTutorials &&
                         arUiState.isArCoreAvailabilityResolved &&
@@ -1460,7 +1474,7 @@ class MainActivity : AppCompatActivity() {
                         // "Not now" marks the tutorial complete via the same persistent mechanism used
                         // everywhere else in this flow, so declining doesn't re-offer the picker on
                         // every subsequent cold launch.
-                        if (showFirstRunPhotoExplainer && !showSettings) {
+                        if (showFirstRunPhotoExplainer && showLibrary && !showSettings) {
                             com.hereliesaz.graffitixr.design.components.GxrDialog(
                                 title = stringResource(DesignR.string.first_run_photo_title),
                                 confirmLabel = stringResource(DesignR.string.first_run_choose_photo),
@@ -2388,7 +2402,13 @@ class MainActivity : AppCompatActivity() {
                     )
                     val doodleAvailable = chromePolicy.doodleRailEnabled &&
                         !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
-                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE) StageChromeHost(
+                    if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
+                        // A confirmation sheet is a full-screen layer of its own: the chrome would draw over its
+                        // buttons (the first-run photo sheet showed no way to choose a photo).
+                        !showFirstRunPhotoExplainer && editorUiState.pendingReplaceUri == null &&
+                        !(showStencilLayers && editorUiState.design?.isStencil == true) &&
+                        !askWallPhotoAsCleanWall && !showSaveDialog && !dashboardUiState.showNewProjectDialog &&
+                        pendingCrashReport == null) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,
                         arUiState = arUiState,
