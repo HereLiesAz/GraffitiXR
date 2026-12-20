@@ -14,3 +14,4 @@
 - Adopt convey's elements as designed; never hide or work around a part of one (a slider's title, its value). Lay the screen out around it. If a lever is missing (the font), say so; the owner adds it to convey.
 ~~~
 - A hold-to-confirm control replaces the confirmation popup; never both. Put the `ConveyHold` on the control itself (project card delete is an X you hold); a popup, where one is unavoidable, confirms with a plain button.
+- A scripted edit must search for its end marker AFTER its start index (`s.index(end, start)`). A marker that also appears earlier in the file made the slice run backwards and copied about 250 lines of `MainActivity.kt` twice ("Conflicting declarations", main build red). After any scripted edit, diff against the last good version and check the diff is the size you expect.
