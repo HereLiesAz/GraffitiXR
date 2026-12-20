@@ -3085,6 +3085,11 @@ class ArViewModel @Inject constructor(
             // Detect walls so the overlay can anchor to the real surface at its true distance. Without
             // this, hit-tests only return sparse feature points and the overlay lands short of the wall.
             config.planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
+            // Cloud Anchors: hosts / resolves the anchor at the edges' frame E (anchor/EdgeCloudAnchor.kt), which
+            // replaces the compass guess in the edges relock when it resolves. Keyless auth gives 1-day anchors;
+            // a manifest API key (see docs/RELEASE.md) lifts that to 365. Left off when this device cannot do it.
+            config.cloudAnchorMode = Config.CloudAnchorMode.ENABLED
+            if (!s.isSupported(config)) config.cloudAnchorMode = Config.CloudAnchorMode.DISABLED
             
             // ARCore's Depth API (DepthMode.AUTOMATIC) is monocular/ML depth — built for single-camera
             // phones with no depth sensor — and it is what feeds plane finding and stabilizes the sparse
@@ -4506,11 +4511,36 @@ class ArViewModel @Inject constructor(
     }
 
     /** A project load: forget the previous project's heal and cooperation state, then arm for this one. */
+    /** True when the manifest carries a non-blank `com.google.android.ar.API_KEY` (a build with ARCORE_API_KEY): 365-day anchors. */
+    private fun arCoreApiKeyPresent(): Boolean = try {
+        val info = appContext.packageManager.getApplicationInfo(appContext.packageName, android.content.pm.PackageManager.GET_META_DATA)
+        !info.metaData?.getString("com.google.android.ar.API_KEY").isNullOrBlank()
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * The renderer hosted a cloud anchor at the edges' frame for [outline]. Persist it with the outline it was
+     * hosted for; refused (and the anchor simply unused) when the edges were redrawn or deleted meanwhile.
+     */
+    private fun persistHostedCloudAnchor(
+        record: com.hereliesaz.graffitixr.feature.ar.anchor.EdgeCloudAnchor.Record,
+        outline: List<Float>,
+    ) {
+        val projectId = projectRepository.currentProject.value?.id ?: return
+        viewModelScope.launch(dispatchers.io) {
+            val saved = com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence
+                .saveCloudAnchor(projectRepository, projectId, record, outline)
+            Timber.i("ARDIAG cloud anchor ${if (saved) "stored" else "NOT stored (edges changed or project switched)"}")
+        }
+    }
+
     private fun resetEdgeCoopForLoad(project: com.hereliesaz.graffitixr.common.model.GraffitiProject?) {
         lastHealedLockSeq = 0f
         edgeFallbackKey = null
         renderer?.healedEdgeRecord = null
         renderer?.edgeCoopResetRequested = true
+        renderer?.edgeCloudResetRequested = true
         syncEdgeFallbackNativeState(project)
     }
 
@@ -4523,7 +4553,8 @@ class ArViewModel @Inject constructor(
         projectId: String,
         currentProject: com.hereliesaz.graffitixr.common.model.GraffitiProject,
     ) {
-        if (!isCooperatingProject(currentProject)) return
+        // A Doodle lock heals a cooperating project; a cloud-anchor resolve heals an edges-only one (and a cooperating one).
+        if (!isCooperatingProject(currentProject) && !isEdgesOnlyProject(currentProject)) return
         val healed = renderer?.healedEdgeRecord ?: return
         val outline = currentProject.surfaceOutline
         if (healed.outlineKey != outline.toFloatArray().contentHashCode()) return
@@ -4531,7 +4562,7 @@ class ArViewModel @Inject constructor(
                 currentProject.surfaceOutlineEarthFrame, healed.record, healed.lockSeq, lastHealedLockSeq)
         ) return
         val saved = com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence.save(
-            projectRepository, projectId, outline.toFloatArray(), healed.record, expectedOutline = outline,
+            projectRepository, projectId, outline.toFloatArray(), healed.record, expectedOutline = outline, keepCloudAnchor = true,
         )
         if (saved) {
             lastHealedLockSeq = healed.lockSeq
@@ -5297,6 +5328,11 @@ class ArViewModel @Inject constructor(
         renderer?.surfaceOutlineProvider = { projectRepository.currentProject.value?.surfaceOutline }
         renderer?.edgesOnlyProvider = { isEdgesOnlyProject(projectRepository.currentProject.value) }
         renderer?.edgeCoopProvider = { isCooperatingProject(projectRepository.currentProject.value) }
+        renderer?.edgeCloudKeyed = arCoreApiKeyPresent()
+        renderer?.edgeCloudRecordProvider = {
+            com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence.storedCloudAnchor(projectRepository.currentProject.value)
+        }
+        renderer?.onEdgeCloudHosted = { record, outline -> persistHostedCloudAnchor(record, outline) }
         renderer?.attitudeSampler = { attitudeProvider?.snapshot() }
         renderer?.locationSampler = { locationFix() }
         renderer?.savedDesignHalfWidthProvider = {

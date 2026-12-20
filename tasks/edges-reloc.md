@@ -131,8 +131,60 @@ Unverified / missing:
 9. Turn the compass off or hold the phone near steel at reopen of a healed project: edges-only fallback guess still
    finds the corners (this is the case the heal is for); compare the angle with an unhealed project.
 
+## Built (2026-12-20): ARCore Cloud Anchor replaces the compass guess (no device, not compiled here)
+
+Open question answered: before this change no durable anchor was persisted anywhere (no cloud / geospatial anchor hosted or
+resolved, no `cloudAnchorMode`, no API key; `GraffitiProject.cloudAnchorId` "Neural Scan ID" is a vestige nothing reads or
+writes, left alone). Now: pure logic `anchor/EdgeCloudAnchor.kt` (+ `EdgeCloudAnchorTest`), renderer `observeEdgeCloud`,
+view model wiring (`persistHostedCloudAnchor`, `arCoreApiKeyPresent`), project fields `surfaceOutlineCloudAnchorId` /
+`surfaceOutlineCloudHostedAtMillis` / `surfaceOutlineCloudTtlDays` (defaults = none, so old projects load unchanged).
+
+Flow and thresholds:
+- Session: `CloudAnchorMode.ENABLED` (DISABLED when `Session.isSupported` says no). INTERNET was already declared.
+- Host (GL thread): edges saved + `E` trusted + TRACKING + no Doodle capture + no resolve in flight + (no stored anchor, or known gone, or
+  within 10% of its lifetime of expiry). Quality gate `estimateFeatureMapQualityForHosting(camera pose)`: SUFFICIENT or GOOD hosts;
+  INSUFFICIENT shows the HUD hint (`ar_hud_cloud_more_angles`, English only) at the first check and every 10th, re-checks every 2 s, gives up after 30 checks
+  (this session; re-armed when the outline changes). `session.createAnchor(E)` then `hostCloudAnchorAsync(anchor, ttl)` once the local anchor is
+  TRACKING (5 s limit); ttl 1 keyless, 365 with a manifest key. Callback runs on ARCore's thread, posts to a field the GL thread drains;
+  the view model stores id + time + ttl (`saveCloudAnchor`, refused if the outline changed). A failed host retries after 10 s, 3 times.
+- Resolve: project has edges + a stored non-expired record, no anchor yet, first TRACKING frame: `resolveCloudAnchorAsync`. The edges-only
+  compass anchor (`return-visit anchor` block, `onEdgeFix`) waits while it is in flight (15 s timeout). SUCCESS and nothing else owns the
+  wall: pending return-visit anchor `A = worldFromE * Q` (`Q = EdgeFrame.anchorCam()`), `ARDIAG return-visit anchor from CLOUD anchor`, and the
+  earth record is healed from the resolved frame (`healedEdgeRecord`, written by `healEdgeRecordIfWorthIt`, now also for edges-only projects,
+  `keepCloudAnchor = true`). Anything else (expired, not found, no match, unavailable, not authorised, timeout, wall already owned): silent
+  fallback to the compass pass, `ARDIAG cloud anchor ...` in logcat; not found / expired also marks it for re-hosting.
+- Doodle wins: no resolve is applied over an established or pending anchor, a capture, `awaitingNewDoodle`, or a Doodle lock in the last 2 s.
+- Key: `ARCORE_API_KEY` (Gradle property or env) -> generated manifest overlay only when non-blank; see `docs/RELEASE.md`.
+
+Unverified (written against ARCore 1.57 signatures, checked with `javap` on the AAR: `hostCloudAnchorAsync(Anchor,int,BiConsumer)`,
+`resolveCloudAnchorAsync(String,BiConsumer)`, `estimateFeatureMapQualityForHosting(Pose)`, `Config.CloudAnchorMode`,
+`Anchor.CloudAnchorState`, `Session.isSupported`):
+- Nothing compiled or run. Whether ARCore hosts an anchor created the same frame (a TRACKING wait is built in), whether the callbacks
+  arrive on the main thread, and whether `estimateFeatureMapQualityForHosting` is meaningful with `camera.pose` as written.
+- That `E` (overlay base frame) of a re-established session equals `E` at drawing time; a drift of `E` would host an anchor that is
+  consistent with where the overlay is drawn now, not where the edges were first drawn.
+- The central CI passing `ARCORE_API_KEY` to Gradle; keyless auth working at all on the test phone (needs network and Play services).
+- Heal for edges-only projects goes through the autosave tick (`healEdgeRecordIfWorthIt`); the tick's early-outs were not re-read for edges-only.
+- Other-language strings for the HUD hint; the hint is not in `docs/UI_UX.md` (a transient HUD line only).
+
+Device checks (cloud anchor):
+C1. Edges-only project, in front of a textured wall with a few seconds of movement: draw edges, Save. Within ~30 s logcat `ARDIAG cloud anchor host
+    started ttl=1d keyed=false` then `hosted` then `stored`; project.json holds the id, `hostedAtMillis`, `ttlDays`.
+C2. Kill the app, reopen the project in front of the wall: `ARDIAG cloud anchor resolve started`, then `return-visit anchor from CLOUD anchor`
+    within a few seconds, and the overlay lands on the wall with no compass-style turn about the vertical. `edge record healed from cloud
+    anchor resolve` appears once.
+C3. Same, with airplane mode on: resolve fails or times out (15 s), `ARDIAG cloud anchor resolve failed/timed out`, then the compass pass
+    ("edges-only fix: N corners") relocks as before. Overlay works as it did before this change.
+C4. Keyless expiry: set the phone clock +25 h (or wait a day), reopen: `cloud anchor expired`, compass relock, and once the frame is established it re-hosts
+    (a new id in project.json). With an ARCORE_API_KEY build: `ttl=365d keyed=true`.
+C5. Low-texture wall (blank painted wall, dim light): Save edges; the HUD asks for more angles, no host happens; after ~60 s `gave up` is not
+    logged as an error and nothing else is affected. Look at a textured area from several angles: it hosts.
+C6. Redraw the edges: the stored id is cleared, a new host follows. Delete the edges: id cleared, no host.
+C7. Doodle + edges: a Doodle lock still wins; a resolve must not move an established or Doodle-locked overlay (log `resolved but not applied`).
+C8. Doodle-only and edges-without-cloud (e.g. no network at save time): behave as before; no HUD noise except the angles hint.
+
 ## Open questions
 
-- Is a durable anchor (cloud or geospatial) persisted anywhere? `AnchorOrchestrator`, `AnchorLockTracker`,
-  `CoopSpatialFrameFactory` were not read. A cloud anchor would replace the compass and fix the rotation problem.
 - `refinePriorFromOutline` was host-tested only; its wiring (now also in `runEdgesOnlyPass`) has not been run on a device.
+- Does a cloud anchor resolve reliably after repainting the wall (the wall's look changes; ARCore needs the old features)? Check C2 again after painting.
+- Cloud anchor privacy: hosting uploads feature data; consider a Settings switch if testers object.

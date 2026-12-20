@@ -400,6 +400,21 @@ data class GraffitiProject(
      */
     val surfaceOutlineEarthFrame: List<Float> = emptyList(),
 
+    /**
+     * ARCore Cloud Anchor hosted at [surfaceOutline]'s frame `E`, so a later session can resolve `E`'s pose
+     * directly instead of guessing it from the compass ([surfaceOutlineEarthFrame] stays as the fallback).
+     * Null = none hosted (or it was cleared). Not the vestigial [cloudAnchorId] ("Neural Scan ID"), which
+     * nothing writes. Written by `SurfaceOutlinePersistence.saveCloudAnchor`; cleared with the outline;
+     * kept by the `ProjectManager` merge across stale whole-project saves.
+     */
+    val surfaceOutlineCloudAnchorId: String? = null,
+
+    /** Epoch milliseconds when [surfaceOutlineCloudAnchorId] was hosted; 0 = unknown / none. */
+    val surfaceOutlineCloudHostedAtMillis: Long = 0L,
+
+    /** Lifetime in days [surfaceOutlineCloudAnchorId] was hosted with (1 keyless, up to 365 with an API key); 0 = none. */
+    val surfaceOutlineCloudTtlDays: Int = 0,
+
     // How and where the device was held when this project's target was captured — attitude,
     // ARCore's three poses, the frame rotations, and a location fix. Null on projects saved before
     // the app collected any of it. See CaptureEnvironment for why each group is independently

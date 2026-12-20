@@ -482,6 +482,36 @@ class ProjectManagerTest {
     }
 
     @Test
+    fun `stale whole-object save keeps the outline's cloud anchor triple, an exact save can clear it`() = runTest {
+        val outline = listOf(0f, 0f, 4f, 0f, 4f, 3f, 0f, 3f)
+        manager.saveProject(
+            mockContext,
+            GraffitiProject(
+                id = "sca", name = "Wall", surfaceOutline = outline,
+                surfaceOutlineCloudAnchorId = "ua-9", surfaceOutlineCloudHostedAtMillis = 1_700_000_000_000L, surfaceOutlineCloudTtlDays = 365,
+            ),
+        )
+        manager.saveProject(mockContext, GraffitiProject(id = "sca", name = "Renamed"))
+        val kept = manager.loadProjectMetadata(mockContext, "sca")
+        assertEquals("ua-9", kept?.surfaceOutlineCloudAnchorId)
+        assertEquals(1_700_000_000_000L, kept?.surfaceOutlineCloudHostedAtMillis)
+        assertEquals(365, kept?.surfaceOutlineCloudTtlDays)
+        // A newer writer's own anchor replaces the stored one, all three fields together.
+        manager.saveProject(
+            mockContext,
+            GraffitiProject(id = "sca", name = "Renamed", surfaceOutlineCloudAnchorId = "ua-10", surfaceOutlineCloudHostedAtMillis = 5L, surfaceOutlineCloudTtlDays = 1),
+        )
+        val replaced = manager.loadProjectMetadata(mockContext, "sca")
+        assertEquals("ua-10", replaced?.surfaceOutlineCloudAnchorId)
+        assertEquals(5L, replaced?.surfaceOutlineCloudHostedAtMillis)
+        assertEquals(1, replaced?.surfaceOutlineCloudTtlDays)
+        manager.saveProjectExact(mockContext, GraffitiProject(id = "sca", name = "Wall", surfaceOutline = outline))
+        val cleared = manager.loadProjectMetadata(mockContext, "sca")
+        assertNull(cleared?.surfaceOutlineCloudAnchorId)
+        assertEquals(0, cleared?.surfaceOutlineCloudTtlDays)
+    }
+
+    @Test
     fun `stale whole-object save keeps the surface outline`() = runTest {
         val outline = listOf(0f, 0f, 4f, 0f, 4f, 3f, 0f, 3f)
         manager.saveProject(mockContext, GraffitiProject(id = "so", name = "Wall", surfaceOutline = outline))

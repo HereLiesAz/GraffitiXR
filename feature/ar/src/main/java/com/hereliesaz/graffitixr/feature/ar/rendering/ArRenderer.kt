@@ -1,6 +1,7 @@
 // FILE: feature/ar/src/main/java/com/hereliesaz/graffitixr/feature/ar/rendering/ArRenderer.kt
 package com.hereliesaz.graffitixr.feature.ar.rendering
 
+import com.hereliesaz.graffitixr.feature.ar.anchor.EdgeCloudAnchor
 import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.GLES30
@@ -494,6 +495,7 @@ class ArRenderer(
         }
         // No Doodle lock. Stand in as a return-visit anchor only after the Doodle has had its grace period.
         if (anchorEstablished || pendingAnchorEstablishment || isCapturingDoodle || slamManager.awaitingNewDoodle) return
+        if (cloudHoldsAnchor()) return   // a cloud resolve is in flight: it, not the compass, seeds the anchor
         if (frame.camera.trackingState != TrackingState.TRACKING) return
         val searchMs = if (coopSearchStartNs > 0L) (ts - coopSearchStartNs) / 1_000_000L else 0L
         if (coop.arbitrate(false, true, searchMs) != com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop.Source.EDGE) return
@@ -512,6 +514,245 @@ class ArRenderer(
             onDiag("EDGEFALLBACK anchor from edges after ${searchMs}ms (Doodle not locked)")
         } else {
             coopEdgeCandidate = pose
+        }
+    }
+
+    // --- ARCore Cloud Anchor for E (anchor/EdgeCloudAnchor.kt) ---------------------------------------
+    // HOST: with edges saved and the overlay base frame E trusted, host an anchor at E's pose (after the feature
+    // map quality gate). RESOLVE: on a project open with a stored non-expired id, once TRACKING, resolve it; its
+    // pose is E's world pose, which seeds the same pending return-visit anchor the compass relock does (A =
+    // worldFromE * Q). While a resolve is in flight the edges-only compass anchor waits (15 s at most); any
+    // failure, expiry or timeout leaves the compass pass to carry on. A locked Doodle always wins.
+
+    /** The project's stored cloud anchor ([EdgeCloudAnchor.recordOf]), or null. Set by the view model. */
+    @Volatile var edgeCloudRecordProvider: (() -> EdgeCloudAnchor.Record?)? = null
+
+    /** True when an ARCore API key is built in (365-day anchors); false = keyless (1-day anchors). */
+    @Volatile var edgeCloudKeyed = false
+
+    /** A cloud anchor was hosted for the outline [outline]: the view model persists it (GL thread; hop off it). */
+    @Volatile var onEdgeCloudHosted: ((EdgeCloudAnchor.Record, List<Float>) -> Unit)? = null
+
+    /** Set by the view model on a project load; the GL thread drops its cloud state at the next frame. */
+    @Volatile var edgeCloudResetRequested = false
+
+    private class CloudHostResult(val id: String?, val state: String, val outline: List<Float>, val ttlDays: Int)
+    private class CloudResolveResult(val anchor: com.google.ar.core.Anchor?, val state: String)
+
+    private val cloudResolvePlan = EdgeCloudAnchor.ResolvePlan()
+    private val cloudHostPlan = EdgeCloudAnchor.HostPlan()
+    @Volatile private var cloudHostResult: CloudHostResult? = null
+    @Volatile private var cloudResolveResult: CloudResolveResult? = null
+    private var cloudOutlineKey = 0
+    private var cloudKnownGone = false
+    private var cloudHealPending = false
+    private var cloudHealCount = 0
+    private var cloudHostLocal: com.google.ar.core.Anchor? = null
+    private var cloudHostOutline: List<Float> = emptyList()
+    private var cloudHostLocalSinceMs = 0L
+    private var cloudHostStarted = false
+
+    private fun resetEdgeCloud() {
+        cloudResolvePlan.reset(); cloudHostPlan.reset()
+        cloudHostResult = null
+        cloudResolveResult?.anchor?.let { runCatching { it.detach() } }
+        cloudResolveResult = null
+        cloudHostLocal?.let { runCatching { it.detach() } }
+        cloudHostLocal = null; cloudHostStarted = false
+        cloudOutlineKey = 0; cloudKnownGone = false; cloudHealPending = false
+    }
+
+    /** True while a resolve is in flight: the edges-only compass anchor waits for it (at most the 15 s timeout). */
+    private fun cloudHoldsAnchor(): Boolean =
+        cloudResolvePlan.phase == EdgeCloudAnchor.ResolvePlan.Phase.RESOLVING
+
+    /** GL thread, once per frame, before [observeEdgeCoop]. */
+    private fun observeEdgeCloud(frame: Frame) {
+        if (edgeCloudResetRequested) { edgeCloudResetRequested = false; resetEdgeCloud() }
+        val outline = surfaceOutlineProvider?.invoke()
+        if (outline == null || outline.size < 6) {
+            if (cloudOutlineKey != 0) resetEdgeCloud()
+            return
+        }
+        // A wall that already has an anchor (this session drew the edges; a Doodle locked first) needs no resolve.
+        if (cloudResolvePlan.phase == EdgeCloudAnchor.ResolvePlan.Phase.IDLE && (anchorEstablished || pendingAnchorEstablishment)) {
+            cloudResolvePlan.supersede()
+        }
+        val s = session ?: return
+        val tracking = frame.camera.trackingState == TrackingState.TRACKING
+        val key = outline.hashCode()
+        if (key != cloudOutlineKey) {
+            // New or redrawn edges: the stored anchor (if any) was cleared with the old outline; host afresh.
+            if (cloudOutlineKey != 0) { cloudHostPlan.reset(); cloudKnownGone = false }
+            cloudOutlineKey = key
+        }
+        val record = edgeCloudRecordProvider?.invoke()
+        val wall = System.currentTimeMillis()
+        val mono = android.os.SystemClock.elapsedRealtime()
+
+        // 1. Answers from ARCore (posted by its callbacks; consumed here on the GL thread).
+        cloudResolveResult?.let { cloudResolveResult = null; onCloudResolveAnswer(frame, it) }
+        cloudHostResult?.let { cloudHostResult = null; onCloudHostAnswer(it, mono) }
+
+        // 2. Resolve.
+        when (cloudResolvePlan.tick(record, wall, mono, tracking)) {
+            EdgeCloudAnchor.ResolvePlan.Do.START -> startCloudResolve(s, record!!)
+            EdgeCloudAnchor.ResolvePlan.Do.TIMED_OUT -> {
+                Timber.w("ARDIAG cloud anchor resolve timed out after ${EdgeCloudAnchor.RESOLVE_TIMEOUT_MS}ms; compass edges pass takes over")
+                onDiag("CLOUD resolve timeout, compass fallback")
+            }
+            EdgeCloudAnchor.ResolvePlan.Do.NOTHING -> Unit
+        }
+        if (cloudResolvePlan.phase == EdgeCloudAnchor.ResolvePlan.Phase.FALLBACK && cloudResolvePlan.reason == EdgeCloudAnchor.ResolveOutcome.EXPIRED && !cloudKnownGone) {
+            cloudKnownGone = true   // expired: wants a new host once the frame is trusted
+            Timber.i("ARDIAG cloud anchor expired (hosted ${record?.hostedAtMillis}, ttl ${record?.ttlDays} d); compass edges pass, re-host when established")
+        }
+
+        // 3. Heal the stored earth record from the resolved pose (like a Doodle lock does), once.
+        val trusted = anchorEstablished && overlayRotationCorrectionApplied && !overlayRotationCorrectionPending
+        if (cloudHealPending && trusted) {
+            latestEdgeEarthFrame?.let { rec ->
+                cloudHealPending = false
+                cloudHealCount++
+                healedEdgeRecord = HealedEdgeRecord(rec.copyOf(), 10_000_000f + cloudHealCount, outline.toFloatArray().contentHashCode())
+                Timber.i("ARDIAG edge record healed from cloud anchor resolve")
+            }
+        }
+
+        // 4. Host.
+        pumpCloudHost(frame, s, outline, record, trusted && tracking, wall, mono)
+    }
+
+    private fun startCloudResolve(s: Session, record: EdgeCloudAnchor.Record) {
+        try {
+            s.resolveCloudAnchorAsync(record.id) { anchor, state -> cloudResolveResult = CloudResolveResult(anchor, state.name) }
+            Timber.i("ARDIAG cloud anchor resolve started (hosted ${record.hostedAtMillis}, ttl ${record.ttlDays} d)")
+        } catch (e: Exception) {
+            // CloudAnchorsNotConfiguredException (mode off), no network, session paused...
+            Timber.w("ARDIAG cloud anchor resolve not started: ${e.javaClass.simpleName}; compass fallback")
+            cloudResolvePlan.onResult(EdgeCloudAnchor.ResolveOutcome.OTHER)
+        }
+    }
+
+    private fun onCloudResolveAnswer(frame: Frame, r: CloudResolveResult) {
+        val outcome = EdgeCloudAnchor.outcomeOf(r.state)
+        val anchor = r.anchor
+        try {
+            if (outcome != EdgeCloudAnchor.ResolveOutcome.SUCCESS || anchor == null) {
+                val o = if (outcome == EdgeCloudAnchor.ResolveOutcome.SUCCESS) EdgeCloudAnchor.ResolveOutcome.OTHER else outcome
+                if (cloudResolvePlan.onResult(o) == EdgeCloudAnchor.ResolvePlan.Phase.FALLBACK) {
+                    if (EdgeCloudAnchor.isGone(o)) cloudKnownGone = true
+                    Timber.w("ARDIAG cloud anchor resolve failed state=${r.state}; compass edges pass takes over")
+                    onDiag("CLOUD resolve ${r.state}, compass fallback")
+                }
+                return
+            }
+            val mayApply = EdgeCloudAnchor.mayApplyResolved(
+                anchorEstablished, pendingAnchorEstablishment, isCapturingDoodle, slamManager.awaitingNewDoodle,
+                com.hereliesaz.graffitixr.feature.ar.anchor.EdgeDoodleCoop.isDoodleLockFresh(coopDoodleLockNs, frame.timestamp),
+            )
+            val worldFromE = FloatArray(16)
+            anchor.pose.toMatrix(worldFromE, 0)
+            val a = if (mayApply && anchor.trackingState == TrackingState.TRACKING && frame.camera.trackingState == TrackingState.TRACKING) {
+                EdgeCloudAnchor.anchorFromResolvedFrame(worldFromE, com.hereliesaz.graffitixr.feature.ar.anchor.EdgeFrame.anchorCam())
+            } else null
+            if (a == null) {
+                cloudResolvePlan.onNotApplied()
+                Timber.i("ARDIAG cloud anchor resolved but not applied (mayApply=$mayApply tracking=${anchor.trackingState}); the existing anchor / Doodle stands")
+                return
+            }
+            // COLD_SNAP-equivalent: the same pending return-visit anchor a two-fix relock makes.
+            pendingRelocAnchor = a
+            pendingAnchorEstablishment = true
+            cloudResolvePlan.onApplied()
+            cloudHealPending = true
+            Timber.i("ARDIAG return-visit anchor from CLOUD anchor (resolved)")
+            onDiag("CLOUD anchor resolved: edges relocked without the compass")
+        } finally {
+            anchor?.let { runCatching { it.detach() } }
+        }
+    }
+
+    private fun pumpCloudHost(
+        frame: Frame, s: Session, outline: List<Float>,
+        record: EdgeCloudAnchor.Record?,
+        trustedTracking: Boolean, wall: Long, mono: Long,
+    ) {
+        // A local anchor created for hosting must be TRACKING before ARCore will host it.
+        val local = cloudHostLocal
+        if (local != null && !cloudHostStarted) {
+            if (local.trackingState == TrackingState.TRACKING) {
+                cloudHostStarted = true
+                val ttl = EdgeCloudAnchor.ttlDays(edgeCloudKeyed)
+                val snapshot = cloudHostOutline
+                try {
+                    s.hostCloudAnchorAsync(local, ttl) { id, state -> cloudHostResult = CloudHostResult(id, state.name, snapshot, ttl) }
+                    Timber.i("ARDIAG cloud anchor host started ttl=${ttl}d keyed=$edgeCloudKeyed")
+                } catch (e: Exception) {
+                    Timber.w("ARDIAG cloud anchor host not started: ${e.javaClass.simpleName}")
+                    cloudHostPlan.onHosted(false, mono)
+                    runCatching { local.detach() }; cloudHostLocal = null; cloudHostStarted = false
+                }
+            } else if (mono - cloudHostLocalSinceMs > 5_000L) {
+                Timber.w("ARDIAG cloud anchor host: local anchor never tracked")
+                cloudHostPlan.onHosted(false, mono)
+                runCatching { local.detach() }; cloudHostLocal = null
+            }
+            return
+        }
+        val ready = trustedTracking && !isCapturingDoodle && !slamManager.awaitingNewDoodle &&
+            cloudResolvePlan.phase != EdgeCloudAnchor.ResolvePlan.Phase.RESOLVING
+        val wanted = EdgeCloudAnchor.shouldHost(record, wall, cloudKnownGone)
+        if (cloudHostPlan.tick(mono, wanted, ready) != EdgeCloudAnchor.HostPlan.Do.ESTIMATE_QUALITY) return
+        val quality = try {
+            EdgeCloudAnchor.qualityOf(s.estimateFeatureMapQualityForHosting(frame.camera.pose).name)
+        } catch (e: Exception) {
+            Timber.w("ARDIAG cloud anchor quality estimate unavailable: ${e.javaClass.simpleName}")
+            cloudHostPlan.onQualityUnavailable()
+            return
+        }
+        when (cloudHostPlan.onQuality(quality)) {
+            EdgeCloudAnchor.HostPlan.Do.HOST_NOW -> try {
+                val q = com.hereliesaz.sphereslam.math.RigidMath.matrixToQuaternion(overlayBaseScratch)
+                cloudHostLocal = s.createAnchor(
+                    com.google.ar.core.Pose(
+                        floatArrayOf(overlayBaseScratch[12], overlayBaseScratch[13], overlayBaseScratch[14]),
+                        floatArrayOf(q[0], q[1], q[2], q[3]),
+                    ),
+                )
+                cloudHostOutline = outline
+                cloudHostLocalSinceMs = mono
+                cloudHostStarted = false
+            } catch (e: Exception) {
+                Timber.w("ARDIAG cloud anchor host: createAnchor failed ${e.javaClass.simpleName}")
+                cloudHostPlan.onHosted(false, mono)
+            }
+            EdgeCloudAnchor.HostPlan.Do.HINT -> {
+                Timber.i("ARDIAG cloud anchor host waiting: feature map quality insufficient, asking for more angles")
+                com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(com.hereliesaz.graffitixr.design.R.string.ar_hud_cloud_more_angles),
+                    long = true,
+                )
+            }
+            else -> Unit
+        }
+    }
+
+    private fun onCloudHostAnswer(r: CloudHostResult, mono: Long) {
+        cloudHostLocal?.let { runCatching { it.detach() } }
+        cloudHostLocal = null; cloudHostStarted = false
+        val id = r.id
+        if (r.state == "SUCCESS" && !id.isNullOrBlank()) {
+            cloudHostPlan.onHosted(true, mono)
+            cloudKnownGone = false
+            // The anchor just hosted is this session's own: nothing to resolve.
+            cloudResolvePlan.supersede()
+            val rec = EdgeCloudAnchor.Record(id, System.currentTimeMillis(), r.ttlDays)
+            Timber.i("ARDIAG cloud anchor hosted ttl=${r.ttlDays}d")
+            onEdgeCloudHosted?.invoke(rec, r.outline)
+        } else {
+            cloudHostPlan.onHosted(false, mono)
+            Timber.w("ARDIAG cloud anchor host failed state=${r.state}")
         }
     }
 
@@ -2062,6 +2303,7 @@ class ArRenderer(
             lastStep = "planes"
             // Scan-time plane grids are now drawn with the throttled perception layers (see "debugView").
 
+            observeEdgeCloud(frame)
             observeEdgeCoop(frame)
             lastStep = "anchorEstablish"
             // First-run doodle demo: once a surface exists and we're tracking, auto-establish the
@@ -2076,6 +2318,8 @@ class ArRenderer(
             }
             if (!anchorEstablished && !pendingAnchorEstablishment && !isCapturingDoodle &&
                 !slamManager.awaitingNewDoodle &&
+                // An edges-only project waits for its cloud resolve (<= 15 s); a Doodle's own fix never waits.
+                !(cloudHoldsAnchor() && edgesOnlyProvider?.invoke() == true) &&
                 frame.camera.trackingState == TrackingState.TRACKING
             ) {
                 val cac = slamManager.captureAnchorCam

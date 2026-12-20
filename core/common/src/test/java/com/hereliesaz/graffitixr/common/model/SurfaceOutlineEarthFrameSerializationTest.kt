@@ -2,6 +2,7 @@ package com.hereliesaz.graffitixr.common.model
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,5 +30,27 @@ class SurfaceOutlineEarthFrameSerializationTest {
         val back = json.decodeFromString<GraffitiProject>(old)
         assertEquals(square, back.surfaceOutline)
         assertTrue(back.surfaceOutlineEarthFrame.isEmpty())
+    }
+
+    @Test
+    fun `the cloud anchor triple round-trips`() {
+        val p = GraffitiProject(
+            id = "p", name = "Wall", surfaceOutline = square,
+            surfaceOutlineCloudAnchorId = "ua-1", surfaceOutlineCloudHostedAtMillis = 1_700_000_000_000L, surfaceOutlineCloudTtlDays = 365,
+        )
+        val back = json.decodeFromString<GraffitiProject>(json.encodeToString(p))
+        assertEquals("ua-1", back.surfaceOutlineCloudAnchorId)
+        assertEquals(1_700_000_000_000L, back.surfaceOutlineCloudHostedAtMillis)
+        assertEquals(365, back.surfaceOutlineCloudTtlDays)
+    }
+
+    @Test
+    fun `a project saved before the cloud anchor existed decodes with none`() {
+        val old = """{"id":"old","name":"Old","surfaceOutline":[0.0,0.0,2.0,0.0,2.0,1.0,0.0,1.0],"surfaceOutlineEarthFrame":[1.0,0.0,0.0,0.0,0.0,1.0,0.0,-1.0,0.0,0.25,1.5,-2.0]}"""
+        val back = json.decodeFromString<GraffitiProject>(old)
+        assertNull(back.surfaceOutlineCloudAnchorId)
+        assertEquals(0L, back.surfaceOutlineCloudHostedAtMillis)
+        assertEquals(0, back.surfaceOutlineCloudTtlDays)
+        assertEquals(frame, back.surfaceOutlineEarthFrame)
     }
 }

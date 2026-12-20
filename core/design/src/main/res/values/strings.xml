@@ -767,6 +767,7 @@
     <string name="outline_failed">Couldn\'t place that corner. Aim at the surface and press again.</string>
     <string name="outline_area">Edges</string>
     <string name="outline_place_cd">Place corner</string>
+    <string name="ar_hud_cloud_more_angles">Saving the edges to the cloud: look at the wall from a few more angles.</string>
     <string name="ar_feedback_outline_save_failed">Couldn\'t save the edges. Try Save again.</string>
     <string name="ar_feedback_wall_width_save_failed">Couldn\'t save the surface width. Try Save again.</string>
     <string name="ar_feedback_unknown_error">unknown error</string>

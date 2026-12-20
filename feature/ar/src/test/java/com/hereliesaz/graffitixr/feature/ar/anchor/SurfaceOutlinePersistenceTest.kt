@@ -7,6 +7,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,5 +110,67 @@ class SurfaceOutlinePersistenceTest {
         assertFalse(SurfaceOutlinePersistence.save(repo, "p", square, earthFrame, expectedOutline = square.toList()))
         assertEquals(redrawn, stored!!.surfaceOutline)
         assertTrue(stored!!.surfaceOutlineEarthFrame.isEmpty())
+    }
+
+    // --- cloud anchor (EdgeCloudAnchor) ---------------------------------------------------------------
+
+    private val cloud = EdgeCloudAnchor.Record("ua-1", 1_700_000_000_000L, 1)
+
+    private fun withCloud() = GraffitiProject(
+        id = "p", name = "Wall", surfaceOutline = square.toList(), surfaceOutlineEarthFrame = earthFrame.toList(),
+        surfaceOutlineCloudAnchorId = "ua-1", surfaceOutlineCloudHostedAtMillis = cloud.hostedAtMillis, surfaceOutlineCloudTtlDays = 1,
+    )
+
+    @Test
+    fun `a hosted cloud anchor is stored with the outline it was hosted for`() = runTest {
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = square.toList())
+        assertTrue(SurfaceOutlinePersistence.saveCloudAnchor(repo, "p", cloud, square.toList()))
+        assertEquals(cloud, SurfaceOutlinePersistence.storedCloudAnchor(stored))
+    }
+
+    @Test
+    fun `a cloud anchor is dropped when the edges were redrawn or deleted while it was hosting`() = runTest {
+        val redrawn = listOf(0f, 0f, 3f, 0f, 3f, 1f, 0f, 1f)
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = redrawn)
+        assertFalse(SurfaceOutlinePersistence.saveCloudAnchor(repo, "p", cloud, square.toList()))
+        assertNull(stored!!.surfaceOutlineCloudAnchorId)
+        stored = GraffitiProject(id = "p", name = "Wall")
+        assertFalse(SurfaceOutlinePersistence.saveCloudAnchor(repo, "p", cloud, square.toList()))
+        assertFalse(SurfaceOutlinePersistence.saveCloudAnchor(repo, "p", cloud, emptyList()))
+    }
+
+    @Test
+    fun `a cloud anchor is not written into another project or after the session ended`() = runTest {
+        stored = GraffitiProject(id = "q", name = "Other", surfaceOutline = square.toList())
+        assertFalse(SurfaceOutlinePersistence.saveCloudAnchor(repo, "p", cloud, square.toList()))
+        stored = GraffitiProject(id = "p", name = "Wall", surfaceOutline = square.toList())
+        assertFalse(SurfaceOutlinePersistence.saveCloudAnchor(repo, "p", cloud, square.toList()) { false })
+        assertNull(stored!!.surfaceOutlineCloudAnchorId)
+    }
+
+    @Test
+    fun `redrawing or clearing the outline clears the cloud anchor with it`() = runTest {
+        stored = withCloud()
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", square, earthFrame))
+        assertNull(SurfaceOutlinePersistence.storedCloudAnchor(stored))
+        assertEquals(0L, stored!!.surfaceOutlineCloudHostedAtMillis)
+        assertEquals(0, stored!!.surfaceOutlineCloudTtlDays)
+        stored = withCloud()
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", FloatArray(0)))
+        assertNull(stored!!.surfaceOutlineCloudAnchorId)
+    }
+
+    @Test
+    fun `a heal of the same edges keeps the cloud anchor`() = runTest {
+        stored = withCloud()
+        assertTrue(SurfaceOutlinePersistence.save(repo, "p", square, earthFrame, expectedOutline = square.toList(), keepCloudAnchor = true))
+        assertEquals(cloud, SurfaceOutlinePersistence.storedCloudAnchor(stored))
+    }
+
+    @Test
+    fun `a stored anchor without an outline is not offered`() {
+        val p = GraffitiProject(id = "p", name = "Wall", surfaceOutlineCloudAnchorId = "x", surfaceOutlineCloudHostedAtMillis = 5L, surfaceOutlineCloudTtlDays = 1)
+        assertNull(SurfaceOutlinePersistence.storedCloudAnchor(p))
+        assertNull(SurfaceOutlinePersistence.storedCloudAnchor(null))
     }
 }
