@@ -151,3 +151,5 @@ Add a new top item as another row there, with its own condition; do not give it 
 ## Sheets cover the chrome
 
 The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report): those are full-screen layers with their own buttons, and the chrome would draw over them.
+
+A tap, or a release before the hold completes, on a project's delete control says "Hold ✕ to delete" (a HUD message), so the control explains itself without a popup.

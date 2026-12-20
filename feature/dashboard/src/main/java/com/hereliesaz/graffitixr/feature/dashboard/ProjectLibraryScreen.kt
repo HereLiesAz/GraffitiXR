@@ -99,6 +99,7 @@ fun ProjectLibraryScreen(
     // in-app language setting (AppLanguage isn't plumbed into this composable's scope) — a future
     // pass should thread the current AppLanguage's Locale through here instead.
     val lastModifiedFormat = remember { SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()) }
+    val holdHint = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.delete_hold_hint)
 
     Box(
         modifier = Modifier
@@ -281,6 +282,10 @@ fun ProjectLibraryScreen(
                                         labels = ConveyLabels(rest = "\u2715"),
                                         width = 56.dp,
                                         confirmActionLabel = strings.lib.deleteProjectDesc(project.name),
+                                        // A tap or an early release says how it works, once per press.
+                                        onCancel = {
+                                            com.hereliesaz.graffitixr.design.feedback.HudMessages.show(holdHint)
+                                        },
                                     )
                                 }
                             }
