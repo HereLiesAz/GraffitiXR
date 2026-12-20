@@ -16,6 +16,8 @@ object SurfaceOutlinePersistence {
      * [expectedOutline], when given, makes the write conditional on the project still holding exactly that
      * outline: a heal rewrites only the earth-frame record and must not land on top of edges the artist
      * has since redrawn.
+     * The outline's cloud anchor ([EdgeCloudAnchor]) describes the frame of the outline being replaced, so it is
+     * cleared with it, unless [keepCloudAnchor] (the heal rewrites only the earth-frame record of the same edges).
      */
     suspend fun save(
         repository: ProjectRepository,
@@ -23,6 +25,7 @@ object SurfaceOutlinePersistence {
         points: FloatArray,
         earthFrame: FloatArray? = null,
         expectedOutline: List<Float>? = null,
+        keepCloudAnchor: Boolean = false,
         // Last, so a trailing lambda binds to it.
         isCurrent: () -> Boolean = { true },
     ): Boolean {
@@ -37,7 +40,14 @@ object SurfaceOutlinePersistence {
             repository.updateProject {
                 if (it.id == projectId && isCurrent() && (expectedOutline == null || it.surfaceOutline == expectedOutline)) {
                     applied = true
-                    it.copy(surfaceOutline = list, surfaceOutlineEarthFrame = frame)
+                    val kept = keepCloudAnchor && points.isNotEmpty()
+                    it.copy(
+                        surfaceOutline = list,
+                        surfaceOutlineEarthFrame = frame,
+                        surfaceOutlineCloudAnchorId = if (kept) it.surfaceOutlineCloudAnchorId else null,
+                        surfaceOutlineCloudHostedAtMillis = if (kept) it.surfaceOutlineCloudHostedAtMillis else 0L,
+                        surfaceOutlineCloudTtlDays = if (kept) it.surfaceOutlineCloudTtlDays else 0,
+                    )
                 } else {
                     applied = false
                     it
@@ -50,4 +60,47 @@ object SurfaceOutlinePersistence {
             false
         }
     }
+
+    /**
+     * Store [record] (the cloud anchor just hosted at the outline's frame) with the outline [expectedOutline] it was
+     * hosted for. Refuses, writing nothing, when the project no longer holds exactly that outline (the edges were
+     * redrawn or deleted while the host was in flight: the anchor describes a frame that is gone), when a different
+     * project is current, or when [isCurrent] went false. True only when written.
+     */
+    suspend fun saveCloudAnchor(
+        repository: ProjectRepository,
+        projectId: String,
+        record: EdgeCloudAnchor.Record,
+        expectedOutline: List<Float>,
+        isCurrent: () -> Boolean = { true },
+    ): Boolean {
+        if (expectedOutline.isEmpty() || record.id.isBlank() || record.ttlDays <= 0) return false
+        var applied = false
+        return try {
+            repository.updateProject {
+                if (it.id == projectId && isCurrent() && it.surfaceOutline == expectedOutline) {
+                    applied = true
+                    it.copy(
+                        surfaceOutlineCloudAnchorId = record.id,
+                        surfaceOutlineCloudHostedAtMillis = record.hostedAtMillis,
+                        surfaceOutlineCloudTtlDays = record.ttlDays,
+                    )
+                } else {
+                    applied = false
+                    it
+                }
+            }
+            applied
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Timber.e(e, "Cloud anchor save failed")
+            false
+        }
+    }
+
+    /** The project's stored cloud anchor, or null when none / unusable. */
+    fun storedCloudAnchor(project: com.hereliesaz.graffitixr.common.model.GraffitiProject?): EdgeCloudAnchor.Record? =
+        project?.takeIf { it.surfaceOutline.isNotEmpty() }?.let {
+            EdgeCloudAnchor.recordOf(it.surfaceOutlineCloudAnchorId, it.surfaceOutlineCloudHostedAtMillis, it.surfaceOutlineCloudTtlDays)
+        }
 }

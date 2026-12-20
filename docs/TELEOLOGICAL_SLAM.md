@@ -218,6 +218,12 @@ publishes the result like a PnP solve; while the renderer's anchor is trusted it
 from `E`'s world pose (`setEdgesWorldFromFrame`) for the paint grid. Self-grow, corroboration and paint marks need a
 Doodle and do not run. See `tasks/edges-reloc.md`.
 
+**Cloud anchor for `E`.** The compass is the only absolute heading the edges relock has, and its error is a turn about the vertical. A
+hosted ARCore Cloud Anchor at `E` replaces it when it resolves: ARCore localizes against the wall's own visual features and returns `E`'s
+world pose, which seeds the same return-visit anchor a two-fix relock does (confidence equal to a cold snap; ARCore applies its own
+checks). The compass record stays: it is the fallback on expiry, failure or no network, and it is healed from every resolve
+(`EdgeFrame.earthFrameRecord` from the resolved `E`). Doodle lock keeps priority (`EdgeCloudAnchor.mayApplyResolved`). See `tasks/edges-reloc.md`.
+
 With a Doodle and edges both, the edges are a second, weaker witness measured beside the Doodle and never mixed
 into its solve. `MobileGS::runEdgeFallbackPass` (called from `runRelocPass` only while a doodle is loaded and
 `setEdgeFallback` has armed it) runs the same compass-guess-then-corner-snap as above into separate slots

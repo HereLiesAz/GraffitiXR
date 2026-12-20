@@ -340,6 +340,17 @@ class ProjectManager @Inject constructor(
                     // clear (outline deleted or redrawn without a compass) goes through updateProject.
                     surfaceOutlineEarthFrame =
                         projectData.surfaceOutlineEarthFrame.ifEmpty { existing.surfaceOutlineEarthFrame },
+                    // The cloud anchor is the outline's too, and its three fields travel together: the id, when it
+                    // was hosted and its lifetime come from the same writer. A stale writer that never saw one
+                    // keeps the stored triple; a deliberate clear goes through updateProject.
+                    surfaceOutlineCloudAnchorId =
+                        projectData.surfaceOutlineCloudAnchorId ?: existing.surfaceOutlineCloudAnchorId,
+                    surfaceOutlineCloudHostedAtMillis =
+                        if (projectData.surfaceOutlineCloudAnchorId != null) projectData.surfaceOutlineCloudHostedAtMillis
+                        else existing.surfaceOutlineCloudHostedAtMillis,
+                    surfaceOutlineCloudTtlDays =
+                        if (projectData.surfaceOutlineCloudAnchorId != null) projectData.surfaceOutlineCloudTtlDays
+                        else existing.surfaceOutlineCloudTtlDays,
                 )
             } else projectData
         } else projectData

@@ -173,6 +173,22 @@ relock comes from the compass, so it is only as good as the compass (only positi
 corners); no paint marks or self-grow are produced without a Doodle; floors and tabletops (a near-vertical
 normal) have no reproducible `E`. Written without a device run: see `tasks/edges-reloc.md`.
 
+**Cloud anchor for the edges (replaces the compass guess when it resolves).** `anchor/EdgeCloudAnchor.kt` (pure logic) and
+`ArRenderer.observeEdgeCloud`. The session runs with `Config.CloudAnchorMode.ENABLED` (kept DISABLED when the device does not
+support it). *Host:* with edges saved and `E` trusted and tracking (and no Doodle capture running), the renderer asks
+`estimateFeatureMapQualityForHosting`; below SUFFICIENT it shows "look at the wall from a few more angles" (first check, then every
+10th) and re-checks every 2 s, at most 30 times; at SUFFICIENT or GOOD it creates an anchor at `E`'s pose and calls
+`hostCloudAnchorAsync` (ttl 1 day keyless, 365 with a manifest API key). The id, the time and the ttl are stored with the outline
+(`GraffitiProject.surfaceOutlineCloudAnchorId` / `...HostedAtMillis` / `...TtlDays`; `SurfaceOutlinePersistence.saveCloudAnchor`
+refuses if the edges changed meanwhile; cleared with the outline; kept by the `ProjectManager` merge). A stored anchor inside the
+last tenth of its lifetime, expired, or reported not found is re-hosted once `E` is established again. *Resolve:* on a project open with
+edges and a stored non-expired id, at the first TRACKING frame `resolveCloudAnchorAsync`; on SUCCESS the anchor's pose is `E`'s world
+pose and becomes the same pending return-visit anchor as a relock (`A = worldFromE * Q`), and the stored earth record is healed from it.
+While a resolve is in flight (15 s at most) the edges-only compass anchor waits; failure, expiry, no match, no network or timeout leave the compass
+pass to carry on (logcat `ARDIAG cloud anchor ...`). A locked Doodle always wins: a resolve never displaces an established or pending anchor, a
+capture, or a fresh Doodle lock. Hosting uploads ARCore's feature data of the wall to Google's Cloud Anchor service. Not run on a device:
+see `tasks/edges-reloc.md`.
+
 **Doodle and edges together.** A project with both lets the two methods cooperate, and the Doodle always wins
 (`anchor/EdgeDoodleCoop.kt`). *Fallback:* native also measures the edges while the Doodle is loaded
 (`MobileGS::runEdgeFallbackPass`: the compass guess from `surfaceOutlineEarthFrame`, snapped onto the corners seen),

@@ -1748,7 +1748,13 @@ class EditorViewModel @Inject constructor(
     private fun persistSurfaceOutline(points: List<Float>, onWritten: () -> Unit = {}) =
         // A peer's outline is in the host's frame; this device's earth-frame record described its own, so it goes.
         persistProjectField("surface outline", onWritten) {
-            it.copy(surfaceOutline = points, surfaceOutlineEarthFrame = emptyList())
+            it.copy(
+                surfaceOutline = points,
+                surfaceOutlineEarthFrame = emptyList(),
+                surfaceOutlineCloudAnchorId = null,
+                surfaceOutlineCloudHostedAtMillis = 0L,
+                surfaceOutlineCloudTtlDays = 0,
+            )
         }
 
     private fun persistProjectField(
