@@ -514,15 +514,15 @@ fun Bitmap.eraseColorBlob(nx: Float, ny: Float): Bitmap {
 }
 
 /**
- * The marks of this [isolateMarkings] mask that lie inside [poly] (normalized to this bitmap), as a new
- * bitmap, or null when the circle holds no mark pixel (the caller then keeps the whole-frame mask).
- * See [restrictMaskToPolygon].
+ * Judges which whole marks of this [isolateMarkings] mask the circle [poly] (normalized to this bitmap)
+ * meant: see [restrictMaskByIntent]. The bitmap is null for [LassoOutcome.EVERYTHING] / [LassoOutcome.EMPTY].
  */
-fun Bitmap.restrictedToPolygon(poly: FloatArray): Bitmap? {
+fun Bitmap.restrictedByIntent(poly: FloatArray): Pair<Bitmap?, LassoOutcome> {
     val px = IntArray(width * height)
     getPixels(px, 0, width, 0, 0, width, height)
-    val kept = restrictMaskToPolygon(px, width, height, poly) ?: return null
+    val r = restrictMaskByIntent(px, width, height, poly)
+    val kept = r.mask ?: return null to r.outcome
     val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     out.setPixels(kept, 0, width, 0, 0, width, height)
-    return out
+    return out to r.outcome
 }
