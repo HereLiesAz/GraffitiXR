@@ -14,24 +14,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import compose.conveyance.foundation.ConveyHold
-import compose.conveyance.foundation.ConveyLabels
 import compose.conveyance.foundation.ConveySheet
 
 /**
  * The app's one confirmation surface, built on convey rather than a modal dialog: a [ConveySheet] in the
  * app's palette, with the action row at its foot. Every dialog goes through here so they all look alike.
  *
- * convey's answer to "are you sure?" is a hold, so a [destructive] action is a [ConveyHold]: press and hold
- * to go ahead, release early and nothing happens. Any other action is a plain primary button. An action
- * that cannot be taken yet ([confirmEnabled] false) is not shown at all, never greyed out.
+ * The action is a plain primary button; a hold-to-confirm control replaces a confirmation popup, never
+ * lives inside one (deleting a project is a hold on the project card). An action that cannot be taken
+ * yet ([confirmEnabled] false) is not shown at all, never greyed out.
  *
  * The sheet fills the screen, as convey's sheets do. Escape or the dismiss button closes it; there is no
  * tap-outside, because there is no outside.
  *
  * @param title the headline, short.
  * @param confirmLabel the action; [onConfirm] runs it.
- * @param destructive the action deletes or replaces something: it is held, not tapped.
  * @param dismissLabel the way out (null for none); [onDismiss] runs on it and on Escape.
  * @param content the body: [GxrDialogText] for a sentence, anything for a form.
  */
@@ -43,7 +40,6 @@ fun GxrDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     dismissLabel: String? = null,
-    destructive: Boolean = false,
     confirmEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -62,15 +58,7 @@ fun GxrDialog(
                     GxrButton(text = dismissLabel, onClick = onDismiss, kind = GxrButtonKind.Secondary)
                 }
                 if (confirmEnabled) {
-                    if (destructive) {
-                        ConveyHold(
-                            onConfirm = onConfirm,
-                            labels = ConveyLabels(rest = confirmLabel),
-                            width = 180.dp,
-                        )
-                    } else {
-                        GxrButton(text = confirmLabel, onClick = onConfirm, kind = GxrButtonKind.Primary)
-                    }
+                    GxrButton(text = confirmLabel, onClick = onConfirm, kind = GxrButtonKind.Primary)
                 }
             }
         },

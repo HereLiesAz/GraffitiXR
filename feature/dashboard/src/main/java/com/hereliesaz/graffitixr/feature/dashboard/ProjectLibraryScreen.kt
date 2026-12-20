@@ -26,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -50,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.hereliesaz.graffitixr.design.components.GxrButton
 import com.hereliesaz.graffitixr.design.components.GxrChip
+import compose.conveyance.foundation.ConveyHold
+import compose.conveyance.foundation.ConveyLabels
 import com.hereliesaz.graffitixr.design.components.GxrButtonKind
 import com.hereliesaz.graffitixr.design.theme.BrandColors
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
@@ -92,13 +93,6 @@ fun ProjectLibraryScreen(
             onDismissImportError()
         }
     }
-
-    // Deletion is destructive and unrecoverable (it wipes the project's AR wall
-    // doodle along with its design artifacts), so the trash icon on a card
-    // never deletes directly — it only stages a project here, and the actual
-    // onDeleteProject call happens solely from the confirm button of the
-    // AlertDialog rendered below.
-    var pendingDeleteProject by remember { mutableStateOf<GraffitiProject?>(null) }
 
     // Hoisted once per composition instead of allocated per-item-per-recomposition inside the
     // LazyColumn below. NOTE: this uses the system locale (Locale.getDefault()), not the app's own
@@ -159,9 +153,11 @@ fun ProjectLibraryScreen(
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 // The only route to Settings before a project exists — see onOpenSettings' doc.
-                GxrChip(onClick = onOpenSettings) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
-                }
+                com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                    onClick = onOpenSettings,
+                    icon = Icons.Filled.Settings,
+                    contentDescription = "Settings",
+                )
             }
 
             if (projects.isEmpty()) {
@@ -278,39 +274,19 @@ fun ProjectLibraryScreen(
                                         )
                                     }
 
-                                    GxrChip(onClick = { pendingDeleteProject = project }) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = strings.lib.deleteProjectDesc(project.name),
-                                            tint = Color.White
-                                        )
-                                    }
+                                    // Delete is a hold on the control itself: no confirmation popup.
+                                    // ConveyHold takes text labels only, so its glyph is the X character.
+                                    ConveyHold(
+                                        onConfirm = { onDeleteProject(project.id) },
+                                        labels = ConveyLabels(rest = "\u2715"),
+                                        width = 56.dp,
+                                        confirmActionLabel = strings.lib.deleteProjectDesc(project.name),
+                                    )
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
-
-        // Delete confirmation. Dismissing (outside tap, system back, or the
-        // Cancel button) only clears the pending state — it never deletes.
-        // Only the destructive "Delete" button below invokes onDeleteProject.
-        pendingDeleteProject?.let { project ->
-            com.hereliesaz.graffitixr.design.components.GxrDialog(
-                title = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.delete_project_title, project.name),
-                confirmLabel = strings.editor.delete,
-                onConfirm = {
-                    onDeleteProject(project.id)
-                    pendingDeleteProject = null
-                },
-                dismissLabel = strings.common.cancel,
-                onDismiss = { pendingDeleteProject = null },
-                destructive = true,
-            ) {
-                com.hereliesaz.graffitixr.design.components.GxrDialogText(
-                    androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.delete_project_text)
-                )
             }
         }
 

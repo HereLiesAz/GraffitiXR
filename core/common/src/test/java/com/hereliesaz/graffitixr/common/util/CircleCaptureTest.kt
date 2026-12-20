@@ -169,4 +169,109 @@ class CircleCaptureTest {
         // A degenerate polygon also yields null, never an empty mask.
         assertNull(restrictMaskToPolygon(m, w, h, floatArrayOf(0.2f, 0.2f, 0.8f, 0.8f)))
     }
+
+    // ---- Loop detection: tails, overshoot and several loops (view 1080 x 1920) ----
+
+    private fun pts(vararg v: Float): Pair<FloatArray, FloatArray> =
+        FloatArray(v.size / 2) { v[it * 2] } to FloatArray(v.size / 2) { v[it * 2 + 1] }
+
+    /** Points of a clockwise-on-screen arc about (540, 960), r = 300, from [fromDeg] to [toDeg], every 5 degrees. */
+    private fun arc(fromDeg: Int, toDeg: Int): List<Pair<Float, Float>> =
+        (fromDeg..toDeg step 5).map {
+            val a = Math.toRadians(it.toDouble())
+            (540 + 300 * Math.cos(a)).toFloat() to (960 + 300 * Math.sin(a)).toFloat()
+        }
+
+    private fun stroke(points: List<Pair<Float, Float>>) =
+        FloatArray(points.size) { points[it].first } to FloatArray(points.size) { points[it].second }
+
+    private fun FloatArray.xAt(i: Int) = this[i * 2]
+    private fun FloatArray.yAt(i: Int) = this[i * 2 + 1]
+
+    @Test
+    fun `tail at the start and an overshoot crossing it take only the loop`() {
+        // Start (250,700) left of the box, across the top edge, round the box, then up through (300,700).
+        val (xs, ys) = pts(250f, 700f, 800f, 700f, 800f, 1200f, 300f, 1200f, 300f, 650f)
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        assertEquals(4, lasso.polygon.size / 2)
+        // The loop is the 500 x 500 box (300..800, 700..1200): the tails are gone.
+        assertEquals(550f / 1080, lasso.centroidX, 0.01f)
+        assertEquals(950f / 1920, lasso.centroidY, 0.01f)
+        for (i in 0 until 4) {
+            assertTrue(lasso.polygon.xAt(i) >= 299f / 1080)
+            assertTrue(lasso.polygon.yAt(i) >= 699f / 1920)
+        }
+    }
+
+    @Test
+    fun `an overshoot at the end alone is dropped`() {
+        // Starts on the box's corner and ends above it, crossing the start of the top edge.
+        val (xs, ys) = pts(300f, 700f, 800f, 700f, 800f, 1200f, 300f, 1200f, 300f, 650f)
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        assertEquals(550f / 1080, lasso.centroidX, 0.01f)
+        assertEquals(950f / 1920, lasso.centroidY, 0.01f)
+    }
+
+    @Test
+    fun `a tail at both ends of a loop that crosses its start tail`() {
+        // The user's screenshot: start lower-left, a tail up-right into the circle, a clockwise
+        // circle that crosses its own tail, then a short tail leaving outward.
+        val pts = ArrayList<Pair<Float, Float>>()
+        pts += 150f to 1500f
+        pts += 400f to 1100f
+        pts += arc(180, 540)
+        pts += 160f to 960f
+        pts += 100f to 960f
+        val (xs, ys) = stroke(pts)
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        assertEquals(0.5f, lasso.centroidX, 0.05f)
+        assertEquals(0.5f, lasso.centroidY, 0.05f)
+        for (i in 0 until lasso.polygon.size / 2) {
+            assertTrue("x ${lasso.polygon.xAt(i)}", lasso.polygon.xAt(i) > 0.2f) // tail starts at x 0.139
+            assertTrue("y ${lasso.polygon.yAt(i)}", lasso.polygon.yAt(i) < 0.7f) // tail starts at y 0.78
+        }
+    }
+
+    @Test
+    fun `a figure eight takes the larger loop`() {
+        // Big 500 x 500 loop, then a 200 x 200 loop above it.
+        val (xs, ys) = pts(
+            250f, 700f, 800f, 700f, 800f, 1200f, 300f, 1200f, 300f, 650f,
+            350f, 650f, 350f, 400f, 550f, 400f, 550f, 600f, 300f, 600f,
+        )
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        assertEquals(950f / 1920, lasso.centroidY, 0.01f)
+        for (i in 0 until lasso.polygon.size / 2) assertTrue(lasso.polygon.yAt(i) >= 699f / 1920)
+    }
+
+    @Test
+    fun `no crossing and a start tail still closes on the nearest earlier point`() {
+        val pts = ArrayList<Pair<Float, Float>>()
+        pts += 150f to 1500f
+        pts += arc(135, 135 + 345) // ends 15 degrees short of where the tail met the circle
+        val (xs, ys) = stroke(pts)
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        for (i in 0 until lasso.polygon.size / 2) assertTrue(lasso.polygon.xAt(i) > 0.2f)
+        assertEquals(0.5f, lasso.centroidX, 0.05f)
+    }
+
+    @Test
+    fun `no crossing and open is rejected`() {
+        val (xs, ys) = stroke(arc(0, 200))
+        assertNull(classifyLasso(xs, ys, 1080, 1920))
+    }
+
+    @Test
+    fun `a tiny crossing loop is rejected`() {
+        val (xs, ys) = pts(200f, 200f, 300f, 200f, 300f, 300f, 200f, 300f, 200f, 150f)
+        assertNull(classifyLasso(xs, ys, 1080, 1920))
+    }
+
+    @Test
+    fun `degenerate and collinear input is rejected`() {
+        val (cx, cy) = pts(100f, 100f, 300f, 300f, 500f, 500f, 700f, 700f)
+        assertNull(classifyLasso(cx, cy, 1080, 1920))
+        assertNull(classifyLasso(FloatArray(10) { 400f }, FloatArray(10) { 400f }, 1080, 1920))
+        assertNull(classifyLasso(floatArrayOf(0f, 500f, Float.NaN, 0f), floatArrayOf(0f, 500f, 5f, 0f), 1080, 1920))
+    }
 }

@@ -13,3 +13,4 @@
 - "Change the appearance of convey's components" means match the former UI: rectangles with outlines, and the old palette (hot pink, cyan, neon green on black, white text). I invented an orange palette and left convey pills; the user did not ask for either. Read what the app looked like before changing its look. convey 0.8.8 has `ConveyShapeSet.Rectangle` (0.8.7 did not), so chips use it plus an accent outline and scrub fields use Square.
 - Adopt convey's elements as designed; never hide or work around a part of one (a slider's title, its value). Lay the screen out around it. If a lever is missing (the font), say so; the owner adds it to convey.
 ~~~
+- A hold-to-confirm control replaces the confirmation popup; never both. Put the `ConveyHold` on the control itself (project card delete is an X you hold); a popup, where one is unavoidable, confirms with a plain button.

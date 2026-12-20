@@ -216,7 +216,6 @@ internal fun StageChrome(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val chipColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
                     // Settings (a ConveyMenu drop-up, Settings among its entries) on the thumb's far side,
                     // the flashlight where the Tools button was. Left-handed mirrors them.
                     val settings: @Composable () -> Unit = {
@@ -238,28 +237,23 @@ internal fun StageChrome(
                     val flashlight: @Composable () -> Unit = {
                         // Only where a light can be used (AR, Overlay): what cannot be used is not shown.
                         if (flashlightAvailable) {
-                            com.hereliesaz.graffitixr.design.components.GxrChip(
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onFlashlight,
+                                icon = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
+                                contentDescription = stringResource(DesignR.string.nav_light),
                                 selected = flashlightOn,
                                 role = androidx.compose.ui.semantics.Role.Switch,
-                            ) {
-                                Icon(
-                                    imageVector = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
-                                    contentDescription = stringResource(DesignR.string.nav_light),
-                                    tint = if (flashlightOn) chipColors.onSelected else chipColors.onUnselected,
-                                )
-                            }
+                            )
                         }
                     }
                     val wholePicture: @Composable () -> Unit = {
                         if ((stage == Stage.PAINT || overlayTools) && curtainActive) {
-                            com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onShowWholePicture, selected = true) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
-                                    tint = chipColors.onSelected,
-                                )
-                            }
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                                onClick = onShowWholePicture,
+                                icon = Icons.Outlined.Visibility,
+                                contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
+                                selected = true,
+                            )
                         }
                     }
                     if (isRightHanded) settings() else flashlight()
