@@ -123,6 +123,18 @@ Doodle capture is a lasso, not a tap: the hint reads "Circle your Doodle to capt
 * A short touch, or a drag that is not a circle, behaves exactly as the old tap did: the tap point, the whole frame.
 * After the mark mask is built, everything outside the circle is cleared. The polygon goes from the screen into the upright capture photo with the camera view's `FILL_CENTER` crop (`mapPolygonToFrame`), the same for ARCore (the capture is rotated upright first) and standalone. The confirm path keeps features where mask alpha is above zero, so only features inside the circle are kept; the erase tools work on the restricted mask. The review's keypoint overlay still scans the whole photo.
 * While a capture waits for its gesture the stage chrome draws "Circle your Doodle, or mark the surface's" directly above its Edges chip, so the sentence reads into the chip and the word is not repeated. The Edges tool stays available during that wait (its action cancels the tap mode first); where the chip is not on screen, the capture screen draws "Circle your Doodle to capture it." in the middle instead.
+* How the app judges what the circle meant (pure rules in `CircleIntent.kt`, constants `INTENT_*`, tested in `CircleCaptureTest`):
+  * Whole marks: marks are connected components of the mask. A mark stays whole when at least 50% of its area is inside the circle or its centroid is; otherwise it is dropped whole. A circle never keeps half a mark.
+  * C-shapes: a stroke that sweeps at least 280 degrees about its own centre and is roughly round (radius varies by at most 30% of the mean) is a circle even if it ends well short of its start; the chord closes it. Short arcs, lines and zigzags are still rejected.
+  * Spirals and double laps: a stroke winding 1.5 turns or more uses its outermost lap (the largest area), never an inner one.
+  * Loose circles: with no mark inside, the circle is grown once by 12% of the shorter frame side and tried again.
+  * Stray marks: a selected mark under 10% of the median selected area and farther than 10% of the shorter side from every other selected mark is dropped as wall texture; something always remains.
+  * Big loops: a loop enclosing more than 85% of the frame means "take everything": no clipping and no hint.
+
+~~~
+// the same rules, as code: restrictMaskByIntent(mask, w, h, polygon) -> LassoRestriction(mask?, outcome)
+~~~
+
 * A circle with no marks inside keeps the whole-frame mask and shows "No marks inside your circle. Using the whole photo." instead of failing.
 
 ## One wall photo

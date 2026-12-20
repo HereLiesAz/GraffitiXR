@@ -42,7 +42,8 @@ import com.hereliesaz.graffitixr.common.sensor.Vec3
 import com.hereliesaz.graffitixr.common.util.NativeLibLoader
 import com.hereliesaz.graffitixr.common.util.isolateMarkings
 import com.hereliesaz.graffitixr.common.util.mapPolygonToFrame
-import com.hereliesaz.graffitixr.common.util.restrictedToPolygon
+import com.hereliesaz.graffitixr.common.util.LassoOutcome
+import com.hereliesaz.graffitixr.common.util.restrictedByIntent
 import com.hereliesaz.graffitixr.common.util.MarkEraser
 import com.hereliesaz.graffitixr.common.util.forDoodleReview
 import com.hereliesaz.graffitixr.common.wearable.ConnectionState
@@ -6151,14 +6152,15 @@ class ArViewModel @Inject constructor(
 
     /**
      * Restricts [markings] (the whole-frame mark mask of an upright photo) to the circle the artist drew:
-     * the lasso is mapped from the camera view (shown `FILL_CENTER`) into the photo and everything outside
-     * is cleared. With no lasso it returns [markings] unchanged. A circle holding no mark keeps the
+     * the lasso is mapped from the camera view (shown `FILL_CENTER`) into the photo and whole marks are kept or dropped by intent
+     * (`restrictMaskByIntent`). With no lasso it returns [markings] unchanged. A circle holding no mark keeps the
      * whole-frame mask and says so, rather than failing. Call off the main thread.
      */
     private fun maskForLasso(markings: Bitmap, lasso: FloatArray?, viewSize: Pair<Int, Int>?): Bitmap {
         if (lasso == null || viewSize == null) return markings
         val poly = mapPolygonToFrame(lasso, viewSize.first, viewSize.second, markings.width, markings.height)
-        val restricted = markings.restrictedToPolygon(poly)
+        val (restricted, outcome) = markings.restrictedByIntent(poly)
+        if (outcome == LassoOutcome.EVERYTHING) return markings // a huge loop means "take everything": no hint
         if (restricted == null) {
             _feedback.tryEmit(
                 com.hereliesaz.graffitixr.common.model.FeedbackEvent.Toast(

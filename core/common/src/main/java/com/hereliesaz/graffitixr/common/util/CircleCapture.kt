@@ -43,6 +43,8 @@ const val LASSO_MAX_VERTICES = 64
  * 2. With no usable crossing, the stroke must close: its end must land within [LASSO_CLOSE_FRACTION] of
  *    the loop's bbox diagonal of the earlier path (the start, or, when the start is a stray tail, the
  *    nearest earlier vertex). The largest such closed sub-path wins.
+ * 3. Spirals (winding 1.5+ turns) use their outermost lap; open C-shapes (see [INTENT_C_MIN_SWEEP_DEG]) are
+ *    closed with the chord. Judging which marks the loop meant is [restrictMaskByIntent].
  * Each loop must have the extent ([LASSO_MIN_EXTENT_FRACTION] / [LASSO_MIN_THIN_EXTENT_FRACTION]) and
  * enclose [LASSO_MIN_AREA_FRACTION] of its own bbox. The returned polygon and centroid come from the loop.
  */
@@ -81,8 +83,16 @@ fun classifyLasso(xs: FloatArray, ys: FloatArray, viewW: Int, viewH: Int): Circl
         }
     }
 
+    // 1b. A spiral or double lap winds past 1.5 turns: the outermost lap wins over an inner one.
+    val outer = outerLapLoop(xs, ys, n, shortSide)
+    var spiral = false
+    if (outer != null) {
+        val a = loopArea(outer, shortSide)
+        if (a > bestArea) { bestArea = a; best = outer; spiral = true }
+    }
+
     // 2. No crossing loop: the end closes on an earlier vertex (the start, or past a start tail).
-    if (best == null) {
+    if (best == null && !spiral) {
         var minX = xs[n - 1]; var maxX = xs[n - 1]; var minY = ys[n - 1]; var maxY = ys[n - 1]
         var sum = 0.0 // shoelace of the open path k..n-1
         for (k in n - 2 downTo 0) {
@@ -98,6 +108,12 @@ fun classifyLasso(xs: FloatArray, ys: FloatArray, viewW: Int, viewH: Int): Circl
             for (q in 0 until n - k) { loop[q * 2] = xs[k + q]; loop[q * 2 + 1] = ys[k + q] }
             if (loopArea(loop, shortSide) > 0.0) { bestArea = area; best = loop }
         }
+    }
+
+    // 3. Still nothing: a C-shape (sweeps >= 280 degrees, roughly round) is a circle closed by its chord.
+    if (best == null) {
+        val c = openArcLoop(xs, ys, n)
+        if (c != null && loopArea(c, shortSide) > 0.0) best = c
     }
     val loop = best ?: return null
 
@@ -119,7 +135,7 @@ fun classifyLasso(xs: FloatArray, ys: FloatArray, viewW: Int, viewH: Int): Circl
  * The absolute enclosed area (pixels²) of the closed pixel loop, or -1 when its bbox misses the extent
  * thresholds or it encloses less than [LASSO_MIN_AREA_FRACTION] of that bbox.
  */
-private fun loopArea(loop: FloatArray, shortSide: Float): Double {
+internal fun loopArea(loop: FloatArray, shortSide: Float): Double {
     val m = loop.size / 2
     if (m < 3) return -1.0
     var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE

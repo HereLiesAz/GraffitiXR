@@ -274,4 +274,106 @@ class CircleCaptureTest {
         assertNull(classifyLasso(FloatArray(10) { 400f }, FloatArray(10) { 400f }, 1080, 1920))
         assertNull(classifyLasso(floatArrayOf(0f, 500f, Float.NaN, 0f), floatArrayOf(0f, 500f, 5f, 0f), 1080, 1920))
     }
+
+    // ---- Intent: whole marks, C-shapes, spirals, loose circles, strays, big loops ----
+
+    private fun bar(m: IntArray, w: Int, x0: Int, x1: Int, y: Int) { for (x in x0..x1) m[y * w + x] = 0xFFFF00FF.toInt() }
+    private fun opaque(m: IntArray) = m.count { (it ushr 24) != 0 }
+
+    @Test
+    fun `a mark clipped by the circle stays whole when mostly inside`() {
+        val w = 40; val h = 40
+        val m = IntArray(w * h)
+        bar(m, w, 20, 36, 20) // 17 px, inside the square (pixels 8..31) for 12 = 70%
+        val r = restrictMaskByIntent(m, w, h, square)
+        assertEquals(LassoOutcome.CHOSEN, r.outcome)
+        assertEquals(17, opaque(r.mask!!))
+    }
+
+    @Test
+    fun `a mark mostly outside is dropped whole`() {
+        val w = 40; val h = 40
+        val m = IntArray(w * h)
+        bar(m, w, 14, 18, 20) // inside
+        bar(m, w, 28, 39, 30) // 4 of 12 inside, centroid outside
+        val r = restrictMaskByIntent(m, w, h, square)
+        assertEquals(5, opaque(r.mask!!))
+        assertEquals(0, r.mask!![30 * w + 28])
+    }
+
+    @Test
+    fun `a mark whose centroid is inside is kept whole`() {
+        val w = 40; val h = 40
+        val m = IntArray(w * h)
+        // An L: 20 px long arm inside at the corner... centroid inside the square even if area is split.
+        bar(m, w, 24, 39, 20) // 16 px: 8 inside (24..31) = 50% -> kept by area
+        assertEquals(16, opaque(restrictMaskByIntent(m, w, h, square).mask!!))
+    }
+
+    @Test
+    fun `a C-shape is a circle but a short arc is not`() {
+        val (cx, cy) = circle(540f, 960f, 300f, n = 60, sweep = Math.toRadians(300.0))
+        assertNotNull(classifyLasso(cx, cy, 1080, 1920))
+        val (ax, ay) = circle(540f, 960f, 300f, n = 60, sweep = Math.toRadians(250.0))
+        assertNull(classifyLasso(ax, ay, 1080, 1920))
+    }
+
+    @Test
+    fun `a double lap spiral uses the outer lap`() {
+        val n = 120
+        val xs = FloatArray(n) { val a = 4 * Math.PI * it / (n - 1); (540 + (300 - 150.0 * it / (n - 1)) * Math.cos(a)).toFloat() }
+        val ys = FloatArray(n) { val a = 4 * Math.PI * it / (n - 1); (960 + (300 - 150.0 * it / (n - 1)) * Math.sin(a)).toFloat() }
+        val lasso = classifyLasso(xs, ys, 1080, 1920)!!
+        var minX = 1f
+        for (i in 0 until lasso.polygon.size / 2) minX = minOf(minX, lasso.polygon.xAt(i))
+        assertTrue("outer lap reaches x ${minX * 1080}", minX * 1080 < 300f) // outer lap passes x≈278; the inner lap only x≈353
+        assertEquals(0.5f, lasso.centroidX, 0.06f)
+    }
+
+    @Test
+    fun `a loose circle is grown once to catch a nearby mark`() {
+        val w = 100; val h = 100
+        val m = IntArray(w * h)
+        bar(m, w, 82, 86, 50) // just right of the square 0.2..0.8 (pixel 80), within 12% of 100 = 12 px
+        val r = restrictMaskByIntent(m, w, h, square)
+        assertEquals(LassoOutcome.CHOSEN_AFTER_GROWING, r.outcome)
+        assertEquals(5, opaque(r.mask!!))
+    }
+
+    @Test
+    fun `a mark far beyond the margin still falls back to empty`() {
+        val w = 100; val h = 100
+        val m = IntArray(w * h)
+        bar(m, w, 96, 98, 50)
+        assertEquals(LassoOutcome.EMPTY, restrictMaskByIntent(m, w, h, square).outcome)
+    }
+
+    @Test
+    fun `a tiny far stray is dropped when larger marks are selected`() {
+        val w = 200; val h = 200
+        val m = IntArray(w * h)
+        for (y in 80..84) bar(m, w, 80, 120, y) // 205 px, near the centre
+        m[(150) * w + 150] = 0xFFFF00FF.toInt() // 1 px speck, inside the circle, 50+ px away
+        val kept = restrictMaskByIntent(m, w, h, square).mask!!
+        assertEquals(205, opaque(kept))
+        assertEquals(0, kept[150 * w + 150])
+    }
+
+    @Test
+    fun `strays are never the only thing dropped to nothing`() {
+        val w = 200; val h = 200
+        val m = IntArray(w * h)
+        m[100 * w + 100] = 0xFFFF00FF.toInt()
+        assertEquals(1, opaque(restrictMaskByIntent(m, w, h, square).mask!!))
+    }
+
+    @Test
+    fun `a huge loop takes everything with no clipping`() {
+        val w = 20; val h = 20
+        val m = mask(w, h, 0 to 0, 19 to 19)
+        val big = floatArrayOf(0.02f, 0.02f, 0.98f, 0.02f, 0.98f, 0.98f, 0.02f, 0.98f)
+        val r = restrictMaskByIntent(m, w, h, big)
+        assertEquals(LassoOutcome.EVERYTHING, r.outcome)
+        assertNull(r.mask)
+    }
 }
