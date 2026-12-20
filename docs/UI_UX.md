@@ -132,7 +132,7 @@ The blank-wall photo and the Mockup wall photo are the same idea, so they are sh
 
 ## New project: photo first
 
-The photo picker opens as the project-name input appears, so the photo is chosen while the name field is on screen. The pick waits until Save has created the project and it is live, then becomes its design (it can never land on a project that was open before). Cancelling the picker falls back to the old order: the picker opens right after the project exists.
+New project opens the photo picker straight away: there is no name screen in front of it. Once a photo is picked, a small popup asks for the project name, filled with the photo's own file name (no extension) so Save alone is enough. Cancelling the picker cancels the new project. The pick waits until Save has created the project and it is live, then becomes its design (it can never land on a project that was open before).
 
 ## Top HUD is one stack
 
