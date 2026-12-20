@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.hereliesaz.graffitixr.design.R as DesignR
-import com.hereliesaz.graffitixr.design.components.GxrDialog
+import com.hereliesaz.graffitixr.design.components.GxrPopup
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 import compose.conveyance.foundation.ConveyField
 import compose.conveyance.foundation.ConveyState
@@ -32,7 +32,7 @@ fun SaveProjectDialog(
     var name by remember(initialName) { mutableStateOf(initialName) }
     val save = { if (!isBusy && name.isNotBlank()) onSaveRequest(name.trim()) }
 
-    GxrDialog(
+    GxrPopup(
         title = stringResource(DesignR.string.save_project_title),
         confirmLabel = strings.common.save,
         onConfirm = save,
