@@ -153,3 +153,7 @@ Add a new top item as another row there, with its own condition; do not give it 
 The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report): those are full-screen layers with their own buttons, and the chrome would draw over them.
 
 A tap, or a release before the hold completes, on a project's delete control says "Hold ✕ to delete" (a HUD message), so the control explains itself without a popup.
+
+## Popups and sheets
+
+`GxrPopup` is a real popup: a small black panel with the accent outline floating over a dimmed screen, actions at its foot, tap outside or Back to dismiss. It is for quick questions (the project name). `GxrDialog` stays the full-screen convey sheet for longer content (first-run photo, replace design, stencil layers). The project-name entry is a popup, not a screen.
