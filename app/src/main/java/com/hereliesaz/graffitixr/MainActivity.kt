@@ -986,6 +986,240 @@ class MainActivity : AppCompatActivity() {
                 // above it.
                 var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
                 var chromeCaptureHint by remember { mutableStateOf(false) }
+                // New project: the photo is chosen first, with no name screen in front of it. Once a photo is picked a
+                // small popup asks for the name, hinting the photo's own file name. Cancelling the picker cancels the
+                // new project. The pick waits until Save has created the project and it is live (the effect below),
+                // so it can never land on a project that was open before.
+                var newProjectPhoto by remember { mutableStateOf<android.net.Uri?>(null) }
+                var newProjectNameHint by remember { mutableStateOf<String?>(null) }
+                var createdProjectPhoto by remember { mutableStateOf<android.net.Uri?>(null) }
+                val newProjectPhotoContext = LocalContext.current
+                val newProjectPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                    if (uri == null) {
+                        dashboardViewModel.dismissNewProjectDialog()
+                    } else {
+                        newProjectNameHint = imageDisplayName(newProjectPhotoContext, uri)
+                        newProjectPhoto = uri
+                    }
+                }
+                LaunchedEffect(dashboardUiState.showNewProjectDialog) {
+                    if (dashboardUiState.showNewProjectDialog) showSettings = false
+                }
+                LaunchedEffect(dashboardUiState.projectErrorMessage) {
+                    dashboardUiState.projectErrorMessage?.let {
+                        com.hereliesaz.graffitixr.design.feedback.HudMessages.show(it, long = true)
+                        dashboardViewModel.dismissProjectError()
+                    }
+                }
+                LaunchedEffect(navController) {
+                    // NavController exists one composition before AzNavHost installs its graph.
+                    // Waiting for the first back-stack entry prevents cold-start events from
+                    // navigating during that gap ("Navigation graph has not been set").
+                    navController.currentBackStackEntryFlow.first()
+                    dashboardViewModel.navigationEvents.collect { destination ->
+                        when (destination) {
+                            "project_library" -> navController.navigate(LIBRARY_ROUTE) {
+                                launchSingleTop = true
+                            }
+                            "settings" -> showSettings = true
+                            // Fired only after openProject's load actually succeeds — see the comment
+                            // at the ProjectLibraryScreen call site. A failed load never reaches here,
+                            // so the editor is never entered without a real loaded project.
+                            DashboardViewModel.DESTINATION_EDITOR -> {
+                                showSettings = false
+                                navController.navigate(EditorMode.DESIGN.name) {
+                                    popUpTo(LIBRARY_ROUTE) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LaunchedEffect(navController) {
+                    navController.currentBackStackEntryFlow.collect { entry ->
+                        val route = entry.destination.route
+                        if (route != null) {
+                            runCatching { EditorMode.valueOf(route) }.getOrNull()?.let { mode ->
+                                if (editorUiState.editorMode != mode) editorViewModel.setEditorMode(mode)
+                            }
+                        }
+                    }
+                }
+
+                LaunchedEffect(mainUiState.isTouchLocked, editorUiState.editorMode, arUiState.batteryTier) {
+                    val params = window.attributes
+                    // Touch-lock always keeps the screen on (below). AR mode ALSO keeps it on even
+                    // unlocked: a muralist looks at the wall through the camera for the whole task,
+                    // often hands-off for tens of seconds at a stretch (spraying) — the system display
+                    // timeout would otherwise sleep the screen and pause ARCore mid-mural, repeatedly.
+                    // No brightness override here (unlike touch-locked TRACE below): AR just needs to
+                    // stay awake, not stay bright.
+                    // TRACE is a lightbox (README): screen on and brightness up for the whole mode, not
+                    // only while touch-locked — tracing unlocked used to time out at system brightness.
+                    val isTrace = editorUiState.editorMode == EditorMode.TRACE
+                    val keepAwake = mainUiState.isTouchLocked || isTrace || editorUiState.editorMode == EditorMode.AR
+                    // Force MAX brightness only where it's functionally needed — the TRACE lightbox.
+                    // Other modes keep system brightness (AR touch-lock at max brightness was pure
+                    // waste). Even in TRACE, cap brightness once battery is low.
+                    params.screenBrightness = when {
+                        // Freeze is the tracing moment: brightness all the way up regardless of
+                        // battery, since the screen is the lightbox the artist is tracing through.
+                        mainUiState.isTouchLocked && isTrace -> 1.0f
+                        !isTrace -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                        arUiState.batteryTier >= 2 -> 0.85f
+                        else -> 1.0f
+                    }
+                    window.attributes = params
+                    if (keepAwake) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    // Freeze hides the system bars so the whole screen is tracing surface and a
+                    // resting hand can't pull down the notification shade or hit a nav gesture. The
+                    // bars still swipe in transiently (then re-hide) so the user is never trapped.
+                    // Any other state shows them normally.
+                    // Freeze also holds the orientation it was frozen in: a phone taped to a wall or
+                    // laid on paper must not rotate the tracing out from under the artist. Unlock
+                    // hands rotation back to the manifest's default.
+                    requestedOrientation = if (mainUiState.isTouchLocked) {
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                    } else {
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                    val insets = WindowInsetsControllerCompat(window, window.decorView)
+                    if (mainUiState.isTouchLocked) {
+                        insets.systemBarsBehavior =
+                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        insets.hide(WindowInsetsCompat.Type.systemBars())
+                    } else {
+                        insets.show(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+
+                BackHandler(enabled = showSettings) { showSettings = false }
+                BackHandler(enabled = mainUiState.isCapturingDoodle) {
+                    mainViewModel.cancelTapMode()
+                    arViewModel.clearTapHighlights()
+                }
+                // Intentionally does NOT unlock. The Up-Down-Up-Down volume sequence above exists
+                // because touch lock must survive an accidental brush of the screen — a gesture-nav
+                // edge swipe (or a hardware Back button) is exactly as easy to trigger by accident as
+                // that touch, so letting it fall through to the default "finish/pop" behavior would
+                // reopen the same failure mode from a different input path. This handler only exists
+                // to consume the event so it can't do that; deliberate unlock stays volume-key only.
+                BackHandler(enabled = mainUiState.isTouchLocked) {}
+                // Editor modes are reached via popUpTo(LIBRARY_ROUTE) { inclusive = true } (see
+                // DashboardViewModel.DESTINATION_EDITOR and the AR/Design nav calls below), so the
+                // Library is never on the back stack under an editor mode — System Back had nothing
+                // to pop to and fell through to finishing the Activity, quitting the app with no
+                // confirmation. Route back to the Library instead, matching "proj.load"'s handler.
+                BackHandler(
+                    enabled = !showLibrary && !showSettings &&
+                        !mainUiState.isCapturingDoodle && !mainUiState.isTouchLocked
+                ) {
+                    // Pop the editor route being left, not just push Library on top of it — a plain
+                    // navigate() here left [Editor, Library] on the stack, so the NEXT Back press
+                    // popped Library and reopened the same editor instead of leaving the app: an
+                    // editor -> library -> editor loop instead of Library (the app's home) actually
+                    // being reachable as a place Back can exit from.
+                    navController.navigate(LIBRARY_ROUTE) {
+                        currentRoute?.let { popUpTo(it) { inclusive = true } }
+                        launchSingleTop = true
+                    }
+                }
+
+                var permissionRequestedAtLeastOnce by remember { mutableStateOf(hasCameraPermission) }
+
+                LaunchedEffect(Unit) {
+                    if (!hasCameraPermission) {
+                        permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                    }
+                    permissionRequestedAtLeastOnce = true
+                }
+
+                // Geotagging: a target capture records where it was taken (CaptureEnvironment.location)
+                // when location is granted. Ask at that moment — once per launch, so a refusal isn't
+                // re-asked on every capture — rather than at startup or for unrelated camera use.
+                var locationAskedThisLaunch by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(mainUiState.isCapturingDoodle, editorUiState.editorMode) {
+                    // One fix for this capture (waits for the grant below if there is none yet).
+                    if (mainUiState.isCapturingDoodle && editorUiState.editorMode == EditorMode.AR) {
+                        arViewModel.requestCaptureLocationFix()
+                    }
+                    if (mainUiState.isCapturingDoodle &&
+                        editorUiState.editorMode == EditorMode.AR &&
+                        !locationAskedThisLaunch &&
+                        !(isGranted(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                            isGranted(Manifest.permission.ACCESS_COARSE_LOCATION))
+                    ) {
+                        locationAskedThisLaunch = true
+                        // Both: on API 31+ a FINE request without COARSE is ignored outright.
+                        locationPermissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    }
+                }
+
+                LaunchedEffect(hasCameraPermission) {
+                    arViewModel.setCameraPermission(hasCameraPermission)
+                }
+
+                // ARCore is optional. A restored AR route stays in AR mode; MainScreen selects the
+                // CameraX + SphereSLAM standalone backend when ARCore is unavailable.
+
+                LaunchedEffect(arViewModel, editorViewModel) {
+                    // Also flushes, in order, any spectator ops that arrived before this effect ran.
+                    arViewModel.setSpectatorOpHandler { op -> editorViewModel.receiveSpectatorOp(op) }
+                }
+                // Freeze holds Link edits (both directions) until unlock.
+                LaunchedEffect(mainUiState.isTouchLocked) { editorViewModel.setFrozen(mainUiState.isTouchLocked) }
+                // Co-op v4, host side: a connected guest's edits land on the authoritative project.
+                LaunchedEffect(arViewModel, editorViewModel) {
+                    arViewModel.setGuestOpHandler { op ->
+                        // Hosting picks standalone exactly when ARCore is unavailable (ArViewModel.startHosting).
+                        editorViewModel.applyGuestOp(op, hostedArStandalone = !arViewModel.uiState.value.isArCoreAvailable)
+                    }
+                }
+
+                // The "Open" rail item can create+open a project (async DB write) and launch the picker
+                // in the same tap. If the user picks before projectId propagates, onAddLayer would
+                // silently no-op — so stash the URI and add it once the project id is live (mirrors the
+                // firstRunPendingUri pattern below).
+                var pendingOverlayUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+                // The stash is only meant for the project that tap is creating. It is dropped when that
+                // creation fails (error surfaced below) and when the user goes back to the library,
+                // where a different project could be opened and would otherwise receive the image. A
+                // value restored after process death lands in the library first and is dropped too.
+                val projectCreationFailed = dashboardUiState.projectErrorMessage != null
+                LaunchedEffect(showLibrary, projectCreationFailed) {
+                    if (showLibrary || projectCreationFailed) pendingOverlayUri = null
+                }
+                val overlayImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                    if (uri != null) {
+                        if (editorUiState.projectId == null) {
+                            // A pick that lands after the user already left for the library has no
+                            // project to belong to.
+                            if (!showLibrary) pendingOverlayUri = uri
+                        } else editorViewModel.onAddLayer(uri)
+                    }
+                }
+                LaunchedEffect(pendingOverlayUri, editorUiState.projectId) {
+                    val uri = pendingOverlayUri
+                    if (uri != null && editorUiState.projectId != null) {
+                        editorViewModel.onAddLayer(uri)
+                        pendingOverlayUri = null
+                    }
+                }
+                // Every mode needs an image, so a new project opens the picker as soon as it exists.
+                // No instructions: the system photo picker is its own screen and nothing can be drawn
+                // above it.
+                var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
+                var chromeCaptureHint by remember { mutableStateOf(false) }
                 // The photo is chosen while the project-name input is on screen, not after it: the picker opens as
                 // the dialog appears, and the pick waits here until Save creates the project. Cancelling the picker
                 // falls back to asking right after creation, as before.
@@ -997,6 +1231,7 @@ class MainActivity : AppCompatActivity() {
                 LaunchedEffect(dashboardUiState.showNewProjectDialog) {
                     if (dashboardUiState.showNewProjectDialog) {
                         newProjectPhoto = null
+                        newProjectNameHint = null
                         newProjectPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 }
@@ -2127,10 +2362,13 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
 
-                            if (dashboardUiState.showNewProjectDialog) {
+                            if (dashboardUiState.showNewProjectDialog && newProjectPhoto != null) {
                                 SaveProjectDialog(
-                                    initialName = stringResource(DesignR.string.new_project_name),
-                                    onDismissRequest = { dashboardViewModel.dismissNewProjectDialog() },
+                                    initialName = newProjectNameHint ?: stringResource(DesignR.string.new_project_name),
+                                    onDismissRequest = {
+                                        newProjectPhoto = null
+                                        dashboardViewModel.dismissNewProjectDialog()
+                                    },
                                     isBusy = dashboardUiState.isCreatingProject,
                                     onSaveRequest = { name ->
                                         // The chosen photo waits for the new project to be live (the effect above), so it can
@@ -4441,3 +4679,16 @@ private fun SyncingBadge(
     }
 }
 
+
+
+/**
+ * The picked image's own file name without its extension, or null when the provider gives none: the hint
+ * for a new project's name.
+ */
+private fun imageDisplayName(context: android.content.Context, uri: android.net.Uri): String? {
+    val raw = runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull() ?: uri.lastPathSegment
+    return raw?.substringAfterLast('/')?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() }
+}
