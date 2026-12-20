@@ -914,4 +914,5 @@
     <string name="place_existing_use">Use it</string>
     <string name="place_existing_redo">Capture again</string>
     <string name="place_progress">%1$s set. Your placement is kept.</string>
+    <string name="delete_hold_hint">Hold \u2715 to delete</string>
 </resources>

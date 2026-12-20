@@ -22,7 +22,7 @@ const val LASSO_MIN_EXTENT_FRACTION = 0.15f
 /** The stroke's shorter bbox side must be at least half of [LASSO_MIN_EXTENT_FRACTION]: a line is not a circle. */
 const val LASSO_MIN_THIN_EXTENT_FRACTION = LASSO_MIN_EXTENT_FRACTION / 2f
 
-/** The end of the stroke must land within this fraction of the bbox diagonal of its start. */
+/** With no self-crossing, the end must land within this fraction of the loop's bbox diagonal of its start. */
 const val LASSO_CLOSE_FRACTION = 0.25f
 
 /** The enclosed area must be at least this fraction of the bbox area (rejects a stroke that doubles back on itself). */
@@ -32,48 +32,115 @@ const val LASSO_MIN_AREA_FRACTION = 0.2f
 const val LASSO_MAX_VERTICES = 64
 
 /**
- * Classifies a finger stroke. [xs]/[ys] are the stroke's points in view pixels of a [viewW] × [viewH]
- * view. Returns the lasso when the stroke has enough extent and roughly closes on its start, else null,
- * which callers treat as a plain tap (the whole frame, the tap point), exactly as before.
+ * Classifies a finger stroke by its LOOP. [xs]/[ys] are the stroke's points in view pixels of a
+ * [viewW] × [viewH] view. Returns the lasso, or null (callers treat that as a plain tap: the whole
+ * frame, the tap point).
+ *
+ * 1. Every self-intersection of the polyline (segment against segment, on the unthinned stroke) closes a
+ *    loop: the crossing point, the path to the crossing's second visit. The tails before and after are
+ *    dropped, so a stroke that starts away from the Doodle and overshoots still takes just the circle.
+ *    Of several loops (a figure-eight, a re-trace) the largest that passes the thresholds wins.
+ * 2. With no usable crossing, the stroke must close: its end must land within [LASSO_CLOSE_FRACTION] of
+ *    the loop's bbox diagonal of the earlier path (the start, or, when the start is a stray tail, the
+ *    nearest earlier vertex). The largest such closed sub-path wins.
+ * Each loop must have the extent ([LASSO_MIN_EXTENT_FRACTION] / [LASSO_MIN_THIN_EXTENT_FRACTION]) and
+ * enclose [LASSO_MIN_AREA_FRACTION] of its own bbox. The returned polygon and centroid come from the loop.
  */
 fun classifyLasso(xs: FloatArray, ys: FloatArray, viewW: Int, viewH: Int): CircleLasso? {
     val n = minOf(xs.size, ys.size)
     if (n < 3 || viewW <= 0 || viewH <= 0) return null
-    var minX = Float.MAX_VALUE
-    var minY = Float.MAX_VALUE
-    var maxX = -Float.MAX_VALUE
-    var maxY = -Float.MAX_VALUE
-    for (i in 0 until n) {
-        if (!xs[i].isFinite() || !ys[i].isFinite()) return null
-        if (xs[i] < minX) minX = xs[i]
-        if (xs[i] > maxX) maxX = xs[i]
-        if (ys[i] < minY) minY = ys[i]
-        if (ys[i] > maxY) maxY = ys[i]
+    for (i in 0 until n) if (!xs[i].isFinite() || !ys[i].isFinite()) return null
+    val shortSide = minOf(viewW, viewH).toFloat()
+
+    var best: FloatArray? = null // interleaved pixel loop
+    var bestArea = 0.0
+
+    // 1. Self-intersections.
+    for (i in 0 until n - 1) {
+        val ax = xs[i].toDouble(); val ay = ys[i].toDouble()
+        val bx = xs[i + 1].toDouble(); val by = ys[i + 1].toDouble()
+        val rx = bx - ax; val ry = by - ay
+        for (j in i + 2 until n - 1) {
+            val cx = xs[j].toDouble(); val cy = ys[j].toDouble()
+            val sx = xs[j + 1] - cx; val sy = ys[j + 1] - cy
+            val den = rx * sy - ry * sx
+            if (Math.abs(den) < 1e-9) continue // parallel or collinear
+            val t = ((cx - ax) * sy - (cy - ay) * sx) / den
+            val u = ((cx - ax) * ry - (cy - ay) * rx) / den
+            if (t < 0.0 || t > 1.0 || u < 0.0 || u > 1.0) continue
+            val m = j - i + 1 // crossing point + vertices i+1..j
+            val loop = FloatArray(m * 2)
+            loop[0] = (ax + t * rx).toFloat()
+            loop[1] = (ay + t * ry).toFloat()
+            for (k in 0 until j - i) {
+                loop[(k + 1) * 2] = xs[i + 1 + k]
+                loop[(k + 1) * 2 + 1] = ys[i + 1 + k]
+            }
+            val a = loopArea(loop, shortSide)
+            if (a > bestArea) { bestArea = a; best = loop }
+        }
+    }
+
+    // 2. No crossing loop: the end closes on an earlier vertex (the start, or past a start tail).
+    if (best == null) {
+        var minX = xs[n - 1]; var maxX = xs[n - 1]; var minY = ys[n - 1]; var maxY = ys[n - 1]
+        var sum = 0.0 // shoelace of the open path k..n-1
+        for (k in n - 2 downTo 0) {
+            minX = minOf(minX, xs[k]); maxX = maxOf(maxX, xs[k])
+            minY = minOf(minY, ys[k]); maxY = maxOf(maxY, ys[k])
+            sum += xs[k].toDouble() * ys[k + 1] - xs[k + 1].toDouble() * ys[k]
+            val diag = Math.hypot((maxX - minX).toDouble(), (maxY - minY).toDouble())
+            val gap = Math.hypot((xs[n - 1] - xs[k]).toDouble(), (ys[n - 1] - ys[k]).toDouble())
+            if (gap > LASSO_CLOSE_FRACTION * diag) continue
+            val area = Math.abs((sum + xs[n - 1].toDouble() * ys[k] - xs[k].toDouble() * ys[n - 1]) / 2.0)
+            if (area <= bestArea) continue
+            val loop = FloatArray((n - k) * 2)
+            for (q in 0 until n - k) { loop[q * 2] = xs[k + q]; loop[q * 2 + 1] = ys[k + q] }
+            if (loopArea(loop, shortSide) > 0.0) { bestArea = area; best = loop }
+        }
+    }
+    val loop = best ?: return null
+
+    // Thin to a bounded vertex count, keeping the first and last points; normalize.
+    val m = loop.size / 2
+    val step = if (m <= LASSO_MAX_VERTICES) 1f else (m - 1).toFloat() / (LASSO_MAX_VERTICES - 1)
+    val count = if (m <= LASSO_MAX_VERTICES) m else LASSO_MAX_VERTICES
+    val poly = FloatArray(count * 2)
+    for (k in 0 until count) {
+        val i = if (k == count - 1) m - 1 else (k * step).toInt()
+        poly[k * 2] = (loop[i * 2] / viewW).coerceIn(0f, 1f)
+        poly[k * 2 + 1] = (loop[i * 2 + 1] / viewH).coerceIn(0f, 1f)
+    }
+    val c = polygonCentroid(poly)
+    return CircleLasso(poly, c[0], c[1])
+}
+
+/**
+ * The absolute enclosed area (pixels²) of the closed pixel loop, or -1 when its bbox misses the extent
+ * thresholds or it encloses less than [LASSO_MIN_AREA_FRACTION] of that bbox.
+ */
+private fun loopArea(loop: FloatArray, shortSide: Float): Double {
+    val m = loop.size / 2
+    if (m < 3) return -1.0
+    var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE
+    var maxX = -Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+    var a = 0.0
+    for (i in 0 until m) {
+        val x = loop[i * 2]; val y = loop[i * 2 + 1]
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+        val j = (i + 1) % m
+        a += x.toDouble() * loop[j * 2 + 1] - loop[j * 2].toDouble() * y
     }
     val bw = maxX - minX
     val bh = maxY - minY
-    val shortSide = minOf(viewW, viewH).toFloat()
-    if (maxOf(bw, bh) < LASSO_MIN_EXTENT_FRACTION * shortSide) return null
-    if (minOf(bw, bh) < LASSO_MIN_THIN_EXTENT_FRACTION * shortSide) return null
-    val diag = Math.hypot(bw.toDouble(), bh.toDouble()).toFloat()
-    val gap = Math.hypot((xs[n - 1] - xs[0]).toDouble(), (ys[n - 1] - ys[0]).toDouble()).toFloat()
-    if (gap > LASSO_CLOSE_FRACTION * diag) return null
-
-    // Thin to a bounded vertex count, keeping the first and last points.
-    val step = if (n <= LASSO_MAX_VERTICES) 1f else (n - 1).toFloat() / (LASSO_MAX_VERTICES - 1)
-    val count = if (n <= LASSO_MAX_VERTICES) n else LASSO_MAX_VERTICES
-    val poly = FloatArray(count * 2)
-    for (k in 0 until count) {
-        val i = if (k == count - 1) n - 1 else (k * step).toInt()
-        poly[k * 2] = (xs[i] / viewW).coerceIn(0f, 1f)
-        poly[k * 2 + 1] = (ys[i] / viewH).coerceIn(0f, 1f)
-    }
-
-    val area = polygonArea(poly)
-    val bboxArea = (bw / viewW) * (bh / viewH)
-    if (bboxArea <= 0f || Math.abs(area) < LASSO_MIN_AREA_FRACTION * bboxArea) return null
-    val c = polygonCentroid(poly)
-    return CircleLasso(poly, c[0], c[1])
+    if (maxOf(bw, bh) < LASSO_MIN_EXTENT_FRACTION * shortSide) return -1.0
+    if (minOf(bw, bh) < LASSO_MIN_THIN_EXTENT_FRACTION * shortSide) return -1.0
+    val area = Math.abs(a / 2.0)
+    if (area < LASSO_MIN_AREA_FRACTION * bw.toDouble() * bh) return -1.0
+    return area
 }
 
 /** Signed shoelace area of [poly] (normalized units squared). */

@@ -2156,7 +2156,6 @@ class MainActivity : AppCompatActivity() {
                                     onConfirm = { editorViewModel.confirmReplaceDesign() },
                                     dismissLabel = stringResource(DesignR.string.dialog_cancel),
                                     onDismiss = { editorViewModel.cancelReplaceDesign() },
-                                    destructive = true,
                                 ) {
                                     com.hereliesaz.graffitixr.design.components.GxrDialogText(stringResource(DesignR.string.replace_design_text))
                                 }

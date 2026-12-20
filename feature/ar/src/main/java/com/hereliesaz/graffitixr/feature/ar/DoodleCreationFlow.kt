@@ -469,21 +469,17 @@ private fun FeatureSelectionReview(
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            val chipColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-            com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onRetake) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = strings.common.retake,
-                    tint = chipColors.onUnselected,
-                )
-            }
-            com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onConfirm, selected = true) {
-                Icon(
-                    Icons.Default.Check,
-                    contentDescription = stringResource(DesignR.string.doodle_cd_confirm),
-                    tint = chipColors.onSelected,
-                )
-            }
+            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                onClick = onRetake,
+                icon = Icons.Default.Refresh,
+                contentDescription = strings.common.retake,
+            )
+            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                onClick = onConfirm,
+                icon = Icons.Default.Check,
+                contentDescription = stringResource(DesignR.string.doodle_cd_confirm),
+                selected = true,
+            )
         }
     }
 }

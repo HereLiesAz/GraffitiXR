@@ -26,11 +26,13 @@ private val LassoColor = Color(0xFF00FFFF)
  * lasso: [onPoints] streams the stroke so it can be drawn live, and on release, if it has the extent and
  * closes on its start (see `classifyLasso`), [onCapture] gets the polygon's centroid and the polygon
  * (normalized screen coordinates). A drag that is not a circle falls back to a tap at its end point.
- * [onPoints] is called with an empty list when the gesture ends so the overlay clears.
+ * [onPoints] is called with an empty list when the gesture ends so the overlay clears. When a loop was
+ * taken, [onLoop] gets the whole stroke and the loop (view pixels) just before [onCapture].
  */
 suspend fun PointerInputScope.detectCircleOrTap(
     onPoints: (List<Offset>) -> Unit,
     onCapture: (nx: Float, ny: Float, polygon: FloatArray?) -> Unit,
+    onLoop: (stroke: List<Offset>, loop: List<Offset>) -> Unit = { _, _ -> },
 ) {
     val w = size.width
     val h = size.height
@@ -69,6 +71,11 @@ suspend fun PointerInputScope.detectCircleOrTap(
                 w, h,
             )
             if (lasso != null) {
+                // The detected loop in view pixels, so the overlay can show what was taken.
+                onLoop(
+                    path.toList(),
+                    List(lasso.polygon.size / 2) { Offset(lasso.polygon[it * 2] * w, lasso.polygon[it * 2 + 1] * h) },
+                )
                 onCapture(lasso.centroidX, lasso.centroidY, lasso.polygon)
                 return@awaitEachGesture
             }
@@ -94,6 +101,34 @@ fun CircleLassoOverlay(points: List<Offset>, modifier: Modifier = Modifier) {
             LassoColor.copy(alpha = 0.5f),
             points.last(), points.first(),
             strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * What was taken: the whole [stroke] dimmed and the detected [loop] drawn thick in the capture accent,
+ * fading out with [alpha] (1 → 0 over about 400 ms, driven by the caller). Draws nothing when empty.
+ */
+@Composable
+fun CircleLoopHighlight(stroke: List<Offset>, loop: List<Offset>, alpha: Float, modifier: Modifier = Modifier) {
+    if (stroke.size < 2 || loop.size < 3 || alpha <= 0f) return
+    Canvas(modifier.fillMaxSize()) {
+        val tails = Path().apply {
+            moveTo(stroke[0].x, stroke[0].y)
+            for (i in 1 until stroke.size) lineTo(stroke[i].x, stroke[i].y)
+        }
+        drawPath(
+            tails, LassoColor.copy(alpha = 0.3f * alpha),
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        val loopPath = Path().apply {
+            moveTo(loop[0].x, loop[0].y)
+            for (i in 1 until loop.size) lineTo(loop[i].x, loop[i].y)
+            close()
+        }
+        drawPath(
+            loopPath, LassoColor.copy(alpha = alpha),
+            style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }

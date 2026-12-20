@@ -84,6 +84,9 @@ object GxrConvey {
 
     /** The outline every chip and card wears: the former UI's rectangle-with-an-outline, in the accent. */
     val OutlineWidth = 1.5.dp
+
+    /** The one height of every text control (chip, button, stage switch). Icon buttons have no box. */
+    val ControlHeight = 44.dp
     val ControlShape = ConveyShapeSet.Rectangle.control
 
     /** Bone number on a raised ink disc, accent outline, dot and line. */

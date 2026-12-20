@@ -1,12 +1,18 @@
 package com.hereliesaz.graffitixr.design.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.hereliesaz.graffitixr.design.convey.GxrConvey
 import com.hereliesaz.graffitixr.design.theme.BrandColors
 import compose.conveyance.foundation.ConveyChip
+import compose.conveyance.tokens.ConveySize
 
 /**
  * The app's one chip: a [ConveyChip] in the app's colours, with the accent outline convey draws on the
@@ -23,7 +29,16 @@ fun GxrChip(
 ) {
     val colors = GxrConvey.chipColors
     ConveyChip(
-        label = label,
+        // ConveyChip draws at its label's natural height, so the label's text style set the chip's height.
+        // The label carries the one shared height instead: a fixed minimum, content centred, one text style.
+        label = {
+            Box(
+                Modifier.heightIn(min = GxrConvey.ControlHeight - ConveySize.Small * 2),
+                contentAlignment = Alignment.Center,
+            ) {
+                ProvideTextStyle(MaterialTheme.typography.labelLarge, label)
+            }
+        },
         modifier = modifier,
         selected = selected,
         onClick = onClick,

@@ -71,6 +71,6 @@ fun StageSwitch(
     }
 }
 
-internal val StageSwitchHeight = 44.dp
+internal val StageSwitchHeight = GxrConvey.ControlHeight
 internal val StageSwitchButtonHeight = 36.dp
 private val StageSwitchInset = 4.dp

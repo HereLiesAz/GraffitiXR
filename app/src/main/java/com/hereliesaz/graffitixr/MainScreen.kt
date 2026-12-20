@@ -56,6 +56,7 @@ import com.hereliesaz.graffitixr.common.model.FeedbackEvent
 import com.hereliesaz.graffitixr.feature.ar.ArViewModel
 import com.hereliesaz.graffitixr.feature.ar.CameraPreview
 import com.hereliesaz.graffitixr.feature.ar.CircleLassoOverlay
+import com.hereliesaz.graffitixr.feature.ar.CircleLoopHighlight
 import com.hereliesaz.graffitixr.feature.ar.detectCircleOrTap
 import com.hereliesaz.graffitixr.feature.ar.takePictureAsBitmap
 import com.hereliesaz.graffitixr.feature.ar.rendering.ArRenderer
@@ -1045,6 +1046,18 @@ fun MainScreen(
         var lassoPoints by remember { mutableStateOf<List<androidx.compose.ui.geometry.Offset>>(emptyList()) }
         // The stroke clears once the capture is requested (or cancelled), so none lingers over the next one.
         LaunchedEffect(isWaitingForTap) { lassoPoints = emptyList() }
+        // The loop that was taken (stroke, loop), shown for about 400 ms after release, fading out.
+        var takenLoop by remember {
+            mutableStateOf<Pair<List<androidx.compose.ui.geometry.Offset>, List<androidx.compose.ui.geometry.Offset>>?>(null)
+        }
+        val takenAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(takenLoop) {
+            if (takenLoop != null) {
+                takenAlpha.snapTo(1f)
+                takenAlpha.animateTo(0f, androidx.compose.animation.core.tween(400))
+                takenLoop = null
+            }
+        }
         if (isCameraActive) {
             Box(
                 modifier = Modifier
@@ -1150,6 +1163,7 @@ fun MainScreen(
                                 // circle) behaves exactly as the old tap did.
                                 detectCircleOrTap(
                                     onPoints = { pts -> lassoPoints = pts },
+                                    onLoop = { stroke, loop -> takenLoop = stroke to loop },
                                     onCapture = { nx, ny, polygon ->
                                         // The pixel size lets standalone undo the FILL_CENTER preview
                                         // crop; this Box and CameraPreview both fill the same screen.
@@ -1215,6 +1229,9 @@ fun MainScreen(
             ) {}
             // The lasso being drawn; empty (nothing drawn) outside Doodle capture and after release.
             if (isWaitingForTap) CircleLassoOverlay(lassoPoints)
+            // After release: the loop that was taken, highlighted, fading (outside the waiting gate, since
+            // the capture clears it at once).
+            takenLoop?.let { (stroke, loop) -> CircleLoopHighlight(stroke, loop, takenAlpha.value) }
         }
 
         if (uiState.isLoading && !isExporting) {

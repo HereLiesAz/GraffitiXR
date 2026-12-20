@@ -280,9 +280,11 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClose) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.common.close)
-                        }
+                        com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                            onClick = onClose,
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.common.close,
+                        )
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
