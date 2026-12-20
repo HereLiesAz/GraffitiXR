@@ -157,3 +157,5 @@ A tap, or a release before the hold completes, on a project's delete control say
 ## Popups and sheets
 
 `GxrPopup` is a real popup: a small black panel with the accent outline floating over a dimmed screen, actions at its foot, tap outside or Back to dismiss. It is for quick questions (the project name). `GxrDialog` stays the full-screen convey sheet for longer content (first-run photo, replace design, stencil layers). The project-name entry is a popup, not a screen.
+
+Capture belongs to Place. Because the chrome stays up during capture, tapping Picture or Paint ends a running Doodle or Edges capture; the capture hint, shutter and Cancel are never drawn over the Picture stage or the tone tray.

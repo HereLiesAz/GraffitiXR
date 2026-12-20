@@ -2458,6 +2458,11 @@ class MainActivity : AppCompatActivity() {
                             if (mainUiState.isWaitingForTap) mainViewModel.cancelTapMode()
                             if (!arUiState.outline.active) arViewModel.startOutline()
                         },
+                        // Picture and Paint are not capture stages: tapping one ends a running Doodle or Edges capture.
+                        onLeavePlace = {
+                            if (mainUiState.isWaitingForTap) mainViewModel.cancelTapMode()
+                            if (arUiState.outline.active) arViewModel.cancelOutline()
+                        },
                     )
                 }
 

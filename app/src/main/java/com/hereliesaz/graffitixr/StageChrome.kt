@@ -350,6 +350,7 @@ internal fun StageChromeHost(
     doodleCapturing: Boolean = false,
     existingDoodle: Boolean = false,
     onCaptureHintShown: (Boolean) -> Unit = {},
+    onLeavePlace: () -> Unit = {},
     areaMode: Boolean = false,
     onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
@@ -440,6 +441,11 @@ internal fun StageChromeHost(
     val chipsShown = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP
     val captureHintShown = doodleCapturing && areaChip != null && chipsShown
     LaunchedEffect(captureHintShown) { onCaptureHintShown(captureHintShown) }
+    // A capture (Doodle or Edges) belongs to Place. The chrome stays up during capture, so tapping Picture or Paint
+    // used to leave the capture screen's hint and shutter drawn over the picture and the tray: leaving Place ends it.
+    LaunchedEffect(stage, doodleCapturing, outlining) {
+        if ((stage == Stage.PICTURE || stage == Stage.PAINT) && (doodleCapturing || outlining)) onLeavePlace()
+    }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCaptureHintShown(false) } }
     val captureHintText = if (captureHintShown) stringResource(DesignR.string.doodle_circle_or_edges_hint) else null
     StageChrome(
