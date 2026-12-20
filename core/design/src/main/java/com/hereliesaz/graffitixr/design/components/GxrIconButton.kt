@@ -1,22 +1,18 @@
 package com.hereliesaz.graffitixr.design.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import com.hereliesaz.graffitixr.design.theme.BrandColors
+import com.hereliesaz.graffitixr.design.convey.GxrConvey
 
 /**
- * The app's one icon-only button: no box, no fill, no outline. A 48 dp touch target holding the icon,
- * tinted Mute when off and the accent when [selected]. A [Role.Switch] shows its on state by tint alone
- * (and to a screen reader as a toggle). Text buttons stay [GxrChip]s; an icon needs no box.
+ * The app's one icon-only button: a [GxrChip] holding an icon, so it keeps the outlined box and shares the
+ * one control height ([GxrConvey.ControlHeight]) with every text chip. The icon takes the chip's content
+ * colour (on-selected when [selected], on-unselected otherwise) unless [tint] is given. A [Role.Switch]
+ * is announced as a toggle.
  */
 @Composable
 fun GxrIconButton(
@@ -26,18 +22,14 @@ fun GxrIconButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     role: Role = Role.Button,
-    tint: androidx.compose.ui.graphics.Color? = null,
+    tint: Color? = null,
 ) {
-    val color = tint ?: if (selected) BrandColors.Accent else BrandColors.Mute
-    val press = if (role == Role.Switch) {
-        Modifier.toggleable(value = selected, role = role, onValueChange = { onClick() })
-    } else {
-        Modifier.clickable(role = role, onClick = onClick)
-    }
-    Box(modifier = modifier.size(GxrIconButtonTarget).then(press), contentAlignment = Alignment.Center) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = color)
+    val colors = GxrConvey.chipColors
+    GxrChip(onClick = onClick, modifier = modifier, selected = selected, role = role) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint ?: if (selected) colors.onSelected else colors.onUnselected,
+        )
     }
 }
-
-/** Touch target of an icon button. */
-val GxrIconButtonTarget = 48.dp
