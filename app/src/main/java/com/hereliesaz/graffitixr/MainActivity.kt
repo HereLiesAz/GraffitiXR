@@ -1586,6 +1586,7 @@ class MainActivity : AppCompatActivity() {
                             if (mainUiState.isTouchLocked) {
                                 var showUnlockInstructions by remember(mainUiState.isTouchLocked) { mutableStateOf(true) }
                                 // Bumped on every finger-down; three within 1.5 s count as rapid touching.
+                                val lockScope = rememberCoroutineScope()
                                 var touchTimes by remember(mainUiState.isTouchLocked) { mutableStateOf(listOf<Long>()) }
                                 var hintNonce by remember(mainUiState.isTouchLocked) { mutableStateOf(0) }
                                 LaunchedEffect(hintNonce) {
@@ -1603,6 +1604,18 @@ class MainActivity : AppCompatActivity() {
                                 }, onOpacityDelta = { d ->
                                     val cur = editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f
                                     editorViewModel.onOpacityChanged((cur + d).coerceIn(0f, 1f))
+                                }, onGestureEnd = { curtainUsed, opacityUsed ->
+                                    // Lifting the finger drops the curtain; a new opacity stays, but fades in to it from full.
+                                    if (curtainUsed) editorViewModel.onPaintCurtainChanged(com.hereliesaz.graffitixr.common.gesture.Curtain.NONE)
+                                    if (opacityUsed) {
+                                        val target = editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f
+                                        lockScope.launch {
+                                            val fade = androidx.compose.animation.core.Animatable(1f)
+                                            fade.animateTo(target, androidx.compose.animation.core.tween(600)) {
+                                                editorViewModel.onOpacityChanged(value)
+                                            }
+                                        }
+                                    }
                                 }, onTouchDown = {
                                     val now = android.os.SystemClock.uptimeMillis()
                                     touchTimes = (touchTimes + now).filter { now - it <= 1500 }
