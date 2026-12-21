@@ -69,7 +69,7 @@ fun ProjectLibraryScreen(
     strings: AppStrings,
     isLoading: Boolean = false,
     // The Library is the app's start destination and has no rail (ConfigureRailItems is gated on
-    // !showLibrary, so proj.settings is unreachable from here) — a new user needing a different
+    // !showLibrary, so the Settings entry is unreachable from here) — a new user needing a different
     // language or handedness before creating a project had no way to change either. Defaults to a
     // no-op so existing previews/tests that don't care about Settings don't need to supply it.
     onOpenSettings: () -> Unit = {},

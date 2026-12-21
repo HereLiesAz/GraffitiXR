@@ -336,7 +336,6 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Projiser kunstverket ditt på en ekte vegg eller et lerret ved hjelp av AR eller et grunnleggende kameraoverlegg. \n\nLag raskt en mockup på et bilde for å vise hvordan det fullførte arbeidet vil se ut. \n\nEller spor et bilde på papir ved å bruke enheten som en lysboks.</string>
     <string name="lib_new_project">Ny</string>
     <string name="lib_import_project">Import</string>
     <string name="lib_no_projects">Ingen prosjekter ennå</string>

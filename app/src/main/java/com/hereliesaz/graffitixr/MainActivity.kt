@@ -185,7 +185,6 @@ private const val PROXIMITY_NEAR_CM = 3f
 
 /** Saved-state key for a shared-in image still waiting for a project to land in. */
 private const val STATE_PENDING_SHARED_IMAGE = "pending_shared_image"
-private const val STATE_PENDING_SHARED_STENCIL = "pending_shared_stencil"
 private const val STATE_PENDING_GALLERY_EXPORT = "pending_gallery_export"
 
 /**
@@ -242,6 +241,8 @@ class MainActivity : AppCompatActivity() {
     var showSaveDialog by mutableStateOf(false)
     private var isSavingProject by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
+    // Bumped by the frozen lock icon: asks the unfreeze hint to show.
+    var unlockHintTick by mutableStateOf(0)
     var hasCameraPermission by mutableStateOf(false)
     var isExporting by mutableStateOf(false)
     // Crash report captured on the previous run (native SIGSEGV and/or JVM), shown on launch.
@@ -252,7 +253,8 @@ class MainActivity : AppCompatActivity() {
     // Interop: an image handed in via ACTION_SEND (e.g. an edited overlay returning from Graffux),
     // consumed once by the editor as the project's design. Set from the launch intent / onNewIntent.
     private var incomingSharedImage by mutableStateOf<Uri?>(null)
-    private var incomingSharedStencil by mutableStateOf<Uri?>(null)
+    // A Graffux .fux project handed in by ACTION_SEND: imported as a new project, then opened.
+    private var incomingSharedFux by mutableStateOf<Uri?>(null)
 
     /**
      * Copies the diagnostic report to the clipboard and offers the whole bundle to a share sheet.
@@ -356,7 +358,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         if (SharedImageIntentPolicy.shouldConsume(isRestoredInstance = false, launchFlags = intent.flags)) {
             incomingImageUri(intent)?.let { incomingSharedImage = it }
-            incomingStencilPackUri(intent)?.let { incomingSharedStencil = it }
+            incomingFuxUri(intent)?.let { incomingSharedFux = it }
         }
         markShareHandled(intent)
     }
@@ -367,7 +369,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun markShareHandled(intent: Intent?) {
         if (intent == null ||
-            (incomingImageUri(intent) == null && incomingStencilPackUri(intent) == null)) return
+            (incomingImageUri(intent) == null && incomingFuxUri(intent) == null)) return
         intent.removeExtra(Intent.EXTRA_STREAM)
         intent.data = null
         intent.action = null
@@ -378,7 +380,6 @@ class MainActivity : AppCompatActivity() {
         // A share still waiting for a project survives recreation (locale switch, process death)
         // through saved state — the launch intent is NOT re-read on restore (see onCreate).
         incomingSharedImage?.let { outState.putParcelable(STATE_PENDING_SHARED_IMAGE, it) }
-        incomingSharedStencil?.let { outState.putParcelable(STATE_PENDING_SHARED_STENCIL, it) }
         // An export waiting on the storage-permission dialog survives recreation as a plain value.
         pendingGalleryExport?.let { outState.putString(STATE_PENDING_GALLERY_EXPORT, it.name) }
     }
@@ -389,10 +390,9 @@ class MainActivity : AppCompatActivity() {
      * without an image MIME type is ignored. The sender grants read permission on the Uri, so the
      * editor's ContentResolver load succeeds.
      */
-    /** Receive a StencilPack through the same narrowly scoped content-URI share contract. */
-    private fun incomingStencilPackUri(intent: Intent?): Uri? {
-        if (intent?.action != Intent.ACTION_SEND ||
-            intent.type != "application/vnd.hereliesaz.stencilpack+zip") return null
+    /** Receive a Graffux `.fux` project (a zip of project.json and its layer PNGs) through the content-URI share contract. */
+    private fun incomingFuxUri(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "application/vnd.hereliesaz.fux+zip") return null
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return null
         return uri.takeIf {
             it.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
@@ -474,14 +474,8 @@ class MainActivity : AppCompatActivity() {
                 androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_IMAGE, Uri::class.java)
             }
         }
-        incomingSharedStencil = if (
-            SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)
-        ) {
-            incomingStencilPackUri(intent)
-        } else {
-            savedInstanceState?.let {
-                androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_STENCIL, Uri::class.java)
-            }
+        if (SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)) {
+            incomingFuxUri(intent)?.let { incomingSharedFux = it }
         }
         markShareHandled(intent)
         pendingGalleryExport = GalleryExportRequest.fromSavedName(
@@ -697,7 +691,6 @@ class MainActivity : AppCompatActivity() {
                 // on exactly the launch path it exists for. Hold the Uri until the user opens or
                 // creates a project, then add it.
                 val sharedImage = incomingSharedImage
-                val sharedStencil = incomingSharedStencil
                 val projectIdForShare = editorUiState.projectId
                 // Also held while frozen: adding it raises the replace prompt, which would take the
                 // touches Freeze exists to refuse. It lands on unlock.
@@ -712,13 +705,15 @@ class MainActivity : AppCompatActivity() {
                 // them on the library screen wondering whether the share worked. (`context` proper is
                 // declared further down this composable, so capture the local here.)
                 val shareToastContext = LocalContext.current
-                LaunchedEffect(sharedStencil, projectIdForShare, shareFrozen) {
-                    if (sharedStencil != null && projectIdForShare != null && !shareFrozen) {
-                        editorViewModel.onImportStencilPack(sharedStencil)
-                        incomingSharedStencil = null
+                // A .fux needs no open project: it is one, so it is imported and opened.
+                val sharedFux = incomingSharedFux
+                LaunchedEffect(sharedFux) {
+                    if (sharedFux != null) {
+                        dashboardViewModel.importProject(sharedFux, openAfter = true)
+                        incomingSharedFux = null
                     }
                 }
-                val sharePending = (sharedImage != null || sharedStencil != null) && projectIdForShare == null
+                val sharePending = sharedImage != null && projectIdForShare == null
                 LaunchedEffect(sharePending) {
                     if (sharePending) {
                         com.hereliesaz.graffitixr.design.feedback.HudMessages.show(shareToastContext.getString(DesignR.string.shared_image_pick_project), long = true)
@@ -1618,6 +1613,9 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 var touchTimes by remember(mainUiState.isTouchLocked) { mutableStateOf(listOf<Long>()) }
                                 var hintNonce by remember(mainUiState.isTouchLocked) { mutableStateOf(0) }
+                                LaunchedEffect(unlockHintTick) {
+                                    if (unlockHintTick > 0) { showUnlockInstructions = true; hintNonce++ }
+                                }
                                 LaunchedEffect(hintNonce) {
                                     kotlinx.coroutines.delay(3000)
                                     showUnlockInstructions = false
@@ -2251,7 +2249,19 @@ class MainActivity : AppCompatActivity() {
                                                             contentDescription = sheet.name,
                                                             minTouchTarget = compose.conveyance.tokens.ConveySize.Component.MinTouchTarget,
                                                         )
-                                                        Text(sheet.name)
+                                                        // Tap a layer's name to point the adjustments panel at it alone; tap it again for
+                                                        // the whole picture. Moving, scaling and rotating always apply to every layer.
+                                                        val picked = editorUiState.selectedStencilSheet == index
+                                                        Text(
+                                                            text = sheet.name,
+                                                            color = if (picked) com.hereliesaz.graffitixr.design.theme.BrandColors.Accent else Color.Unspecified,
+                                                            fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .heightIn(min = 48.dp)
+                                                                .clickable { editorViewModel.onSelectStencilSheet(if (picked) null else index) }
+                                                                .wrapContentHeight(Alignment.CenterVertically),
+                                                        )
                                                     }
                                                 }
                                             } else {
@@ -2482,6 +2492,8 @@ class MainActivity : AppCompatActivity() {
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
                         onCaptureHintShown = { chromeCaptureHint = it },
+                        frozen = mainUiState.isTouchLocked,
+                        onUnlockHint = { unlockHintTick++ },
                         existingDoodle = mainUiState.hasExistingDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
@@ -2529,7 +2541,9 @@ class MainActivity : AppCompatActivity() {
                 // rail back. Drawn as the last sibling in the theme Surface, so it sits on top of the
                 // host layout and the rail it renders. Unlock stays volume-key only (key events don't
                 // go through this), matching the existing touch lock.
-                if (mainUiState.isTouchLocked || (proximityLockActive && pocketed)) {
+                // Frozen is not here: its own overlay (TouchLockOverlay, lower in the tree) takes the touches, and a
+                // blanket layer above it would starve it of the curtain, opacity and rapid-touch gestures.
+                if (proximityLockActive && pocketed) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -2698,20 +2712,12 @@ class MainActivity : AppCompatActivity() {
         // the AR-stall fallback all navigate directly, never through a rail tap, so without this
         // the host stayed collapsed and both Open and the guidance callout that points at it
         // ("Tap 'Open' to add your first layer") were unreachable/invisible on a first run.
-        azRailHostItem(
-                id = "mode.design",
-                text = navStrings.design,
-                route = EditorMode.DESIGN.name,
-                disabled = showLibrary,
-                // Open from the start and never closed by a mode change: Design's tools stay
-                // reachable while AR/Overlay/Mockup/Trace swap below it. Only a tap on Design folds it.
-            )
+        // No Design folder: its entries stand on their own, and Stencil is offered in every mode.
         // Open — opens an image picker so the chosen image lands as a new layer, staying in the
             // current mode (the layer is shared across every mode). Only ensures a project exists
             // first, since onAddLayer silently no-ops without one.
-            azRailSubItem(
+            azRailHostItem(
                 id = "item.open",
-                hostId = railHostOf("item.open"),
                 text = navStrings.open,
                 disabled = showLibrary,
                 onClick = {
@@ -2721,16 +2727,21 @@ class MainActivity : AppCompatActivity() {
             )
             // The stencil item owns the sheet-visibility manager, never stencil generation.
             // Without a stencil loaded, it opens the separate Stencil Artist app: its Play listing for a Play install, else its project page.
-            azRailSubItem(
+            azRailHostItem(
                 id = "design.stencil",
-                hostId = railHostOf("design.stencil"),
                 text = navStrings.stencil,
                 disabled = showLibrary,
                 onClick = {
                     if (editorUiState.design?.isStencil == true) {
                         onManageStencilLayers()
                     } else {
-                        StencilArtistLink.open(context)
+                        // The picture the user chose goes to Stencil Artist; the finished Graffux project (.fux) comes back
+                        // as a Graffux .fux (incomingFuxUri), which opens as a new project with every layer.
+                        StencilArtistLink.sendImage(
+                            context,
+                            editorUiState.design?.uri,
+                            (context as? androidx.activity.ComponentActivity)?.lifecycleScope,
+                        )
                     }
                 },
             )
@@ -2739,9 +2750,8 @@ class MainActivity : AppCompatActivity() {
             // no opener (so add-a-layer was one-way — nothing could remove, rename, reorder or hide
             // one), the adjust and colour-balance panels had no toggle outside a Mode, and per-layer
             // invert had no control at all.
-            azRailSubHostItem(
+            azRailHostItem(
                 id = "host.design",
-                hostId = railHostOf("host.design"),
                 text = navStrings.edit,
                 disabled = showLibrary,
             )
@@ -3145,9 +3155,9 @@ class MainActivity : AppCompatActivity() {
                 disabled = showLibrary,
                 onClick = onLoadRequested,
             )
-            azRailSubItem(
-                id = "proj.settings",
-                hostId = railHostOf("proj.settings"),
+            // Settings: its own entry, last, so it sits at the bottom of the menu (nearest the trigger).
+            azRailHostItem(
+                id = "settings",
                 text = navStrings.settings,
                 disabled = showLibrary,
                 onClick = { showSettings = true },

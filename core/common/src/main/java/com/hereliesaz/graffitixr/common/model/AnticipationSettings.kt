@@ -58,18 +58,18 @@ data class AnticipationSettings(
         // circles at 30° and 60° on six meridians 60° apart. Six half-spheres reach a sixth of the
         // capture distance, where the artist works.
         const val DEFAULT_DISTANCE = 6
-        const val DEFAULT_LATITUDE = 6
+        const val DEFAULT_LATITUDE = 2
         const val DEFAULT_LONGITUDE = 2
-        // The sensors turn the frame upright before a search: one roll serves.
-        const val DEFAULT_ROLL = 1
+        // Two rolls: upright and turned half way round.
+        const val DEFAULT_ROLL = 2
         const val DEFAULT_BATTERY_WEIGHT = 0.5f
         const val DEFAULT_HEAT_WEIGHT = 1f
         const val DEFAULT_COMPUTE_WEIGHT = 0.5f
 
         const val MAX_DISTANCE = 6
-        const val MAX_LATITUDE = 24
-        const val MAX_LONGITUDE = 6
-        const val MAX_ROLL = 12
+        const val MAX_LATITUDE = 5
+        const val MAX_LONGITUDE = 5
+        const val MAX_ROLL = 5
 
         val DEFAULT = AnticipationSettings()
 

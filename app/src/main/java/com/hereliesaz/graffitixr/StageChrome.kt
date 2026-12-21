@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
@@ -105,6 +106,8 @@ internal fun StageChrome(
     onTrayDismiss: () -> Unit,
     trayValues: PaintTrayValues,
     trayHandlers: PaintTrayHandlers,
+    /** Names what the tray is adjusting when it is one imported stencil sheet, not the whole design. */
+    trayTarget: String? = null,
     pointsState: ChipState?,
     edgesState: ChipState?,
     mockupState: ChipState?,
@@ -126,8 +129,47 @@ internal fun StageChrome(
     onUndo: () -> Unit = {},
     onRedo: () -> Unit = {},
     onReset: () -> Unit = {},
+    /** Frozen: the chrome is the flashlight (still usable) and a lock icon that answers with the unfreeze hint. */
+    frozen: Boolean = false,
+    onUnlockHint: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    if (frozen) {
+        GxrConveyTheme {
+            Box(modifier.fillMaxSize()) {
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
+                        .padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
+                    horizontalArrangement = if (isRightHanded) Arrangement.End else Arrangement.Start,
+                ) {
+                    // The flashlight keeps its corner and keeps working: frozen should not make the light go dark.
+                    // The lock beside it only shows the key combo; unfreezing stays on the volume keys.
+                    val lock: @Composable () -> Unit = {
+                        com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                            onClick = onUnlockHint,
+                            icon = Icons.Outlined.Lock,
+                            contentDescription = stringResource(DesignR.string.unlock_hint),
+                        )
+                    }
+                    val light: @Composable () -> Unit = {
+                        if (flashlightAvailable) {
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                                onClick = onFlashlight,
+                                icon = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
+                                contentDescription = stringResource(DesignR.string.nav_light),
+                                selected = flashlightOn,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isRightHanded) { lock(); light() } else { light(); lock() }
+                    }
+                }
+            }
+        }
+        return
+    }
     // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
     // no value changing, for IDLE_HIDE_MS.
     var trayPressed by remember { mutableStateOf(false) }
@@ -188,6 +230,14 @@ internal fun StageChrome(
                                 }
                             }
                     ) {
+                        if (trayTarget != null) {
+                            Text(
+                                text = trayTarget,
+                                color = BrandColors.Accent,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
                         PaintTray(
                             showOpacity = stage == Stage.PAINT || overlayTools,
                             showGrid = stage == Stage.PAINT,
@@ -315,7 +365,7 @@ private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (St
     val actions = mutableMapOf<Any, () -> Unit>()
     fun item(e: ToolEntry, withKids: Boolean = true): compose.conveyance.foundation.ConveyMenuItem {
         val selected = e.active || (e.route != null && e.route == currentRoute)
-        actions[e.id] = { if (e.hostId == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
+        actions[e.id] = { if (e.hostId == null && e.onClick == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
         val kids = if (withKids) childrenOf[e.id].orEmpty().map { item(it) } else emptyList()
         return compose.conveyance.foundation.ConveyMenuItem(
             label = e.text,
@@ -328,7 +378,7 @@ private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (St
         val kids = childrenOf[host.id].orEmpty()
         val routeOpen = host.route != null && host.route !in CHROME_OWNED_MODES
         when {
-            kids.isEmpty() -> if (routeOpen) item(host) else null
+            kids.isEmpty() -> if (routeOpen || host.onClick != null) item(host) else null
             else -> compose.conveyance.foundation.ConveyMenuItem(
                 label = host.text,
                 key = host.id,
@@ -372,6 +422,8 @@ internal fun StageChromeHost(
     onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
     onAreaMode: () -> Unit = {},
+    frozen: Boolean = false,
+    onUnlockHint: () -> Unit = {},
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -382,7 +434,16 @@ internal fun StageChromeHost(
     val design = editorUiState.design
     // Where the tone handlers write decides where the tray reads (see EditorViewModel
     // dispatchModeAdjustIfInMode): the picture itself in Design, the mode's adjustment in every other mode.
-    val adj = if (mode == com.hereliesaz.graffitixr.common.model.EditorMode.DESIGN && design != null) {
+    // One imported sheet selected: the tray edits that sheet. Its transforms still belong to the whole design.
+    val sheet = design?.stencilSheets?.getOrNull(editorUiState.selectedStencilSheet ?: -1)
+    val adj = if (sheet != null) {
+        com.hereliesaz.graffitixr.common.model.ModeAdjustment(
+            opacity = sheet.opacity,
+            brightness = sheet.brightness,
+            contrast = sheet.contrast,
+            saturation = sheet.saturation,
+        )
+    } else if (mode == com.hereliesaz.graffitixr.common.model.EditorMode.DESIGN && design != null) {
         com.hereliesaz.graffitixr.common.model.ModeAdjustment(
             opacity = design.opacity,
             brightness = design.brightness,
@@ -495,16 +556,17 @@ internal fun StageChromeHost(
             brightness = adj.brightness,
             contrast = adj.contrast,
             saturation = adj.saturation,
-            invert = design?.isInverted == true,
+            invert = if (sheet != null) sheet.inverted else design?.isInverted == true,
             lines = design?.isSketch == true,
             grid = editorUiState.showPlaneGrids,
         ),
+        trayTarget = sheet?.name,
         trayHandlers = PaintTrayHandlers(
             onOpacity = { editorViewModel.onOpacityChanged(it) },
             onBrightness = { editorViewModel.onBrightnessChanged(it) },
             onContrast = { editorViewModel.onContrastChanged(it) },
             onSaturation = { editorViewModel.onSaturationChanged(it) },
-            onInvert = { if (it != (design?.isInverted == true)) editorViewModel.onToggleInvert() },
+            onInvert = { if (it != (if (sheet != null) sheet.inverted else design?.isInverted == true)) editorViewModel.onToggleInvert() },
             onLines = { if (it != (design?.isSketch == true)) editorViewModel.onToggleOutline() },
             onGrid = { if (it != editorUiState.showPlaneGrids) editorViewModel.togglePlaneGrids() },
         ),
@@ -533,5 +595,7 @@ internal fun StageChromeHost(
         onUndo = { editorViewModel.onUndoClicked() },
         onRedo = { editorViewModel.onRedoClicked() },
         onReset = { editorViewModel.onResetClicked() },
+        frozen = frozen,
+        onUnlockHint = onUnlockHint,
     )
 }

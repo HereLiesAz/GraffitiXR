@@ -336,7 +336,6 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Projizieren Sie Ihr Kunstwerk mithilfe von AR oder einem einfachen Kamera-Overlay auf eine echte Wand oder Leinwand. \n\nErstellen Sie schnell ein Mockup auf einem Foto, um zu zeigen, wie das fertige Werk aussehen wird. \n\nOder pausen Sie ein Bild auf Papier ab, indem Sie Ihr Gerät als Leuchtkasten verwenden.</string>
     <string name="lib_new_project">Neu</string>
     <string name="lib_import_project">Importieren</string>
     <string name="lib_no_projects">Noch keine Projekte</string>

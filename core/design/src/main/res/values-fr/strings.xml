@@ -34,7 +34,6 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Projetez votre œuvre sur un vrai mur ou une toile en utilisant la RA ou une simple superposition de caméra. \n\nCréez rapidement une maquette sur une photo pour montrer à quoi ressemblera l\'œuvre terminée. \n\nOu tracez une image sur papier en utilisant votre appareil comme table lumineuse.</string>
     <string name="lib_new_project">Nouveau</string>
     <string name="lib_import_project">Importer</string>
     <string name="lib_no_projects">Aucun projet pour le moment</string>

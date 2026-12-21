@@ -341,7 +341,6 @@
 
 
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Vetítsd a művedet egy valódi falra vagy vászonra AR vagy egy alapvető kameraréteg segítségével. \n\nGyorsan készíts egy makettet egy fotón, hogy megmutasd, hogyan fog kinézni az elkészült munka. \n\nVagy rajzolj át egy képet papírra úgy, hogy az eszközödet világítótáblaként használod.</string>
     <string name="lib_new_project">Új</string>
     <string name="lib_import_project">Importálás</string>
     <string name="lib_no_projects">Még nincsenek projektek</string>

@@ -377,11 +377,11 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Project your artwork onto a real wall or a canvas using AR or a basic camera overlay. \n\nQuickly create a mockup on a photo to show how the completed work will look. \n\nOr trace an image onto paper by using your device as a lightbox.</string>
+    <string name="lib_app_description">Picture it. Place it. Paint it.</string>
     <string name="lib_new_project">New</string>
     <string name="lib_import_project">Import</string>
     <string name="lib_no_projects">No projects yet</string>
-    <string name="lib_no_projects_hint">Tap New to start.</string>
+    <string name="lib_no_projects_hint">Tap New, or Import one.</string>
     <string name="lib_project_thumbnail">Project Thumbnail</string>
     <string name="lib_project_damaged">Damaged: can\'t be opened</string>
     <string name="lib_delete_project_desc">Delete project %1$s</string>
@@ -646,6 +646,35 @@
 
     <!-- Hard-coded English moved out of Settings, the first-run flow, the standalone SphereSLAM
          overlay and target creation. Every key here exists in every values-* directory. -->
+    <string name="settings_help_language">The language the app is shown in.</string>
+    <string name="settings_help_hand">Puts the main controls on the side of your dominant hand, so your thumb reaches them.</string>
+    <string name="settings_help_units">Whether distances are shown in metres or in feet.</string>
+    <string name="settings_help_canvas">The colour behind your picture whenever the camera is not showing.</string>
+    <string name="settings_help_tutorials">Shows the first-run guides again.</string>
+    <string name="settings_help_arcore">Tracks the wall with Google\'s ARCore when your phone supports it. Off uses the app\'s own tracker instead.</string>
+    <string name="settings_help_glow_color">The colour of the glow that shows which parts of the wall you have covered.</string>
+    <string name="settings_help_glow_intensity">How strong the glow is.</string>
+    <string name="settings_help_adaptive">Slows the heavy tracking work while the phone is held still with the picture locked, and speeds it up the moment you move.</string>
+    <string name="settings_help_crash_token">The key used to send crash reports. It stays on this device.</string>
+    <string name="settings_help_camera_access">The app needs the camera to see the wall. Tap to change it in system settings.</string>
+    <string name="settings_help_arcore_depth">Lets ARCore estimate depth from the camera alone, which helps it find surfaces. Turn it off if tracking jitters on your phone.</string>
+    <string name="settings_help_mono">Estimates depth with a small on-device model when ARCore is not in use. It sharpens the map of the wall.</string>
+    <string name="settings_help_ambient">Asks for a slow sweep of the room before you place anything, so tracking starts with more to hold on to.</string>
+    <string name="settings_help_change">Also judges your progress by what has changed since the clean-wall photo.</string>
+    <string name="settings_help_cv">Draws what the computer vision is looking for over your design in AR.</string>
+    <string name="settings_help_fps">How many frames a second the camera gives the tracker. Faster is smoother, and warmer.</string>
+    <string name="settings_help_speed">Times each SuperPoint model on this phone. Results go to the log.</string>
+    <string name="settings_help_a_distance">How many steps of zoom the extra views cover, closer in each step.</string>
+    <string name="settings_help_a_long">How many lines run from the top of the half-sphere down to its edge. More lines mean views from more directions around.</string>
+    <string name="settings_help_a_lat">How many rings cut across the half-sphere. More rings mean views from more heights.</string>
+    <string name="settings_help_a_roll">How many turns of the phone each view is tried at, spread evenly from upright.</string>
+    <string name="settings_help_a_battery">How much the number of views drops as the battery runs low.</string>
+    <string name="settings_help_a_heat">How much the number of views drops as the phone gets hot.</string>
+    <string name="settings_help_a_compute">How much the number of views drops when the phone is busy.</string>
+    <string name="settings_help_diag">Shows tracking numbers over the camera and saves screenshots for troubleshooting.</string>
+    <string name="settings_help_l_feat">Dots where ARCore sees enough detail to track.</string>
+    <string name="settings_help_l_plane">Grids over the flat surfaces ARCore has found.</string>
+    <string name="settings_help_l_points">The cloud of points built up from what the camera has seen.</string>
     <string name="settings_use_arcore">Use ARCore</string>
     <string name="settings_arcore_depth">ARCore depth</string>
     <string name="settings_monocular_depth">Monocular depth (beta)</string>

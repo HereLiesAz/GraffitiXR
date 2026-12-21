@@ -336,7 +336,6 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Proyecta tu obra en una pared real o un lienzo usando AR o una superposición de cámara básica. \n\nCrea rápidamente una maqueta en una foto para mostrar cómo se verá el trabajo terminado. \n\nO calca una imagen en papel usando tu dispositivo como mesa de luz.</string>
     <string name="lib_new_project">Nuevo</string>
     <string name="lib_import_project">Importar</string>
     <string name="lib_no_projects">Aún no hay proyectos</string>

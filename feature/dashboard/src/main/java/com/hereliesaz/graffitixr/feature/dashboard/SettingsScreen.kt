@@ -301,22 +301,27 @@ fun SettingsScreen(
                             SettingsSectionTitle(strings.settings.general)
                             SettingsItem(
                                 label = strings.settings.languageLabel,
+                                description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_language),
                                 value = currentLanguage.displayName,
                                 modifier = Modifier.clickable { showLanguageDialog = true }
                             )
                             SettingsItem(
                                 label = strings.settings.dominantHand,
+                                description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_hand),
                                 value = if (isRightHanded) strings.settings.handRight else strings.settings.handLeft,
                                 modifier = Modifier.clickable { onHandednessChanged(!isRightHanded) }
                             )
                             SettingsItem(
                                 label = strings.settings.units,
+                                description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_units),
                                 value = if (isImperialUnits) strings.settings.imperial else strings.settings.metric,
                                 modifier = Modifier.clickable { onImperialUnitsChanged(!isImperialUnits) }
                             )
                             CanvasBackgroundSwatches(backgroundColor, onBackgroundColorChanged, strings)
+                            SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_canvas))
                             SettingsItem(
                                 label = strings.settings.resetTutorials,
+                                description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_tutorials),
                                 value = strings.settings.resetTutorialsValue,
                                 modifier = Modifier.clickable { onResetTutorials() }
                             )
@@ -329,7 +334,7 @@ fun SettingsScreen(
                             // depth is AUTOMATIC (monocular/ML) depth, which feeds plane finding and
                             // stabilizes the feature cloud; off is the escape hatch for hardware whose
                             // ML depth graph destabilizes VIO. Both apply immediately, mid-AR included.
-                            SettingsSwitch(strings.settings.useArCore, arCoreEnabled, onArCoreEnabledChanged)
+                            SettingsSwitch(strings.settings.useArCore, arCoreEnabled, onArCoreEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_arcore))
                         }
 
                         item {
@@ -359,7 +364,7 @@ fun SettingsScreen(
                             // degradation. Standalone: once tracking work exceeds a camera frame, the
                             // analyzer skips frames to stay under half duty (AnalysisFrameGate).
                             // Default on. Off = always full rate.
-                            SettingsSwitch(strings.settings.adaptiveRate, adaptiveRateEnabled, onAdaptiveRateEnabledChanged)
+                            SettingsSwitch(strings.settings.adaptiveRate, adaptiveRateEnabled, onAdaptiveRateEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_adaptive))
                         }
 
                         if (developerCrashUpload) item {
@@ -380,6 +385,7 @@ fun SettingsScreen(
                             // never compiled into the APK. Shown as Set/Not set — never the value.
                             SettingsItem(
                                 label = strings.settings.crashTokenLabel,
+                                description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_crash_token),
                                 value = if (crashReportToken.isNotBlank()) strings.settings.crashTokenSet else strings.settings.crashTokenNotSet,
                                 modifier = Modifier.clickable { showTokenDialog = true }
                             )
@@ -416,6 +422,7 @@ fun SettingsScreen(
                             // row because the merged manifest has no POST_NOTIFICATIONS — the app
                             // posts no notifications, so the row could only ever read "not granted".
                             PermissionItem(name = strings.settings.cameraAccess, isGranted = cameraPermission, onClick = openAppSettings, strings = strings)
+                            SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_camera_access))
                         }
 
                         item {
@@ -430,22 +437,23 @@ fun SettingsScreen(
                                 // Engine-level tuning lives here, out of an artist's way: depth and
                                 // scan passes, camera rate, and what the anticipation and Doodle
                                 // feature builders produce.
-                                SettingsSwitch(strings.settings.arCoreDepth, arCoreDepthEnabled, onArCoreDepthEnabledChanged)
+                                SettingsSwitch(strings.settings.arCoreDepth, arCoreDepthEnabled, onArCoreDepthEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_arcore_depth))
                                 // Monocular depth (MiDaS Small) — standalone (non-ARCore) backend only:
                                 // calibrates the sphere map's point radii while the feature map builds.
                                 // Default on; never loaded on the ARCore backend (MiDaS depth is relative,
                                 // so it can't stand in for ARCore depth). A self-test runs when it loads;
                                 // its result shows in the diag overlay.
-                                SettingsSwitch(strings.settings.monocularDepth, monocularDepthEnabled, onMonocularDepthEnabledChanged)
-                                SettingsSwitch(strings.settings.ambientScan, ambientScanEnabled, onAmbientScanEnabledChanged)
+                                SettingsSwitch(strings.settings.monocularDepth, monocularDepthEnabled, onMonocularDepthEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_mono))
+                                SettingsSwitch(strings.settings.ambientScan, ambientScanEnabled, onAmbientScanEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_ambient))
                                 // Pass B: also judge progress by what has changed since the clean-wall photo. Off
                                 // by default, never switched on for the user; it needs that photo to do anything.
-                                if (hasCleanWall) SettingsSwitch(strings.settings.changePass, changePassEnabled, onChangePassEnabledChanged)
+                                if (hasCleanWall) SettingsSwitch(strings.settings.changePass, changePassEnabled, onChangePassEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_change))
                                 // CV view: everything the computer vision is looking for, drawn over the design
                                 // in AR (moved here from the rail).
-                                SettingsSwitch(strings.nav.cvView, cvPreviewOn, onCvPreviewChanged)
+                                SettingsSwitch(strings.nav.cvView, cvPreviewOn, onCvPreviewChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_cv))
                                 SettingsItem(
                                     label = strings.settings.cameraFps,
+                                    description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_fps),
                                     value = cameraTargetFpsLabel(cameraTargetFps, strings),
                                     modifier = Modifier.clickable {
                                         onCameraTargetFpsChanged(
@@ -463,6 +471,7 @@ fun SettingsScreen(
                                     val benchScope = androidx.compose.runtime.rememberCoroutineScope()
                                     SettingsItem(
                                         label = "SuperPoint speed test",
+                                        description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_speed),
                                         value = if (benchRunning) "running..." else "run",
                                         modifier = Modifier.clickable(enabled = !benchRunning) {
                                             benchRunning = true
@@ -492,12 +501,12 @@ fun SettingsScreen(
                                     color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                                     fontSize = 12.sp,
                                 )
-                                SettingsSwitch(strings.settings.diagOverlay, showDiagOverlay, { onDiagOverlayChanged() })
+                                SettingsSwitch(strings.settings.diagOverlay, showDiagOverlay, { onDiagOverlayChanged() }, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_diag))
                                 // The layers are only usable while the overlay is on, so they show only then.
                                 if (showDiagOverlay) {
-                                    SettingsSwitch(strings.settings.layerFeaturePoints, showFeaturePoints, { onFeaturePointsChanged() })
-                                    SettingsSwitch(strings.settings.layerPlaneGrids, showPlaneGrids, { onPlaneGridsChanged() })
-                                    SettingsSwitch(strings.settings.layerPoints, showPoints, { onPointsChanged() })
+                                    SettingsSwitch(strings.settings.layerFeaturePoints, showFeaturePoints, { onFeaturePointsChanged() }, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_l_feat))
+                                    SettingsSwitch(strings.settings.layerPlaneGrids, showPlaneGrids, { onPlaneGridsChanged() }, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_l_plane))
+                                    SettingsSwitch(strings.settings.layerPoints, showPoints, { onPointsChanged() }, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_l_points))
                                 }
                             }
                         }
@@ -554,6 +563,7 @@ private fun CoverageGlowSettings(
         }
     }
 
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_glow_color))
     compose.conveyance.foundation.ConveySlider(
         appearance.safeIntensity,
         onIntensityChanged,
@@ -564,6 +574,7 @@ private fun CoverageGlowSettings(
         colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors(),
         valueRange = CoverageGlowIntensity.MIN..CoverageGlowIntensity.MAX,
     )
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_glow_intensity))
 
     SettingsItem(
         label = strings.settings.glowStyle,
@@ -590,16 +601,23 @@ private fun AnticipationSettingsControls(
     val s = settings.sanitized()
     Text(text = strings.settings.anticipationDesc, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
     StepSlider(strings.settings.anticipationDistance, s.distance, 0, AnticipationSettings.MAX_DISTANCE) { onChanged(s.copy(distance = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_distance))
     // The stored field names are historical and swapped relative to geography: `latitude` counts the
     // MERIDIANS (lines of longitude) and `longitude` the circles of latitude (see HalfSphere.plans).
     // The labels follow the geography; the stored fields keep their meaning.
     StepSlider(strings.settings.anticipationLongitude, s.latitude, 0, AnticipationSettings.MAX_LATITUDE) { onChanged(s.copy(latitude = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_long))
     StepSlider(strings.settings.anticipationLatitude, s.longitude, 0, AnticipationSettings.MAX_LONGITUDE) { onChanged(s.copy(longitude = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_lat))
     StepSlider(strings.settings.anticipationRoll, s.roll, 1, AnticipationSettings.MAX_ROLL) { onChanged(s.copy(roll = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_roll))
     Text(text = strings.settings.anticipationViews(s.maxViews), color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
     WeightSlider(strings.settings.anticipationBattery, s.batteryWeight) { onChanged(s.copy(batteryWeight = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_battery))
     WeightSlider(strings.settings.anticipationHeat, s.heatWeight) { onChanged(s.copy(heatWeight = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_heat))
     WeightSlider(strings.settings.anticipationCompute, s.computeWeight) { onChanged(s.copy(computeWeight = it)) }
+    SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_a_compute))
 }
 
 @Composable
@@ -726,7 +744,7 @@ fun SettingsSectionTitle(title: String) {
 }
 
 @Composable
-fun SettingsItem(label: String, value: String, modifier: Modifier = Modifier) {
+fun SettingsItem(label: String, value: String, modifier: Modifier = Modifier, description: String? = null) {
     Row(
         // Each row's clickable modifier is passed in by the caller and sized only to its Text
         // children (~24dp), well under Android's 48dp minimum touch target — every toggle in this
@@ -739,9 +757,20 @@ fun SettingsItem(label: String, value: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, fontWeight = FontWeight.Medium)
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(text = label, fontWeight = FontWeight.Medium)
+            if (description != null) {
+                Text(text = description, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
+            }
+        }
         Text(text = value, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute)
     }
+}
+
+/** A one-line explanation under a control that has no description slot of its own. */
+@Composable
+private fun SettingNote(text: String) {
+    Text(text = text, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
 }
 
 /**

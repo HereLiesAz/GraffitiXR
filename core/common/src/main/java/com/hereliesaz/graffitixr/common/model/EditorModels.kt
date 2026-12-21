@@ -245,6 +245,11 @@ data class EditorUiState(
     val hideUiForCapture: Boolean = false,
     /** Paint stage: the curtain across the picture (held between touches); [Curtain.NONE] shows it whole. */
     val paintCurtain: Curtain = Curtain.NONE,
+    /**
+     * The stencil sheet the adjustments panel is editing, or null for the whole design. Only meaningful while the
+     * design has imported sheets; moving, scaling and rotating always apply to every sheet.
+     */
+    val selectedStencilSheet: Int? = null,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
     val paintTrayRequested: Boolean = false,
     /** Bumped on every touch in Paint so the tray's idle timer restarts. */
