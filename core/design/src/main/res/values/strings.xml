@@ -663,6 +663,15 @@
     <string name="settings_canvas_color_grey">Grey</string>
     <string name="settings_canvas_color_white">White</string>
     <string name="settings_canvas_color_navy">Navy</string>
+    <string name="settings_canvas_grey_1">Near black</string>
+    <string name="settings_canvas_grey_2">Dark grey</string>
+    <string name="settings_canvas_grey_3">Mid grey</string>
+    <string name="settings_canvas_grey_4">Light grey</string>
+    <string name="settings_canvas_checkerboard">Grey checkerboard</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Orange</string>
+    <string name="settings_glow_color_violet">Violet</string>
+    <string name="settings_glow_color_periwinkle">Periwinkle</string>
     <string name="state_selected">Selected</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>

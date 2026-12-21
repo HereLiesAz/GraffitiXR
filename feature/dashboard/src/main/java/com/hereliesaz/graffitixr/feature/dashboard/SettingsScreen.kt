@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.dashboard
 
+import com.hereliesaz.graffitixr.design.components.checkerboard
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.systemBarsPadding
 import android.Manifest
 import android.content.Intent
@@ -669,13 +671,14 @@ private fun cameraTargetFpsLabel(value: Int, strings: AppStrings): String =
         com.hereliesaz.graffitixr.common.model.CameraTargetFps.Display.RATE -> value.toString()
     }
 
+@Composable
 private fun glowColorLabel(color: CoverageGlowColor, strings: AppStrings): String = when (color) {
-    CoverageGlowColor.WHITE -> strings.settings.glowColorWhite
-    CoverageGlowColor.LIGHT_GREY -> strings.settings.glowColorLightGrey
-    CoverageGlowColor.MID_GREY -> strings.settings.glowColorMidGrey
-    CoverageGlowColor.BLACK -> strings.settings.glowColorBlack
-    CoverageGlowColor.HOT_PINK -> strings.settings.glowColorPink
+    CoverageGlowColor.LIME -> androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_glow_color_lime)
     CoverageGlowColor.CYAN -> strings.settings.glowColorCyan
+    CoverageGlowColor.ORANGE -> androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_glow_color_orange)
+    CoverageGlowColor.HOT_PINK -> strings.settings.glowColorPink
+    CoverageGlowColor.VIOLET -> androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_glow_color_violet)
+    CoverageGlowColor.PERIWINKLE -> androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_glow_color_periwinkle)
 }
 
 // Exhaustive on purpose: a new DoodleFeatures entry won't compile until it has a label here.
@@ -834,14 +837,20 @@ private fun CanvasBackgroundSwatches(backgroundColor: Int, onChanged: (Int) -> U
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        listOf(
-            strings.settings.canvasBlack to 0xFF000000.toInt(),
-            strings.settings.canvasDark to 0xFF1A1A2E.toInt(),
-            strings.settings.canvasGrey to 0xFF2C2C2C.toInt(),
-            strings.settings.canvasWhite to 0xFFFFFFFF.toInt(),
-            strings.settings.canvasNavy to 0xFF0D1B2A.toInt(),
+        val greyLabels = listOf(
+            strings.settings.canvasBlack,
+            androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_canvas_grey_1),
+            androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_canvas_grey_2),
+            androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_canvas_grey_3),
+            androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_canvas_grey_4),
+            strings.settings.canvasWhite,
+        )
+        val checkerLabel = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_canvas_checkerboard)
+        (greyLabels.zip(com.hereliesaz.graffitixr.common.model.CanvasBackground.GRAYSCALE) +
+            (checkerLabel to com.hereliesaz.graffitixr.common.model.CanvasBackground.CHECKERBOARD)
         ).forEach { (label, argb) ->
             val isSelected = backgroundColor == argb
+            val isChecker = com.hereliesaz.graffitixr.common.model.CanvasBackground.isCheckerboard(argb)
             // The visible color circle stays 32dp (8dp padding inside a 48dp box), matching
             // Android's 48dp minimum touch target without the swatch itself looking oversized.
             // The color-only Box also gets a contentDescription + Button role via clickable's
@@ -859,10 +868,15 @@ private fun CanvasBackgroundSwatches(backgroundColor: Int, onChanged: (Int) -> U
                         stateDescription = if (isSelected) strings.settings.stateSelected else ""
                     }
                     .padding(8.dp)
-                    .background(Color(argb.toLong() and 0xFFFFFFFFL), CircleShape)
+                    .clip(CircleShape)
+                    .then(
+                        if (isChecker) Modifier.checkerboard(cell = 6.dp)
+                        else Modifier.background(Color(argb.toLong() and 0xFFFFFFFFL), CircleShape)
+                    )
                     .border(
                         width = if (isSelected) 2.dp else 0.5.dp,
-                        color = if (isSelected) Color.Cyan else Color.Gray,
+                        color = if (isSelected) com.hereliesaz.graffitixr.design.theme.BrandColors.Accent
+                        else com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                         shape = CircleShape
                     )
             )

@@ -64,26 +64,35 @@ enum class CoverageGlowStyle(
 }
 
 /**
- * The fixed glow-colour palette offered in Settings: monochrome first (the app's aesthetic is
- * monochromatic and dark), then a couple of accents. Persisted as the opaque ARGB int, so the stored
- * value stays meaningful even if the palette changes.
+ * The fixed glow-colour palette offered in Settings: very bright neon colours sampled from the app icon
+ * (its lime, cyan, orange, pink, violet and periwinkle, at full brightness). Persisted as the opaque ARGB int,
+ * so a stored value stays meaningful even if the palette changes.
  */
 enum class CoverageGlowColor(val argb: Int) {
-    WHITE(0xFFFFFFFF.toInt()),
-    LIGHT_GREY(0xFFBDBDBD.toInt()),
-    MID_GREY(0xFF808080.toInt()),
-    BLACK(0xFF000000.toInt()),
-    HOT_PINK(0xFFFF69B4.toInt()),
-    CYAN(0xFF00E5FF.toInt()),
+    LIME(0xFFA3F33F.toInt()),
+    CYAN(0xFF03D3FA.toInt()),
+    ORANGE(0xFFFD690A.toInt()),
+    HOT_PINK(0xFFFB2799.toInt()),
+    VIOLET(0xFFA246E5.toInt()),
+    PERIWINKLE(0xFF6C7CFC.toInt()),
     ;
 
     companion object {
         /** Hot pink: the haze reads against walls, sky and concrete alike. */
         val DEFAULT: CoverageGlowColor = HOT_PINK
 
-        /** The palette entry for [argb] (alpha ignored), or null for a colour outside the palette. */
-        fun fromArgb(argb: Int): CoverageGlowColor? =
-            entries.firstOrNull { (it.argb and RGB_MASK) == (argb and RGB_MASK) }
+        /**
+         * The palette entry for [argb] (alpha ignored), or null for a colour outside the palette. The two accents of
+         * the older palette (pink 0xFF69B4, cyan 0x00E5FF) still select their successors.
+         */
+        fun fromArgb(argb: Int): CoverageGlowColor? {
+            val rgb = argb and RGB_MASK
+            return entries.firstOrNull { (it.argb and RGB_MASK) == rgb } ?: when (rgb) {
+                0xFF69B4 -> HOT_PINK
+                0x00E5FF -> CYAN
+                else -> null
+            }
+        }
 
         private const val RGB_MASK = 0x00FFFFFF
     }
