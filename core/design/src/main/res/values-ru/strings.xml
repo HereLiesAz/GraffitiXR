@@ -345,7 +345,6 @@
     <string name="lib_new_project">Новый</string>
     <string name="lib_import_project">Импорт</string>
     <string name="lib_no_projects">Пока нет проектов</string>
-    <string name="lib_no_projects_hint">Нажмите «Создать» ниже, чтобы начать свою первую работу.\n\nВы попадете в редактор, где сможете:\n • Добавить иллюстрацию из меню «Дизайн».\n • Переключиться в режим AR для проецирования на настоящую стену.\n • Использовать «Наложение», чтобы разместить свой дизайн на изображении с камеры в реальном времени.\n • Использовать «Макет» для предпросмотра на фото стены.\n • Использовать «След», чтобы перенести свой дизайн на бумагу.</string>
     <string name="lib_project_thumbnail">Миниатюра проекта</string>
     <string name="lib_project_damaged">Повреждён: не открывается</string>
     <string name="lib_delete_project_desc">Удалить проект %1$s</string>

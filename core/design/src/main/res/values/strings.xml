@@ -381,7 +381,7 @@
     <string name="lib_new_project">New</string>
     <string name="lib_import_project">Import</string>
     <string name="lib_no_projects">No projects yet</string>
-    <string name="lib_no_projects_hint">\u2022  Use Overlay to float your design on the live camera\n\n\u2022  Use Mockup to preview on a surface photo\n\n\u2022  Use Trace to trace your design onto paper</string>
+    <string name="lib_no_projects_hint">Tap New to start.</string>
     <string name="lib_project_thumbnail">Project Thumbnail</string>
     <string name="lib_project_damaged">Damaged: can\'t be opened</string>
     <string name="lib_delete_project_desc">Delete project %1$s</string>

@@ -340,7 +340,6 @@
     <string name="lib_new_project">Neu</string>
     <string name="lib_import_project">Importieren</string>
     <string name="lib_no_projects">Noch keine Projekte</string>
-    <string name="lib_no_projects_hint">Tippen Sie unten auf Neu, um Ihr erstes Werk zu beginnen.\n\nSie werden in den Editor weitergeleitet, wo Sie Folgendes tun können:\n  \u2022  Kunstwerk aus dem Design-Menü hinzufügen\n  \u2022  In den AR-Modus wechseln, um auf eine echte Wand zu projizieren\n  \u2022  Overlay verwenden, um Ihr Design über der Live-Kamera schweben zu lassen\n  \u2022  Mockup verwenden, um eine Vorschau auf einem Wandfoto anzuzeigen\n  \u2022  Pause verwenden, um Ihr Design auf Papier zu pausen</string>
     <string name="lib_project_thumbnail">Projekt-Miniaturansicht</string>
     <string name="lib_project_damaged">Beschädigt: lässt sich nicht öffnen</string>
     <string name="lib_delete_project_desc">Projekt %1$s löschen</string>

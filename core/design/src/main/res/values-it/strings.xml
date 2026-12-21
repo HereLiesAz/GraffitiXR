@@ -340,7 +340,6 @@
     <string name="lib_new_project">Nuovo</string>
     <string name="lib_import_project">Importa</string>
     <string name="lib_no_projects">Ancora nessun progetto</string>
-    <string name="lib_no_projects_hint">Tocca Nuovo in basso per iniziare la tua prima opera.\n\nVerrai portato nell\'editor dove puoi:\n  •  Aggiungere opere d\'arte dal menu Design\n  •  Passare alla modalità AR per proiettare su un muro reale\n  •  Usare la Sovrapposizione per far fluttuare il tuo design sulla telecamera dal vivo\n  •  Usare Mockup per l\'anteprima su una foto del muro\n  •  Usare Ricalco per ricalcare il tuo design su carta</string>
     <string name="lib_project_thumbnail">Miniatura del Progetto</string>
     <string name="lib_project_damaged">Danneggiato: non si può aprire</string>
     <string name="lib_delete_project_desc">Elimina progetto %1$s</string>

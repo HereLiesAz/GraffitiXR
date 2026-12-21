@@ -345,7 +345,6 @@
     <string name="lib_new_project">新的</string>
     <string name="lib_import_project">進口</string>
     <string name="lib_no_projects">還沒有項目</string>
-    <string name="lib_no_projects_hint">點擊下面的「新建」即可開始創作您的第一件作品。\n\n您將進入編輯器，您可以在其中執行以下操作：\n • 從「設計」選單中新增圖稿\n • 切換到 AR 模式以投影到真實的牆壁上\n • 使用「覆蓋」將您的設計浮動在即時鏡頭畫面上\n • 使用「小樣」在牆壁相片上預覽\n • 使用「痕跡」將您的設計描畫到紙上</string>
     <string name="lib_project_thumbnail">項目縮圖</string>
     <string name="lib_project_damaged">已損壞：開唔到</string>
     <string name="lib_delete_project_desc">刪除項目%1$s</string>

@@ -340,7 +340,6 @@
     <string name="lib_new_project">Novo</string>
     <string name="lib_import_project">Importar</string>
     <string name="lib_no_projects">Nenhum projeto ainda</string>
-    <string name="lib_no_projects_hint">Toque em Novo abaixo para iniciar sua primeira obra.\n\nVocê será levado ao editor, onde poderá:\n  •  Adicionar arte a partir do menu Design\n  •  Mudar para o modo AR para projetar em uma parede real\n  •  Usar a Sobreposição para flutuar seu design na câmera ao vivo\n  •  Usar a Maquete para visualizar em uma foto de parede\n  •  Usar o modo Traçar para traçar seu design no papel</string>
     <string name="lib_project_thumbnail">Miniatura do Projeto</string>
     <string name="lib_project_damaged">Danificado: não pode ser aberto</string>
     <string name="lib_delete_project_desc">Excluir projeto %1$s</string>
