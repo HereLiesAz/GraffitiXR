@@ -126,7 +126,6 @@
     <string name="status_ready">handa na. (%1$d pts)</string>
     <string name="unlock_hint">Volume Up, Down, Up, Down — mabilis — para i-unlock</string>
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">I-project ang iyong likhang sining sa isang tunay na dingding o isang canvas gamit ang AR o isang pangunahing overlay ng camera.\n\nMabilis na gumawa ng mockup sa isang larawan upang ipakita kung ano ang magiging hitsura ng natapos na gawain.\n\nO bakas ang isang larawan sa papel sa pamamagitan ng paggamit ng iyong device bilang isang lightbox.</string>
     <string name="lib_new_project">Bago</string>
     <string name="lib_import_project">Mag-import</string>
     <string name="lib_no_projects">Wala pang projects</string>

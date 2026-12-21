@@ -341,7 +341,6 @@
 
 
     <string name="lib_app_title">塗鴉XR</string>
-    <string name="lib_app_description">使用 AR 或基本相機覆蓋將您的藝術作品投影到真實的牆壁或畫布上。\n\n在照片上快速建立模型，以顯示完成的作品的外觀。\n\n或將您的裝置用作燈箱，將影像描畫到紙上。</string>
     <string name="lib_new_project">新的</string>
     <string name="lib_import_project">進口</string>
     <string name="lib_no_projects">還沒有項目</string>

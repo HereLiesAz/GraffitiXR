@@ -341,11 +341,6 @@
 
 
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">使用 AR 或基本的相机叠加层将您的艺术作品投影到真实的墙壁或画布上。
-
-在照片上快速创建效果图，以显示完成后的作品外观。
-
-或者通过将设备用作透写台，将图像描摹到纸上。</string>
     <string name="lib_new_project">新建</string>
     <string name="lib_import_project">导入</string>
     <string name="lib_no_projects">还没有项目</string>

@@ -336,7 +336,6 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Proietta la tua opera d\'arte su un muro reale o una tela usando l\'AR o una semplice sovrapposizione della telecamera. \n\nCrea rapidamente un mockup su una foto per mostrare come apparirà il lavoro completato. \n\nOppure ricalca un\'immagine su carta usando il tuo dispositivo come un tavolo luminoso.</string>
     <string name="lib_new_project">Nuovo</string>
     <string name="lib_import_project">Importa</string>
     <string name="lib_no_projects">Ancora nessun progetto</string>

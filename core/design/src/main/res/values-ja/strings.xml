@@ -341,11 +341,6 @@
 
 
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">ARまたは基本的なカメラオーバーレイを使用して、アートワークを実際の壁やキャンバスに投影します。
-
-写真上のモックアップをすばやく作成して、完成した作品がどのように見えるかを示します。
-
-または、デバイスをライトボックスとして使用して、画像を紙にトレースします。</string>
     <string name="lib_new_project">新規</string>
     <string name="lib_import_project">インポート</string>
     <string name="lib_no_projects">プロジェクトはまだありません</string>

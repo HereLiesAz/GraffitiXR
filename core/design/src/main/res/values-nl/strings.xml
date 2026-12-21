@@ -341,7 +341,6 @@
 
 
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Projecteer uw kunstwerk op een echte muur of een canvas met behulp van AR of een eenvoudige camera-overlay. \n\nMaak snel een mockup op een foto om te laten zien hoe het voltooide werk eruit zal zien. \n\nOf trek een afbeelding over op papier door uw apparaat als lightbox te gebruiken.</string>
     <string name="lib_new_project">Nieuw</string>
     <string name="lib_import_project">Importeren</string>
     <string name="lib_no_projects">Nog geen projecten</string>

@@ -341,7 +341,6 @@
 
 
     <string name="lib_app_title">ГраффитиXR</string>
-    <string name="lib_app_description">Спроецируйте свое произведение искусства на настоящую стену или холст с помощью дополненной реальности или обычного наложения камеры. </string>
     <string name="lib_new_project">Новый</string>
     <string name="lib_import_project">Импорт</string>
     <string name="lib_no_projects">Пока нет проектов</string>

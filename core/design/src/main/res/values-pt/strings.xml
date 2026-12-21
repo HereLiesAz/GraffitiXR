@@ -336,7 +336,6 @@
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
-    <string name="lib_app_description">Projete sua arte em uma parede real ou em uma tela usando AR ou uma sobreposição básica da câmera. \n\nCrie rapidamente uma maquete em uma foto para mostrar como ficará a obra concluída. \n\nOu trace uma imagem em papel usando seu dispositivo como uma mesa de luz.</string>
     <string name="lib_new_project">Novo</string>
     <string name="lib_import_project">Importar</string>
     <string name="lib_no_projects">Nenhum projeto ainda</string>
