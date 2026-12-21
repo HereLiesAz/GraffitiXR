@@ -126,13 +126,6 @@ fun ProjectLibraryScreen(
                         color = BrandColors.Bone,
                         textAlign = TextAlign.Start
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = strings.lib.description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = BrandColors.Mute,
-                        textAlign = TextAlign.Start
-                    )
                 }
             }
 

@@ -1,36 +1,25 @@
 package com.hereliesaz.graffitixr.design.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBarsPadding
-import com.hereliesaz.graffitixr.design.theme.BrandColors
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import compose.conveyance.foundation.ConveySheet
 
 /**
- * The app's one confirmation surface, built on convey rather than a modal dialog: a [ConveySheet] in the
- * app's palette, with the action row at its foot. Every dialog goes through here so they all look alike.
+ * The app's one confirmation dialog. Anything shaped like a popup (a title, a sentence or a short form, and an
+ * action or two) is a popup, so this is a [GxrPopup]: a small outlined panel floating over a dimmed screen, not a
+ * full-screen sheet. Every caller goes through here so they all look alike.
  *
- * The action is a plain primary button; a hold-to-confirm control replaces a confirmation popup, never
- * lives inside one (deleting a project is a hold on the project card). An action that cannot be taken
- * yet ([confirmEnabled] false) is not shown at all, never greyed out.
- *
- * The sheet fills the screen, as convey's sheets do. Escape or the dismiss button closes it; there is no
- * tap-outside, because there is no outside.
+ * The action is a plain primary button; a hold-to-confirm control replaces a confirmation popup, never lives
+ * inside one (deleting a project is a hold on the project card). An action that cannot be taken yet
+ * ([confirmEnabled] false) is not shown at all, never greyed out. A tap outside or Back runs [onDismiss].
  *
  * @param title the headline, short.
  * @param confirmLabel the action; [onConfirm] runs it.
- * @param dismissLabel the way out (null for none); [onDismiss] runs on it and on Escape.
- * @param content the body: [GxrDialogText] for a sentence, anything for a form.
+ * @param dismissLabel the way out (null for none); [onDismiss] runs on it, on Back and on a tap outside.
+ * @param content the body: [GxrDialogText] for a sentence, anything for a short form.
  */
 @Composable
 fun GxrDialog(
@@ -43,28 +32,16 @@ fun GxrDialog(
     confirmEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
-    // Inside the system bars, on black: the sheet fills the screen and the app draws edge to edge.
-    Box(modifier.fillMaxSize().background(BrandColors.Ink).systemBarsPadding()) {
-    ConveySheet(
-        open = true,
+    GxrPopup(
         title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
         onDismiss = onDismiss,
-        actions = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (dismissLabel != null) {
-                    GxrButton(text = dismissLabel, onClick = onDismiss, kind = GxrButtonKind.Secondary)
-                }
-                if (confirmEnabled) {
-                    GxrButton(text = confirmLabel, onClick = onConfirm, kind = GxrButtonKind.Primary)
-                }
-            }
-        },
+        modifier = modifier,
+        dismissLabel = dismissLabel,
+        confirmEnabled = confirmEnabled,
     ) {
         content?.invoke()
-    }
     }
 }
 

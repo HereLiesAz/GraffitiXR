@@ -33,6 +33,8 @@ fun GxrPopup(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     dismissLabel: String? = null,
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {},
     confirmEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -56,6 +58,10 @@ fun GxrPopup(
                 ) {
                     if (dismissLabel != null) {
                         GxrButton(text = dismissLabel, onClick = onDismiss, kind = GxrButtonKind.Secondary)
+                    }
+                    // A second choice that is not 'dismiss' (a tap outside must not run it).
+                    if (secondaryLabel != null) {
+                        GxrButton(text = secondaryLabel, onClick = onSecondary, kind = GxrButtonKind.Secondary)
                     }
                     if (confirmEnabled) {
                         GxrButton(text = confirmLabel, onClick = onConfirm, kind = GxrButtonKind.Primary)
