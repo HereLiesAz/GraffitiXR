@@ -67,9 +67,9 @@ data class AnticipationSettings(
         const val DEFAULT_COMPUTE_WEIGHT = 0.5f
 
         const val MAX_DISTANCE = 6
-        const val MAX_LATITUDE = 24
-        const val MAX_LONGITUDE = 6
-        const val MAX_ROLL = 12
+        const val MAX_LATITUDE = 5
+        const val MAX_LONGITUDE = 5
+        const val MAX_ROLL = 5
 
         val DEFAULT = AnticipationSettings()
 

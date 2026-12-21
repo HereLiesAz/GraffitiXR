@@ -12,4 +12,13 @@ class AnticipationDefaultsTest {
         assertEquals(2, d.longitude)
         assertEquals(2, d.roll)
     }
+
+    /** None of the three goes past 5, however it is set. */
+    @Test
+    fun `latitude longitude and roll cap at five`() {
+        val s = AnticipationSettings(latitude = 24, longitude = 6, roll = 12).sanitized()
+        assertEquals(5, s.latitude)
+        assertEquals(5, s.longitude)
+        assertEquals(5, s.roll)
+    }
 }
