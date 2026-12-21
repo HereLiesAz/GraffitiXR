@@ -127,7 +127,7 @@ internal fun StageChrome(
     onUndo: () -> Unit = {},
     onRedo: () -> Unit = {},
     onReset: () -> Unit = {},
-    /** Frozen: nothing here can be used, so the chrome is one lock icon that answers with the unfreeze hint. */
+    /** Frozen: the chrome is the flashlight (still usable) and a lock icon that answers with the unfreeze hint. */
     frozen: Boolean = false,
     onUnlockHint: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -140,12 +140,29 @@ internal fun StageChrome(
                         .padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
                     horizontalArrangement = if (isRightHanded) Arrangement.End else Arrangement.Start,
                 ) {
-                    // The flashlight's corner. It only shows the key combo; unfreezing stays on the volume keys.
-                    com.hereliesaz.graffitixr.design.components.GxrIconButton(
-                        onClick = onUnlockHint,
-                        icon = Icons.Outlined.Lock,
-                        contentDescription = stringResource(DesignR.string.unlock_hint),
-                    )
+                    // The flashlight keeps its corner and keeps working: frozen should not make the light go dark.
+                    // The lock beside it only shows the key combo; unfreezing stays on the volume keys.
+                    val lock: @Composable () -> Unit = {
+                        com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                            onClick = onUnlockHint,
+                            icon = Icons.Outlined.Lock,
+                            contentDescription = stringResource(DesignR.string.unlock_hint),
+                        )
+                    }
+                    val light: @Composable () -> Unit = {
+                        if (flashlightAvailable) {
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                                onClick = onFlashlight,
+                                icon = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
+                                contentDescription = stringResource(DesignR.string.nav_light),
+                                selected = flashlightOn,
+                                role = androidx.compose.ui.semantics.Role.Switch,
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isRightHanded) { lock(); light() } else { light(); lock() }
+                    }
                 }
             }
         }
