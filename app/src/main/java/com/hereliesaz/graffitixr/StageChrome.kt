@@ -421,19 +421,22 @@ internal fun StageChromeHost(
         armedThisVisit = true
     }
     if (confirmExisting && stage == Stage.PLACE) {
-        com.hereliesaz.graffitixr.design.components.GxrDialog(
+        // A popup, not a full-screen sheet: the sheet's own buttons sat under the stage chrome.
+        com.hereliesaz.graffitixr.design.components.GxrPopup(
             title = stringResource(DesignR.string.place_existing_title),
             confirmLabel = stringResource(DesignR.string.place_existing_use),
             onConfirm = { confirmExisting = false },
             onDismiss = { confirmExisting = false },
+            // "Capture again" is its own action: a tap outside the popup only closes it (keeps what is set).
+            secondaryLabel = stringResource(DesignR.string.place_existing_redo),
+            onSecondary = {
+                confirmExisting = false
+                if (areaModeNow && areaChip != null && (hasEdges || !existingDoodle)) onAreaMode() else onDoodleMode()
+            },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 com.hereliesaz.graffitixr.design.components.GxrDialogText(
                     stringResource(DesignR.string.place_existing_text, existingName)
-                )
-                com.hereliesaz.graffitixr.design.components.GxrButton(
-                    text = stringResource(DesignR.string.place_existing_redo),
-                    onClick = { confirmExisting = false; if (areaModeNow && areaChip != null && (hasEdges || !existingDoodle)) onAreaMode() else onDoodleMode() },
                 )
             }
         }

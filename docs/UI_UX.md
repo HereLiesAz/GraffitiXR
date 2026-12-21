@@ -171,3 +171,11 @@ A tap, or a release before the hold completes, on a project's delete control say
 `GxrPopup` is a real popup: a small black panel with the accent outline floating over a dimmed screen, actions at its foot, tap outside or Back to dismiss. It is for quick questions (the project name). `GxrDialog` stays the full-screen convey sheet for longer content (first-run photo, replace design, stencil layers). The project-name entry is a popup, not a screen.
 
 Capture belongs to Place. Because the chrome stays up during capture, tapping Picture or Paint ends a running Doodle or Edges capture; the capture hint, shutter and Cancel are never drawn over the Picture stage or the tone tray.
+
+## Library intro
+
+The library shows only the title above New, Import and Settings: no description paragraph. With no projects it says 'No projects yet' and lists the three modes that need no surface (Overlay, Mockup, Trace); the walkthrough lines about New, the editor, the Design menu and AR are gone (the stage bar and Place already say it). English only; other locales still carry their old text.
+
+## Settings: only what can be used
+
+Diagnostics layer switches (feature points, plane grids, point cloud) show only while the Diagnostics overlay switch is on. Change detection shows only when the project has a clean-wall photo (`hasCleanWall`); its label no longer carries the "(needs a clean-surface photo)" note. The SuperPoint speed test is a developer benchmark and shows only in debug builds (the `developerCrashUpload` gate). The Developer section's other rows (ARCore depth, monocular depth, ambient scan, CV view, camera FPS, doodle features) stay behind the collapsed Developer header. Coverage glow style cycles on tap (a `SettingsItem`: label left, value right, no chevron).

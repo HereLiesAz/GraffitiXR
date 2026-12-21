@@ -2281,6 +2281,7 @@ class MainActivity : AppCompatActivity() {
                                     ambientScanEnabled = arUiState.ambientScanEnabled,
                                     onAmbientScanEnabledChanged = { arViewModel.setAmbientScanEnabled(it) },
                                     changePassEnabled = arUiState.changePassEnabled,
+                                    hasCleanWall = arUiState.hasCleanWall,
                                     onChangePassEnabledChanged = { arViewModel.setChangePassEnabled(it) },
                                     cvPreviewOn = arUiState.cvPreviewOn,
                                     onCvPreviewChanged = { on -> if (on != arUiState.cvPreviewOn) arViewModel.toggleCvPreview() },

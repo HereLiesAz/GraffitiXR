@@ -87,6 +87,8 @@ fun SettingsScreen(
     onCrashReportTokenChanged: (String) -> Unit,
     // Debug builds only: the developer's crash upload (public issue tracker, developer token).
     developerCrashUpload: Boolean = false,
+    // A clean-wall photo exists for this project: Change detection is shown only then (it is unusable without one).
+    hasCleanWall: Boolean = false,
     showDiagOverlay: Boolean,
     onDiagOverlayChanged: () -> Unit,
     showFeaturePoints: Boolean,
@@ -436,7 +438,7 @@ fun SettingsScreen(
                                 SettingsSwitch(strings.settings.ambientScan, ambientScanEnabled, onAmbientScanEnabledChanged)
                                 // Pass B: also judge progress by what has changed since the clean-wall photo. Off
                                 // by default, never switched on for the user; it needs that photo to do anything.
-                                SettingsSwitch(strings.settings.changePass, changePassEnabled, onChangePassEnabledChanged)
+                                if (hasCleanWall) SettingsSwitch(strings.settings.changePass, changePassEnabled, onChangePassEnabledChanged)
                                 // CV view: everything the computer vision is looking for, drawn over the design
                                 // in AR (moved here from the rail).
                                 SettingsSwitch(strings.nav.cvView, cvPreviewOn, onCvPreviewChanged)
@@ -452,22 +454,25 @@ fun SettingsScreen(
                                 )
                                 // Developer measurement, English only: how fast each SuperPoint model file runs on this
                                 // phone through ONNX Runtime (CPU, XNNPACK, NNAPI). Results also go to logcat (SPBench).
-                                var benchText by remember { mutableStateOf("") }
-                                var benchRunning by remember { mutableStateOf(false) }
-                                val benchScope = androidx.compose.runtime.rememberCoroutineScope()
-                                SettingsItem(
-                                    label = "SuperPoint speed test",
-                                    value = if (benchRunning) "running..." else "run",
-                                    modifier = Modifier.clickable(enabled = !benchRunning) {
-                                        benchRunning = true
-                                        benchText = ""
-                                        benchScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                                            SuperPointBench.run(context) { line -> benchText = benchText + line + "\n" }
-                                            benchRunning = false
-                                        }
-                                    },
-                                )
-                                if (benchText.isNotEmpty()) Text(text = benchText, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
+                                // Debug builds only (the same gate as the crash upload).
+                                if (developerCrashUpload) {
+                                    var benchText by remember { mutableStateOf("") }
+                                    var benchRunning by remember { mutableStateOf(false) }
+                                    val benchScope = androidx.compose.runtime.rememberCoroutineScope()
+                                    SettingsItem(
+                                        label = "SuperPoint speed test",
+                                        value = if (benchRunning) "running..." else "run",
+                                        modifier = Modifier.clickable(enabled = !benchRunning) {
+                                            benchRunning = true
+                                            benchText = ""
+                                            benchScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                                                SuperPointBench.run(context) { line -> benchText = benchText + line + "\n" }
+                                                benchRunning = false
+                                            }
+                                        },
+                                    )
+                                    if (benchText.isNotEmpty()) Text(text = benchText, color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute, fontSize = 12.sp)
+                                }
                                 SettingsSectionTitle(strings.settings.anticipationSection)
                                 AnticipationSettingsControls(anticipation, onAnticipationChanged, strings)
                                 // What the next target's doodle is made of: tap to cycle.
@@ -486,9 +491,12 @@ fun SettingsScreen(
                                     fontSize = 12.sp,
                                 )
                                 SettingsSwitch(strings.settings.diagOverlay, showDiagOverlay, { onDiagOverlayChanged() })
-                                SettingsSwitch(strings.settings.layerFeaturePoints, showFeaturePoints, { onFeaturePointsChanged() })
-                                SettingsSwitch(strings.settings.layerPlaneGrids, showPlaneGrids, { onPlaneGridsChanged() })
-                                SettingsSwitch(strings.settings.layerPoints, showPoints, { onPointsChanged() })
+                                // The layers are only usable while the overlay is on, so they show only then.
+                                if (showDiagOverlay) {
+                                    SettingsSwitch(strings.settings.layerFeaturePoints, showFeaturePoints, { onFeaturePointsChanged() })
+                                    SettingsSwitch(strings.settings.layerPlaneGrids, showPlaneGrids, { onPlaneGridsChanged() })
+                                    SettingsSwitch(strings.settings.layerPoints, showPoints, { onPointsChanged() })
+                                }
                             }
                         }
                     }
