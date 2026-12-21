@@ -16,6 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
+import com.hereliesaz.graffitixr.common.gesture.Curtain
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureInput
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureState
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,15 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.hereliesaz.graffitixr.design.R
 
-/** The screen side a frozen curtain swipe started from; the curtain covers from that side to the finger. */
-enum class LockSwipeEdge { LEFT, RIGHT, TOP, BOTTOM }
-
 /**
- * Blocks every touch while frozen, with two deliberate exceptions the user still needs:
- * - one finger swiped from off the picture (a screen side) onto it, in any of the four directions,
- *   pulls the curtain: [onCurtain] gets the side it started from and how far across the screen it reached;
- * - two fingers dragged vertically change opacity: [onOpacityDelta] gets the change (up is positive,
- *   300dp of travel = 1.0).
+ * Blocks every touch while frozen, except the two gestures the Paint stage already has, run through the
+ * same [PaintGestureReducer] so they cannot drift apart:
+ * - one finger from a screen edge pulls (or grabs and moves) the curtain, in any of the four directions;
+ * - two fingers dragged vertically anywhere change opacity (300dp = 1.0).
+ * [curtain] / [opacity] read the current values when a touch begins; [onCurtain] / [onOpacity] receive changes.
  * Every new finger-down is reported ([onTouchDown]) so rapid taps can surface the unfreeze hint.
  * Unlock itself stays on the volume buttons (see MainActivity.dispatchKeyEvent): a resting hand or paper
  * being traced over the screen must not be able to brush it by accident.
@@ -43,31 +45,40 @@ enum class LockSwipeEdge { LEFT, RIGHT, TOP, BOTTOM }
 fun TouchLockOverlay(
     isLocked: Boolean,
     onTouchDown: () -> Unit = {},
-    onCurtain: (LockSwipeEdge, Float) -> Unit = { _, _ -> },
-    onOpacityDelta: (Float) -> Unit = {},
+    curtain: () -> Curtain = { Curtain.NONE },
+    opacity: () -> Float = { 1f },
+    onCurtain: (Curtain) -> Unit = {},
+    onOpacity: (Float) -> Unit = {},
 ) {
     if (!isLocked) return
     val currentTouchDown by rememberUpdatedState(onTouchDown)
-    val currentCurtain by rememberUpdatedState(onCurtain)
-    val currentOpacity by rememberUpdatedState(onOpacityDelta)
+    val currentGetCurtain by rememberUpdatedState(curtain)
+    val currentGetOpacity by rememberUpdatedState(opacity)
+    val currentOnCurtain by rememberUpdatedState(onCurtain)
+    val currentOnOpacity by rememberUpdatedState(onOpacity)
     Box(
         Modifier
             .fillMaxSize()
             .zIndex(100f)
             .background(Color.Transparent)
             .pointerInput(Unit) {
-                val slop = 12.dp.toPx()
-                val opacityRange = 300.dp.toPx()
+                val cfg = PaintGestureConfig(pxPerDp = density)
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
                     currentTouchDown()
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
-                    // A curtain swipe must begin in the outer fifth of the screen: off the picture.
-                    var edge: LockSwipeEdge? = null
-                    var undecided = true
+                    var g = PaintGestureState(curtain = currentGetCurtain(), opacity = currentGetOpacity())
+                    fun push(input: PaintGestureInput) {
+                        val r = PaintGestureReducer.reduce(g, input, cfg)
+                        g = r.state
+                        r.opacity?.let { currentOnOpacity(it) }
+                        r.curtain?.let { currentOnCurtain(it) }
+                    }
+                    push(PaintGestureInput.Down(down.position.x, down.position.y, w, h))
                     var twoFinger = false
+                    var baseY = 0f
                     while (true) {
                         val ev = awaitPointerEvent(PointerEventPass.Main)
                         if (ev.changes.any { it.changedToDown() }) currentTouchDown()
@@ -75,41 +86,24 @@ fun TouchLockOverlay(
                         ev.changes.forEach { it.consume() }
                         if (pressed.isEmpty()) break
                         if (pressed.size >= 2) {
-                            twoFinger = true
-                            val dy = pressed.map { it.position.y - it.previousPosition.y }.average().toFloat()
-                            if (dy != 0f) currentOpacity(-dy / opacityRange)
+                            val cy = pressed.map { it.position.y }.average().toFloat()
+                            if (!twoFinger) {
+                                twoFinger = true
+                                push(PaintGestureInput.Up)
+                                // A fresh touch in mid-screen with no curtain in play, so the pair can only mean
+                                // opacity; its travel is the pair's vertical travel.
+                                g = PaintGestureState(curtain = Curtain.NONE, opacity = currentGetOpacity())
+                                push(PaintGestureInput.Down(w / 2f, h / 2f, w, h))
+                                baseY = cy
+                            } else {
+                                push(PaintGestureInput.Move(w / 2f, h / 2f + (cy - baseY)))
+                            }
                             continue
                         }
                         if (twoFinger) continue
-                        val ch = pressed[0]
-                        val dx = ch.position.x - down.position.x
-                        val dy = ch.position.y - down.position.y
-                        if (undecided && maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) > slop) {
-                            undecided = false
-                            val x0 = down.position.x
-                            val y0 = down.position.y
-                            edge = if (kotlin.math.abs(dx) >= kotlin.math.abs(dy)) {
-                                when {
-                                    x0 < w * 0.2f -> LockSwipeEdge.LEFT
-                                    x0 > w * 0.8f -> LockSwipeEdge.RIGHT
-                                    else -> null
-                                }
-                            } else {
-                                when {
-                                    y0 < h * 0.2f -> LockSwipeEdge.TOP
-                                    y0 > h * 0.8f -> LockSwipeEdge.BOTTOM
-                                    else -> null
-                                }
-                            }
-                        }
-                        when (edge) {
-                            LockSwipeEdge.LEFT -> currentCurtain(LockSwipeEdge.LEFT, (ch.position.x / w).coerceIn(0f, 1f))
-                            LockSwipeEdge.RIGHT -> currentCurtain(LockSwipeEdge.RIGHT, ((w - ch.position.x) / w).coerceIn(0f, 1f))
-                            LockSwipeEdge.TOP -> currentCurtain(LockSwipeEdge.TOP, (ch.position.y / h).coerceIn(0f, 1f))
-                            LockSwipeEdge.BOTTOM -> currentCurtain(LockSwipeEdge.BOTTOM, ((h - ch.position.y) / h).coerceIn(0f, 1f))
-                            null -> Unit
-                        }
+                        push(PaintGestureInput.Move(pressed[0].position.x, pressed[0].position.y))
                     }
+                    push(PaintGestureInput.Up)
                 }
             }
     )
