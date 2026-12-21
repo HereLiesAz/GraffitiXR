@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
@@ -126,8 +127,30 @@ internal fun StageChrome(
     onUndo: () -> Unit = {},
     onRedo: () -> Unit = {},
     onReset: () -> Unit = {},
+    /** Frozen: nothing here can be used, so the chrome is one lock icon that answers with the unfreeze hint. */
+    frozen: Boolean = false,
+    onUnlockHint: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    if (frozen) {
+        GxrConveyTheme {
+            Box(modifier.fillMaxSize()) {
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
+                        .padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
+                    horizontalArrangement = if (isRightHanded) Arrangement.End else Arrangement.Start,
+                ) {
+                    // The flashlight's corner. It only shows the key combo; unfreezing stays on the volume keys.
+                    com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                        onClick = onUnlockHint,
+                        icon = Icons.Outlined.Lock,
+                        contentDescription = stringResource(DesignR.string.unlock_hint),
+                    )
+                }
+            }
+        }
+        return
+    }
     // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
     // no value changing, for IDLE_HIDE_MS.
     var trayPressed by remember { mutableStateOf(false) }
@@ -372,6 +395,8 @@ internal fun StageChromeHost(
     onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
     onAreaMode: () -> Unit = {},
+    frozen: Boolean = false,
+    onUnlockHint: () -> Unit = {},
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -533,5 +558,7 @@ internal fun StageChromeHost(
         onUndo = { editorViewModel.onUndoClicked() },
         onRedo = { editorViewModel.onRedoClicked() },
         onReset = { editorViewModel.onResetClicked() },
+        frozen = frozen,
+        onUnlockHint = onUnlockHint,
     )
 }

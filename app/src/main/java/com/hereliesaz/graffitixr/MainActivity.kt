@@ -242,6 +242,8 @@ class MainActivity : AppCompatActivity() {
     var showSaveDialog by mutableStateOf(false)
     private var isSavingProject by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
+    // Bumped by the frozen lock icon: asks the unfreeze hint to show.
+    var unlockHintTick by mutableStateOf(0)
     var hasCameraPermission by mutableStateOf(false)
     var isExporting by mutableStateOf(false)
     // Crash report captured on the previous run (native SIGSEGV and/or JVM), shown on launch.
@@ -1618,6 +1620,9 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 var touchTimes by remember(mainUiState.isTouchLocked) { mutableStateOf(listOf<Long>()) }
                                 var hintNonce by remember(mainUiState.isTouchLocked) { mutableStateOf(0) }
+                                LaunchedEffect(unlockHintTick) {
+                                    if (unlockHintTick > 0) { showUnlockInstructions = true; hintNonce++ }
+                                }
                                 LaunchedEffect(hintNonce) {
                                     kotlinx.coroutines.delay(3000)
                                     showUnlockInstructions = false
@@ -2482,6 +2487,8 @@ class MainActivity : AppCompatActivity() {
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
                         onCaptureHintShown = { chromeCaptureHint = it },
+                        frozen = mainUiState.isTouchLocked,
+                        onUnlockHint = { unlockHintTick++ },
                         existingDoodle = mainUiState.hasExistingDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
@@ -2529,7 +2536,9 @@ class MainActivity : AppCompatActivity() {
                 // rail back. Drawn as the last sibling in the theme Surface, so it sits on top of the
                 // host layout and the rail it renders. Unlock stays volume-key only (key events don't
                 // go through this), matching the existing touch lock.
-                if (mainUiState.isTouchLocked || (proximityLockActive && pocketed)) {
+                // Frozen is not here: its own overlay (TouchLockOverlay, lower in the tree) takes the touches, and a
+                // blanket layer above it would starve it of the curtain, opacity and rapid-touch gestures.
+                if (proximityLockActive && pocketed) {
                     Box(
                         Modifier
                             .fillMaxSize()
