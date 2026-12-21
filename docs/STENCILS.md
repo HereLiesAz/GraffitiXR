@@ -1,6 +1,8 @@
 # Stencils: Stencil Artist handoff and legacy rendering
 
-The Stencil tool, with no stencil loaded, opens Stencil Artist: its Google Play listing (`com.hereliesaz.stencil_artist`) when GraffitiXR was installed from the Play Store, otherwise its GitHub project page (`StencilArtistLink`).
+The Stencil tool is offered in every mode (the Tools menu has no Design folder). With no stencil loaded it sends the user's picture, the untouched import, to Stencil Artist (`com.hereliesaz.stencil_artist`) as an `ACTION_SEND` `image/*` through GraffitiXR's FileProvider (`StencilArtistLink.sendImage`). If Stencil Artist is not installed it opens its Google Play listing (when GraffitiXR came from the Play Store) or its GitHub project page. When the user is done, Stencil Artist's Share sends the StencilPack back to GraffitiXR, which imports every sheet.
+
+**Needed on the Stencil Artist side:** its manifest declares only MAIN/LAUNCHER, so it has no receiver for the picture yet. It needs an `ACTION_SEND` `image/*` intent filter that loads the shared image; until then the send finds no receiver and GraffitiXR just launches the app.
 
 **Current contract (2026-11-22):** [Stencil Artist](https://github.com/HereLiesAz/stencil-artist)
 is the sole stencil authoring/generation app. GraffitiXR accepts

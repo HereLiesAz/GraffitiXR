@@ -64,7 +64,7 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
     // Design menu (the top-level workspace entry, plus its per-design controls: the adjust/colour
     // panels and invert)
     ids += listOf(
-        "mode.design", "host.design", "design.adjust", "design.balance", "design.invert",
+        "host.design", "design.adjust", "design.balance", "design.invert",
         "design.blend", "design.outline", "design.isolate", "design.lock",
         // Opens Stencil Artist or the existing stencil sheet manager.
         "design.stencil",
@@ -96,15 +96,12 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
  * silent-orphan class of bug this whole enumerator exists to catch for help/guidance ids.
  */
 internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
-    "item.open" to "mode.design",
-    "host.design" to "mode.design",
     "design.adjust" to "host.design",
     "design.balance" to "host.design",
     "design.invert" to "host.design",
     "design.blend" to "host.design",
     "design.outline" to "host.design",
     "design.isolate" to "host.design",
-    "design.stencil" to "mode.design",
     "design.lock" to "host.design",
     // mode.ar / mode.overlay / mode.mockup / mode.trace are top-level host items (no hostId).
     "doodle.create" to "mode.ar",

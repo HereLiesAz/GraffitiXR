@@ -2707,20 +2707,12 @@ class MainActivity : AppCompatActivity() {
         // the AR-stall fallback all navigate directly, never through a rail tap, so without this
         // the host stayed collapsed and both Open and the guidance callout that points at it
         // ("Tap 'Open' to add your first layer") were unreachable/invisible on a first run.
-        azRailHostItem(
-                id = "mode.design",
-                text = navStrings.design,
-                route = EditorMode.DESIGN.name,
-                disabled = showLibrary,
-                // Open from the start and never closed by a mode change: Design's tools stay
-                // reachable while AR/Overlay/Mockup/Trace swap below it. Only a tap on Design folds it.
-            )
+        // No Design folder: its entries stand on their own, and Stencil is offered in every mode.
         // Open — opens an image picker so the chosen image lands as a new layer, staying in the
             // current mode (the layer is shared across every mode). Only ensures a project exists
             // first, since onAddLayer silently no-ops without one.
-            azRailSubItem(
+            azRailHostItem(
                 id = "item.open",
-                hostId = railHostOf("item.open"),
                 text = navStrings.open,
                 disabled = showLibrary,
                 onClick = {
@@ -2730,16 +2722,21 @@ class MainActivity : AppCompatActivity() {
             )
             // The stencil item owns the sheet-visibility manager, never stencil generation.
             // Without a stencil loaded, it opens the separate Stencil Artist app: its Play listing for a Play install, else its project page.
-            azRailSubItem(
+            azRailHostItem(
                 id = "design.stencil",
-                hostId = railHostOf("design.stencil"),
                 text = navStrings.stencil,
                 disabled = showLibrary,
                 onClick = {
                     if (editorUiState.design?.isStencil == true) {
                         onManageStencilLayers()
                     } else {
-                        StencilArtistLink.open(context)
+                        // The picture the user chose goes to Stencil Artist; the finished StencilPack comes back
+                        // through the share contract (incomingStencilPackUri) with every sheet.
+                        StencilArtistLink.sendImage(
+                            context,
+                            editorUiState.design?.uri,
+                            (context as? androidx.activity.ComponentActivity)?.lifecycleScope,
+                        )
                     }
                 },
             )
@@ -2748,9 +2745,8 @@ class MainActivity : AppCompatActivity() {
             // no opener (so add-a-layer was one-way — nothing could remove, rename, reorder or hide
             // one), the adjust and colour-balance panels had no toggle outside a Mode, and per-layer
             // invert had no control at all.
-            azRailSubHostItem(
+            azRailHostItem(
                 id = "host.design",
-                hostId = railHostOf("host.design"),
                 text = navStrings.edit,
                 disabled = showLibrary,
             )
