@@ -1592,7 +1592,18 @@ class MainActivity : AppCompatActivity() {
                                     kotlinx.coroutines.delay(3000)
                                     showUnlockInstructions = false
                                 }
-                                TouchLockOverlay(isLocked = true, onTouchDown = {
+                                TouchLockOverlay(isLocked = true, onCurtain = { side, f ->
+                                    val e = when (side) {
+                                        com.hereliesaz.graffitixr.design.components.LockSwipeEdge.LEFT -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT
+                                        com.hereliesaz.graffitixr.design.components.LockSwipeEdge.RIGHT -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.RIGHT
+                                        com.hereliesaz.graffitixr.design.components.LockSwipeEdge.TOP -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.TOP
+                                        com.hereliesaz.graffitixr.design.components.LockSwipeEdge.BOTTOM -> com.hereliesaz.graffitixr.common.gesture.CurtainEdge.BOTTOM
+                                    }
+                                    editorViewModel.onPaintCurtainChanged(com.hereliesaz.graffitixr.common.gesture.Curtain(e, f))
+                                }, onOpacityDelta = { d ->
+                                    val cur = editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f
+                                    editorViewModel.onOpacityChanged((cur + d).coerceIn(0f, 1f))
+                                }, onTouchDown = {
                                     val now = android.os.SystemClock.uptimeMillis()
                                     touchTimes = (touchTimes + now).filter { now - it <= 1500 }
                                     if (touchTimes.size >= 3) {

@@ -938,7 +938,7 @@ fun MainScreen(
                     .drawWithContent {
                         val h = if (uiState.editorMode == EditorMode.OVERLAY) gyroHomography.value else null
                         // Overlay's curtain: the band it covers is left undrawn, as AR's shader discards it.
-                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
+                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY || (uiState.editorMode == EditorMode.TRACE && isTouchLocked)) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
                         fun drawMasked() {
                             if (curtain.isNone) { drawContent(); return }
                             val f = curtain.fraction.coerceIn(0f, 1f)
