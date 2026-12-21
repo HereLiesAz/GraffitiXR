@@ -4,7 +4,7 @@ The Stencil tool is offered in every mode (the Tools menu has no Design folder).
 
 **Why `singleTask`:** the finished StencilPack is the only way to bring more than one stencil layer into GraffitiXR, and it must land in the project the user has open. `MainActivity` is `singleTask`, so the share reaches the running instance (`onNewIntent`) and its open project, instead of starting a second instance with no project.
 
-**Stencil Artist side (Stencil Artist PR #129):** its manifest declares only MAIN/LAUNCHER, so it has no receiver for the picture yet. It needs an `ACTION_SEND` `image/*` intent filter that loads the shared image; until then the send finds no receiver and GraffitiXR just launches the app.
+**Stencil Artist side (Stencil Artist PR #129):** it declares an `ACTION_SEND` `image/*` filter, opens the shared picture as its source image, and, when the picture came from GraffitiXR, shares the finished StencilPack straight back here. Until that is released, the send finds no receiver and GraffitiXR just launches the app.
 
 **Current contract (2026-11-22):** [Stencil Artist](https://github.com/HereLiesAz/stencil-artist)
 is the sole stencil authoring/generation app. GraffitiXR accepts
