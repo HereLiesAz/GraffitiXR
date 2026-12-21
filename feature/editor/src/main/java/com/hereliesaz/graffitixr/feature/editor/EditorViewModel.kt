@@ -571,11 +571,7 @@ class EditorViewModel @Inject constructor(
 
     // ── The design ────────────────────────────────────────────────────────────
 
-    /** Keeps the validated share type through the existing-design replacement confirmation. */
-    private var pendingStencilPackUri: Uri? = null
-
     override fun onAddLayer(uri: Uri) {
-        pendingStencilPackUri = null
         // A design already sitting on the wall is placement work an artist can lose minutes of —
         // replacing it outright with no confirmation is how "Open" ends up eating a mural in
         // progress. Ask first when there is something to lose; a first import has nothing to
@@ -589,90 +585,12 @@ class EditorViewModel @Inject constructor(
 
     override fun confirmReplaceDesign() {
         val uri = _uiState.value.pendingReplaceUri ?: return
-        val stencil = uri == pendingStencilPackUri
-        pendingStencilPackUri = null
         dispatch(EditorIntent.SetPendingReplaceUri(null))
-        if (stencil) applyNewStencilPack(uri) else applyNewDesign(uri)
+        applyNewDesign(uri)
     }
 
     override fun cancelReplaceDesign() {
-        pendingStencilPackUri = null
         dispatch(EditorIntent.SetPendingReplaceUri(null))
-    }
-
-    /** Import authored stencil sheets without running any in-app separation. */
-    fun onImportStencilPack(uri: Uri) {
-        if (_uiState.value.projectId == null) return
-        if (_uiState.value.design != null) {
-            pendingStencilPackUri = uri
-            dispatch(EditorIntent.SetPendingReplaceUri(uri))
-        } else {
-            applyNewStencilPack(uri)
-        }
-    }
-
-    private fun applyNewStencilPack(uri: Uri) {
-        val projectId = _uiState.value.projectId ?: return
-        importJob?.cancel()
-        designEffectJob?.cancel()
-        importJob = viewModelScope.launch(dispatchers.io) {
-            try {
-                val pack = context.contentResolver.openInputStream(uri)?.use(StencilPackReader::read)
-                if (pack == null) {
-                    withContext(dispatchers.main) {
-                        _uiState.update { it.copy(effectFailureMessage = "Invalid or unsupported StencilPack.") }
-                    }
-                    return@launch
-                }
-                val persisted = ArrayList<StencilSheetSource>(pack.sheets.size)
-                val composite = Bitmap.createBitmap(pack.width, pack.height, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(composite)
-                for ((index, sheet) in pack.sheets.withIndex()) {
-                    val saved = projectRepository.saveArtifact(
-                        projectId, "stencil_${UUID.randomUUID()}_sheet_${index + 1}.png", sheet.png,
-                    )
-                    persisted += StencilSheetSource(sheet.name, "file://$saved", sheet.color, sheet.visible)
-                    if (sheet.visible) {
-                        val bitmap = BitmapFactory.decodeByteArray(sheet.png, 0, sheet.png.size)
-                            ?: error("Could not decode stencil sheet ${index + 1}")
-                        try {
-                            canvas.drawBitmap(bitmap, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
-                        } finally {
-                            bitmap.recycle()
-                        }
-                    }
-                }
-                val filename = "design_${UUID.randomUUID()}.png"
-                val path = projectRepository.saveArtifact(
-                    projectId, filename, ImageUtils.bitmapToByteArray(composite),
-                )
-                val design = Layer(
-                    id = UUID.randomUUID().toString(),
-                    name = "Stencil",
-                    uri = "file://$path".toUri(),
-                    bitmap = composite,
-                    isStencil = true,
-                    stencilSheets = persisted,
-                )
-                withContext(dispatchers.main) {
-                    if (!isCurrentProject(projectId)) return@withContext
-                    pushHistory()
-                    designSourceBitmap = composite
-                    dispatch(EditorIntent.SetDesign(design))
-                    opEmitter.emit(Op.DesignReplace(design))
-                    emitDesignPixels(composite)
-                    writtenDesignPaths += path
-                    saveProject()
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(dispatchers.main) {
-                    if (isCurrentProject(projectId)) {
-                        _uiState.update { it.copy(effectFailureMessage = "Couldn't import those stencil layers.") }
-                    }
-                }
-            }
-        }
     }
 
     private fun applyNewDesign(uri: Uri) {

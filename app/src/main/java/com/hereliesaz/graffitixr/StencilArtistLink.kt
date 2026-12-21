@@ -64,8 +64,8 @@ object StencilArtistLink {
 
     /**
      * Sends the user's picture to Stencil Artist (the image the user chose, as the untouched import) and, when
-     * Stencil Artist is not installed, falls back to [open]. Stencil Artist answers by sharing a StencilPack back
-     * to GraffitiXR, which imports every sheet (see MainActivity.incomingStencilPackUri). With no picture it simply
+     * Stencil Artist is not installed, falls back to [open]. Stencil Artist answers by sharing a Graffux project back
+     * to GraffitiXR as a Graffux `.fux` (see MainActivity.incomingFuxUri), which opens it as a new project with every layer. With no picture it simply
      * opens the app, or its listing.
      *
      * Stencil Artist needs an `ACTION_SEND` `image/*` intent filter to receive the picture; without one the send

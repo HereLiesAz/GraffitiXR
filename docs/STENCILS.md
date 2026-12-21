@@ -1,26 +1,24 @@
 # Stencils: Stencil Artist handoff and legacy rendering
 
-The Stencil tool is offered in every mode (the Tools menu has no Design folder). With no stencil loaded it sends the user's picture, the untouched import, to Stencil Artist (`com.hereliesaz.stencil_artist`) as an `ACTION_SEND` `image/*` through GraffitiXR's FileProvider (`StencilArtistLink.sendImage`). If Stencil Artist is not installed it opens its Google Play listing (when GraffitiXR came from the Play Store) or its GitHub project page. When the user is done, Stencil Artist's Share sends the StencilPack back to GraffitiXR, which imports every sheet.
+The Stencil tool is offered in every mode (the Tools menu has no Design folder). With no stencil loaded it sends the user's picture, the untouched import, to Stencil Artist (`com.hereliesaz.stencil_artist`) as an `ACTION_SEND` `image/*` through GraffitiXR's FileProvider (`StencilArtistLink.sendImage`). If Stencil Artist is not installed it opens its Google Play listing (when GraffitiXR came from the Play Store) or its GitHub project page. When the user is done, Stencil Artist's Share Graffux project sends the `.fux` back to GraffitiXR, which imports every layer as a new project.
 
 **Layers (a `.fux`).** A stencil's sheets are its layers. In the Stencil layers dialog each layer has a visibility switch (hide any combination) and a name to tap: tapping it points the adjustments panel (opacity, brightness, contrast, saturation, colour balance, invert) at that layer alone, and the panel names it; tapping it again goes back to the whole picture. Adjustments are stored per sheet (`StencilSheetSource`) and applied when the visible sheets are composited. Moving, scaling and rotating are never per layer: the composite is one design, so every layer moves together.
 
-**Why `singleTask`:** the finished StencilPack is the only way to bring more than one stencil layer into GraffitiXR, and it must land in the project the user has open. `MainActivity` is `singleTask`, so the share reaches the running instance (`onNewIntent`) and its open project, instead of starting a second instance with no project.
+**Why `singleTask`:** the `.fux` share reaches the running instance (`onNewIntent`), and opens its project from there, instead of starting a second instance.
 
 **Stencil Artist side (Stencil Artist PR #129):** it declares an `ACTION_SEND` `image/*` filter, opens the shared picture as its source image, and, when the picture came from GraffitiXR, shares the finished StencilPack straight back here. Until that is released, the send finds no receiver and GraffitiXR just launches the app.
 
-**Current contract (2026-11-22):** [Stencil Artist](https://github.com/HereLiesAz/stencil-artist)
-is the sole stencil authoring/generation app. GraffitiXR accepts
-[StencilPack v1](https://github.com/HereLiesAz/stencil-artist/blob/main/docs/STENCILPACK_V1.md):
-a bounded ZIP with `manifest.json` and one aligned transparent PNG per sheet,
-in bottom-to-top paint order. Inbound Android `ACTION_SEND` carries
-`application/vnd.hereliesaz.stencilpack+zip` and a granted `content://` URI.
+**Current contract:** [Stencil Artist](https://github.com/HereLiesAz/stencil-artist) is the sole stencil
+authoring/generation app, and a Graffux `.fux` is the **only** way stencil layers reach GraffitiXR. A `.fux` is a ZIP
+of `project.json` and one transparent PNG per sheet (bottom-to-top paint order); GraffitiXR reads its `design`
+(composite and `stencilSheets`) and imports it as a new project. Inbound Android `ACTION_SEND` carries
+`application/vnd.hereliesaz.fux+zip` and a granted `content://` URI, or use Import. GraffitiXR no longer accepts a
+StencilPack; Stencil Artist still exports one for Graffux.
 
-A received stencil is saved as one design with independently persisted
-`StencilSheetSource` assets. The **Stencil layers** dialog toggles individual
-sheet visibility, preserving name, order, and full PNG detail.
-Undo/Redo, project saves, co-op metadata and `.gxr` archive relocation retain
-the sheet list and per-sheet visibility. Only imported sheets are used to
-rebuild the rendered composite; the sender performs all separation.
+A received stencil is saved as one design with independently persisted `StencilSheetSource` assets. The **Stencil
+layers** dialog toggles individual sheet visibility, preserving name, order, and full PNG detail. Undo/Redo, project
+saves, co-op metadata and `.gxr` archive relocation retain the sheet list and per-sheet visibility and adjustments.
+Only imported sheets are used to rebuild the rendered composite; the sender performs all separation.
 
 Older projects with `isStencil` and `stencilView` but no
 `stencilSheets` continue to use `StencilProcessor`/`StencilTones` to

@@ -185,7 +185,6 @@ private const val PROXIMITY_NEAR_CM = 3f
 
 /** Saved-state key for a shared-in image still waiting for a project to land in. */
 private const val STATE_PENDING_SHARED_IMAGE = "pending_shared_image"
-private const val STATE_PENDING_SHARED_STENCIL = "pending_shared_stencil"
 private const val STATE_PENDING_GALLERY_EXPORT = "pending_gallery_export"
 
 /**
@@ -254,7 +253,6 @@ class MainActivity : AppCompatActivity() {
     // Interop: an image handed in via ACTION_SEND (e.g. an edited overlay returning from Graffux),
     // consumed once by the editor as the project's design. Set from the launch intent / onNewIntent.
     private var incomingSharedImage by mutableStateOf<Uri?>(null)
-    private var incomingSharedStencil by mutableStateOf<Uri?>(null)
     // A Graffux .fux project handed in by ACTION_SEND: imported as a new project, then opened.
     private var incomingSharedFux by mutableStateOf<Uri?>(null)
 
@@ -360,7 +358,6 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         if (SharedImageIntentPolicy.shouldConsume(isRestoredInstance = false, launchFlags = intent.flags)) {
             incomingImageUri(intent)?.let { incomingSharedImage = it }
-            incomingStencilPackUri(intent)?.let { incomingSharedStencil = it }
             incomingFuxUri(intent)?.let { incomingSharedFux = it }
         }
         markShareHandled(intent)
@@ -372,7 +369,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun markShareHandled(intent: Intent?) {
         if (intent == null ||
-            (incomingImageUri(intent) == null && incomingStencilPackUri(intent) == null && incomingFuxUri(intent) == null)) return
+            (incomingImageUri(intent) == null && incomingFuxUri(intent) == null)) return
         intent.removeExtra(Intent.EXTRA_STREAM)
         intent.data = null
         intent.action = null
@@ -383,7 +380,6 @@ class MainActivity : AppCompatActivity() {
         // A share still waiting for a project survives recreation (locale switch, process death)
         // through saved state — the launch intent is NOT re-read on restore (see onCreate).
         incomingSharedImage?.let { outState.putParcelable(STATE_PENDING_SHARED_IMAGE, it) }
-        incomingSharedStencil?.let { outState.putParcelable(STATE_PENDING_SHARED_STENCIL, it) }
         // An export waiting on the storage-permission dialog survives recreation as a plain value.
         pendingGalleryExport?.let { outState.putString(STATE_PENDING_GALLERY_EXPORT, it.name) }
     }
@@ -394,17 +390,6 @@ class MainActivity : AppCompatActivity() {
      * without an image MIME type is ignored. The sender grants read permission on the Uri, so the
      * editor's ContentResolver load succeeds.
      */
-    /** Receive a StencilPack through the same narrowly scoped content-URI share contract. */
-    private fun incomingStencilPackUri(intent: Intent?): Uri? {
-        if (intent?.action != Intent.ACTION_SEND ||
-            intent.type != "application/vnd.hereliesaz.stencilpack+zip") return null
-        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return null
-        return uri.takeIf {
-            it.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
-                it.authority != "$packageName.fileprovider"
-        }
-    }
-
     /** Receive a Graffux `.fux` project (a zip of project.json and its layer PNGs) through the content-URI share contract. */
     private fun incomingFuxUri(intent: Intent?): Uri? {
         if (intent?.action != Intent.ACTION_SEND || intent.type != "application/vnd.hereliesaz.fux+zip") return null
@@ -487,15 +472,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             savedInstanceState?.let {
                 androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_IMAGE, Uri::class.java)
-            }
-        }
-        incomingSharedStencil = if (
-            SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)
-        ) {
-            incomingStencilPackUri(intent)
-        } else {
-            savedInstanceState?.let {
-                androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_STENCIL, Uri::class.java)
             }
         }
         if (SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)) {
@@ -715,7 +691,6 @@ class MainActivity : AppCompatActivity() {
                 // on exactly the launch path it exists for. Hold the Uri until the user opens or
                 // creates a project, then add it.
                 val sharedImage = incomingSharedImage
-                val sharedStencil = incomingSharedStencil
                 val projectIdForShare = editorUiState.projectId
                 // Also held while frozen: adding it raises the replace prompt, which would take the
                 // touches Freeze exists to refuse. It lands on unlock.
@@ -730,12 +705,6 @@ class MainActivity : AppCompatActivity() {
                 // them on the library screen wondering whether the share worked. (`context` proper is
                 // declared further down this composable, so capture the local here.)
                 val shareToastContext = LocalContext.current
-                LaunchedEffect(sharedStencil, projectIdForShare, shareFrozen) {
-                    if (sharedStencil != null && projectIdForShare != null && !shareFrozen) {
-                        editorViewModel.onImportStencilPack(sharedStencil)
-                        incomingSharedStencil = null
-                    }
-                }
                 // A .fux needs no open project: it is one, so it is imported and opened.
                 val sharedFux = incomingSharedFux
                 LaunchedEffect(sharedFux) {
@@ -744,7 +713,7 @@ class MainActivity : AppCompatActivity() {
                         incomingSharedFux = null
                     }
                 }
-                val sharePending = (sharedImage != null || sharedStencil != null) && projectIdForShare == null
+                val sharePending = sharedImage != null && projectIdForShare == null
                 LaunchedEffect(sharePending) {
                     if (sharePending) {
                         com.hereliesaz.graffitixr.design.feedback.HudMessages.show(shareToastContext.getString(DesignR.string.shared_image_pick_project), long = true)
@@ -2766,8 +2735,8 @@ class MainActivity : AppCompatActivity() {
                     if (editorUiState.design?.isStencil == true) {
                         onManageStencilLayers()
                     } else {
-                        // The picture the user chose goes to Stencil Artist; the finished StencilPack comes back
-                        // through the share contract (incomingStencilPackUri) with every sheet.
+                        // The picture the user chose goes to Stencil Artist; the finished Graffux project (.fux) comes back
+                        // as a Graffux .fux (incomingFuxUri), which opens as a new project with every layer.
                         StencilArtistLink.sendImage(
                             context,
                             editorUiState.design?.uri,
