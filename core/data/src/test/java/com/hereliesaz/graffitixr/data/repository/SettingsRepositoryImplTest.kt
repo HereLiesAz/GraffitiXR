@@ -121,7 +121,7 @@ class SettingsRepositoryImplTest {
 
         // Colour is stored opaque (intensity owns opacity); intensity is clamped to the slider range.
         repo.setCoverageGlowColor(0x00808080)
-        assertEquals(CoverageGlowColor.MID_GREY.argb, repo.coverageGlowColor.first())
+        assertEquals(0xFF808080.toInt(), repo.coverageGlowColor.first())
         repo.setCoverageGlowIntensity(5f)
         assertEquals(CoverageGlowIntensity.MAX, repo.coverageGlowIntensity.first(), 0f)
         repo.setCoverageGlowIntensity(-1f)

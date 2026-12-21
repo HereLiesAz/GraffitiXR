@@ -340,7 +340,6 @@
     <string name="lib_new_project">Nuevo</string>
     <string name="lib_import_project">Importar</string>
     <string name="lib_no_projects">Aún no hay proyectos</string>
-    <string name="lib_no_projects_hint">Toca Nuevo abajo para comenzar tu primera obra.\n\nSerás llevado al editor donde podrás:\n  \u2022  Añadir arte desde el menú de Diseño\n  \u2022  Cambiar al modo AR para proyectar en una pared real\n  \u2022  Usar Superposición para hacer flotar tu diseño en la cámara en vivo\n  \u2022  Usar Maqueta para previsualizar en una foto de pared\n  \u2022  Usar Calco para calcar tu diseño en papel</string>
     <string name="lib_project_thumbnail">Miniatura del Proyecto</string>
     <string name="lib_project_damaged">Dañado: no se puede abrir</string>
     <string name="lib_delete_project_desc">Eliminar proyecto %1$s</string>

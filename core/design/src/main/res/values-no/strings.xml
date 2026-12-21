@@ -340,7 +340,6 @@
     <string name="lib_new_project">Ny</string>
     <string name="lib_import_project">Import</string>
     <string name="lib_no_projects">Ingen prosjekter ennå</string>
-    <string name="lib_no_projects_hint">Trykk på Ny nedenfor for å starte ditt første verk.\n\nDu blir tatt inn i redigeringsprogrammet der du kan:\n  • Legge til kunstverk fra Design-menyen\n  • Bytte til AR-modus for å projisere på en ekte vegg\n  • Bruke Overlegg til å la designet ditt sveve over live-kameraet\n  • Bruke Mockup for å forhåndsvise på et veggbilde\n  • Bruke Spor til å tegne av designet ditt på papir</string>
     <string name="lib_project_thumbnail">Prosjektminiatyrbilde</string>
     <string name="lib_project_damaged">Skadet: kan ikke åpnes</string>
     <string name="lib_delete_project_desc">Slett prosjekt %1$s</string>

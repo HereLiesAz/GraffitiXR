@@ -130,7 +130,6 @@
     <string name="lib_new_project">Bago</string>
     <string name="lib_import_project">Mag-import</string>
     <string name="lib_no_projects">Wala pang projects</string>
-    <string name="lib_no_projects_hint">I-tap ang Bago sa ibaba para simulan ang iyong unang obra.\n\nDadalhin ka sa editor kung saan maaari kang:\n • Magdagdag ng likhang sining mula sa menu ng Disenyo\n • Lumipat sa AR mode para i-project sa totoong pader\n • Gamitin ang Overlay para palutangin ang iyong disenyo sa live na camera\n • Gamitin ang Mockup para i-preview sa larawan ng pader\n • Gamitin ang Bakas para ibakas ang iyong disenyo sa papel</string>
     <string name="lib_project_thumbnail">Thumbnail ng Proyekto</string>
     <string name="lib_project_damaged">Sira: hindi mabuksan</string>
     <string name="lib_delete_project_desc">Tanggalin ang proyekto %1$s</string>

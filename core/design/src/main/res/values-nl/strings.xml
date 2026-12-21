@@ -345,7 +345,6 @@
     <string name="lib_new_project">Nieuw</string>
     <string name="lib_import_project">Importeren</string>
     <string name="lib_no_projects">Nog geen projecten</string>
-    <string name="lib_no_projects_hint">Tik hieronder op Nieuw om uw eerste werk te starten.\n\nU wordt naar de editor geleid waar u het volgende kunt doen:\n  \u2022 Voeg illustraties toe via het Ontwerpmenu\n  \u2022 Schakel over naar de AR-modus om op een echte muur te projecteren\n  \u2022 Gebruik Overlay om uw ontwerp op de live camera te laten verschijnen\n  \u2022 Gebruik Mockup om een voorbeeld op een muurfoto te bekijken\n  \u2022 Gebruik Spoor om uw ontwerp op papier over te trekken</string>
     <string name="lib_project_thumbnail">Projectminiatuur</string>
     <string name="lib_project_damaged">Beschadigd: kan niet worden geopend</string>
     <string name="lib_delete_project_desc">Verwijder project %1$s</string>

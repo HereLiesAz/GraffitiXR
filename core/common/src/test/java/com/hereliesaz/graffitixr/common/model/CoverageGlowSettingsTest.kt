@@ -67,8 +67,18 @@ class CoverageGlowSettingsTest {
     }
 
     @Test
-    fun `palette starts with white, defaults to hot pink, is opaque and unique`() {
-        assertEquals(CoverageGlowColor.WHITE, CoverageGlowColor.entries.first())
+    fun `palette is bright neon from the icon, defaults to hot pink, is opaque and unique`() {
+        assertEquals(CoverageGlowColor.LIME, CoverageGlowColor.entries.first())
+        // Very bright and vivid: every swatch has HSV value >= 0.95 and saturation >= 0.55.
+        CoverageGlowColor.entries.forEach {
+            val r = ((it.argb shr 16) and 0xFF) / 255f
+            val g = ((it.argb shr 8) and 0xFF) / 255f
+            val b = (it.argb and 0xFF) / 255f
+            val v = maxOf(r, g, b)
+            val sat = if (v == 0f) 0f else (v - minOf(r, g, b)) / v
+            assert(v >= 0.95f) { "${it.name} value $v" }
+            assert(sat >= 0.55f) { "${it.name} saturation $sat" }
+        }
         assertEquals(CoverageGlowColor.HOT_PINK, CoverageGlowColor.DEFAULT)
         CoverageGlowColor.entries.forEach { assertEquals(0xFF, (it.argb ushr 24) and 0xFF) }
         assertEquals(CoverageGlowColor.entries.size, CoverageGlowColor.entries.map { it.argb }.toSet().size)
@@ -76,8 +86,11 @@ class CoverageGlowSettingsTest {
 
     @Test
     fun `fromArgb ignores alpha and returns null off-palette`() {
-        assertEquals(CoverageGlowColor.MID_GREY, CoverageGlowColor.fromArgb(0x00808080))
-        assertEquals(CoverageGlowColor.BLACK, CoverageGlowColor.fromArgb(0xFF000000.toInt()))
+        assertEquals(CoverageGlowColor.LIME, CoverageGlowColor.fromArgb(0x00A3F33F))
+        assertEquals(CoverageGlowColor.CYAN, CoverageGlowColor.fromArgb(0xFF03D3FA.toInt()))
+        // The older palette's two accents still select their successors.
+        assertEquals(CoverageGlowColor.HOT_PINK, CoverageGlowColor.fromArgb(0xFFFF69B4.toInt()))
+        assertEquals(CoverageGlowColor.CYAN, CoverageGlowColor.fromArgb(0xFF00E5FF.toInt()))
         assertNull(CoverageGlowColor.fromArgb(0xFF123456.toInt()))
     }
 
@@ -95,17 +108,17 @@ class CoverageGlowSettingsTest {
     fun `rgb converts ARGB to unit floats`() {
         assertArrayEquals(
             floatArrayOf(1f, 1f, 1f),
-            CoverageGlowAppearance(colorArgb = CoverageGlowColor.WHITE.argb).rgb(),
+            CoverageGlowAppearance(colorArgb = 0xFFFFFFFF.toInt()).rgb(),
             0f,
         )
         assertArrayEquals(
-            floatArrayOf(1f, 105f / 255f, 180f / 255f),
+            floatArrayOf(0xFB / 255f, 0x27 / 255f, 0x99 / 255f),
             CoverageGlowAppearance().rgb(),
             1e-6f,
         )
         assertArrayEquals(
             floatArrayOf(0f, 0f, 0f),
-            CoverageGlowAppearance(colorArgb = CoverageGlowColor.BLACK.argb).rgb(),
+            CoverageGlowAppearance(colorArgb = 0xFF000000.toInt()).rgb(),
             0f,
         )
     }

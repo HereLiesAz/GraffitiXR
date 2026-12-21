@@ -15,6 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import com.hereliesaz.graffitixr.common.gesture.Curtain
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureInput
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer
+import com.hereliesaz.graffitixr.common.gesture.PaintGestureState
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,23 +31,79 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.hereliesaz.graffitixr.design.R
 
+/**
+ * Blocks every touch while frozen, except the two gestures the Paint stage already has, run through the
+ * same [PaintGestureReducer] so they cannot drift apart:
+ * - one finger from a screen edge pulls (or grabs and moves) the curtain, in any of the four directions;
+ * - two fingers dragged vertically anywhere change opacity (300dp = 1.0).
+ * [curtain] / [opacity] read the current values when a touch begins; [onCurtain] / [onOpacity] receive changes.
+ * Every new finger-down is reported ([onTouchDown]) so rapid taps can surface the unfreeze hint.
+ * Unlock itself stays on the volume buttons (see MainActivity.dispatchKeyEvent): a resting hand or paper
+ * being traced over the screen must not be able to brush it by accident.
+ */
 @Composable
-fun TouchLockOverlay(isLocked: Boolean) {
+fun TouchLockOverlay(
+    isLocked: Boolean,
+    onTouchDown: () -> Unit = {},
+    curtain: () -> Curtain = { Curtain.NONE },
+    opacity: () -> Float = { 1f },
+    onCurtain: (Curtain) -> Unit = {},
+    onOpacity: (Float) -> Unit = {},
+) {
     if (!isLocked) return
-    // Unlock is no longer a touch gesture on this surface — a resting hand or paper being traced
-    // over it could brush a tap sequence by accident, the exact thing the lock exists to prevent.
-    // It now takes a deliberate press on the physical volume buttons instead (see
-    // MainActivity.dispatchKeyEvent), so this overlay's only job left is blocking every touch.
+    val currentTouchDown by rememberUpdatedState(onTouchDown)
+    val currentGetCurtain by rememberUpdatedState(curtain)
+    val currentGetOpacity by rememberUpdatedState(opacity)
+    val currentOnCurtain by rememberUpdatedState(onCurtain)
+    val currentOnOpacity by rememberUpdatedState(onOpacity)
     Box(
         Modifier
             .fillMaxSize()
             .zIndex(100f)
             .background(Color.Transparent)
             .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Main).changes.forEach { it.consume() }
+                val cfg = PaintGestureConfig(pxPerDp = density)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    currentTouchDown()
+                    val w = size.width.toFloat()
+                    val h = size.height.toFloat()
+                    var g = PaintGestureState(curtain = currentGetCurtain(), opacity = currentGetOpacity())
+                    fun push(input: PaintGestureInput) {
+                        val r = PaintGestureReducer.reduce(g, input, cfg)
+                        g = r.state
+                        r.opacity?.let { currentOnOpacity(it) }
+                        r.curtain?.let { currentOnCurtain(it) }
                     }
+                    push(PaintGestureInput.Down(down.position.x, down.position.y, w, h))
+                    var twoFinger = false
+                    var baseY = 0f
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Main)
+                        if (ev.changes.any { it.changedToDown() }) currentTouchDown()
+                        val pressed = ev.changes.filter { it.pressed }
+                        ev.changes.forEach { it.consume() }
+                        if (pressed.isEmpty()) break
+                        if (pressed.size >= 2) {
+                            val cy = pressed.map { it.position.y }.average().toFloat()
+                            if (!twoFinger) {
+                                twoFinger = true
+                                push(PaintGestureInput.Up)
+                                // A fresh touch in mid-screen with no curtain in play, so the pair can only mean
+                                // opacity; its travel is the pair's vertical travel.
+                                g = PaintGestureState(curtain = Curtain.NONE, opacity = currentGetOpacity())
+                                push(PaintGestureInput.Down(w / 2f, h / 2f, w, h))
+                                baseY = cy
+                            } else {
+                                push(PaintGestureInput.Move(w / 2f, h / 2f + (cy - baseY)))
+                            }
+                            continue
+                        }
+                        if (twoFinger) continue
+                        push(PaintGestureInput.Move(pressed[0].position.x, pressed[0].position.y))
+                    }
+                    push(PaintGestureInput.Up)
                 }
             }
     )

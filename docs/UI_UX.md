@@ -171,3 +171,21 @@ A tap, or a release before the hold completes, on a project's delete control say
 `GxrPopup` is a real popup: a small black panel with the accent outline floating over a dimmed screen, actions at its foot, tap outside or Back to dismiss. It is for quick questions (the project name). `GxrDialog` stays the full-screen convey sheet for longer content (first-run photo, replace design, stencil layers). The project-name entry is a popup, not a screen.
 
 Capture belongs to Place. Because the chrome stays up during capture, tapping Picture or Paint ends a running Doodle or Edges capture; the capture hint, shutter and Cancel are never drawn over the Picture stage or the tone tray.
+
+## Library intro
+
+The library shows only the title above New, Import and Settings: no description paragraph. With no projects it says 'No projects yet' and lists the three modes that need no surface (Overlay, Mockup, Trace); the walkthrough lines about New, the editor, the Design menu and AR are gone (the stage bar and Place already say it). English only; other locales still carry their old text.
+
+## Settings: only what can be used
+
+Diagnostics layer switches (feature points, plane grids, point cloud) show only while the Diagnostics overlay switch is on. Change detection shows only when the project has a clean-wall photo (`hasCleanWall`); its label no longer carries the "(needs a clean-surface photo)" note. The SuperPoint speed test is a developer benchmark and shows only in debug builds (the `developerCrashUpload` gate). The Developer section's other rows (ARCore depth, monocular depth, ambient scan, CV view, camera FPS, doodle features) stay behind the collapsed Developer header. Coverage glow style cycles on tap (a `SettingsItem`: label left, value right, no chevron).
+
+Rule: any screen set up like a popup (a title, a sentence or short form, one or two actions) is a popup window. `GxrDialog` is now a `GxrPopup`, so the first-run photo prompt, replace design, stencil layers, the clean-wall ask, language and token dialogs and the rest are all popups; the full-screen Settings panel and the Tools menu are screens/menus, not popups.
+
+History: Undo and Redo are icon buttons, hidden until one of them has something to do; then both show together (the idle one dimmed and inert). Reset stays a text pill that appears only when there is something to reset.
+
+Settings swatches: the canvas background offers greys from black to white plus a grey checkerboard (stored as a transparent-grey sentinel, drawn as a pattern); the coverage glow colour offers six very bright neon colours sampled from the app icon (lime A3F33F, cyan 03D3FA, orange FD690A, hot pink FB2799, violet A246E5, periwinkle 6C7CFC). English labels only.
+- Library screen: no explanatory text; with no projects it shows only the title, New, Import and Settings.
+- Frozen: three finger-downs within 1.5 s bring the unfreeze hint back for 3 s (TouchLockOverlay.onTouchDown).
+- Frozen: the Paint stage's own gesture reducer (`PaintGestureReducer`) runs under the lock, so frozen and Paint cannot drift apart: one finger from a screen edge pulls or moves the curtain from any of the four sides; two fingers dragged vertically anywhere change opacity (300dp = 1.0). Every other touch is still blocked.
+- Frozen: when the image goes off screen (the same test the direction arrow uses) the curtain resets and the chosen opacity is remembered; turned back, the artwork fades in to that opacity from full over 600 ms.

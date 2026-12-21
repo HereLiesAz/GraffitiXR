@@ -381,7 +381,7 @@
     <string name="lib_new_project">New</string>
     <string name="lib_import_project">Import</string>
     <string name="lib_no_projects">No projects yet</string>
-    <string name="lib_no_projects_hint">Tap New below to start your first piece.\n\nYou\'ll be taken into the editor where you can:\n \n \u2022  Add artwork from the Design menu\n \n \u2022  Switch to AR mode to project onto a real surface\n \n \u2022  Use Overlay to float your design on the live camera\n \n  \u2022  Use Mockup to preview on a surface photo\n\n  \u2022  Use Trace to trace your design onto paper</string>
+    <string name="lib_no_projects_hint">Tap New to start.</string>
     <string name="lib_project_thumbnail">Project Thumbnail</string>
     <string name="lib_project_damaged">Damaged: can\'t be opened</string>
     <string name="lib_delete_project_desc">Delete project %1$s</string>
@@ -663,6 +663,15 @@
     <string name="settings_canvas_color_grey">Grey</string>
     <string name="settings_canvas_color_white">White</string>
     <string name="settings_canvas_color_navy">Navy</string>
+    <string name="settings_canvas_grey_1">Near black</string>
+    <string name="settings_canvas_grey_2">Dark grey</string>
+    <string name="settings_canvas_grey_3">Mid grey</string>
+    <string name="settings_canvas_grey_4">Light grey</string>
+    <string name="settings_canvas_checkerboard">Grey checkerboard</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Orange</string>
+    <string name="settings_glow_color_violet">Violet</string>
+    <string name="settings_glow_color_periwinkle">Periwinkle</string>
     <string name="state_selected">Selected</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
@@ -790,7 +799,7 @@
     <string name="nav_stencil_view_info">Cycles which stencil sheets are shown: all, black, grey or white.</string>
 
     <!-- Pass B: the Settings switch. -->
-    <string name="settings_change_pass">Change detection (needs a clean-surface photo)</string>
+    <string name="settings_change_pass">Change detection</string>
     <!-- Spoken labels for the round shutter on the Doodle grid screen, which photographs the bare wall. -->
     <string name="doodle_shutter_cd">Photograph the bare surface</string>
     <string name="doodle_shutter_retake_cd">Retake the bare-surface photo</string>
@@ -908,10 +917,10 @@
     <string name="tray_lines">Lines</string>
     <string name="tray_grid">Grid</string>
     <string name="place_existing_title">Use what is already set?</string>
-    <string name="place_existing_doodle">A Doodle with %1$d points</string>
-    <string name="place_existing_edges">The surface edges</string>
-    <string name="place_existing_both">A Doodle with %1$d points and the surface edges</string>
-    <string name="place_existing_text">%1$s is already set for this wall. Use it, or capture it again.</string>
+    <string name="place_existing_doodle">A Doodle with %1$d points is</string>
+    <string name="place_existing_edges">The surface edges are</string>
+    <string name="place_existing_both">A Doodle with %1$d points and the surface edges are</string>
+    <string name="place_existing_text">%1$s already set for this wall. Use it, or capture it again.</string>
     <string name="place_existing_use">Use it</string>
     <string name="place_existing_redo">Capture again</string>
     <string name="place_progress">%1$s set. Your placement is kept.</string>

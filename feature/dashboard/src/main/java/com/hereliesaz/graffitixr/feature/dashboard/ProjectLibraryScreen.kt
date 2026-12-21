@@ -126,13 +126,6 @@ fun ProjectLibraryScreen(
                         color = BrandColors.Bone,
                         textAlign = TextAlign.Start
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = strings.lib.description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = BrandColors.Mute,
-                        textAlign = TextAlign.Start
-                    )
                 }
             }
 
@@ -161,29 +154,8 @@ fun ProjectLibraryScreen(
                 )
             }
 
-            if (projects.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 32.dp, start = 16.dp, end = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
-                ) {
-                    Text(
-                        text = strings.lib.noProjects,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = strings.lib.noProjectsHint,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.65f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
+            // No projects: nothing but the New and Import buttons above.
+            if (projects.isNotEmpty()) {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

@@ -349,7 +349,6 @@
     <string name="lib_new_project">新建</string>
     <string name="lib_import_project">导入</string>
     <string name="lib_no_projects">还没有项目</string>
-    <string name="lib_no_projects_hint">点击下方的“新建”以开始您的第一件作品。\n\n您将被带入编辑器，在其中您可以：\n  •  从“设计”菜单添加艺术作品\n  •  切换到 AR 模式以投影到真实的墙上\n  •  使用“覆盖”让您的设计悬浮在实时相机画面上\n  •  使用“效果图”在墙壁照片上预览\n  •  使用“追踪”将您的设计描绘到纸上</string>
     <string name="lib_project_thumbnail">项目缩略图</string>
     <string name="lib_project_damaged">已损坏：无法打开</string>
     <string name="lib_delete_project_desc">删除项目 %1$s</string>

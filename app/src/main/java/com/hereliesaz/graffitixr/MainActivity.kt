@@ -1585,11 +1585,61 @@ class MainActivity : AppCompatActivity() {
 
                             if (mainUiState.isTouchLocked) {
                                 var showUnlockInstructions by remember(mainUiState.isTouchLocked) { mutableStateOf(true) }
-                                LaunchedEffect(Unit) {
+                                // Bumped on every finger-down; three within 1.5 s count as rapid touching.
+                                val lockScope = rememberCoroutineScope()
+                                var fadeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+                                var fadeTarget by remember { mutableStateOf<Float?>(null) }
+                                // The image goes off screen (the arrow's cue): the curtain resets and the chosen opacity is
+                                // remembered. Turned back, the artwork fades in to that opacity from full.
+                                // The same test the direction arrow uses for "the image is off screen".
+                                val artworkOffscreen = isArtworkOffscreen(
+                                    editorUiState, arUiState, fullSize,
+                                    if (editorUiState.editorMode != EditorMode.DESIGN) {
+                                        editorUiState.modeAdjustments[editorUiState.editorMode] ?: ModeAdjustment()
+                                    } else ModeAdjustment(),
+                                )
+                                LaunchedEffect(artworkOffscreen) {
+                                    if (artworkOffscreen) {
+                                        editorViewModel.onPaintCurtainChanged(com.hereliesaz.graffitixr.common.gesture.Curtain.NONE)
+                                        if (fadeTarget == null) {
+                                            fadeTarget = editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f
+                                        }
+                                        fadeJob?.cancel(); fadeJob = null
+                                    } else {
+                                        val target = fadeTarget ?: return@LaunchedEffect
+                                        fadeJob = lockScope.launch {
+                                            val fade = androidx.compose.animation.core.Animatable(1f)
+                                            fade.animateTo(target, androidx.compose.animation.core.tween(600)) {
+                                                editorViewModel.onOpacityChanged(value)
+                                            }
+                                            fadeTarget = null
+                                        }
+                                    }
+                                }
+                                var touchTimes by remember(mainUiState.isTouchLocked) { mutableStateOf(listOf<Long>()) }
+                                var hintNonce by remember(mainUiState.isTouchLocked) { mutableStateOf(0) }
+                                LaunchedEffect(hintNonce) {
                                     kotlinx.coroutines.delay(3000)
                                     showUnlockInstructions = false
                                 }
-                                TouchLockOverlay(isLocked = true)
+                                TouchLockOverlay(
+                                    isLocked = true,
+                                    curtain = { editorViewModel.uiState.value.paintCurtain },
+                                    opacity = { editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f },
+                                    onCurtain = { editorViewModel.onPaintCurtainChanged(it) },
+                                    onOpacity = {
+                                        fadeJob?.cancel(); fadeJob = null; fadeTarget = null
+                                        editorViewModel.onOpacityChanged(it)
+                                    },
+                                    onTouchDown = {
+                                    val now = android.os.SystemClock.uptimeMillis()
+                                    touchTimes = (touchTimes + now).filter { now - it <= 1500 }
+                                    if (touchTimes.size >= 3) {
+                                        showUnlockInstructions = true
+                                        hintNonce++
+                                        touchTimes = emptyList()
+                                    }
+                                })
                                 UnlockInstructionsPopup(visible = showUnlockInstructions)
                             }
 
@@ -2281,6 +2331,7 @@ class MainActivity : AppCompatActivity() {
                                     ambientScanEnabled = arUiState.ambientScanEnabled,
                                     onAmbientScanEnabledChanged = { arViewModel.setAmbientScanEnabled(it) },
                                     changePassEnabled = arUiState.changePassEnabled,
+                                    hasCleanWall = arUiState.hasCleanWall,
                                     onChangePassEnabledChanged = { arViewModel.setChangePassEnabled(it) },
                                     cvPreviewOn = arUiState.cvPreviewOn,
                                     onCvPreviewChanged = { on -> if (on != arUiState.cvPreviewOn) arViewModel.toggleCvPreview() },
@@ -2669,7 +2720,7 @@ class MainActivity : AppCompatActivity() {
                 }
             )
             // The stencil item owns the sheet-visibility manager, never stencil generation.
-            // Without a stencil loaded, it opens the separate Stencil Artist app's project page.
+            // Without a stencil loaded, it opens the separate Stencil Artist app: its Play listing for a Play install, else its project page.
             azRailSubItem(
                 id = "design.stencil",
                 hostId = railHostOf("design.stencil"),
@@ -2679,9 +2730,7 @@ class MainActivity : AppCompatActivity() {
                     if (editorUiState.design?.isStencil == true) {
                         onManageStencilLayers()
                     } else {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, "https://github.com/HereLiesAz/stencil-artist".toUri())
-                        )
+                        StencilArtistLink.open(context)
                     }
                 },
             )

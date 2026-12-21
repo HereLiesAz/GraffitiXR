@@ -38,7 +38,6 @@
     <string name="lib_new_project">Nouveau</string>
     <string name="lib_import_project">Importer</string>
     <string name="lib_no_projects">Aucun projet pour le moment</string>
-    <string name="lib_no_projects_hint">Appuyez sur Nouveau ci-dessous pour commencer votre première œuvre.\n\nVous serez dirigé vers l\'éditeur où vous pourrez :\n  \u2022  Ajouter des œuvres d\'art depuis le menu Conception\n  \u2022  Passer en mode AR pour projeter sur un vrai mur\n  \u2022  Utiliser Superposition pour faire flotter votre conception sur la caméra en direct\n  \u2022  Utiliser Maquette pour prévisualiser sur une photo de mur\n  \u2022  Utiliser Calque pour décalquer votre conception sur papier</string>
     <string name="lib_project_thumbnail">Vignette du projet</string>
     <string name="lib_project_damaged">Endommagé : impossible de l’ouvrir</string>
     <string name="lib_delete_project_desc">Supprimer le projet %1$s</string>

@@ -1,6 +1,7 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainScreen.kt
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.components.checkerboard
 import androidx.compose.ui.graphics.drawscope.clipRect
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -120,7 +121,13 @@ fun MainScreen(
     var standaloneArUnitsPerPixel by remember { mutableFloatStateOf(0f) }
 
     val bgColor = if (uiState.editorMode == EditorMode.AR || uiState.editorMode == EditorMode.OVERLAY) Transparent else uiState.canvasBackground
-    Box(modifier = Modifier.fillMaxSize().background(bgColor)) {
+    // The checkerboard choice is a transparent grey sentinel (CanvasBackground.CHECKERBOARD): drawn as a pattern.
+    val checkerBg = bgColor != Transparent && uiState.canvasBackground.alpha == 0f
+    Box(
+        modifier = Modifier.fillMaxSize().then(
+            if (checkerBg) Modifier.checkerboard() else Modifier.background(bgColor)
+        )
+    ) {
 
         // Surface one-off AR failures (camera unavailable, session-init failure) as a HUD message
         // so the user isn't left on a silent frozen preview.
@@ -931,7 +938,7 @@ fun MainScreen(
                     .drawWithContent {
                         val h = if (uiState.editorMode == EditorMode.OVERLAY) gyroHomography.value else null
                         // Overlay's curtain: the band it covers is left undrawn, as AR's shader discards it.
-                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
+                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY || (uiState.editorMode == EditorMode.TRACE && isTouchLocked)) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
                         fun drawMasked() {
                             if (curtain.isNone) { drawContent(); return }
                             val f = curtain.fraction.coerceIn(0f, 1f)

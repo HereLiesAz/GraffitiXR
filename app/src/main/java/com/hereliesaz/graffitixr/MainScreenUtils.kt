@@ -39,6 +39,35 @@ internal fun screenSpaceArrowAngleDeg(dx: Float, dy: Float): Float =
 internal fun viewSpaceArrowAngleDeg(lx: Float, ly: Float): Float =
     Math.toDegrees(atan2(lx.toDouble(), ly.toDouble())).toFloat()
 
+/**
+ * The Doodle (AR target) is off screen: behind the camera, or past a rough half-FOV. 0.45 approximates
+ * tan(half-FOV) for a typical phone camera's horizontal field of view (~63° full FOV); no per-device FOV
+ * is plumbed in here. Shared by the arrow and by anything else that needs to know the image has left the view.
+ */
+internal fun isDoodleOffscreen(lx: Float, ly: Float, lz: Float): Boolean =
+    lz > 0 || Math.abs(lx) > 0.45f || Math.abs(ly) > 0.45f
+
+/** Whichever image [OffscreenIndicators] would point an arrow at is off screen right now. */
+internal fun isArtworkOffscreen(
+    uiState: EditorUiState,
+    arUiState: ArUiState,
+    screenSize: IntSize,
+    modeAdj: ModeAdjustment,
+): Boolean {
+    if (screenSize.width <= 0 || screenSize.height <= 0) return false
+    val layer = uiState.design
+    if (layer != null && uiState.editorMode != EditorMode.AR) {
+        val cx = screenSize.width / 2f + modeAdj.offsetX + modeAdj.scale * layer.offset.x
+        val cy = screenSize.height / 2f + modeAdj.offsetY + modeAdj.scale * layer.offset.y
+        return cx < 0 || cx > screenSize.width || cy < 0 || cy > screenSize.height
+    }
+    if (uiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished) {
+        val (lx, ly, lz) = arUiState.anchorRelativeDirection ?: return false
+        return isDoodleOffscreen(lx, ly, lz)
+    }
+    return false
+}
+
 @Composable
 fun OffscreenIndicators(
     uiState: EditorUiState,
@@ -86,7 +115,7 @@ fun OffscreenIndicators(
             // view (~63° full FOV); there's no per-device FOV plumbed in here, so this is a
             // deliberately rough stand-in rather than 0.8f (~53° off-axis), which was far wider
             // than any real phone's half-FOV and so rarely fired for targets genuinely offscreen.
-            val isOffscreen = lz > 0 || Math.abs(lx) > 0.45f || Math.abs(ly) > 0.45f
+            val isOffscreen = isDoodleOffscreen(lx, ly, lz)
             
             if (isOffscreen) {
                 // relDir is in view space: +x = camera-right, +y = up, +z = behind the camera.

@@ -345,7 +345,6 @@
     <string name="lib_new_project">Ny</string>
     <string name="lib_import_project">Importera</string>
     <string name="lib_no_projects">Inga projekt ännu</string>
-    <string name="lib_no_projects_hint">Tryck på Ny nedan för att starta ditt första verk.\n\nDu tas in i redigeraren där du kan:\n  • Lägga till konstverk från Design-menyn\n  • Byta till AR-läge för att projicera på en riktig vägg\n  • Använda Overlay för att låta din design sväva över livekameran\n  • Använda Mockup för att förhandsgranska på ett väggfoto\n  • Använda Spåra för att överföra din design till papper</string>
     <string name="lib_project_thumbnail">Projektets miniatyrbild</string>
     <string name="lib_project_damaged">Skadad: kan inte öppnas</string>
     <string name="lib_delete_project_desc">Ta bort projekt %1$s</string>

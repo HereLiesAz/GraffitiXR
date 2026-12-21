@@ -349,7 +349,6 @@
     <string name="lib_new_project">新規</string>
     <string name="lib_import_project">インポート</string>
     <string name="lib_no_projects">プロジェクトはまだありません</string>
-    <string name="lib_no_projects_hint">下の「新規」をタップして、最初の作品を開始します。\n\nエディターに移動し、以下を行うことができます:\n  ・  「デザイン」メニューからアートワークを追加\n  ・  ARモードに切り替えて実際の壁に投影\n  ・  オーバーレイを使用してライブカメラ上にデザインを浮かせます\n  ・  モックアップを使用して壁の写真でプレビュー\n  ・  ライトボックスを使用してデザインを紙にトレース</string>
     <string name="lib_project_thumbnail">プロジェクトのサムネイル</string>
     <string name="lib_project_damaged">破損しています。開けません</string>
     <string name="lib_delete_project_desc">プロジェクト %1$s を削除</string>
