@@ -50,6 +50,8 @@
          and hand off an overlay to it via an explicit ACTION_SEND. -->
     <queries>
         <package android:name="com.hereliesaz.graffux" />
+        <!-- Stencil Artist: the Stencil tool sends the user's picture to it. -->
+        <package android:name="com.hereliesaz.stencil_artist" />
     </queries>
 
     <application
