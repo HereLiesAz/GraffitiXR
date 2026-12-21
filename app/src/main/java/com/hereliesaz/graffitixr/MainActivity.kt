@@ -1589,10 +1589,17 @@ class MainActivity : AppCompatActivity() {
                                 val lockScope = rememberCoroutineScope()
                                 var fadeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
                                 var fadeTarget by remember { mutableStateOf<Float?>(null) }
-                                // The phone turned away from the artwork: the curtain resets and the chosen opacity is
+                                // The image goes off screen (the arrow's cue): the curtain resets and the chosen opacity is
                                 // remembered. Turned back, the artwork fades in to that opacity from full.
-                                LaunchedEffect(editorUiState.artworkOnScreen) {
-                                    if (!editorUiState.artworkOnScreen) {
+                                // The same test the direction arrow uses for "the image is off screen".
+                                val artworkOffscreen = isArtworkOffscreen(
+                                    editorUiState, arUiState, fullSize,
+                                    if (editorUiState.editorMode != EditorMode.DESIGN) {
+                                        editorUiState.modeAdjustments[editorUiState.editorMode] ?: ModeAdjustment()
+                                    } else ModeAdjustment(),
+                                )
+                                LaunchedEffect(artworkOffscreen) {
+                                    if (artworkOffscreen) {
                                         editorViewModel.onPaintCurtainChanged(com.hereliesaz.graffitixr.common.gesture.Curtain.NONE)
                                         if (fadeTarget == null) {
                                             fadeTarget = editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f

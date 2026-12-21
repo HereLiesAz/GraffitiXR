@@ -188,4 +188,4 @@ Settings swatches: the canvas background offers greys from black to white plus a
 - Library screen: no explanatory text; with no projects it shows only the title, New, Import and Settings.
 - Frozen: three finger-downs within 1.5 s bring the unfreeze hint back for 3 s (TouchLockOverlay.onTouchDown).
 - Frozen: the Paint stage's own gesture reducer (`PaintGestureReducer`) runs under the lock, so frozen and Paint cannot drift apart: one finger from a screen edge pulls or moves the curtain from any of the four sides; two fingers dragged vertically anywhere change opacity (300dp = 1.0). Every other touch is still blocked.
-- Frozen: when the phone is turned away from the artwork (none of it in view) the curtain resets and the chosen opacity is remembered; turned back, the artwork fades in to that opacity from full over 600 ms.
+- Frozen: when the image goes off screen (the same test the direction arrow uses) the curtain resets and the chosen opacity is remembered; turned back, the artwork fades in to that opacity from full over 600 ms.
