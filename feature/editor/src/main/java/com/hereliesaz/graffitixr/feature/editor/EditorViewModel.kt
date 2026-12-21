@@ -766,14 +766,18 @@ class EditorViewModel @Inject constructor(
             val composite = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(composite)
             for (sheet in design.stencilSheets.filter { it.visible }) {
-                val bitmap = ImageUtils.loadBitmapAsync(context, sheet.uri.toUri())
+                // Sheets are decoded once: an adjustment slider re-composites on every move.
+                val bitmap = sheetBitmaps[sheet.uri] ?: ImageUtils.loadBitmapAsync(context, sheet.uri.toUri())?.also {
+                    if (sheetBitmaps.size > 32) sheetBitmaps.clear()
+                    sheetBitmaps[sheet.uri] = it
+                }
                 if (bitmap == null) {
                     failure = "A saved stencil sheet could not be loaded."
                     continue
                 }
                 canvas.drawBitmap(
                     bitmap, null, Rect(0, 0, source.width, source.height),
-                    Paint(Paint.FILTER_BITMAP_FLAG),
+                    sheetPaint(sheet),
                 )
             }
             out = composite
@@ -811,6 +815,8 @@ class EditorViewModel @Inject constructor(
         operator fun component1() = bitmap
         operator fun component2() = failure
     }
+
+    private val sheetBitmaps = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
 
     // Subject isolation of one source bitmap, kept so toggling Isolate or cycling the Stencil view does
     // not repeat the slow segmentation for the same image. Only a success is kept: a failure is tried
@@ -1480,6 +1486,7 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onToggleInvert() {
+        if (adjustSelectedSheet { it.copy(inverted = !it.inverted) }) return
         pushHistory()
         dispatch(EditorIntent.ToggleInvert)
         saveProject()
@@ -1567,24 +1574,84 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onOpacityChanged(v: Float) {
+        if (adjustSelectedSheet { it.copy(opacity = v) }) return
         if (!dispatchModeAdjustIfInMode { it.copy(opacity = v) }) dispatch(EditorIntent.SetOpacity(v))
     }
 
     override fun onBrightnessChanged(v: Float) {
+        if (adjustSelectedSheet { it.copy(brightness = v) }) return
         if (!dispatchModeAdjustIfInMode { it.copy(brightness = v) }) dispatch(EditorIntent.SetBrightness(v))
     }
 
     override fun onContrastChanged(v: Float) {
+        if (adjustSelectedSheet { it.copy(contrast = v) }) return
         if (!dispatchModeAdjustIfInMode { it.copy(contrast = v) }) dispatch(EditorIntent.SetContrast(v))
     }
 
     override fun onSaturationChanged(v: Float) {
+        if (adjustSelectedSheet { it.copy(saturation = v) }) return
         if (!dispatchModeAdjustIfInMode { it.copy(saturation = v) }) dispatch(EditorIntent.SetSaturation(v))
     }
 
-    override fun onColorBalanceRChanged(v: Float) = dispatch(EditorIntent.SetColorBalanceR(v))
-    override fun onColorBalanceGChanged(v: Float) = dispatch(EditorIntent.SetColorBalanceG(v))
-    override fun onColorBalanceBChanged(v: Float) = dispatch(EditorIntent.SetColorBalanceB(v))
+    override fun onColorBalanceRChanged(v: Float) {
+        if (!adjustSelectedSheet { it.copy(colorBalanceR = v) }) dispatch(EditorIntent.SetColorBalanceR(v))
+    }
+    override fun onColorBalanceGChanged(v: Float) {
+        if (!adjustSelectedSheet { it.copy(colorBalanceG = v) }) dispatch(EditorIntent.SetColorBalanceG(v))
+    }
+    override fun onColorBalanceBChanged(v: Float) {
+        if (!adjustSelectedSheet { it.copy(colorBalanceB = v) }) dispatch(EditorIntent.SetColorBalanceB(v))
+    }
+
+    // ── Per-sheet adjustments (a .fux's layers) ───────────────────────────────
+
+    /** Points the adjustments panel at one imported stencil sheet, or (null) back at the whole design. */
+    fun onSelectStencilSheet(index: Int?) {
+        val sheets = _uiState.value.design?.stencilSheets.orEmpty()
+        val next = index?.takeIf { it in sheets.indices }
+        _uiState.update { if (it.selectedStencilSheet == next) it else it.copy(selectedStencilSheet = next) }
+    }
+
+    /**
+     * Applies [change] to the selected sheet and re-composites. False when no sheet is selected, so the caller
+     * adjusts the whole design as before. Only adjustments are per sheet: transforms stay on the design.
+     */
+    private fun adjustSelectedSheet(change: (StencilSheetSource) -> StencilSheetSource): Boolean {
+        val index = _uiState.value.selectedStencilSheet ?: return false
+        val design = _uiState.value.design ?: return false
+        if (index !in design.stencilSheets.indices || designSourceBitmap == null) return false
+        updateDesign {
+            it.copy(stencilSheets = it.stencilSheets.mapIndexed { i, sheet -> if (i == index) change(sheet) else sheet })
+        }
+        recomputeDesignEffects()
+        return true
+    }
+
+    /** A sheet's brush for compositing: its own opacity, brightness, contrast, saturation, colour balance and invert. */
+    private fun sheetPaint(sheet: StencilSheetSource): Paint {
+        val matrix = android.graphics.ColorMatrix()
+        matrix.setSaturation(sheet.saturation)
+        val contrast = sheet.contrast
+        val shift = 255f * (0.5f * (1f - contrast) + sheet.brightness)
+        matrix.postConcat(android.graphics.ColorMatrix(floatArrayOf(
+            contrast * sheet.colorBalanceR, 0f, 0f, 0f, shift,
+            0f, contrast * sheet.colorBalanceG, 0f, 0f, shift,
+            0f, 0f, contrast * sheet.colorBalanceB, 0f, shift,
+            0f, 0f, 0f, 1f, 0f,
+        )))
+        if (sheet.inverted) {
+            matrix.postConcat(android.graphics.ColorMatrix(floatArrayOf(
+                -1f, 0f, 0f, 0f, 255f,
+                0f, -1f, 0f, 0f, 255f,
+                0f, 0f, -1f, 0f, 255f,
+                0f, 0f, 0f, 1f, 0f,
+            )))
+        }
+        return Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = android.graphics.ColorMatrixColorFilter(matrix)
+            alpha = (sheet.opacity.coerceIn(0f, 1f) * 255f).toInt()
+        }
+    }
 
     /**
      * First-run doodle demo: on the scribble->artwork swap, pre-set the adjustment knobs to values

@@ -44,6 +44,7 @@ internal object EditorReducer {
             design = intent.layer,
             activePanel = if (intent.resetActivePanel) EditorPanel.NONE else state.activePanel,
             transformStash = null,
+            selectedStencilSheet = null,
         )
         is EditorIntent.SetPendingReplaceUri -> state.copy(pendingReplaceUri = intent.uri)
 

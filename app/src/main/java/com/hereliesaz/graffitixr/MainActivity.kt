@@ -2280,7 +2280,19 @@ class MainActivity : AppCompatActivity() {
                                                             contentDescription = sheet.name,
                                                             minTouchTarget = compose.conveyance.tokens.ConveySize.Component.MinTouchTarget,
                                                         )
-                                                        Text(sheet.name)
+                                                        // Tap a layer's name to point the adjustments panel at it alone; tap it again for
+                                                        // the whole picture. Moving, scaling and rotating always apply to every layer.
+                                                        val picked = editorUiState.selectedStencilSheet == index
+                                                        Text(
+                                                            text = sheet.name,
+                                                            color = if (picked) com.hereliesaz.graffitixr.design.theme.BrandColors.Accent else Color.Unspecified,
+                                                            fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .heightIn(min = 48.dp)
+                                                                .clickable { editorViewModel.onSelectStencilSheet(if (picked) null else index) }
+                                                                .wrapContentHeight(Alignment.CenterVertically),
+                                                        )
                                                     }
                                                 }
                                             } else {

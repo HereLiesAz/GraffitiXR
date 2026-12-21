@@ -12,4 +12,15 @@ data class StencilSheetSource(
     val uri: String,
     val color: Long,
     val visible: Boolean = true,
+    // This sheet's own adjustments, applied when the sheets are composited. The defaults change nothing, so
+    // stencils saved before they existed load unchanged. Moving, scaling and rotating are never per sheet:
+    // they belong to the whole design, so every sheet moves together.
+    val opacity: Float = 1f,
+    val brightness: Float = 0f,
+    val contrast: Float = 1f,
+    val saturation: Float = 1f,
+    val colorBalanceR: Float = 1f,
+    val colorBalanceG: Float = 1f,
+    val colorBalanceB: Float = 1f,
+    val inverted: Boolean = false,
 )

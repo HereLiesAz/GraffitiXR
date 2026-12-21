@@ -106,6 +106,8 @@ internal fun StageChrome(
     onTrayDismiss: () -> Unit,
     trayValues: PaintTrayValues,
     trayHandlers: PaintTrayHandlers,
+    /** Names what the tray is adjusting when it is one imported stencil sheet, not the whole design. */
+    trayTarget: String? = null,
     pointsState: ChipState?,
     edgesState: ChipState?,
     mockupState: ChipState?,
@@ -228,6 +230,14 @@ internal fun StageChrome(
                                 }
                             }
                     ) {
+                        if (trayTarget != null) {
+                            Text(
+                                text = trayTarget,
+                                color = BrandColors.Accent,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
                         PaintTray(
                             showOpacity = stage == Stage.PAINT || overlayTools,
                             showGrid = stage == Stage.PAINT,
@@ -424,7 +434,16 @@ internal fun StageChromeHost(
     val design = editorUiState.design
     // Where the tone handlers write decides where the tray reads (see EditorViewModel
     // dispatchModeAdjustIfInMode): the picture itself in Design, the mode's adjustment in every other mode.
-    val adj = if (mode == com.hereliesaz.graffitixr.common.model.EditorMode.DESIGN && design != null) {
+    // One imported sheet selected: the tray edits that sheet. Its transforms still belong to the whole design.
+    val sheet = design?.stencilSheets?.getOrNull(editorUiState.selectedStencilSheet ?: -1)
+    val adj = if (sheet != null) {
+        com.hereliesaz.graffitixr.common.model.ModeAdjustment(
+            opacity = sheet.opacity,
+            brightness = sheet.brightness,
+            contrast = sheet.contrast,
+            saturation = sheet.saturation,
+        )
+    } else if (mode == com.hereliesaz.graffitixr.common.model.EditorMode.DESIGN && design != null) {
         com.hereliesaz.graffitixr.common.model.ModeAdjustment(
             opacity = design.opacity,
             brightness = design.brightness,
@@ -537,16 +556,17 @@ internal fun StageChromeHost(
             brightness = adj.brightness,
             contrast = adj.contrast,
             saturation = adj.saturation,
-            invert = design?.isInverted == true,
+            invert = if (sheet != null) sheet.inverted else design?.isInverted == true,
             lines = design?.isSketch == true,
             grid = editorUiState.showPlaneGrids,
         ),
+        trayTarget = sheet?.name,
         trayHandlers = PaintTrayHandlers(
             onOpacity = { editorViewModel.onOpacityChanged(it) },
             onBrightness = { editorViewModel.onBrightnessChanged(it) },
             onContrast = { editorViewModel.onContrastChanged(it) },
             onSaturation = { editorViewModel.onSaturationChanged(it) },
-            onInvert = { if (it != (design?.isInverted == true)) editorViewModel.onToggleInvert() },
+            onInvert = { if (it != (if (sheet != null) sheet.inverted else design?.isInverted == true)) editorViewModel.onToggleInvert() },
             onLines = { if (it != (design?.isSketch == true)) editorViewModel.onToggleOutline() },
             onGrid = { if (it != editorUiState.showPlaneGrids) editorViewModel.togglePlaneGrids() },
         ),
