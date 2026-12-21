@@ -8,7 +8,7 @@ import org.junit.Test
 /** [AnticipationSettings], its throttled subsets and the governor that picks them. */
 class AnticipationGovernorTest {
 
-    private val max = AnticipationSettings(distance = 3, latitude = 8, longitude = 3, roll = 4)
+    private val max = AnticipationSettings(distance = 3, latitude = 5, longitude = 3, roll = 4)
 
     private fun sites(s: AnticipationSettings) = buildList {
         for (shell in 0 until s.distance) for (aim in 0 until s.aimsPerSide(shell).let { it * it }) for (k in 0 until s.roll) {
@@ -22,7 +22,7 @@ class AnticipationGovernorTest {
         // Aims per side: 3 at a third of the capture distance, 2 at two thirds, 1 at capture.
         assertEquals(listOf(3, 2, 1), (0 until 3).map { max.aimsPerSide(it) })
         assertEquals(listOf(6, 3, 2, 2, 2, 1), (0 until 6).map { AnticipationSettings(distance = 6).aimsPerSide(it) })
-        assertEquals((9 + 4 + 1) * (1 + 8 * 3) * 4, max.maxViews)
+        assertEquals((9 + 4 + 1) * (1 + 5 * 3) * 4, max.maxViews)
         assertEquals(max.maxViews, sites(max).size)
         assertEquals(0, AnticipationSettings(distance = 0).maxViews)
         val wild = AnticipationSettings(99, -1, 99, 0, Float.NaN, 2f, -1f).sanitized()
