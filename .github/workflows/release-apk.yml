@@ -1,10 +1,13 @@
 # centralized-by: HereLiesAz/workflows
 # central-source-path: .github/workflows/release-apk.yml
-# central-source-sha256: 66b945d96e416473a7bf667158784b6b6175b8afbcc922bc073d17a22387fa24
+# central-source-sha256: e08a634fe8fb99a0752804e8cb65714b4f33a05b2ebc8c54e85c9a25848fa601
 # This file intentionally contains no repository secrets.
 # central-run-tracker: HereLiesAz/workflows
 name: Compile and Release APK
 on:
+  push:
+    branches: [main]
+    paths-ignore: [version.properties]
   workflow_dispatch:
 permissions: {}
 jobs:
