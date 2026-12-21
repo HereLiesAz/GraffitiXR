@@ -6,7 +6,7 @@ The Stencil tool is offered in every mode (the Tools menu has no Design folder).
 
 **Why `singleTask`:** the `.fux` share reaches the running instance (`onNewIntent`), and opens its project from there, instead of starting a second instance.
 
-**Stencil Artist side (Stencil Artist PR #129):** it declares an `ACTION_SEND` `image/*` filter, opens the shared picture as its source image, and, when the picture came from GraffitiXR, shares the finished StencilPack straight back here. Until that is released, the send finds no receiver and GraffitiXR just launches the app.
+**Stencil Artist side (Stencil Artist PR #129):** it declares an `ACTION_SEND` `image/*` filter, opens the shared picture as its source image, and, when the picture came from GraffitiXR, shares the finished Graffux project (`.fux`) straight back here. Until that is released, the send finds no receiver and GraffitiXR just launches the app.
 
 **Current contract:** [Stencil Artist](https://github.com/HereLiesAz/stencil-artist) is the sole stencil
 authoring/generation app, and a Graffux `.fux` is the **only** way stencil layers reach GraffitiXR. A `.fux` is a ZIP
