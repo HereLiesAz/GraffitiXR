@@ -291,6 +291,29 @@ class ArRenderer(
         com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT
     private var outlineMaskSent = false
 
+    /** Told (on change only, GL thread) whether any of the artwork is inside the camera's view. */
+    @Volatile var onArtworkOnScreen: ((Boolean) -> Unit)? = null
+    private var artworkOnScreenSent: Boolean? = null
+    private val artworkProbeIn = FloatArray(4)
+    private val artworkProbeOut = FloatArray(4)
+    private val artworkProbeVp = FloatArray(16)
+
+    /** Projects the artwork's centre and corners; true when any lands inside the screen in front of the camera. */
+    private fun artworkInView(view: FloatArray, proj: FloatArray, model: FloatArray, hw: Float, hh: Float): Boolean {
+        android.opengl.Matrix.multiplyMM(artworkProbeVp, 0, proj, 0, view, 0)
+        val xs = floatArrayOf(0f, -hw, hw, -hw, hw)
+        val ys = floatArrayOf(0f, -hh, -hh, hh, hh)
+        for (i in xs.indices) {
+            artworkProbeIn[0] = xs[i]; artworkProbeIn[1] = ys[i]; artworkProbeIn[2] = 0f; artworkProbeIn[3] = 1f
+            val world = FloatArray(4)
+            android.opengl.Matrix.multiplyMV(world, 0, model, 0, artworkProbeIn, 0)
+            android.opengl.Matrix.multiplyMV(artworkProbeOut, 0, artworkProbeVp, 0, world, 0)
+            val w = artworkProbeOut[3]
+            if (w > 0f && kotlin.math.abs(artworkProbeOut[0]) <= w && kotlin.math.abs(artworkProbeOut[1]) <= w) return true
+        }
+        return false
+    }
+
     // --- Edges-only tracking (saved surface edges, no Doodle) -------------------------------------
     // The edges are then the tracking target: native keeps the outline in the overlay base frame E itself
     // (the corners as (x, y, 0)), reads E's earth-frame record to find a fresh session's camera, and is told
@@ -4088,6 +4111,11 @@ class ArRenderer(
                 if (hasMeshData) meshWeightsBuffer else null,
                 contentRot
             )
+            onArtworkOnScreen?.let { cb ->
+                val inView = artworkInView(viewMatrix, projMatrix, overlayComposedScratch,
+                    overlayRenderer.extentHalfW, overlayRenderer.extentHalfH)
+                if (inView != artworkOnScreenSent) { artworkOnScreenSent = inView; cb(inView) }
+            }
             // What the passes are looking for, over the design, through the same placement and warp.
             if (cvPreviewVisible && cvPreviewRenderer.hasTexture) {
                 cvPreviewRenderer.setExtent(overlayRenderer.extentHalfW, overlayRenderer.extentHalfH)

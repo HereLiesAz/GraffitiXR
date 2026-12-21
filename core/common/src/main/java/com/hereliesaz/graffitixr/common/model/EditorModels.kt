@@ -245,6 +245,8 @@ data class EditorUiState(
     val hideUiForCapture: Boolean = false,
     /** Paint stage: the curtain across the picture (held between touches); [Curtain.NONE] shows it whole. */
     val paintCurtain: Curtain = Curtain.NONE,
+    /** AR: any of the artwork is inside the camera's view (false once the phone is turned away from it). */
+    val artworkOnScreen: Boolean = true,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
     val paintTrayRequested: Boolean = false,
     /** Bumped on every touch in Paint so the tray's idle timer restarts. */

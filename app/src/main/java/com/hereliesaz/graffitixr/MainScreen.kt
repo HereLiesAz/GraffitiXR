@@ -116,6 +116,9 @@ fun MainScreen(
             r.curtainEdge = c.edge
         }
     }
+    LaunchedEffect(rendererRef.value) {
+        rendererRef.value?.onArtworkOnScreen = { editorViewModel.onArtworkOnScreen(it) }
+    }
     // ARCore mode publishes metres/pixel through ArRenderer. Standalone SphereSLAM has no
     // ArRenderer, so its CameraX/KPM path publishes the same wall-unit/pixel quantity here.
     var standaloneArUnitsPerPixel by remember { mutableFloatStateOf(0f) }

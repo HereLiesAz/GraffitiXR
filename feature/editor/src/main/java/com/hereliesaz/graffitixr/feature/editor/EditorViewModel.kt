@@ -1371,6 +1371,11 @@ class EditorViewModel @Inject constructor(
         _uiState.update { if (it.paintCurtain == curtain) it else it.copy(paintCurtain = curtain) }
     }
 
+    /** The renderer's report of whether the artwork is in the camera's view. */
+    fun onArtworkOnScreen(onScreen: Boolean) {
+        _uiState.update { if (it.artworkOnScreen == onScreen) it else it.copy(artworkOnScreen = onScreen) }
+    }
+
     /** Paint stage "show whole picture": clears the curtain. */
     fun onShowWholePicture() = onPaintCurtainChanged(com.hereliesaz.graffitixr.common.gesture.Curtain.NONE)
 

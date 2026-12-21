@@ -35,7 +35,6 @@ enum class LockSwipeEdge { LEFT, RIGHT, TOP, BOTTOM }
  *   pulls the curtain: [onCurtain] gets the side it started from and how far across the screen it reached;
  * - two fingers dragged vertically change opacity: [onOpacityDelta] gets the change (up is positive,
  *   300dp of travel = 1.0).
- * When the gesture ends ([onGestureEnd]) the host resets the curtain and eases opacity back.
  * Every new finger-down is reported ([onTouchDown]) so rapid taps can surface the unfreeze hint.
  * Unlock itself stays on the volume buttons (see MainActivity.dispatchKeyEvent): a resting hand or paper
  * being traced over the screen must not be able to brush it by accident.
@@ -46,13 +45,11 @@ fun TouchLockOverlay(
     onTouchDown: () -> Unit = {},
     onCurtain: (LockSwipeEdge, Float) -> Unit = { _, _ -> },
     onOpacityDelta: (Float) -> Unit = {},
-    onGestureEnd: (curtainUsed: Boolean, opacityUsed: Boolean) -> Unit = { _, _ -> },
 ) {
     if (!isLocked) return
     val currentTouchDown by rememberUpdatedState(onTouchDown)
     val currentCurtain by rememberUpdatedState(onCurtain)
     val currentOpacity by rememberUpdatedState(onOpacityDelta)
-    val currentEnd by rememberUpdatedState(onGestureEnd)
     Box(
         Modifier
             .fillMaxSize()
@@ -71,7 +68,6 @@ fun TouchLockOverlay(
                     var edge: LockSwipeEdge? = null
                     var undecided = true
                     var twoFinger = false
-                    var curtainUsed = false
                     while (true) {
                         val ev = awaitPointerEvent(PointerEventPass.Main)
                         if (ev.changes.any { it.changedToDown() }) currentTouchDown()
@@ -106,7 +102,6 @@ fun TouchLockOverlay(
                                 }
                             }
                         }
-                        if (edge != null) curtainUsed = true
                         when (edge) {
                             LockSwipeEdge.LEFT -> currentCurtain(LockSwipeEdge.LEFT, (ch.position.x / w).coerceIn(0f, 1f))
                             LockSwipeEdge.RIGHT -> currentCurtain(LockSwipeEdge.RIGHT, ((w - ch.position.x) / w).coerceIn(0f, 1f))
@@ -115,8 +110,6 @@ fun TouchLockOverlay(
                             null -> Unit
                         }
                     }
-                    // The finger left the screen: the host drops the curtain and eases opacity back in.
-                    currentEnd(curtainUsed && !twoFinger, twoFinger)
                 }
             }
     )
