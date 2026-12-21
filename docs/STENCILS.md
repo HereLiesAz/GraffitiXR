@@ -1,5 +1,7 @@
 # Stencils: Stencil Artist handoff and legacy rendering
 
+The Stencil tool, with no stencil loaded, opens Stencil Artist: its Google Play listing (`com.hereliesaz.stencil_artist`) when GraffitiXR was installed from the Play Store, otherwise its GitHub project page (`StencilArtistLink`).
+
 **Current contract (2026-11-22):** [Stencil Artist](https://github.com/HereLiesAz/stencil-artist)
 is the sole stencil authoring/generation app. GraffitiXR accepts
 [StencilPack v1](https://github.com/HereLiesAz/stencil-artist/blob/main/docs/STENCILPACK_V1.md):

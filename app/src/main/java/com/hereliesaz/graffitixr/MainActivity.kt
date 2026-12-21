@@ -2669,7 +2669,7 @@ class MainActivity : AppCompatActivity() {
                 }
             )
             // The stencil item owns the sheet-visibility manager, never stencil generation.
-            // Without a stencil loaded, it opens the separate Stencil Artist app's project page.
+            // Without a stencil loaded, it opens the separate Stencil Artist app: its Play listing for a Play install, else its project page.
             azRailSubItem(
                 id = "design.stencil",
                 hostId = railHostOf("design.stencil"),
@@ -2679,9 +2679,7 @@ class MainActivity : AppCompatActivity() {
                     if (editorUiState.design?.isStencil == true) {
                         onManageStencilLayers()
                     } else {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, "https://github.com/HereLiesAz/stencil-artist".toUri())
-                        )
+                        StencilArtistLink.open(context)
                     }
                 },
             )
