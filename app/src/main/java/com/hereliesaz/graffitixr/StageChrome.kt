@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.Settings
@@ -40,6 +42,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
@@ -202,13 +205,27 @@ internal fun StageChrome(
                         )
                     }
                 }
-                // History, in the chrome rather than a row of its own under the stage bar. What cannot be used
-                // now (nothing to undo or redo) is not shown.
+                // History: hidden until there is something to undo or redo; then BOTH icons show together, the one
+                // with nothing to do dimmed and inert, so the pair never changes shape under the thumb.
                 if (hasPicture && stage != Stage.PLACE && (undoCount > 0 || redoCount > 0 || resetActive)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (undoCount > 0) Pill(stringResource(DesignR.string.adj_undo), false, onUndo)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (undoCount > 0 || redoCount > 0) {
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                                onClick = { if (undoCount > 0) onUndo() },
+                                icon = Icons.AutoMirrored.Outlined.Undo,
+                                contentDescription = stringResource(DesignR.string.adj_undo),
+                                modifier = Modifier.alpha(if (undoCount > 0) 1f else 0.4f),
+                            )
+                        }
                         if (resetActive) Pill(stringResource(DesignR.string.adj_reset), true, onReset)
-                        if (redoCount > 0) Pill(stringResource(DesignR.string.adj_redo), false, onRedo)
+                        if (undoCount > 0 || redoCount > 0) {
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                                onClick = { if (redoCount > 0) onRedo() },
+                                icon = Icons.AutoMirrored.Outlined.Redo,
+                                contentDescription = stringResource(DesignR.string.adj_redo),
+                                modifier = Modifier.alpha(if (redoCount > 0) 1f else 0.4f),
+                            )
+                        }
                     }
                 }
                 Row(
