@@ -186,3 +186,4 @@ History: Undo and Redo are icon buttons, hidden until one of them has something 
 
 Settings swatches: the canvas background offers greys from black to white plus a grey checkerboard (stored as a transparent-grey sentinel, drawn as a pattern); the coverage glow colour offers six very bright neon colours sampled from the app icon (lime A3F33F, cyan 03D3FA, orange FD690A, hot pink FB2799, violet A246E5, periwinkle 6C7CFC). English labels only.
 - Library screen: no explanatory text; with no projects it shows only the title, New, Import and Settings.
+- Frozen: three finger-downs within 1.5 s bring the unfreeze hint back for 3 s (TouchLockOverlay.onTouchDown).

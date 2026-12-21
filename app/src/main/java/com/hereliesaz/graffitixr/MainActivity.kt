@@ -1585,11 +1585,22 @@ class MainActivity : AppCompatActivity() {
 
                             if (mainUiState.isTouchLocked) {
                                 var showUnlockInstructions by remember(mainUiState.isTouchLocked) { mutableStateOf(true) }
-                                LaunchedEffect(Unit) {
+                                // Bumped on every finger-down; three within 1.5 s count as rapid touching.
+                                var touchTimes by remember(mainUiState.isTouchLocked) { mutableStateOf(listOf<Long>()) }
+                                var hintNonce by remember(mainUiState.isTouchLocked) { mutableStateOf(0) }
+                                LaunchedEffect(hintNonce) {
                                     kotlinx.coroutines.delay(3000)
                                     showUnlockInstructions = false
                                 }
-                                TouchLockOverlay(isLocked = true)
+                                TouchLockOverlay(isLocked = true, onTouchDown = {
+                                    val now = android.os.SystemClock.uptimeMillis()
+                                    touchTimes = (touchTimes + now).filter { now - it <= 1500 }
+                                    if (touchTimes.size >= 3) {
+                                        showUnlockInstructions = true
+                                        hintNonce++
+                                        touchTimes = emptyList()
+                                    }
+                                })
                                 UnlockInstructionsPopup(visible = showUnlockInstructions)
                             }
 

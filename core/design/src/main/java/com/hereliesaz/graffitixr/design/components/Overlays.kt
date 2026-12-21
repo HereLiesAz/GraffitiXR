@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -24,12 +25,13 @@ import androidx.compose.ui.zIndex
 import com.hereliesaz.graffitixr.design.R
 
 @Composable
-fun TouchLockOverlay(isLocked: Boolean) {
+fun TouchLockOverlay(isLocked: Boolean, onTouchDown: () -> Unit = {}) {
     if (!isLocked) return
     // Unlock is no longer a touch gesture on this surface — a resting hand or paper being traced
     // over it could brush a tap sequence by accident, the exact thing the lock exists to prevent.
     // It now takes a deliberate press on the physical volume buttons instead (see
-    // MainActivity.dispatchKeyEvent), so this overlay's only job left is blocking every touch.
+    // MainActivity.dispatchKeyEvent), so this overlay's only job left is blocking every touch and
+    // reporting each finger-down ([onTouchDown]) so rapid taps can surface the unfreeze hint.
     Box(
         Modifier
             .fillMaxSize()
@@ -38,7 +40,10 @@ fun TouchLockOverlay(isLocked: Boolean) {
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
-                        awaitPointerEvent(PointerEventPass.Main).changes.forEach { it.consume() }
+                        val event = awaitPointerEvent(PointerEventPass.Main)
+                        // Every new finger-down is reported so the host can answer rapid taps with the hint.
+                        if (event.changes.any { it.changedToDown() }) onTouchDown()
+                        event.changes.forEach { it.consume() }
                     }
                 }
             }
