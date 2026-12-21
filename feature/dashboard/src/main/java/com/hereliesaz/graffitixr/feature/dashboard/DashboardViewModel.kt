@@ -136,13 +136,15 @@ class DashboardViewModel @Inject constructor(
         _uiState.update { it.copy(showNewProjectDialog = false) }
     }
 
-    fun importProject(uri: Uri) {
+    /** Imports the archive as a new project; [openAfter] then opens it (a shared Graffux `.fux` should land in the editor). */
+    fun importProject(uri: Uri, openAfter: Boolean = false) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, importErrorMessage = null) }
             try {
                 val result = repository.importProject(uri.toString())
                 if (result.isSuccess) {
                     loadAvailableProjects()
+                    if (openAfter) result.getOrNull()?.let { openProject(it) }
                 } else {
                     val e = result.exceptionOrNull()
                     android.util.Log.e("DashboardViewModel", "Import failed for $uri", e)

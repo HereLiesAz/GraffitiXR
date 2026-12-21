@@ -255,6 +255,8 @@ class MainActivity : AppCompatActivity() {
     // consumed once by the editor as the project's design. Set from the launch intent / onNewIntent.
     private var incomingSharedImage by mutableStateOf<Uri?>(null)
     private var incomingSharedStencil by mutableStateOf<Uri?>(null)
+    // A Graffux .fux project handed in by ACTION_SEND: imported as a new project, then opened.
+    private var incomingSharedFux by mutableStateOf<Uri?>(null)
 
     /**
      * Copies the diagnostic report to the clipboard and offers the whole bundle to a share sheet.
@@ -359,6 +361,7 @@ class MainActivity : AppCompatActivity() {
         if (SharedImageIntentPolicy.shouldConsume(isRestoredInstance = false, launchFlags = intent.flags)) {
             incomingImageUri(intent)?.let { incomingSharedImage = it }
             incomingStencilPackUri(intent)?.let { incomingSharedStencil = it }
+            incomingFuxUri(intent)?.let { incomingSharedFux = it }
         }
         markShareHandled(intent)
     }
@@ -369,7 +372,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun markShareHandled(intent: Intent?) {
         if (intent == null ||
-            (incomingImageUri(intent) == null && incomingStencilPackUri(intent) == null)) return
+            (incomingImageUri(intent) == null && incomingStencilPackUri(intent) == null && incomingFuxUri(intent) == null)) return
         intent.removeExtra(Intent.EXTRA_STREAM)
         intent.data = null
         intent.action = null
@@ -395,6 +398,16 @@ class MainActivity : AppCompatActivity() {
     private fun incomingStencilPackUri(intent: Intent?): Uri? {
         if (intent?.action != Intent.ACTION_SEND ||
             intent.type != "application/vnd.hereliesaz.stencilpack+zip") return null
+        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return null
+        return uri.takeIf {
+            it.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
+                it.authority != "$packageName.fileprovider"
+        }
+    }
+
+    /** Receive a Graffux `.fux` project (a zip of project.json and its layer PNGs) through the content-URI share contract. */
+    private fun incomingFuxUri(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "application/vnd.hereliesaz.fux+zip") return null
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return null
         return uri.takeIf {
             it.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
@@ -484,6 +497,9 @@ class MainActivity : AppCompatActivity() {
             savedInstanceState?.let {
                 androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_STENCIL, Uri::class.java)
             }
+        }
+        if (SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)) {
+            incomingFuxUri(intent)?.let { incomingSharedFux = it }
         }
         markShareHandled(intent)
         pendingGalleryExport = GalleryExportRequest.fromSavedName(
@@ -718,6 +734,14 @@ class MainActivity : AppCompatActivity() {
                     if (sharedStencil != null && projectIdForShare != null && !shareFrozen) {
                         editorViewModel.onImportStencilPack(sharedStencil)
                         incomingSharedStencil = null
+                    }
+                }
+                // A .fux needs no open project: it is one, so it is imported and opened.
+                val sharedFux = incomingSharedFux
+                LaunchedEffect(sharedFux) {
+                    if (sharedFux != null) {
+                        dashboardViewModel.importProject(sharedFux, openAfter = true)
+                        incomingSharedFux = null
                     }
                 }
                 val sharePending = (sharedImage != null || sharedStencil != null) && projectIdForShare == null

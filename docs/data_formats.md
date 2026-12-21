@@ -71,6 +71,13 @@ them.
   same streaming/cap/Zip-Slip hardening applied on the receiving (spectator) end — the wire is just
   as untrusted as an imported file.
 
+### Graffux `.fux` (import only)
+
+A Graffux `.fux` is the same kind of archive: a ZIP with `project.json` and the files it names. GraffitiXR imports one
+(`importProjectFromUri`, the share filter `application/vnd.hereliesaz.fux+zip`, or Import) as a new project. It reads the
+`design` field, which a `.fux` from Stencil Artist fills with the stencil and its sheets, and ignores Graffux's `layers`.
+GraffitiXR keeps saving `.gxr`: it holds what a `.fux` does not (the wall, the Doodle, tracking state).
+
 ## 3. `project.json` — the `GraffitiProject` manifest
 
 A `kotlinx.serialization` JSON encoding of `GraffitiProject`

@@ -100,6 +100,14 @@
                 <data android:mimeType="application/vnd.hereliesaz.stencilpack+zip" />
             </intent-filter>
 
+            <!-- A Graffux .fux project (what Stencil Artist exports): imported as a new project. Import only:
+                 GraffitiXR keeps saving .gxr, which holds what a .fux does not. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.hereliesaz.fux+zip" />
+            </intent-filter>
+
             <!-- Interop: receive an image shared from Graffux (e.g. an edited overlay returning from
                  the rich editor) and open it as an AR overlay layer. -->
             <intent-filter>
