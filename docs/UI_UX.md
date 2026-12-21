@@ -179,3 +179,5 @@ The library shows only the title above New, Import and Settings: no description 
 ## Settings: only what can be used
 
 Diagnostics layer switches (feature points, plane grids, point cloud) show only while the Diagnostics overlay switch is on. Change detection shows only when the project has a clean-wall photo (`hasCleanWall`); its label no longer carries the "(needs a clean-surface photo)" note. The SuperPoint speed test is a developer benchmark and shows only in debug builds (the `developerCrashUpload` gate). The Developer section's other rows (ARCore depth, monocular depth, ambient scan, CV view, camera FPS, doodle features) stay behind the collapsed Developer header. Coverage glow style cycles on tap (a `SettingsItem`: label left, value right, no chevron).
+
+Rule: any screen set up like a popup (a title, a sentence or short form, one or two actions) is a popup window. `GxrDialog` is now a `GxrPopup`, so the first-run photo prompt, replace design, stencil layers, the clean-wall ask, language and token dialogs and the rest are all popups; the full-screen Settings panel and the Tools menu are screens/menus, not popups.
