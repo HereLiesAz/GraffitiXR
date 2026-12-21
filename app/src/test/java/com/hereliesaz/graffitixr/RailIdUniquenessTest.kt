@@ -33,7 +33,7 @@ class RailIdUniquenessTest {
         // registration in a mode that should not have it.
         val alwaysOn = setOf(
             "item.open", "mode.ar", "mode.overlay", "mode.mockup", "mode.trace",
-            "host.project", "proj.new", "proj.save", "proj.export", "proj.load", "proj.settings",
+            "host.project", "proj.new", "proj.save", "proj.export", "proj.load", "settings",
         )
         for (mode in EditorMode.entries) {
             val registrations = enumerateRailItemIdRegistrations(mode)

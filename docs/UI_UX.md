@@ -191,3 +191,4 @@ Settings swatches: the canvas background offers greys from black to white plus a
 - Frozen: when the image goes off screen (the same test the direction arrow uses) the curtain resets and the chosen opacity is remembered; turned back, the artwork fades in to that opacity from full over 600 ms.
 - Anticipation: latitude, longitude and roll all start at 2 and go no higher than 5.
 - Settings: every option carries a one-line plain explanation under it (`settings_help_*` strings; `SettingsItem`/`SettingsSwitch` `description`, `SettingNote` for sliders and swatches). English only. A new option ships with its explanation.
+- Tools menu: Settings is its own top-level entry registered last, so it sits at the bottom of the drop-up (it used to be inside Project).

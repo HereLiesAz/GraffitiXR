@@ -72,7 +72,7 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
 
     // Project menu
     ids += listOf(
-        "host.project", "proj.new", "proj.save", "proj.export", "proj.load", "proj.settings",
+        "host.project", "proj.new", "proj.save", "proj.export", "proj.load", "settings",
     )
 
     // Global tools
@@ -130,7 +130,6 @@ internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
     "proj.save" to "host.project",
     "proj.export" to "host.project",
     "proj.load" to "host.project",
-    "proj.settings" to "host.project",
 )
 
 /**

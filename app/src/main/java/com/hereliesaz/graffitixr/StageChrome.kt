@@ -315,7 +315,7 @@ private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (St
     val actions = mutableMapOf<Any, () -> Unit>()
     fun item(e: ToolEntry, withKids: Boolean = true): compose.conveyance.foundation.ConveyMenuItem {
         val selected = e.active || (e.route != null && e.route == currentRoute)
-        actions[e.id] = { if (e.hostId == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
+        actions[e.id] = { if (e.hostId == null && e.onClick == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
         val kids = if (withKids) childrenOf[e.id].orEmpty().map { item(it) } else emptyList()
         return compose.conveyance.foundation.ConveyMenuItem(
             label = e.text,
@@ -328,7 +328,7 @@ private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (St
         val kids = childrenOf[host.id].orEmpty()
         val routeOpen = host.route != null && host.route !in CHROME_OWNED_MODES
         when {
-            kids.isEmpty() -> if (routeOpen) item(host) else null
+            kids.isEmpty() -> if (routeOpen || host.onClick != null) item(host) else null
             else -> compose.conveyance.foundation.ConveyMenuItem(
                 label = host.text,
                 key = host.id,

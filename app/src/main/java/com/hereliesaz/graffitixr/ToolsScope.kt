@@ -33,7 +33,9 @@ class ToolsScope {
         text: String,
         route: String? = null,
         disabled: Boolean = false,
-    ) = put(ToolEntry(id, text, route = route, disabled = disabled))
+        /** A top-level entry that is an action, not a folder or a route (Settings). */
+        onClick: (() -> Unit)? = null,
+    ) = put(ToolEntry(id, text, route = route, disabled = disabled, onClick = onClick))
 
     fun azRailSubHostItem(id: String, hostId: String, text: String, disabled: Boolean = false) =
         put(ToolEntry(id, text, hostId = hostId, disabled = disabled))

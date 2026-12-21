@@ -3145,9 +3145,9 @@ class MainActivity : AppCompatActivity() {
                 disabled = showLibrary,
                 onClick = onLoadRequested,
             )
-            azRailSubItem(
-                id = "proj.settings",
-                hostId = railHostOf("proj.settings"),
+            // Settings: its own entry, last, so it sits at the bottom of the menu (nearest the trigger).
+            azRailHostItem(
+                id = "settings",
                 text = navStrings.settings,
                 disabled = showLibrary,
                 onClick = { showSettings = true },
