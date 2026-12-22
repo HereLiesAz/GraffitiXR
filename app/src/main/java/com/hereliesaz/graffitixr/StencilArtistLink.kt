@@ -68,7 +68,7 @@ object StencilArtistLink {
      * to GraffitiXR as a Graffux `.fux` (see MainActivity.incomingFuxUri), which opens it as a new project with every layer. With no picture it simply
      * opens the app, or its listing.
      *
-     * Stencil Artist needs an `ACTION_SEND` `image/*` intent filter to receive the picture; without one the send
+     * Stencil Artist needs an `ACTION_SEND` intent filter for all image MIME subtypes to receive the picture; without one the send
      * finds no receiver and the app is only launched.
      */
     fun sendImage(context: Context, source: Uri?, scope: CoroutineScope?) {
