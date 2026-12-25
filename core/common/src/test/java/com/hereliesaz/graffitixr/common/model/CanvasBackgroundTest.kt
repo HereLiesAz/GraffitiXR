@@ -19,6 +19,8 @@ class CanvasBackgroundTest {
             assertEquals(r, (it shr 8) and 0xFF)
             assertEquals(r, it and 0xFF)
         }
-        assertEquals(CanvasBackground.GRAYSCALE.sorted(), CanvasBackground.GRAYSCALE.sortedBy { it and 0xFF })
+        CanvasBackground.GRAYSCALE.zipWithNext { darker, lighter ->
+            assertTrue((darker and 0xFF) < (lighter and 0xFF))
+        }
     }
 }

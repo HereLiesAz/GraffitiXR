@@ -56,21 +56,15 @@ class CrashReporter(private val context: Context) : Thread.UncaughtExceptionHand
         val stackTrace = Log.getStackTraceString(throwable)
         val logcat = collectLogcat()
 
-        // FATAL must be the first line so consumers (CrashUploadWorker) can classify the report
-        // cheaply: true = the process was killed, false = the exception was caught and the app kept
-        // running.
-        return """
-            FATAL: $fatal
-            TIMESTAMP: $timestamp
-            DEVICE: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})
-            VERSION: ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}
-
-            STACK TRACE:
-            $stackTrace
-
-            LOGCAT:
-            $logcat
-        """.trimIndent()
+        return formatReport(
+            fatal = fatal,
+            timestamp = timestamp,
+            device = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} " +
+                "(Android ${android.os.Build.VERSION.RELEASE})",
+            version = context.packageManager.getPackageInfo(context.packageName, 0).versionName,
+            stackTrace = stackTrace,
+            logcat = logcat,
+        )
     }
 
     private fun collectLogcat(): String {
@@ -94,6 +88,21 @@ class CrashReporter(private val context: Context) : Thread.UncaughtExceptionHand
     }
 
     companion object {
+        /**
+         * The report text. FATAL must be the first line so consumers (CrashUploadWorker) can classify
+         * the report cheaply: true = the process was killed, false = the exception was caught and the
+         * app kept running. No line is indented (the upload looks for the LOGCAT: line).
+         */
+        internal fun formatReport(
+            fatal: Boolean,
+            timestamp: String,
+            device: String,
+            version: String?,
+            stackTrace: String,
+            logcat: String,
+        ): String = "FATAL: $fatal\nTIMESTAMP: $timestamp\nDEVICE: $device\nVERSION: $version\n\n" +
+            "STACK TRACE:\n$stackTrace\n\nLOGCAT:\n$logcat"
+
         // Substrings that uniquely identify ARCore's camera-pipe "the camera device vanished while we
         // were still using it" failure. Stored lowercase so matching only has to lowercase the
         // message; checked against every message in the throwable's cause + suppressed chain.

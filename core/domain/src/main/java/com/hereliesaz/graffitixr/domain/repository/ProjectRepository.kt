@@ -65,7 +65,9 @@ interface ProjectRepository {
     suspend fun loadProject(id: String): Result<Unit>
 
     /**
-     * Updates an existing project.
+     * Updates an existing project from a whole-object snapshot. A no-op if the project no longer
+     * exists (it is never re-created). If it has been saved since the snapshot was taken, only the
+     * AR-session state (wall map, paint, grown doodle) is taken from [project].
      * @param project The project with updated fields.
      */
     suspend fun updateProject(project: GraffitiProject)
@@ -83,6 +85,7 @@ interface ProjectRepository {
     /**
      * Deletes a project by ID.
      * @param id The ID of the project to delete.
+     * @throws java.io.IOException if not all of its files could be deleted.
      */
     suspend fun deleteProject(id: String)
 

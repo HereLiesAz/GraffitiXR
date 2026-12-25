@@ -55,11 +55,24 @@ class ProjectManager @Inject constructor(
         allowSpecialFloatingPointValues = true
     }
 
+    /**
+     * Held while project files are written, renamed or deleted, and while they are zipped, so an
+     * archive never races a save that replaces the manifest or prunes a file it lists. Every guarded
+     * section is blocking code (no suspension point) and takes no other lock inside it.
+     */
+    private val fileLock = Any()
+
+    private val createdAtMs = System.currentTimeMillis()
+    private val staleWorkSwept = java.util.concurrent.atomic.AtomicBoolean(false)
+
     companion object {
         private const val SPECTATOR_PREFIX = "coop_"
 
-        /** Prefix of the design images the editor writes (import and co-op pixel replacement). */
-        private const val DESIGN_FILE_PREFIX = "design_"
+        /**
+         * Prefixes of the images the editor writes under a new name on every replacement: the design
+         * (import and co-op pixel replacement) and the wall photo.
+         */
+        private val SUPERSEDABLE_PREFIXES = listOf("design_", "bg_")
 
         /** Under filesDir, outside projects/: where a spectator archive is built before swap-in. */
         private const val SPECTATOR_STAGING_DIR = "coop_staging"
@@ -69,19 +82,23 @@ class ProjectManager @Inject constructor(
         /** Generous ceiling (4096²) over the 1024-px capture cap, so a bad manifest cannot OOM. */
         private const val MAX_HYBRID_KPM_PAGE_BYTES = 4096 * 4096
         /**
-         * Cap on total decompressed bytes accepted from an imported/peer-received `.gxr` archive.
-         * Both sources are untrusted (a shared file, or the co-op wire), so a zip bomb must not
-         * be able to fill the app sandbox.
-         *
-         * Why 512 MiB: a project is a design PNG (or a few superseded ones), at most
-         * [MAX_TARGET_IMAGES] captured target PNGs, evolution frames, the SphereSLAM reference/atlas
-         * pages and the hybrid KPM page. Camera-resolution PNGs are ~5-15 MB each, so even a heavily
-         * used project stays well under ~200 MiB; 512 MiB leaves ~2.5x headroom over that. It is
-         * also what a co-op host can plausibly hold as one in-memory zip ([serializeCurrentProject])
-         * and what a mid-range phone can be expected to have free for the extraction temp files plus
-         * the staged copy (see [hasRoomToImport], which checks the free space up front).
+         * Cap on total decompressed bytes accepted from an imported `.gxr` file. The file is
+         * untrusted, so a zip bomb must not be able to fill the app sandbox. Entries stream to disk
+         * and [hasRoomToImport] checks the free space up front, so this only has to sit above any
+         * real project: up to [MAX_TARGET_IMAGES] target PNGs at ~5-15 MB each (up to ~450 MB) plus
+         * design, evolution and SphereSLAM pages. [exportProjectToUri] refuses to write an archive
+         * over it, so an export that reports success can be imported.
          */
-        private const val MAX_IMPORT_BYTES = 512L * 1024 * 1024
+        private const val MAX_IMPORT_BYTES = 2L * 1024 * 1024 * 1024
+
+        /** The same cap for a co-op snapshot, which both peers hold in memory as one zip. */
+        private const val MAX_SPECTATOR_BYTES = 512L * 1024 * 1024
+
+        /** `project.json` is read into the heap whole, unlike every other entry. */
+        private const val MAX_MANIFEST_BYTES = 128L * 1024 * 1024
+
+        /** Each extracted entry becomes a file; a real project has well under a few hundred. */
+        private const val MAX_ARCHIVE_ENTRIES = 10_000
 
         /**
          * Free space always required before an import starts extracting, on top of a multiple of the
@@ -91,6 +108,9 @@ class ProjectManager @Inject constructor(
 
         /** Under filesDir, outside projects/: where an import is built before it becomes a project. */
         private const val IMPORT_STAGING_DIR = "import_staging"
+
+        /** Name prefix of the temp files [streamEntryBounded] extracts into the cache dir. */
+        private const val EXTRACT_TEMP_PREFIX = "gxr_"
 
         /**
          * Cap on how many captured target images a single project keeps, enforced by
@@ -107,15 +127,32 @@ class ProjectManager @Inject constructor(
     }
 
     fun getProjectList(context: Context): List<String> {
+        sweepInterruptedWork(context)
         val projectsDir = File(context.filesDir, "projects")
         if (!projectsDir.exists()) return emptyList()
         return projectsDir.listFiles()?.filter { it.isDirectory }?.map { it.name } ?: emptyList()
     }
 
+    /**
+     * A process killed mid-import or mid-join never reaches its cleanup. Once per process, removes
+     * staging folders and extraction temp files left over from an earlier one; anything written since
+     * this instance was created may belong to an import in flight and is left alone.
+     */
+    private fun sweepInterruptedWork(context: Context) {
+        if (!staleWorkSwept.compareAndSet(false, true)) return
+        val staging = listOf(IMPORT_STAGING_DIR, SPECTATOR_STAGING_DIR)
+            .flatMap { File(context.filesDir, it).listFiles()?.asList().orEmpty() }
+        val temps = context.cacheDir.listFiles { f -> f.name.startsWith(EXTRACT_TEMP_PREFIX) }?.asList().orEmpty()
+        (staging + temps).filter { it.lastModified() < createdAtMs }.forEach { it.deleteRecursively() }
+    }
+
+    /** Throws [java.io.IOException] when any part of the project folder could not be deleted. */
     fun deleteProject(context: Context, projectName: String) {
         val projectDir = File(context.filesDir, "projects/$projectName")
-        if (projectDir.exists()) {
-            projectDir.deleteRecursively()
+        synchronized(fileLock) {
+            if (projectDir.exists() && !projectDir.deleteRecursively()) {
+                throw java.io.IOException("Could not delete all of project $projectName")
+            }
         }
     }
 
@@ -160,6 +197,18 @@ class ProjectManager @Inject constructor(
         thumbnail: Bitmap?,
         preserveExistingCaptureState: Boolean,
     ): GraffitiProject = withContext(Dispatchers.IO) {
+        synchronized(fileLock) {
+            saveProjectLocked(context, projectData, doodleImages, thumbnail, preserveExistingCaptureState)
+        }
+    }
+
+    private fun saveProjectLocked(
+        context: Context,
+        projectData: GraffitiProject,
+        doodleImages: List<Bitmap>?,
+        thumbnail: Bitmap?,
+        preserveExistingCaptureState: Boolean,
+    ): GraffitiProject {
         // A damaged placeholder carries none of the project: writing it would replace what is left.
         if (projectData.isDamaged) throw java.io.IOException("Refusing to save damaged project ${projectData.id}")
         val root = File(context.filesDir, "projects/${projectData.id}")
@@ -391,7 +440,7 @@ class ProjectManager @Inject constructor(
         val jsonString = json.encodeToString(updatedGraffitiProject)
         atomicWriteText(File(root, "project.json"), jsonString)
         // Return what was actually persisted (after preserve-merges) so callers publish that.
-        updatedGraffitiProject
+        return updatedGraffitiProject
     }
 
     /**
@@ -522,7 +571,7 @@ class ProjectManager @Inject constructor(
             file.name == "sphereslam_reference.png" ||
                 (file.name.startsWith("sphereslam_reference_") && file.extension == "png")
         if (file.parentFile == root && validName) {
-            runCatching { file.delete() }
+            synchronized(fileLock) { runCatching { file.delete() } }
         }
     }
 
@@ -624,7 +673,7 @@ class ProjectManager @Inject constructor(
         val root = File(context.filesDir, "projects/$projectId").canonicalFile
         val file = File(path).canonicalFile
         val validName = file.name.startsWith(HYBRID_KPM_PAGE_PREFIX) && file.name.endsWith(HYBRID_KPM_PAGE_SUFFIX)
-        if (file.parentFile == root && validName) runCatching { file.delete() }
+        if (file.parentFile == root && validName) synchronized(fileLock) { runCatching { file.delete() } }
     }
 
     /** Write one additional rectified KPM page without changing canonical page 0. */
@@ -662,7 +711,7 @@ class ProjectManager @Inject constructor(
         val root = File(context.filesDir, "projects/$projectId").canonicalFile
         val file = File(path).canonicalFile
         val validName = file.name.startsWith("sphereslam_page_") && file.extension == "png"
-        if (file.parentFile == root && validName) runCatching { file.delete() }
+        if (file.parentFile == root && validName) synchronized(fileLock) { runCatching { file.delete() } }
     }
 
     /**
@@ -696,13 +745,15 @@ class ProjectManager @Inject constructor(
      * [appendDoodleImage] pruned), or a new one whose commit lost the race. Best-effort.
      */
     suspend fun deleteDoodleImages(uris: Collection<Uri>) = withContext(Dispatchers.IO) {
-        uris.forEach { uri ->
-            try {
-                uri.path?.let { File(it).delete() }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // A failed delete leaves an orphaned file, not a dangling reference.
+        synchronized(fileLock) {
+            uris.forEach { uri ->
+                try {
+                    uri.path?.let { File(it).delete() }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A failed delete leaves an orphaned file, not a dangling reference.
+                }
             }
         }
     }
@@ -755,7 +806,12 @@ class ProjectManager @Inject constructor(
                     "Repairing project folder '$projectId': manifest id '${project.id}' re-keyed to the folder name",
                 )
                 try {
-                    atomicWriteText(projectFile, json.encodeToString(repaired))
+                    // Unchanged since it was read: a save that landed meanwhile must not be undone.
+                    synchronized(fileLock) {
+                        if (projectFile.readText() == jsonString) {
+                            atomicWriteText(projectFile, json.encodeToString(repaired))
+                        }
+                    }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -905,26 +961,27 @@ class ProjectManager @Inject constructor(
     /**
      * Zips the project folder into [uri]. Returns true only when the whole archive was written: a
      * failure mid-write still closes the zip (leaving a readable but incomplete archive), so callers
-     * must not share [uri]'s contents unless this returns true.
+     * must not share [uri]'s contents unless this returns true. Returns false, writing nothing, for a
+     * project [importProjectFromUri] would refuse: a missing required file, or over the import limits.
      */
     fun exportProjectToUri(context: Context, projectId: String, uri: Uri): Boolean {
         val sourceFolder = File(context.filesDir, "projects/$projectId")
         if (!sourceFolder.exists()) return false
 
         return try {
-            // Where the wall is stays on this device: a shared .gxr carries project.json with every
-            // location removed, exactly as Link does (serializeCurrentProject).
-            val manifest = File(sourceFolder, "project.json")
-            val stripped = json.encodeToString(withoutLocation(json.decodeFromString<GraffitiProject>(manifest.readText())))
-            val os = context.contentResolver.openOutputStream(uri) ?: return false
-            os.use {
-                ZipOutputStream(it).use { zos ->
-                    // Use empty string for parent to zip contents directly into the root.
-                    zipFolder(sourceFolder, "", zos, unreferencedDesignFiles(sourceFolder) + "project.json")
-                    zos.putNextEntry(ZipEntry("project.json"))
-                    zos.write(stripped.toByteArray(Charsets.UTF_8))
-                    zos.closeEntry()
+            synchronized(fileLock) {
+                // Where the wall is stays on this device: a shared .gxr carries project.json with
+                // every location removed, exactly as Link does (serializeCurrentProject).
+                val manifest = File(sourceFolder, "project.json")
+                val project = json.decodeFromString<GraffitiProject>(manifest.readText())
+                val stripped = json.encodeToString(withoutLocation(project)).toByteArray(Charsets.UTF_8)
+                // Throws for a missing required asset, which import would refuse.
+                relocateProjectFiles(project, sourceFolder)
+                check(fitsArchiveLimits(sourceFolder, stripped.size.toLong(), MAX_IMPORT_BYTES)) {
+                    "Project is too large to be imported again"
                 }
+                val os = context.contentResolver.openOutputStream(uri) ?: return false
+                os.use { writeArchive(sourceFolder, stripped, it) }
             }
             true
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -935,10 +992,42 @@ class ProjectManager @Inject constructor(
         }
     }
 
+    /** The files of [folder] that belong in an archive, keyed by entry name; no manifest. */
+    private fun archiveFiles(folder: File): List<Pair<String, File>> {
+        val superseded = unreferencedImageFiles(folder) + "project.json"
+        return folder.walkTopDown()
+            // A temp file left by an interrupted write is never project content, and a leftover
+            // manifest temp still holds the capture location.
+            .filter { it.isFile && !it.name.endsWith(".tmp") }
+            .map { it.relativeTo(folder).invariantSeparatorsPath to it }
+            .filter { (name, _) -> name !in superseded }
+            .toList()
+    }
+
+    private fun fitsArchiveLimits(folder: File, manifestBytes: Long, maxBytes: Long): Boolean {
+        val files = archiveFiles(folder)
+        return manifestBytes <= MAX_MANIFEST_BYTES &&
+            files.size < MAX_ARCHIVE_ENTRIES &&
+            manifestBytes + files.sumOf { it.second.length() } <= maxBytes
+    }
+
+    private fun writeArchive(folder: File, manifest: ByteArray, out: java.io.OutputStream) {
+        ZipOutputStream(out).use { zos ->
+            for ((name, file) in archiveFiles(folder)) {
+                zos.putNextEntry(ZipEntry(name))
+                FileInputStream(file).use { it.copyTo(zos) }
+                zos.closeEntry()
+            }
+            zos.putNextEntry(ZipEntry("project.json"))
+            zos.write(manifest)
+            zos.closeEntry()
+        }
+    }
+
     /**
      * Streams the current ZIP entry straight to a fresh temp file under [cacheDir], bounding the
      * CUMULATIVE decompressed size: aborts (deletes the temp file, returns null) the moment
-     * [runningTotal] + this entry would exceed [MAX_IMPORT_BYTES].
+     * [runningTotal] + this entry would exceed [maxBytes].
      *
      * Writing to disk as we go — rather than buffering the whole entry in memory first and checking
      * the cap afterwards — is what makes the cap actually protective: a heap `ByteArrayOutputStream`
@@ -949,8 +1038,13 @@ class ProjectManager @Inject constructor(
      *
      * Returns (tempFile, newRunningTotal), or null once the cap is exceeded.
      */
-    private fun streamEntryBounded(zis: ZipInputStream, runningTotal: Long, cacheDir: File): Pair<File, Long>? {
-        val tmp = File.createTempFile("gxr_", null, cacheDir)
+    private fun streamEntryBounded(
+        zis: ZipInputStream,
+        runningTotal: Long,
+        cacheDir: File,
+        maxBytes: Long,
+    ): Pair<File, Long>? {
+        val tmp = File.createTempFile(EXTRACT_TEMP_PREFIX, null, cacheDir)
         val chunk = ByteArray(64 * 1024)
         var total = runningTotal
         var exceeded = false
@@ -959,7 +1053,7 @@ class ProjectManager @Inject constructor(
                 val n = zis.read(chunk)
                 if (n < 0) break
                 total += n
-                if (total > MAX_IMPORT_BYTES) {
+                if (total > maxBytes) {
                     exceeded = true
                     break
                 }
@@ -1051,13 +1145,19 @@ class ProjectManager @Inject constructor(
                     var projectData: GraffitiProject? = null
                     var totalBytes = 0L
 
+                    var entries = 0
                     var entry = zis.nextEntry
                     while (entry != null) {
+                        if (++entries > MAX_ARCHIVE_ENTRIES) {
+                            Log.e("ProjectManager", "Import aborted: more than $MAX_ARCHIVE_ENTRIES entries")
+                            return@use null
+                        }
                         val name = entry.name
                         val relativeName = if (name.contains('/')) name.substringAfter('/') else name
 
                         if (!entry.isDirectory && relativeName.isNotEmpty()) {
-                            val streamed = streamEntryBounded(zis, totalBytes, appContext.cacheDir)
+                            val streamed =
+                                streamEntryBounded(zis, totalBytes, appContext.cacheDir, MAX_IMPORT_BYTES)
                             if (streamed == null) {
                                 Log.e("ProjectManager", "Import aborted: archive exceeds $MAX_IMPORT_BYTES bytes")
                                 return@use null
@@ -1065,6 +1165,11 @@ class ProjectManager @Inject constructor(
                             val (tmpFile, newTotal) = streamed
                             totalBytes = newTotal
                             if (relativeName == "project.json") {
+                                if (tmpFile.length() > MAX_MANIFEST_BYTES) {
+                                    Log.e("ProjectManager", "Import aborted: project.json is too large")
+                                    tmpFile.delete()
+                                    return@use null
+                                }
                                 try {
                                     projectData = json.decodeFromString<GraffitiProject>(tmpFile.readText())
                                 } catch (e: Exception) {
@@ -1125,6 +1230,10 @@ class ProjectManager @Inject constructor(
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.e("ProjectManager", "Import failed", e)
             null
+        } catch (e: OutOfMemoryError) {
+            // An untrusted manifest under the size cap can still decode past the heap.
+            Log.e("ProjectManager", "Import failed: out of memory", e)
+            null
         } finally {
             // Extracted temp files are moved (or copied) into staging on the success path; clear any
             // stragglers here on every path (success and failure).
@@ -1135,8 +1244,9 @@ class ProjectManager @Inject constructor(
     }
 
     /**
-     * Re-points every file reference in [project] at the matching file under [root], failing if the
-     * archive lacks one. With [finalRoot] the files are checked under [root] (a staging directory)
+     * Re-points every file reference in [project] at the matching file under [root]. Fails if the
+     * design, a stencil sheet or the standalone reference page is missing; any other missing file
+     * (thumbnail, photos, accelerator pages) just drops its reference. With [finalRoot] the files are checked under [root] (a staging directory)
      * but the returned URIs and paths name the same relative file under [finalRoot], the folder
      * [root] is about to be renamed to.
      */
@@ -1156,6 +1266,9 @@ class ProjectManager @Inject constructor(
         fun localUri(uri: Uri?): Uri? = uri?.let {
             uriProvider.getUriForFile(localPath(it.path ?: it.toString()))
         }
+        fun optionalUri(uri: Uri?): Uri? = runCatching { localUri(uri) }
+            .onFailure { Log.w("ProjectManager", "Dropping a missing optional file: ${it.message}") }
+            .getOrNull()
         return migrateInMemory(project).let { migrated ->
             migrated.copy(
                 design = migrated.design?.let { layer ->
@@ -1166,25 +1279,25 @@ class ProjectManager @Inject constructor(
                         },
                     )
                 },
-                backgroundImageUri = localUri(migrated.backgroundImageUri),
-                overlayImageUri = localUri(migrated.overlayImageUri),
-                originalOverlayImageUri = localUri(migrated.originalOverlayImageUri),
-                thumbnailUri = localUri(migrated.thumbnailUri),
-                doodleImageUris = migrated.doodleImageUris.map { localUri(it)!! },
-                cleanWallUri = localUri(migrated.cleanWallUri),
-                arCoreCaptureImageUri = localUri(migrated.arCoreCaptureImageUri),
+                backgroundImageUri = optionalUri(migrated.backgroundImageUri),
+                overlayImageUri = optionalUri(migrated.overlayImageUri),
+                originalOverlayImageUri = optionalUri(migrated.originalOverlayImageUri),
+                thumbnailUri = optionalUri(migrated.thumbnailUri),
+                doodleImageUris = migrated.doodleImageUris.mapNotNull { optionalUri(it) },
+                cleanWallUri = optionalUri(migrated.cleanWallUri),
+                arCoreCaptureImageUri = optionalUri(migrated.arCoreCaptureImageUri),
                 sphereSlamReferenceUri = localUri(migrated.sphereSlamReferenceUri),
-                sphereSlamAtlasPages = migrated.sphereSlamAtlasPages.map { page ->
-                    page.copy(referenceUri = localUri(page.referenceUri)!!)
+                sphereSlamAtlasPages = migrated.sphereSlamAtlasPages.mapNotNull { page ->
+                    optionalUri(page.referenceUri)?.let { page.copy(referenceUri = it) }
                 },
-                evolutionImageUris = migrated.evolutionImageUris.map { localUri(it)!! },
-                doodleDataPath = migrated.doodleDataPath?.let { localPath(it).absolutePath },
+                evolutionImageUris = migrated.evolutionImageUris.mapNotNull { optionalUri(it) },
+                doodleDataPath = migrated.doodleDataPath?.let { path ->
+                    runCatching { localPath(path).absolutePath }.getOrNull()
+                },
             ).let { relocated ->
                 // The hybrid page is an optional accelerator, not project content: a sender's
                 // archive that lacks the file drops the page rather than failing the whole import.
-                val hybridUri = migrated.hybridKpmPageUri?.let { uri ->
-                    runCatching { localUri(uri) }.getOrNull()
-                }
+                val hybridUri = optionalUri(migrated.hybridKpmPageUri)
                 if (hybridUri != null) {
                     relocated.copy(hybridKpmPageUri = hybridUri)
                 } else {
@@ -1258,7 +1371,8 @@ class ProjectManager @Inject constructor(
     fun currentProjectId(): String = projectRepositoryProvider.get().currentProject.value?.id ?: "unknown"
 
     /**
-     * Serialises the current project to bytes for bulk-transfer to a guest device.
+     * Serialises the current project to bytes for bulk-transfer to a guest device. Returns an empty
+     * array when there is no project to send or it cannot be sent (unreadable, or too large).
      *
      * Zips the whole project directory into a heap `ByteArray` — potentially several MB for a
      * project with many target images — so this always runs off the caller's thread, matching
@@ -1269,20 +1383,27 @@ class ProjectManager @Inject constructor(
         val sourceFolder = File(appContext.filesDir, "projects/${project.id}")
         if (!sourceFolder.exists()) return@withContext ByteArray(0)
 
-        // Where the wall is stays on this device: the peer gets project.json with every location
-        // (the capture's fix, the project's and the calibration snapshots' GPS) removed.
-        val manifest = File(sourceFolder, "project.json")
-        val stripped = runCatching {
-            json.encodeToString(withoutLocation(json.decodeFromString<GraffitiProject>(manifest.readText())))
-        }.getOrNull() ?: return@withContext ByteArray(0)
-        ByteArrayOutputStream().use { baos ->
-            ZipOutputStream(baos).use { zos ->
-                zipFolder(sourceFolder, "", zos, unreferencedDesignFiles(sourceFolder) + "project.json")
-                zos.putNextEntry(ZipEntry("project.json"))
-                zos.write(stripped.toByteArray(Charsets.UTF_8))
-                zos.closeEntry()
+        try {
+            synchronized(fileLock) {
+                // Where the wall is stays on this device: the peer gets project.json with every
+                // location (the capture's fix, the project's and the calibration snapshots' GPS) removed.
+                val manifest = File(sourceFolder, "project.json")
+                val stripped = json.encodeToString(
+                    withoutLocation(json.decodeFromString<GraffitiProject>(manifest.readText()))
+                ).toByteArray(Charsets.UTF_8)
+                check(fitsArchiveLimits(sourceFolder, stripped.size.toLong(), MAX_SPECTATOR_BYTES)) {
+                    "Project is too large to send over Link"
+                }
+                ByteArrayOutputStream().also { writeArchive(sourceFolder, stripped, it) }.toByteArray()
             }
-            baos.toByteArray()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ProjectManager", "Could not serialise the project", e)
+            ByteArray(0)
+        } catch (e: OutOfMemoryError) {
+            Log.e("ProjectManager", "Could not serialise the project: out of memory", e)
+            ByteArray(0)
         }
     }
 
@@ -1294,17 +1415,14 @@ class ProjectManager @Inject constructor(
     )
 
     /**
-     * Loads a project received as raw bytes from a host device (spectator/guest path).
-     *
-     * Mirrors [importProjectFromUri]'s hardening: entries stream straight to temp files (never held
-     * fully in memory — a co-op bulk snapshot is exactly as untrusted as an imported .gxr), the
-     * cumulative decompressed size is capped at [MAX_IMPORT_BYTES], and temp files are always cleaned
-     * up (duplicate-collision path and the exception path both included).
-     */
-    /**
      * Installs the host's project archive as this guest's current project. Returns true only when
      * the project was created; false (never a throw) on any rejection or failure, so the caller can
      * tell the guest instead of showing a connected session with nothing loaded.
+     *
+     * Mirrors [importProjectFromUri]'s hardening, since a co-op bulk snapshot is exactly as untrusted
+     * as an imported .gxr: entries stream straight to temp files, the entry count, manifest size and
+     * cumulative decompressed size (capped at [MAX_SPECTATOR_BYTES]) are bounded, and temp files are
+     * always cleaned up.
      *
      * The copy lives under [spectatorId], never the host's id: a guest who imported the host's .gxr
      * and edited it locally holds a project with that same id, and joining the session must not
@@ -1333,18 +1451,29 @@ class ProjectManager @Inject constructor(
                 var projectData: GraffitiProject? = null
                 var totalBytes = 0L
 
+                var entries = 0
                 var entry = zis.nextEntry
                 while (entry != null) {
+                    if (++entries > MAX_ARCHIVE_ENTRIES) {
+                        Log.e("ProjectManager", "Spectator load aborted: more than $MAX_ARCHIVE_ENTRIES entries")
+                        return@use
+                    }
                     val name = entry.name
                     if (!entry.isDirectory && name.isNotEmpty()) {
-                        val streamed = streamEntryBounded(zis, totalBytes, appContext.cacheDir)
+                        val streamed =
+                            streamEntryBounded(zis, totalBytes, appContext.cacheDir, MAX_SPECTATOR_BYTES)
                         if (streamed == null) {
-                            Log.e("ProjectManager", "Spectator load aborted: archive exceeds $MAX_IMPORT_BYTES bytes")
+                            Log.e("ProjectManager", "Spectator load aborted: archive exceeds $MAX_SPECTATOR_BYTES bytes")
                             return@use
                         }
                         val (tmpFile, newTotal) = streamed
                         totalBytes = newTotal
                         if (name == "project.json") {
+                            if (tmpFile.length() > MAX_MANIFEST_BYTES) {
+                                Log.e("ProjectManager", "Spectator load aborted: project.json is too large")
+                                tmpFile.delete()
+                                return@use
+                            }
                             projectData = json.decodeFromString<GraffitiProject>(tmpFile.readText())
                         }
                         // Duplicate entry names must not leak the superseded temp file.
@@ -1396,7 +1525,7 @@ class ProjectManager @Inject constructor(
                 // the archive's own project.json in first listed a folder whose manifest carried the
                 // host's id until the repository save below landed (and for ever, if it never did).
                 atomicWriteText(File(staging, "project.json"), json.encodeToString(normalized))
-                replaceDirectory(staging, destDir)
+                synchronized(fileLock) { replaceDirectory(staging, destDir) }
                 // Exact save: createProject's stale-writer merge would read the previous join's
                 // project.json and resurrect fields this snapshot deliberately lacks.
                 withContext(Dispatchers.Main) {
@@ -1407,6 +1536,8 @@ class ProjectManager @Inject constructor(
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.e("ProjectManager", "loadAsSpectator failed", e)
+        } catch (e: OutOfMemoryError) {
+            Log.e("ProjectManager", "loadAsSpectator failed: out of memory", e)
         } finally {
             // Temp files are only renamed away on the success path; clear any stragglers.
             extractedFiles.values.forEach { if (it.exists()) it.delete() }
@@ -1444,25 +1575,29 @@ class ProjectManager @Inject constructor(
     // --- End co-op implementation ---
 
     /**
-     * Names of superseded design images in [folder]: root-level `design_*` files that its
-     * project.json no longer mentions. Every import and every co-op pixel replacement writes a new
-     * one, so without this each bulk transfer and export would ship every design the project ever
-     * had. They are only left out of archives here, never deleted: an in-memory undo entry may still
-     * point at one, and undo reloads a changed image from its file. The device-side cleanup is
-     * [deleteUnreferencedDesignFiles], which the editor runs when it loads a project (its undo
-     * history is empty then). No project.json, no exclusions.
+     * Names of superseded images in [folder]: root-level `design_*` and `bg_*` files that its
+     * project.json no longer mentions. Every import, co-op pixel replacement and wall-photo change
+     * writes a new one, so without this each bulk transfer and export would ship every design and
+     * wall photo the project ever had, including ones the user removed. They are only left out of
+     * archives here, never deleted: an in-memory undo entry may still point at one, and undo reloads
+     * a changed image from its file. The device-side cleanup is [deleteUnreferencedDesignFiles],
+     * which the editor runs when it loads a project (its undo history is empty then). No
+     * project.json, no exclusions.
      */
-    private fun unreferencedDesignFiles(folder: File): Set<String> {
+    private fun unreferencedImageFiles(folder: File): Set<String> {
         val manifest = File(folder, "project.json").takeIf { it.isFile }?.readText() ?: return emptySet()
         return folder.listFiles()
-            ?.filter { it.isFile && it.name.startsWith(DESIGN_FILE_PREFIX) && it.name !in manifest }
+            ?.filter { f ->
+                f.isFile && SUPERSEDABLE_PREFIXES.any { f.name.startsWith(it) } && f.name !in manifest
+            }
             ?.mapTo(mutableSetOf()) { it.name }
             ?: emptySet()
     }
 
     /**
-     * Deletes the superseded design images of [projectId] that its project.json no longer mentions
-     * and that were last modified before [modifiedBeforeMs]. Returns how many were deleted.
+     * Deletes the superseded design and wall-photo images of [projectId] that its project.json no
+     * longer mentions, and temp files left by an interrupted write, when last modified before
+     * [modifiedBeforeMs]. Returns how many were deleted.
      *
      * Exports already leave such files out of archives; this reclaims them on the device. The age
      * bound is what keeps it safe against an import in flight: the editor writes a new design image
@@ -1477,34 +1612,11 @@ class ProjectManager @Inject constructor(
         if (!isSafeProjectId(projectId)) return@withContext 0
         val root = File(context.filesDir, "projects/$projectId")
         if (!root.isDirectory) return@withContext 0
-        var deleted = 0
-        for (name in unreferencedDesignFiles(root)) {
-            val file = File(root, name)
-            if (file.lastModified() < modifiedBeforeMs && file.delete()) deleted++
-        }
-        deleted
-    }
-
-    private fun zipFolder(
-        folder: File,
-        parentFolder: String,
-        zos: ZipOutputStream,
-        // Root-level file names to leave out (see [unreferencedDesignFiles]).
-        excludeAtRoot: Set<String> = emptySet(),
-    ) {
-        for (file in folder.listFiles() ?: emptyArray()) {
-            if (parentFolder.isEmpty() && file.name in excludeAtRoot) continue
-            // Use relative path from the source folder to avoid nested parent directories in the ZIP.
-            val zipPath = if (parentFolder.isEmpty()) file.name else "$parentFolder/${file.name}"
-            if (file.isDirectory) {
-                zipFolder(file, zipPath, zos)
-            } else {
-                val entry = ZipEntry(zipPath)
-                zos.putNextEntry(entry)
-                FileInputStream(file).use { fis ->
-                    fis.copyTo(zos)
-                }
-                zos.closeEntry()
+        synchronized(fileLock) {
+            val temps = root.listFiles { f -> f.name.endsWith(".tmp") }?.map { it.name }.orEmpty()
+            (unreferencedImageFiles(root) + temps).count { name ->
+                val file = File(root, name)
+                file.lastModified() < modifiedBeforeMs && file.delete()
             }
         }
     }

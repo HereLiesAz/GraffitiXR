@@ -20,13 +20,15 @@ import com.hereliesaz.graffitixr.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
 
 // A corrupted settings file (e.g. power lost mid-write) is replaced with defaults: without this every
 // write would throw CorruptionException, crashing on each settings change until app data is cleared.
-private val Context.dataStore by preferencesDataStore(
+internal val Context.dataStore by preferencesDataStore(
     name = "settings",
     corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() },
 )
@@ -207,8 +209,23 @@ class SettingsRepositoryImpl @Inject constructor(
     // nothing to leak and uploads nothing. Stored verbatim; trimmed on write so a pasted token with
     // stray whitespace still authenticates.
     override val crashReportToken: Flow<String> = context.crashTokenStore.data
+        .onStart { migrateLegacyCrashToken() }
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { preferences -> preferences[CRASH_REPORT_TOKEN] ?: "" }
+
+    // A token saved before it had its own store is moved there, so uploads keep working and it does
+    // not stay in the transferable settings. A non-blank token in the new store wins.
+    private suspend fun migrateLegacyCrashToken() {
+        try {
+            val legacy = context.dataStore.data.first()[CRASH_REPORT_TOKEN] ?: return
+            context.crashTokenStore.edit {
+                if (it[CRASH_REPORT_TOKEN].isNullOrEmpty()) it[CRASH_REPORT_TOKEN] = legacy
+            }
+            context.dataStore.edit { it.remove(CRASH_REPORT_TOKEN) }
+        } catch (e: IOException) {
+            android.util.Log.w("SettingsRepository", "Could not migrate the crash-report token", e)
+        }
+    }
 
     override suspend fun setCrashReportToken(token: String) {
         context.crashTokenStore.edit { preferences ->

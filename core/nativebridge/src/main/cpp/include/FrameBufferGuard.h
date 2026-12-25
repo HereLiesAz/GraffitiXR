@@ -1,5 +1,7 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 /**
  * Bounds checks for camera frames handed across JNI as direct ByteBuffers.
@@ -49,6 +51,35 @@ inline bool plane16Fits(long long capacity, int width, int height, int rowStride
     if (capacity <= 0) return true;
     const uint64_t need = static_cast<uint64_t>(height - 1) * static_cast<uint64_t>(rowStride) + rowBytes;
     return static_cast<uint64_t>(capacity) >= need;
+}
+
+/**
+ * Semi-planar (pixelStride 2) 4:2:0 chroma into the VU-interleaved rows NV21 wants. [v] and [u] are
+ * the V and U plane buffers as Camera2 hands them: two views one byte apart into the same interleaved
+ * memory, V first (NV21) or U first (NV12). Each sample is read through its own plane, so both orders
+ * come out right. Android's planes commonly end one byte before the last row's full width; a sample
+ * neither plane covers is neutral (128).
+ */
+inline void copySemiPlanarChroma(const uint8_t* v, long long vCapacity, const uint8_t* u, long long uCapacity,
+                                 int width, int height, int rowStride, uint8_t* dst, size_t dstStep) {
+    const int samples = width / 2;
+    const uint64_t unbounded = ~static_cast<uint64_t>(0);
+    const uint64_t vLimit = vCapacity > 0 ? static_cast<uint64_t>(vCapacity) : unbounded;
+    const uint64_t uLimit = uCapacity > 0 ? static_cast<uint64_t>(uCapacity) : unbounded;
+    for (int r = 0; r < height / 2; ++r) {
+        uint8_t* out = dst + static_cast<size_t>(r) * dstStep;
+        const uint64_t rowStart = static_cast<uint64_t>(r) * static_cast<uint64_t>(rowStride);
+        // NV21 rows that lie wholly inside the V buffer are already in the output's order.
+        if (u == v + 1 && rowStart + static_cast<uint64_t>(width) <= vLimit) {
+            std::memcpy(out, v + rowStart, static_cast<size_t>(width));
+            continue;
+        }
+        for (int c = 0; c < samples; ++c) {
+            const uint64_t i = rowStart + 2ull * static_cast<uint64_t>(c);
+            out[2 * c] = i < vLimit ? v[i] : 128;
+            out[2 * c + 1] = i < uLimit ? u[i] : 128;
+        }
+    }
 }
 
 } // namespace graffitixr

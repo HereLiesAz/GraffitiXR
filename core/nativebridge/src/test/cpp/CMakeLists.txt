@@ -1,11 +1,11 @@
 # Host (x86-64 Linux) unit tests for core/nativebridge's native sources.
 #
-# The Android build links OpenCV 5 from Maven prefab and runs on-device only; nothing native was
-# executable in CI (BACKLOG.md Phase 7). This target compiles the SAME production .cpp files
+# The Android build links OpenCV 5 from Maven prefab and runs on-device only (BACKLOG.md Phase 7).
+# This target compiles the SAME production .cpp files
 # against the host's OpenCV 4 and GoogleTest, with a few one-file shims (shim/) standing in for
 # Android/GL/JNI headers those sources include but the tested paths never call.
 #
-#   tools/run_native_host_tests.sh      configure + build + run (what CI calls)
+#   tools/run_native_host_tests.sh      configure + build + run (by hand: no CI job runs it)
 #
 # OpenCV 4 vs 5: only APIs present in both are exercised here; if production code starts using an
 # OpenCV-5-only API this build fails loudly rather than testing something different.
@@ -28,6 +28,7 @@ add_executable(native_host_tests
     MobileGSDoodleStateTest.cpp
     MobileGSRelocTest.cpp
     MobileGSTeleologicalTest.cpp
+    MobileGSAuditTest.cpp
     SuperPointDetectorTest.cpp
     FrameBufferGuardTest.cpp
     DepthScaleFitTest.cpp

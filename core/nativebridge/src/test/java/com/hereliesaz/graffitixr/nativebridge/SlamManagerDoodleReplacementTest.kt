@@ -69,4 +69,91 @@ class SlamManagerDoodleReplacementTest {
         assertFalse(slamManager.awaitingNewDoodle)
         assertNull(slamManager.captureAnchorCam)
     }
+
+    @Test
+    fun `an abandoned replacement restores the previous pose and lowers the gate`() {
+        val previous = FloatArray(16) { 2f }
+        slamManager.captureAnchorCam = previous
+        slamManager.beginDoodleReplacement()
+
+        slamManager.abortDoodleReplacement()
+
+        assertFalse(slamManager.awaitingNewDoodle)
+        assertArrayEquals(previous, slamManager.captureAnchorCam, 0f)
+    }
+
+    @Test
+    fun `abort after completion keeps the new pose`() {
+        slamManager.captureAnchorCam = FloatArray(16) { 2f }
+        slamManager.beginDoodleReplacement()
+        val fresh = FloatArray(16) { 3f }
+        slamManager.completeDoodleReplacement(fresh)
+
+        slamManager.abortDoodleReplacement()
+
+        assertArrayEquals(fresh, slamManager.captureAnchorCam, 0f)
+    }
+
+    // Capture-view staleness. libgraffitixr is not on this classpath, so reaching native throws
+    // UnsatisfiedLinkError: that is how these tell "marked stale" from "left alone" (the technique
+    // of EvalRngSeedGuardTest).
+
+    private fun push(seed: Int) {
+        try {
+            slamManager.restoreWallDoodleMetric(
+                ByteArray(32) { seed.toByte() }, 1, 32, 0, FloatArray(3), FloatArray(16), FloatArray(4),
+            )
+        } catch (expected: UnsatisfiedLinkError) {
+        }
+    }
+
+    private fun marksStale(): Boolean = try {
+        slamManager.markDoodleViewStaleUnlessCapturedThisSession()
+        false
+    } catch (reachedNative: UnsatisfiedLinkError) {
+        true
+    }
+
+    private fun capture(seed: Int) {
+        slamManager.beginDoodleReplacement()
+        push(seed)
+        slamManager.completeDoodleReplacement(FloatArray(16))
+    }
+
+    private fun load(seed: Int): Boolean {
+        push(seed)
+        val stale = marksStale()
+        slamManager.completeDoodleReplacement(FloatArray(16))
+        return stale
+    }
+
+    @Test
+    fun `loading one project does not make the next one look captured here`() {
+        assertTrue(load(1))
+        assertTrue(load(2))
+        assertTrue(load(1))
+    }
+
+    @Test
+    fun `the capture just made is not stale when reloaded, another project is`() {
+        capture(1)
+        assertFalse(load(1))
+        assertTrue(load(2))
+        assertFalse(load(1))
+    }
+
+    @Test
+    fun `a capture from an earlier AR session is stale`() {
+        capture(1)
+        slamManager.clearAnchorEstablished()
+        assertTrue(load(1))
+    }
+
+    @Test
+    fun `an abandoned capture does not turn the next load into a capture`() {
+        slamManager.beginDoodleReplacement()
+        slamManager.abortDoodleReplacement()
+        assertTrue(load(1))
+        assertTrue(load(1))
+    }
 }

@@ -23,7 +23,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class KeyframeOrientations(
+    @Serializable(with = WrappedPackedLongArraySerializer::class)
     val timestampsNs: LongArray = LongArray(0),
+    @Serializable(with = WrappedPackedFloatArraySerializer::class)
     val quaternions: FloatArray = FloatArray(0),
 ) {
     /** Number of recorded keyframe orientations. */

@@ -117,11 +117,6 @@ class LocationTracker(private val context: Context) {
         locationCallback = null
     }
 
-    /**
-     * Checks if the required location permissions are granted.
-     *
-     * @return True if ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION are granted, false otherwise.
-     */
     /** Starts the updates a permission-less [startLocationUpdates] deferred, if permission is now held. */
     private fun retryPendingStart() {
         if (!hasPermissions()) return
@@ -129,11 +124,17 @@ class LocationTracker(private val context: Context) {
         pendingUpdate?.let { startLocationUpdates(it) }
     }
 
+    /**
+     * Checks if location permission is granted.
+     *
+     * @return True if ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION is granted. "Approximate"
+     * grants only the latter, which is enough for a (coarse) fix.
+     */
     fun hasPermissions(): Boolean {
         return ActivityCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
+        ) == PackageManager.PERMISSION_GRANTED || ActivityCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED

@@ -9,11 +9,11 @@ import org.junit.Test
 /**
  * Guards the frozen JNI ABI between GraffitiJNI.cpp and [YuvConverter.nativeYuvToRgbaBitmap].
  *
- * `Java_com_hereliesaz_graffitixr_nativebridge_YuvConverter_nativeYuvToRgbaBitmap` is resolved by
- * the JVM at load time by exact class + method + descriptor. Renaming the method or reordering
- * its parameters silently mangles the symbol name and the call fails with UnsatisfiedLinkError at
- * first invocation — which is user-visible as a broken target capture. Locking the descriptor
- * here means signature drift fails the JVM test suite instead of only breaking at runtime.
+ * `Java_com_hereliesaz_graffitixr_nativebridge_YuvConverter_nativeYuvToRgbaBitmap` is the JNI
+ * short name: it binds by class and method name only. Renaming the method fails with
+ * UnsatisfiedLinkError at first invocation; reordering or retyping its parameters still links and
+ * hands the C++ the wrong arguments. Locking the descriptor here makes that drift fail the JVM test
+ * suite instead.
  *
  * Mirrors the guard on `Doodle.fromNative` (DoodleJniContractTest in core:common) — the
  * same class of bug shipped twice for Doodle before the frozen ABI was added.

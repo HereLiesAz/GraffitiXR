@@ -1071,10 +1071,10 @@ class ProjectManagerTest {
         assertFalse("a small download that inflates to 100 MB passed on its compressed size",
             manager.hasRoomToImport(100 * mb, freeBytes = 200 * mb))
         // Past the import cap is refused no matter how much room there is.
-        assertFalse(manager.hasRoomToImport(513 * mb, freeBytes = Long.MAX_VALUE))
+        assertFalse(manager.hasRoomToImport(2049 * mb, freeBytes = Long.MAX_VALUE))
         // The cap itself is allowed with enough room (two copies, never more than 2x the cap).
-        assertTrue(manager.hasRoomToImport(512 * mb, freeBytes = 1024 * mb))
-        assertFalse(manager.hasRoomToImport(512 * mb, freeBytes = 1023 * mb))
+        assertTrue(manager.hasRoomToImport(2048 * mb, freeBytes = 4096 * mb))
+        assertFalse(manager.hasRoomToImport(2048 * mb, freeBytes = 4095 * mb))
     }
 
     @Test
@@ -1150,6 +1150,111 @@ class ProjectManagerTest {
         assertTrue("only design_* files are candidates", other.exists())
     }
 
+
+    /** Exports [projectId] and returns the archive's entries, or null when export refuses. */
+    private fun exportEntries(projectId: String): Map<String, String>? {
+        val out = java.io.ByteArrayOutputStream()
+        val resolver = mockk<android.content.ContentResolver>()
+        every { mockContext.contentResolver } returns resolver
+        every { resolver.openOutputStream(any()) } returns out
+        if (!manager.exportProjectToUri(mockContext, projectId, Uri.parse("content://test/out.gxr"))) return null
+        return entriesOf(out.toByteArray())
+    }
+
+    private fun entriesOf(zip: ByteArray): Map<String, String> {
+        val entries = mutableMapOf<String, String>()
+        java.util.zip.ZipInputStream(zip.inputStream()).use { zis ->
+            while (true) {
+                val entry = zis.nextEntry ?: break
+                entries[entry.name] = zis.readBytes().decodeToString()
+            }
+        }
+        return entries
+    }
+
+    private fun locatedProject(id: String) = GraffitiProject(
+        id = id,
+        name = "Wall",
+        gpsData = com.hereliesaz.graffitixr.common.model.GpsData(29.95, -90.07, 2.0, 5f, 1L),
+        captureEnvironment = CaptureEnvironment(location = LocationFix(29.95, -90.07)),
+    )
+
+    @Test
+    fun `export and the Link snapshot carry neither a location nor a leftover temp manifest`() = runTest {
+        manager.saveProject(mockContext, locatedProject("private"))
+        val root = File(tempFilesDir, "projects/private")
+        File(root, "project.json.123.tmp").writeText(File(root, "project.json").readText())
+
+        val exported = requireNotNull(exportEntries("private"))
+
+        val repository = mockk<com.hereliesaz.graffitixr.domain.repository.ProjectRepository>(relaxed = true)
+        every { repository.currentProject } returns
+            kotlinx.coroutines.flow.MutableStateFlow<GraffitiProject?>(GraffitiProject(id = "private"))
+        val provider = mockk<javax.inject.Provider<com.hereliesaz.graffitixr.domain.repository.ProjectRepository>>()
+        every { provider.get() } returns repository
+        val linked = entriesOf(ProjectManager(mockContext, uriProvider, provider).serializeCurrentProject())
+
+        for (entries in listOf(exported, linked)) {
+            assertEquals(setOf("project.json"), entries.keys)
+            assertFalse("29.95" in entries.getValue("project.json"))
+        }
+    }
+
+    @Test
+    fun `export leaves out a removed wall photo`() = runTest {
+        val root = File(tempFilesDir, "projects/walls").also { it.mkdirs() }
+        File(root, "bg_removed.png").writeBytes(byteArrayOf(1))
+        File(root, "bg_current.png").writeBytes(byteArrayOf(2))
+        manager.saveProject(
+            mockContext,
+            GraffitiProject(id = "walls", backgroundImageUri = Uri.fromFile(File(root, "bg_current.png"))),
+        )
+
+        assertEquals(setOf("project.json", "bg_current.png"), exportEntries("walls")?.keys)
+    }
+
+    @Test
+    fun `export refuses a project whose design file is missing`() = runTest {
+        manager.saveProject(
+            mockContext,
+            GraffitiProject(
+                id = "hollow",
+                design = com.hereliesaz.graffitixr.common.model.OverlayLayer(
+                    uri = Uri.parse("file:///x/projects/hollow/design_gone.png"),
+                ),
+            ),
+        )
+        assertNull(exportEntries("hollow"))
+    }
+
+    @Test
+    fun `import drops a missing thumbnail instead of rejecting the project`() = runTest {
+        val manifest = ("""{"id":"thumbless","name":"Wall",""" +
+            """"thumbnailUri":"file:///sender/files/projects/thumbless/thumbnail.png"}""").toByteArray()
+        val imported = importZip(zipOf("project.json" to manifest))
+        assertNotNull(imported)
+        assertNull(imported!!.thumbnailUri)
+    }
+
+    @Test
+    fun `import refuses an archive with too many entries`() = runTest {
+        val entries = listOf("project.json" to projectJson("many")) +
+            (0 until 10_000).map { "f$it" to ByteArray(0) }
+        assertNull(importZip(zipOf(*entries.toTypedArray())))
+        assertFalse(File(tempFilesDir, "projects/many").exists())
+    }
+
+    @Test
+    fun `listing sweeps staging left by a killed import, not one in flight`() {
+        val stale = File(tempFilesDir, "import_staging/dead").apply { mkdirs(); setLastModified(1_000L) }
+        val live = File(tempFilesDir, "coop_staging/live").apply { mkdirs() }
+        live.setLastModified(System.currentTimeMillis() + 60_000)
+
+        manager.getProjectList(mockContext)
+
+        assertFalse(stale.exists())
+        assertTrue(live.exists())
+    }
 
     /** The manifest is pretty-printed (`"id": "x"`), so match the field, not an exact substring. */
     private fun idField(id: String) = Regex("\"id\"\\s*:\\s*\"" + Regex.escape(id) + "\"")

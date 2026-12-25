@@ -29,6 +29,12 @@ object SketchProcessor {
     // idempotent (guarded by its own AtomicBoolean/@Synchronized), so calling it on every
     // invocation is cheap once loaded.
 
+    /** [penColor]'s RGB with each pixel's alpha set to the darkness of the matching [gray] byte. */
+    internal fun tintByDarkness(gray: ByteArray, penColor: Int): IntArray {
+        val rgb = penColor and 0x00FFFFFF
+        return IntArray(gray.size) { ((255 - (gray[it].toInt() and 0xFF)) shl 24) or rgb }
+    }
+
     /**
      * Applies a pencil-sketch (dodge-blend) effect to [bitmap].
      *
@@ -124,15 +130,7 @@ object SketchProcessor {
             sketchGray.get(0, 0, grayBytes)
             sketchGray.release()
 
-            val pr = android.graphics.Color.red(penColor)
-            val pg = android.graphics.Color.green(penColor)
-            val pb = android.graphics.Color.blue(penColor)
-            val argbPixels = IntArray(w * h)
-            for (i in argbPixels.indices) {
-                val grayVal = grayBytes[i].toInt() and 0xFF
-                val alpha = (255 - grayVal).coerceIn(0, 255)
-                argbPixels[i] = android.graphics.Color.argb(alpha, pr, pg, pb)
-            }
+            val argbPixels = tintByDarkness(grayBytes, penColor)
             val resultBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
             resultBitmap.setPixels(argbPixels, 0, w, 0, 0, w, h)
             resultBitmap

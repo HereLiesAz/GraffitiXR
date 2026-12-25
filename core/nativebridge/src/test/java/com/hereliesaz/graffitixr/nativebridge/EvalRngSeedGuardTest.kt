@@ -83,7 +83,7 @@ class EvalRngSeedGuardTest {
     }
 
     /**
-     * Zero is a valid RANSAC seed, not a "no seed" marker — only a NEGATIVE value means that. The
+     * Zero is a valid seed, not a "no seed" marker — only a NEGATIVE value means that. The
      * debuggable gate must not special-case zero as an implicit no-op; it must let it through like
      * any other seed once `debuggable` is true.
      */

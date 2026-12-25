@@ -55,7 +55,8 @@ public:
     };
     /**
      * Pure geometry, exposed for host tests. The content is resized uniformly so the longest side
-     * is at most [maxSide] (never upscaled), then zero-padded on the right/bottom to the next
+     * is at most [maxSide] (never upscaled), then padded on the right/bottom (by replicating the
+     * edge, BORDER_REPLICATE) to the next
      * multiple of 8 (the network's stride). Padding instead of resizing to a multiple of 8 keeps
      * the aspect ratio exact; keypoints found in the padding are discarded by detect().
      */

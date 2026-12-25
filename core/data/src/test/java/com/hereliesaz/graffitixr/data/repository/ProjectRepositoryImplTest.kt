@@ -48,6 +48,7 @@ class ProjectRepositoryImplTest {
         repo.createProject(GraffitiProject(id = "merged", name = "Wall"))
         val stale = GraffitiProject(id = "merged", name = "Renamed")
         val merged = stale.copy(arDesignHalfWidthM = 1.25f)
+        coEvery { manager.loadProjectMetadata(context, "merged") } returns stale
         coEvery { manager.saveProject(context, stale) } returns merged
         repo.updateProject(stale)
         assertEquals(merged, repo.currentProject.value)
@@ -251,5 +252,58 @@ class ProjectRepositoryImplTest {
         // Every writer's distinct path made it in exactly once.
         val firstXs = final?.drawingPaths?.map { it.first().first }?.toSet()
         assertTrue(firstXs?.size == writerCount)
+    }
+
+    @Test
+    fun `whole-object update of a deleted project does not recreate it`() = runTest {
+        val manager = echoingManager()
+        val context = mockk<Context>(relaxed = true)
+        val repo = ProjectRepositoryImpl(context, manager)
+        coEvery { manager.loadProjectMetadata(context, "gone") } returns null
+
+        repo.updateProject(GraffitiProject(id = "gone"))
+
+        coVerify(exactly = 0) { manager.saveProject(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `stale whole-object update keeps newer edits and takes the session wall map`() = runTest {
+        val manager = echoingManager()
+        val context = mockk<Context>(relaxed = true)
+        val repo = ProjectRepositoryImpl(context, manager)
+        val stored = GraffitiProject(id = "a", name = "Renamed", lastModified = 20L, progressPercentage = 0.5f)
+        val snapshot = GraffitiProject(id = "a", name = "Old", lastModified = 10L, paintGrid = "grid")
+        coEvery { manager.loadProjectMetadata(context, "a") } returns stored
+
+        repo.updateProject(snapshot)
+
+        coVerify { manager.saveProject(context, stored.copy(paintGrid = "grid")) }
+    }
+
+    @Test
+    fun `a failed delete is reported and still closes the project`() = runTest {
+        val manager = echoingManager()
+        val context = mockk<Context>(relaxed = true)
+        val repo = ProjectRepositoryImpl(context, manager)
+        repo.createProject(GraffitiProject(id = "stuck"))
+        io.mockk.every { manager.deleteProject(context, "stuck") } throws java.io.IOException("busy")
+
+        try {
+            repo.deleteProject("stuck")
+            org.junit.Assert.fail("Expected the delete failure")
+        } catch (_: java.io.IOException) { }
+
+        assertEquals(null, repo.currentProject.value)
+    }
+
+    @Test
+    fun `the library is rescanned only while someone collects it`() = runTest {
+        val manager = echoingManager()
+        val context = mockk<Context>(relaxed = true)
+        val repo = ProjectRepositoryImpl(context, manager)
+
+        repo.createProject(GraffitiProject(id = "quiet"))
+
+        io.mockk.verify(exactly = 0) { manager.getProjectList(any()) }
     }
 }
