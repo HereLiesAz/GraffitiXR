@@ -1,6 +1,6 @@
 # Patakaran sa Privacy para sa GraffitiXR
 
-**Huling Na-update:** 2026-10-19
+**Huling Na-update:** 2026-12-25
 
 Binuo ng HereLiesAZ ang GraffitiXR app bilang source-available na app (tingnan ang LICENSE at docs/LICENSING.md ng repository para sa mga tuntunin). Ang SERBISYONG ito ay ibinibigay ng HereLiesAZ nang walang bayad at nilayon para sa paggamit kung ano man.
 
@@ -12,15 +12,15 @@ Kung pipiliin mong gamitin ang aming Serbisyo, sumasang-ayon ka sa pangongolekta
 
 Para sa isang mas mahusay na karanasan, habang ginagamit ang aming Serbisyo, maaari naming hilingin sa iyo na magbigay sa amin ng ilang personal na nakakapagpakilalang impormasyon, kabilang ngunit hindi limitado sa:
 
-* **Data ng Camera:** Nangangailangan ang app ng access sa camera ng iyong device upang ipakita ang view ng Augmented Reality (AR), Overlay mode, at para kumuha ng mga larawan para sa mga target ng proyekto. Lokal na pinoproseso ang data ng camera sa iyong device at hindi ipinapadala sa aming mga server maliban kung tahasan mong pipiliin na magbahagi ng project file.
+* **Data ng Camera:** Nangangailangan ang app ng access sa camera ng iyong device upang ipakita ang view ng Augmented Reality (AR), Overlay mode, at para kumuha ng mga larawan para sa mga target ng proyekto. Lokal na pinoproseso ang data ng camera sa iyong device at hindi ipinapadala sa aming mga server maliban kung tahasan mong pipiliin na magbahagi ng project file. Sa AR mode, sangkot ang Google sa dalawang bagay: pinoproseso ng ARCore ang data ng camera para subaybayan ang device, at nagpapadala ang Cloud Anchors ng data ng mga visual na katangian ng iyong pader sa Google (tingnan ang “Cloud Anchors” sa ibaba).
 * **Storage / Mga Larawan:** Walang hinihinging pahintulot sa storage ang app. Ang mga larawang idinadagdag mo ay dumarating sa pamamagitan ng photo picker o file picker ng Android system, na nagbibigay sa app ng access lamang sa file na pinili mo. Ang mga proyekto ay sine-save sa pribadong storage ng app, at ang mga na-export na larawan ay sine-save sa photo gallery ng iyong device.
 * **Data ng Lokasyon (Opsyonal):** Humihingi lamang ang app ng pahintulot sa lokasyon kapag sinimulan mong kumuha ng AR target. Kung ibibigay mo ito, itinatala ng capture record ng target na iyon kung saan ito kinuha (latitude, longitude, altitude at katumpakan). Lokal itong sine-save sa project file at aalis lamang sa iyong device kung ikaw mismo ang magbabahagi o mag-e-export ng project file na iyon. Hindi ito kailanman ipinapadala ng Link (pagbabahagi ng session sa pangalawang device): natatanggap ng kabilang device ang proyekto nang walang anumang lokasyon.
 
-## Mga Ulat ng Pag-crash (Opt-In)
+## Mga Ulat ng Pag-crash
 
-Bilang default, walang umaalis sa iyong device dahil sa isang pag-crash. Kung mag-crash ang app o makabawi mula sa isang internal na error, isang ulat ang isusulat sa isang lokal, pansamantalang file sa iyong device para maipakita ng app ang isang "nag-crash ang huling run" na abiso sa susunod mong pagbukas nito — hindi kailanman umaalis sa device ang file na iyon sa sarili nito.
+Ang inilabas na app ay hindi kailanman nag-a-upload ng crash report. Kung mag-crash ito o makabawi mula sa internal na error, isang ulat ang isinusulat sa pansamantalang file sa iyong device, at sa susunod mong pagbukas ay may dialog na nag-aalok ng **I-share ang report**. Walang ipinapadala hangga't hindi mo ito ginagamit, at ikaw ang pipili kung saan ito pupunta (mail, chat at iba pa).
 
-Naka-off bilang default ang pagpapadala ng ulat na iyon sa amin, maliban kung ikaw mismo ang magbubukas nito sa **Settings > Crash reports**. Kung — at kung lamang — na-opt-in ka na, ia-upload ng app ang ulat sa susunod itong magsimula, bilang isang **pampublikong isyu (public issue)** sa GitHub issue tracker ng proyektong ito (github.com/HereLiesAz/GraffitiXR). Kasama lamang sa ulat ang mga sumusunod:
+Nilalaman ng ulat:
 
 *   kung ang pag-crash ay pumatay sa app o nabawi (nahuli at nagpatuloy ang app);
 *   ang petsa at oras ng pag-crash;
@@ -29,7 +29,7 @@ Naka-off bilang default ang pagpapadala ng ulat na iyon sa amin, maliban kung ik
 *   ang stack trace ng exception; at
 *   hanggang sa huling 1,000 linya ng sariling logcat output ng app (limitado lamang sa proseso ng app na ito — hindi ang buong-sistemang log).
 
-Dahil isinasampa ang ulat bilang isang pampublikong GitHub issue, ang mga nilalaman nito (kasama ang impormasyon ng device at log sa itaas) ay makikita ng sinumang makakakita sa issue tracker ng proyektong ito. I-on lamang ang crash reports kung komportable ka dito. Maaari mo itong i-off muli anumang oras, at hindi ito makakaapekto sa mga pag-crash na naganap na.
+Ang mga developer (debug) build lang ang may dagdag na opsyonal na pag-upload sa **Settings > Mga ulat ng pag-crash** (naka-off bilang default, at nangangailangan ng GitHub token na ikaw mismo ang maglalagay). Kapag naka-on, isinasampa ang ulat bilang **pampublikong isyu** sa github.com/HereLiesAz/GraffitiXR na makikita ng kahit sino.
 
 ## Mga Tagabigay ng Serbisyo
 
@@ -44,9 +44,17 @@ Ang pag-isolate ng paksa (pag-alis ng background) ay gumagamit ng **U²-Net**, i
 
 Sa mga device na sumusuporta rito, tumatakbo ang AR mode sa **Google Play Services for AR (ARCore)**, na ibinibigay ng Google LLC at saklaw ng [Patakaran sa Privacy ng Google](https://policies.google.com/privacy). Pinoproseso ng ARCore ang mga frame ng camera at ang data ng mga motion sensor para subaybayan ang device; tingnan ang [mga kinakailangan sa privacy ng ARCore](https://developers.google.com/ar/develop/privacy-requirements) ng Google para sa kinokolekta nito. Sa mga device na walang ARCore, sariling tracking ng app ang ginagamit at hindi kailanman kasali ang ARCore.
 
+## Cloud Anchors
+
+Sa mga device na sinusuportahan ng ARCore ang Cloud Anchors, kapag namarkahan mo na ang mga gilid ng iyong pader (**Balangkas ng ibabaw**) at may mapagkakatiwalaang anchor ang AR, nagho-host ang app ng isang ARCore **Cloud Anchor** para sa susunod na pagbisita ay maibalik ang mga gilid sa dati nilang puwesto. Ang pag-host ay nagpapadala sa Google ng data ng mga visual na katangian ng pader na iyon, mula sa nakikita ng camera. Kapag binuksan mong muli ang isang proyektong may naka-host na anchor, hinihiling ng app sa ARCore na i-resolve ito, na muling nagpapadala ng visual na data ng camera sa Google.
+
+Awtomatiko itong nangyayari: walang tanong at walang switch sa Settings. Hinihiling ng app na itago ang anchor nang 1 araw, o 365 araw sa mga build na may ARCore API key, at sine-save ang ID ng anchor sa project file. Para maiwasan ito, huwag markahan ang mga gilid ng pader. Tingnan ang [mga kinakailangan sa privacy ng ARCore](https://developers.google.com/ar/develop/privacy-requirements) at ang [Patakaran sa Privacy](https://policies.google.com/privacy) ng Google.
+
 ## Mga Update
 
-Hindi kailanman kumokonekta ang app sa isang server para tumingin ng mga update. May "Buksan ang pahina ng mga release" sa Settings screen; ang pagpindot dito ay nagbubukas ng pahina ng mga release ng proyektong ito sa GitHub (github.com/HereLiesAz/GraffitiXR/releases) sa iyong browser, na para bang ikaw mismo ang sumunod sa link. Walang ipinapadala ang app mismo.
+Tumitingin ang app ng mas bagong bersyon tuwing magsisimula ito, at walang setting na nagpapatay nito. Ang na-install mula sa Google Play ay nagtatanong sa Google Play gamit ang in-app update API nito. Ang anumang ibang pag-install ay humihingi sa GitHub (api.github.com) ng pampublikong listahan ng release ng proyektong ito. Walang dalang anuman tungkol sa iyong mga proyekto ang kahilingan; tulad ng anumang web request, nakikita ng server ang iyong IP address. Kung may mas bagong bersyon, magpapakita ang app ng dialog, at walang dina-download o ini-install hangga't hindi mo piniling pumunta roon.
+
+Mayroon ding **Buksan ang pahina ng mga release** sa Settings screen, na nagbubukas ng github.com/HereLiesAz/GraffitiXR/releases sa iyong browser.
 
 ## Seguridad
 
@@ -72,3 +80,5 @@ Kung mayroon kang anumang mga tanong o mungkahi tungkol sa aming Patakaran sa Pr
 
 ---
 *Na-update ang dokumentasyon noong 2026-09-04: itinama ang seksyong Data ng Log, na naglalarawan sa crash data bilang awtomatikong kinokolekta at walang pahintulot — sa totoo lang, nangangailangan ang app ng tahasang opt-in (Settings > Crash reports, naka-off bilang default) bago umalis sa device ang anumang crash report, at isinasampa ang ulat bilang isang pampublikong GitHub issue, hindi ipinapadala sa "aming mga server." Binigyan ng sariling seksyon ang dating hindi-nailathalang GitHub API update-check disclosure at nilinaw na user-initiated ito (ang "Suriin ang mga update" na button sa Settings), hindi awtomatiko. Pinalitan din ang lumang "Open Source" na claim ng tamang "source-available" na paglalarawan. Naunang update: 2026-03-17, sa panahon ng muling pagdidisenyo ng website at yugto ng pagsasama ng Stencil Mode.*
+
+*Na-update ang dokumentasyon noong 2026-12-25: isiniwalat ang pag-host at pag-resolve ng ARCore Cloud Anchors; itinama ang seksyon ng mga update (tumitingin ang app sa pagsisimula) at ng mga ulat ng pag-crash (hindi nag-a-upload ang mga inilabas na bersyon).*

@@ -17,12 +17,12 @@ Nur zum Spaß habe ich die Nicht-AR-Bildüberlagerungsfunktion zum Abpausen von 
 Außerdem gibt es eine ordentliche Suite an relevanten Designwerkzeugen zur Vorbereitung des einen Bildes, das Sie platzieren – Ton, Farbbalance, Konturextraktion, Motiv-Freistellung. Mehrere Bilder zu einem zusammenzusetzen ist die Aufgabe der begleitenden Design-App, nicht dieser hier. Ich könnte noch weiter machen, aber ich glaube, das reicht erst einmal.
 
 ## Hauptmerkmale
-*   **Offline-First:** Keine Cloud-Abhängigkeiten für irgendetwas, das die App tut – Tracking, Rendering und Designarbeit laufen alle lokal. Das Einzige, was das Gerät jemals verlässt, ist ein Absturzbericht, und der ist Opt-in und standardmäßig deaktiviert (Einstellungen > Absturzberichte); siehe [`docs/en/PRIVACY_POLICY.md`](../en/PRIVACY_POLICY.md).
+*   **Offline-First:** Tracking, Rendering und Designarbeit laufen auf dem Gerät, ohne Konto und ohne eigenen Server von uns. Was das Gerät verlässt: Auf ARCore-Geräten senden Cloud Anchors visuelle Merkmalsdaten der Wand an Google, sobald Sie Wandkanten markieren (automatisch, ohne Einstellung); beim Start prüft die App bei Google Play oder GitHub auf eine neuere Version; der Co-op-Modus sendet das Projekt an das gekoppelte Gerät; und ein Absturzbericht geht nur dorthin, wohin Sie ihn selbst teilen. [`docs/de/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Doodle-Relokalisierung:** Eine native C++17-OpenCV-Pipeline (ORB-/SuperPoint-Deskriptoren + PnP/RANSAC) erfasst einen Fingerabdruck der Markierungen, die Sie auf die Wand zeichnen, und lässt das Overlay nach Tracking-Verlust wieder einrasten – vollständig offline, ohne Vorab-Scan des Raums.
 *   **Taschentauglich (experimentell, standardmäßig aktiviert):** Driftkorrektur, ein sich selbst erweiternder Fingerabdruck (damit das Zurückspringen auch überlebt, wenn die ursprüngliche Referenz übermalt wird) und die dauerhafte Wand-Merkmalskarte sind ab dem ersten Start aktiv; jede lässt sich im AR-Diagnosebereich abschalten (die Wahl wird gespeichert). Noch keine ist an echter Hardware validiert – siehe [Teleological SLAM](../TELEOLOGICAL_SLAM.md).
 *   **Dual-Lens-bewusst:** Wählt auf Geräten mit entsprechender Hardware automatisch die Stereo-Tiefe zweier Kameras; andere Geräte tracken über ARCores monokulare Pose ohne separate Tiefenschätzung.
-*   **Co-op-Modus:** Verschlüsseltes, per QR-Code gekoppeltes Sitzungs-Sharing, damit ein Mitwirkender die Live-Leinwand des Hosts in AR mitverfolgen kann. Derzeit nur Host → Gast – eigene Änderungen eines Gasts werden noch nicht zurücksynchronisiert.
-*   **AzNavRail-UI:** Daumengesteuerte, einhändige Navigation, entworfen für Künstler, die eine Spraydose in der Hand halten.
+*   **Co-op-Modus:** Verschlüsseltes, per QR-Code gekoppeltes Sitzungs-Sharing, damit ein Mitwirkender die Live-Leinwand des Hosts in AR mitverfolgen kann. Änderungen eines Gasts werden als bestätigte, rückgängig machbare Vorgänge an den Host zurückgesendet (Protokoll v10).
+*   **Stufenleiste:** Bild · Platzieren · Malen und ein Werkzeugblatt am unteren Bildschirmrand, mit dem Daumen erreichbar, auch mit Spraydose in der Hand.
 
 ## Modi
 *   **AR-Wandbild:** Das zentrale Präzisionswerkzeug, um digitale Entwürfe an physischen Oberflächen zu verankern, getrackt über den oben beschriebenen Doodle-Relokalisierer. Auf den wenigen Geräten ohne ARCore folgt das überlagerte Bild stattdessen einer Form, die Sie auf der Wand markieren – mit derselben OpenCV-Pipeline (CameraX + SphereSLAM, rein planar).
@@ -41,7 +41,7 @@ Streng entkoppelte Multi-Modul-Clean-Architecture:
 *   `:feature:editor` — Bearbeitung und Anpassung des einen Design-Bilds.
 *   `:feature:dashboard` — Projektbibliothek, Onboarding und Einstellungen.
 *   `:core:nativebridge` — Native C++-Engine (`MobileGS`), JNI-Bridge und Relokalisierungs-Threads. OpenCV selbst ist eine Maven-Central-Abhängigkeit (`org.opencv:opencv`), kein vendorisiertes Modul.
-*   `:android_collaboration_module` — Peer-to-Peer-Netzwerk für den Co-op-Modus (Host → Gast; siehe Hauptmerkmale oben).
+*   `:android_collaboration_module` — Peer-to-Peer-Netzwerk für den Co-op-Modus (Host ↔ Gast; siehe Hauptmerkmale oben).
 *   `:core:data` / `:core:domain` / `:core:common` — Vereinheitlichte Datenschicht und Wearable-Abstraktion.
 *   `:core:design` — Gemeinsames Compose-Designsystem (wiederverwendbare Steuerelemente und Overlays).
 

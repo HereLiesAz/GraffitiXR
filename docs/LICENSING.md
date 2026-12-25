@@ -22,6 +22,15 @@ boundaries are correct before code exists.
 Primary terms: `/LICENSE` (PolyForm). MIT text: `/docs/licenses/MIT.txt`. AGPL-3.0 (retained, not applied):
 `/docs/licenses/AGPL-3.0.txt`.
 
+**Unresolved: `distortion_head.onnx` contains Magic Leap's SuperPoint backbone weights**, which are licensed for
+non-commercial research use only. They are not covered by the table above and are not the project's to license or
+ship. See [`MODELS.md`](MODELS.md).
+
+Other bundled third-party material: GLM headers (`core/nativebridge/libs/glm/`, MIT or Happy Bunny license, text in
+`copying.txt` there); the Blackout Midnight font (`core/design/src/main/res/font/blackout_midnight.ttf`, "Copyright (c)
+2014 by Tyler Finck. All rights reserved." per its name table; the license it is distributed under is not recorded in
+this repository).
+
 ## Precedence (most specific wins)
 
 per-file SPDX header  →  module `LICENSE`  →  this `LICENSING.md`  →  root `/LICENSE`
@@ -38,7 +47,7 @@ The engine is **not** contained in one module; the protective boundary must cove
 - `feature/ar/eval/**` — `DriftCostProbe`, `EvalMetrics`, `EvalSampleLog` (painting-progress / drift
   measurement — the "teleological" half).
 - `core/common/.../model/Doodle.kt`, `WallFeatureMap.kt`, and the doodle serializers
-  (`DoodleSerializer`, `KeyPointSerializer`, `MatSerializer`, `RefinementPathSerializer`).
+  (`DoodleSerializer`, `KeyPointSerializer`, `RefinementPathSerializer`).
 - The method docs: `TELEOLOGICAL_SLAM.md`, `RELOC_MAP_DESIGN.md`, `SELF_GROWING_DOODLE.md`,
   `NATIVE_ENGINE.md`, `DISTORTION_HEAD.md`, `SLAM_SETUP.md`.
 - Everything else in the app not explicitly MIT below.

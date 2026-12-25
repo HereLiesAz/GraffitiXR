@@ -356,3 +356,13 @@ DONE: `hasTrackingTarget` (MainActivity) hides the "not locked" overlay when eit
       not replace feature matching for the final lock.
 
 Open: standalone SphereSLAM has no wall plane, so the outline is ARCore-only until it can use the page plane.
+
+# Audit remediation (2026-12-25)
+
+Fix every audit finding, each with a regression test where testable. Three agents at a time, disjoint file ownership.
+
+- [ ] Wave 1: native engine + JNI; collab; core common/data/domain
+- [ ] Wave 2: AR view model; AR rendering/anchoring; editor/dashboard/design
+- [ ] Wave 3: app; build/scripts/docs; cross-module leftovers
+- [ ] Unit tests, native host tests, release compile
+- [ ] Owner actions and decisions listed in the PR

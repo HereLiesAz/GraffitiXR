@@ -726,17 +726,17 @@ order.** Work top to bottom.
       from `EVALUATION.md` §3.1. Both must be inert in release builds.
 
       The seed is `MobileGS::setEvalRngSeed`, applied to `cv::theRNG().state`
-      immediately before *every* `solvePnPRansac` rather than once at start-up —
-      the reloc thread shares the global RNG with other consumers, so a single
-      seeding would drift as soon as anything else drew from it. Negative means
-      "leave it alone" and is the default, so it is inert unless an eval run turns
-      it on, and `setEvalRngSeedIfDebuggable` puts that gate at the call site. The
-      sidecar now reports the seed **actually in force** (null in release, where the
-      gate declines) rather than a hopeful constant.
+      immediately before each `solvePnPRansac`. It does **not** control RANSAC
+      sampling: `cv::solvePnPRansac` seeds its own generator identically on every
+      call and never reads `theRNG()`, so it was already repeatable for the same
+      input; the seed only pins code that does use `theRNG()` afterwards on that
+      thread. Negative means "leave it alone" and is the default, and
+      `setEvalRngSeedIfDebuggable` keeps it out of release builds. The sidecar
+      reports the seed **actually in force** (null in release).
 
       The **sync-reloc mode** is `MobileGS::setEvalSyncReloc(enabled, everyN)`, gated
       at the call site by `setEvalSyncRelocIfDebuggable` for the same reason the seed
-      is — and it is the larger release hazard of the two. A fixed RANSAC seed shipped
+      is — and it is the larger release hazard of the two. A fixed global seed shipped
       to users is a behaviour change nobody feels; inline relocalization shipped to
       users moves a whole detect-match-solve pass onto the render thread several times
       a second, which is a dropped-frame bug with no obvious path back to an eval

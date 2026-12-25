@@ -552,7 +552,9 @@ These are invariants, not optional cleanup.
   primary renderer pose without going through the explicit fusion seam.
 
 The three architecture guards above are enforced by
-`tools/check_sphereslam_architecture.py` in both Android CI and Merged Build & Release. The check
+`tools/check_sphereslam_architecture.py`. No workflow runs it now (the Android CI and Merged Build &
+Release workflows that did were deleted), so run it by hand: `python3 tools/check_sphereslam_architecture.py`.
+The same applies to `check_sphereslam_apk.py` and `check_sphereslam_manifest.py`. The check
 is deliberately strict: any future hybrid observation consumption must introduce/update an explicit
 fusion seam rather than bypassing the guard.
 
@@ -561,6 +563,8 @@ fusion seam rather than bypassing the guard.
 ## 1. Build and branch verification
 
 This must happen before treating the branch as merge-ready.
+
+*The CI runs ticked below are history: those workflows have since been deleted and nothing runs these checks automatically.*
 
 - [x] Rebase/merge the newer `main` commits into the standalone implementation before merge.
 - [x] Resolve the resulting native/doc conflicts without changing the dual-backend architecture.

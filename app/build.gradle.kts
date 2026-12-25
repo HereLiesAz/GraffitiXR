@@ -45,13 +45,17 @@ val currentVersionCode = (project.findProperty("versionCodeOverride") as String?
 val currentVersionName = (project.findProperty("versionNameOverride") as String?)?.trim()?.takeIf { it.isNotEmpty() }
     ?: "$verMajor.$verMinor.$verPatch.$verBuild"
 
-// Optional ARCore API key (lifts Cloud Anchors from 1-day keyless anchors to 365 days). Read from the Gradle
-// property ARCORE_API_KEY or the environment variable of the same name (CI: the ARCORE_API_KEY secret). When it is
+// Optional ARCore API key (lifts Cloud Anchors from 1-day keyless anchors to 365 days). Read from the first
+// non-blank of: the Gradle property ARCORE_API_KEY, the environment variable of the same name, and the
+// ARCORE_API_KEY line of local.properties (where the central release workflows write the secret). When all are
 // blank NOTHING is written to the manifest, so a keyless build is byte-for-byte what it was. When set, a manifest
 // overlay with the <meta-data> is generated into app/build/ (never committed) and merged into debug and release.
 // Never put a key in the repository. See docs/RELEASE.md "Build config".
-val arcoreApiKey: String =
-    ((project.findProperty("ARCORE_API_KEY") as String?) ?: System.getenv("ARCORE_API_KEY") ?: "").trim()
+val arcoreApiKey: String = listOf(
+    project.findProperty("ARCORE_API_KEY") as String?,
+    System.getenv("ARCORE_API_KEY"),
+    localProperties.getProperty("ARCORE_API_KEY"),
+).firstNotNullOfOrNull { it?.trim()?.takeIf(String::isNotEmpty) } ?: ""
 val arcoreKeyManifest: File = layout.buildDirectory.file("generated/arcore-key/AndroidManifest.xml").get().asFile
 if (arcoreApiKey.isNotEmpty()) {
     val escaped = arcoreApiKey.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

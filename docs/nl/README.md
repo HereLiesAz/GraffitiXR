@@ -17,12 +17,12 @@ Voor de lol heb ik ook de niet-AR, beeld-overlay-functionaliteit toegevoegd voor
 En dan is er nog een prima reeks relevante ontwerptools voor het voorbereiden van de ene afbeelding die je plaatst — toon, kleurbalans, contour-extractie, onderwerpisolatie. Meerdere afbeeldingen tot één geheel samenstellen is de taak van de bijbehorende ontwerp-app, niet van deze. Ik zou nog wel even door kunnen gaan, maar ik heb het gevoel dat ik dat al gedaan heb.
 
 ## Belangrijkste kenmerken
-*   **Offline-First:** Geen cloudafhankelijkheden voor wat de app ook doet — tracking, rendering en ontwerpwerk zijn allemaal lokaal. Het enige dat ooit het apparaat verlaat, is een crashrapport, en dat is opt-in en standaard uit (Instellingen > Crashrapporten); zie [`docs/en/PRIVACY_POLICY.md`](../en/PRIVACY_POLICY.md).
+*   **Offline-First:** Tracking, rendering en ontwerpwerk draaien op het apparaat, zonder account en zonder eigen server van ons. Wat het apparaat wel verlaat: op ARCore-apparaten sturen Cloud Anchors visuele kenmerkgegevens van de muur naar Google zodra u muurranden markeert (automatisch, zonder instelling); bij het opstarten zoekt de app bij Google Play of GitHub naar een nieuwere versie; Co-op-modus stuurt het project naar het gekoppelde apparaat; en een crashrapport gaat alleen daarheen waar u het deelt. [`docs/nl/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Doodle Relocalization:** een native C++17 OpenCV-pipeline (ORB/SuperPoint-descriptors + PnP/RANSAC) legt een vingerafdruk vast van de markeringen die je op de muur tekent en klikt de overlay terug na verlies van tracking — volledig offline, geen voorafgaande scan van de ruimte.
 *   **Klaar voor de broekzak (experimenteel, standaard aan):** driftcorrectie, een zelf-uitbreidende vingerafdruk (zodat terug-klikken de originele referentie kan overleven, ook als die overgeschilderd wordt) en de blijvende kaart van muurkenmerken staan vanaf de eerste start aan; elk ervan kan worden uitgeschakeld in het AR-diagnosepaneel (die keuze wordt onthouden). Geen ervan is nog gevalideerd op echte hardware — zie [Teleological SLAM](../TELEOLOGICAL_SLAM.md).
 *   **Dual-Lens Aware:** selecteert automatisch hardware-stereodiepte op apparaten die dit bieden; andere apparaten volgen via de monoculaire pose van ARCore, zonder aparte dieptemeting.
-*   **Co-op-modus:** versleuteld, met QR-code gekoppeld sessies delen, zodat een medewerker het live canvas van de host in AR kan volgen. Momenteel alleen host → gast — de eigen bewerkingen van een gast worden nog niet teruggesynchroniseerd.
-*   **AzNavRail UI:** duimgestuurde, eenhandige navigatie, ontworpen voor artiesten met een spuitbus in de hand.
+*   **Co-op-modus:** versleuteld, met QR-code gekoppeld sessies delen, zodat een medewerker het live canvas van de host in AR kan volgen. Bewerkingen van de gast gaan als bevestigde, ongedaan te maken bewerkingen terug naar de host (protocol v10).
+*   **Fasebalk:** Afbeelding · Plaatsen · Schilderen en een gereedschapsblad onder in het scherm, binnen bereik van de duim, ook met een spuitbus in de hand.
 
 ## Modi
 *   **AR Muurschildering:** Het kerninstrument voor het nauwkeurig verankeren van digitale ontwerpen aan fysieke oppervlakken, getrackt via de hierboven beschreven doodle relocalizer. Op het kleine aantal apparaten zonder ARCore volgt de overlay-afbeelding in plaats daarvan een vorm die je op de muur markeert, met dezelfde OpenCV-pipeline (CameraX + SphereSLAM, alleen vlak).
@@ -41,7 +41,7 @@ Strikt ontkoppelde architectuur met meerdere modules:
 *   `:feature:editor` — Beeldmanipulatie en aanpassingen voor één afbeelding.
 *   `:feature:dashboard` — Projectbibliotheek, onboarding en instellingen.
 *   `:core:nativebridge` — Native C++-engine (`MobileGS`), JNI-bridge en relocalisatie-threads. OpenCV zelf is een Maven Central-dependency (`org.opencv:opencv`), geen gebundelde module.
-*   `:android_collaboration_module` — peer-to-peer-netwerken voor Co-op-modus (host → gast; zie Belangrijkste kenmerken hierboven).
+*   `:android_collaboration_module` — peer-to-peer-netwerken voor Co-op-modus (host ↔ gast; zie Belangrijkste kenmerken hierboven).
 *   `:core:data` / `:core:domain` / `:core:common` — Uniforme datalaag en wearable-abstractie.
 *   `:core:design` — Gedeeld Compose-ontwerpsysteem (herbruikbare controls en overlays).
 

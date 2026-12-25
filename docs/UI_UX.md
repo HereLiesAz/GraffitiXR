@@ -1,6 +1,6 @@
 # UI/UX Patterns & Gesture Control
 
-GraffitiXR is designed for one-handed use while holding a spray can or a ladder. We do not use standard Android navigation (BottomNav, Drawers). Everything is driven by the **Rail**.
+GraffitiXR is designed for one-handed use while holding a spray can or a ladder. We do not use standard Android navigation (BottomNav, Drawers). Everything is driven by the **stage bar** and the **Tools** sheet at the bottom of the screen (section 1); the old navigation rail is retired.
 
 ## 0. Stages (revamp, in progress)
 
@@ -10,8 +10,6 @@ The editor is organised as three stages, **Picture · Place · Paint**, plus **T
 * **Place:** chips for fit and mockup, with Lock to wall as the one primary action.
 * **Picture:** choose or make the image and set its tone: a panel of convey scrub fields (Opacity, Light, Contrast, Color) and Invert and Lines switches, shown once a picture exists. Grid belongs to Paint.
 * Palette: `BrandColors` (`core/design`), handed to convey as `GxrConvey.Palette` (`ConveyPalette`, convey 0.8.9+) so sheets, fields, notices, holds and cards draw in it too: black ground, white text, hot pink accent, cyan for AR guides, neon green for ok. The old app's scheme. Shapes: rectangles with an accent outline; chips use convey's `ConveyShapeSet.Rectangle` (0.8.8+) with `gxrOutline()`, and scrub fields are Square. Plan and phases: `tasks/ui-revamp.md`.
-
-The Rail is retired; section 1 describes its replacement.
 
 ## 1. Stage chrome and Tools
 
@@ -28,18 +26,17 @@ The screen is divided into two layers: The **AR World** (Camera) and the **Overl
 ### AR Mode (Scan & Project)
 * **Move Device:** Translates the camera in 3D space.
 * **Terminology:** **Doodle** is the painted reference marks and what GraffitiXR's own engine captures from them (formerly "target" / "fingerprint"). **Target** and **fingerprint** now belong to SphereSLAM, where they mean different things; see [SphereSLAM terminology](SPHERESLAM_ARCORE_SIDECAR.md#terminology).
-* **Tap Wall:** Places the "Anchor" (Origin point). A plain tap on its own does **not** start Doodle capture — first select **Doodle** on the Rail (under the AR mode host) to arm tap-to-place, then tap the marks to capture and lock the anchor.
+* **Tap Wall:** Places the "Anchor" (Origin point). A plain tap on its own does **not** start Doodle capture — first select **Doodle** in Tools (under AR) to arm tap-to-place, then tap the marks to capture and lock the anchor.
 * **Align (Modes ▸ AR):** matches the design against paint already on the wall, in the Doodle's capture photo (ignoring the wall's own texture when a clean-wall photo was taken) and in the Doodle itself once paint covers it, using the same design features the Doodle builder makes (the artwork's own, every design filter's target set, and the inverted design), so paint that only resembles a stencilled, posterized or sketched version of the design still aligns. It then moves, turns and scales the design onto that paint (`MobileGS::autoFitDesign`, also run once automatically after a new Doodle or design). Asked for, it takes any fit that is possible: three or more matches agreeing on one move, with no limit on how far it moves, turns or scales the design (the automatic fit, which nobody asked for, still waits for a confident one). With no possible match it moves nothing and says so; with nothing to match yet (no design, Doodle photo or placement) it says that instead. A tap while it is matching is ignored, a design still being registered is waited for, and a fit is dropped if the design, Doodle, capture photo or placement changed meanwhile (a tone edit does not count). Align and the automatic fit never run at once, and Align waits for the design's filter sets to finish building. A pinned placement is never moved (pinned during the match shows the locked notice), and Align never changes the design's tone. Align is off in standalone (its Doodle is a page frame the paint match cannot fit) and while no design is visible.
-* **Doodle grid card:** "If you haven't created your Doodle grid, then take a picture of the wall by pressing the capture button. Otherwise press Cancel." The capture button is a round, unlabelled shutter at the bottom of the screen (filled cyan once a bare-wall photo is kept; pressing again retakes it). Cancel only puts the card and shutter away; tapping the marks works throughout. Leave Doodle capture with the rail item or Back.
-* **Standalone (no ARCore):** **Doodle** on the Rail opens the shared capture flow, the same one ARCore uses; the current wall target keeps tracking until the new one is saved, so backing out changes nothing. **New Target** (while a loaded target is not yet tracking) and **Recapture** do the same. A co-op guest keeps the session's wall frame and gets none of these. The tracking status and its actions (Copy Diagnostics, Recapture / New Target, the sweep hint) render in the rail's onscreen layer — inside its safe zones — never in the camera background.
+* **Doodle grid card:** "If you haven't created your Doodle grid, then take a picture of the wall by pressing the capture button. Otherwise press Cancel." The capture button is a round, unlabelled shutter at the bottom of the screen (filled cyan once a bare-wall photo is kept; pressing again retakes it). Cancel only puts the card and shutter away; tapping the marks works throughout. Leave Doodle capture with Back.
+* **Standalone (no ARCore):** **Doodle** in Tools opens the shared capture flow, the same one ARCore uses; the current wall target keeps tracking until the new one is saved, so backing out changes nothing. **New Target** (while a loaded target is not yet tracking) and **Recapture** do the same. A co-op guest keeps the session's wall frame and gets none of these. The tracking status and its actions (Copy Diagnostics, Recapture / New Target, the sweep hint) render on screen, never in the camera background.
 * **Target width (standalone):** after rectifying, the width prompt follows Settings → Units: metres, or feet and inches (`12' 6"`, `12 ft 6 in`, or decimal feet). The accepted range is shown in the active unit and the value is stored in metres. "Continue Without Physical Scale" skips it (normalized units, not metres).
 * **No ARCore:** on a device without ARCore (with *Use ARCore* on) a one-shot tap-to-advance explainer appears the first time you are in the editor with no dialog open, explaining that AR uses standalone wall tracking. It is announced as a button ("Next"/"Done") and each line is read once; it never shows on ARCore devices.
 * **Photosphere:** the standalone photosphere covers the whole sphere (24 × 6 tiles of 15° × 30°), ceiling and floor included.
-* **Long Press (Rail Item):** Locks the specific tool (e.g., locks the opacity slider so accidental touches don't change it).
 
 ### Edit Mode (Image Manipulation)
 When an image is selected:
-* **1-Finger Drag:** Pans the active layer. Always live via gesture detection — there is no "Move" tool to select first; any transform gesture (`BeginGesture`) also auto-dismisses an open panel. Use **Lock** on the Rail to freeze pan/zoom/rotate for a mode when you need to protect a reference from accidental drags.
+* **1-Finger Drag:** Pans the active layer. Always live via gesture detection — there is no "Move" tool to select first; any transform gesture (`BeginGesture`) also auto-dismisses an open panel. Use **Lock** in Tools to freeze pan/zoom/rotate for a mode when you need to protect a reference from accidental drags.
 * **2-Finger Pinch:** Scale the image.
 * **2-Finger Twist:** Rotate the image.
 * **3-Finger Swipe:** Not implemented — no such gesture exists in the current code. (Removed from this doc; previously described as wiping the confidence map / resetting SLAM.)

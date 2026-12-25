@@ -15,8 +15,8 @@ permissions:
   pages: write
   id-token: write
 
-# Repo rule: one run per workflow at a time; the newest push cancels the run in progress (the newer
-# run deploys the newer docs anyway).
+# One run per workflow at a time. A deployment in progress is not cancelled: the next run waits, and only
+# the newest waiting run is kept.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false

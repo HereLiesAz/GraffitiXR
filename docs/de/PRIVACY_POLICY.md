@@ -1,6 +1,6 @@
 # Datenschutzerklärung für GraffitiXR
 
-**Zuletzt aktualisiert:** 2026-10-19
+**Zuletzt aktualisiert:** 2026-12-25
 
 HereLiesAZ hat die GraffitiXR-App als Source-Available-App entwickelt (Details zu den Lizenzbedingungen siehe die LICENSE-Datei und docs/LICENSING.md im Repository). Dieser DIENST wird von HereLiesAZ kostenlos zur Verfügung gestellt und ist für die Nutzung im Ist-Zustand vorgesehen.
 
@@ -12,15 +12,15 @@ Wenn Sie sich entscheiden, unseren Dienst zu nutzen, stimmen Sie der Erfassung u
 
 Für ein besseres Erlebnis können wir bei der Nutzung unseres Dienstes verlangen, dass Sie uns bestimmte personenbezogene Daten zur Verfügung stellen, einschließlich, aber nicht beschränkt auf:
 
-*   **Kameradaten:** Die App benötigt Zugriff auf die Kamera Ihres Geräts, um die Augmented-Reality-Ansicht (AR), den Overlay-Modus und die Aufnahme von Bildern für Projektziele anzuzeigen. Kameradaten werden lokal auf Ihrem Gerät verarbeitet und nicht an unsere Server übertragen, es sei denn, Sie entscheiden sich ausdrücklich dafür, eine Projektdatei zu teilen.
+*   **Kameradaten:** Die App benötigt Zugriff auf die Kamera Ihres Geräts, um die Augmented-Reality-Ansicht (AR), den Overlay-Modus und die Aufnahme von Bildern für Projektziele anzuzeigen. Kameradaten werden lokal auf Ihrem Gerät verarbeitet und nicht an unsere Server übertragen, es sei denn, Sie entscheiden sich ausdrücklich dafür, eine Projektdatei zu teilen. Im AR-Modus ist in zwei Fällen Google beteiligt: ARCore verarbeitet Kameradaten, um das Gerät zu verfolgen, und Cloud Anchors senden visuelle Merkmalsdaten Ihrer Wand an Google (siehe „Cloud Anchors“ unten).
 *   **Speicher / Fotos:** Die App fordert keine Speicherberechtigung an. Bilder, die Sie hinzufügen, kommen über die Fotoauswahl oder Dateiauswahl des Android-Systems, die der App nur Zugriff auf die von Ihnen gewählte Datei geben. Projekte werden im privaten Speicher der App gespeichert, exportierte Bilder in der Fotogalerie Ihres Geräts.
 *   **Standortdaten (Optional):** Die App fragt nur dann nach der Standortberechtigung, wenn Sie mit der Aufnahme eines AR-Ziels beginnen. Wenn Sie sie erteilen, speichert der Aufnahmedatensatz dieses Ziels, wo es aufgenommen wurde (Breitengrad, Längengrad, Höhe und Genauigkeit). Er wird lokal in der Projektdatei gespeichert und verlässt Ihr Gerät nur, wenn Sie diese Projektdatei selbst teilen oder exportieren. Link (eine Sitzung mit einem zweiten Gerät teilen) sendet ihn nie: Das andere Gerät erhält das Projekt ohne jede Standortangabe.
 
-## Absturzberichte (Opt-In)
+## Absturzberichte
 
-Standardmäßig verlässt nichts über einen Absturz Ihr Gerät. Wenn die App abstürzt oder sich von einem internen Fehler erholt, wird ein Bericht in eine lokale, temporäre Datei auf Ihrem Gerät geschrieben, damit die App Ihnen beim nächsten Öffnen einen Hinweis „letzte Sitzung abgestürzt" anzeigen kann — diese Datei verlässt das Gerät von sich aus nie.
+Die veröffentlichte App lädt nie einen Absturzbericht hoch. Wenn sie abstürzt oder sich von einem internen Fehler erholt, wird ein Bericht in eine temporäre Datei auf Ihrem Gerät geschrieben, und beim nächsten Öffnen bietet ein Dialog **Bericht teilen** an. Nichts wird gesendet, solange Sie das nicht nutzen, und Sie wählen, wohin er geht (E-Mail, Chat usw.).
 
-Das Senden dieses Berichts an uns ist deaktiviert, sofern Sie es nicht selbst unter **Einstellungen > Absturzberichte** aktivieren. Nur wenn Sie sich dafür entschieden haben, lädt die App den Bericht beim nächsten Start als **öffentliches Issue** im GitHub-Issue-Tracker dieses Projekts (github.com/HereLiesAZ/GraffitiXR) hoch. Der Bericht enthält ausschließlich:
+Der Bericht enthält:
 
 *   ob der Absturz fatal war (die App wurde beendet) oder abgefangen wurde (die App lief weiter);
 *   Datum und Uhrzeit des Absturzes;
@@ -29,7 +29,7 @@ Das Senden dieses Berichts an uns ist deaktiviert, sofern Sie es nicht selbst un
 *   den Stacktrace der Ausnahme; und
 *   bis zu die letzten 1.000 Zeilen der Logcat-Ausgabe der App selbst (beschränkt auf den Prozess dieser App — keine systemweiten Logs).
 
-Da der Bericht als öffentliches GitHub-Issue eingereicht wird, ist sein Inhalt (einschließlich der oben genannten Geräte- und Log-Informationen) für jeden sichtbar, der den Issue-Tracker dieses Projekts einsehen kann. Aktivieren Sie Absturzberichte nur, wenn Sie damit einverstanden sind. Sie können die Einstellung jederzeit wieder deaktivieren; dies wirkt sich nicht auf bereits aufgetretene Abstürze aus.
+Nur Entwickler-Builds (Debug) haben zusätzlich einen optionalen Upload unter **Einstellungen > Absturzberichte** (standardmäßig aus; dafür ist ein von Ihnen selbst eingegebenes GitHub-Token nötig). Ist er aktiviert, wird der Bericht als **öffentliches Issue** auf github.com/HereLiesAz/GraffitiXR eingereicht und ist für jeden sichtbar.
 
 ## Dienstleister
 
@@ -44,9 +44,17 @@ Die Motivfreistellung (Hintergrundentfernung) nutzt **U²-Net**, ein in die App 
 
 Auf unterstützten Geräten läuft der AR-Modus mit **Google Play-Dienste für AR (ARCore)**, bereitgestellt von Google LLC und geregelt durch die [Datenschutzerklärung von Google](https://policies.google.com/privacy). ARCore verarbeitet Kamerabilder und Bewegungssensordaten, um das Gerät zu verfolgen; was es erhebt, steht in Googles [ARCore-Datenschutzanforderungen](https://developers.google.com/ar/develop/privacy-requirements). Auf Geräten ohne ARCore nutzt die App ihr eigenes Tracking, und ARCore ist nie beteiligt.
 
+## Cloud Anchors
+
+Auf Geräten, deren ARCore Cloud Anchors unterstützt, hostet die App einen ARCore-**Cloud Anchor**, sobald Sie die Kanten Ihrer Wand markiert haben (**Flächenumriss**) und AR einen verlässlichen Anker hat, damit die Kanten bei einem späteren Besuch wieder an ihrer Stelle erscheinen. Beim Hosten werden visuelle Merkmalsdaten dieser Wand aus dem Kamerabild an Google gesendet. Wenn Sie ein Projekt mit gehostetem Anker erneut öffnen, lässt die App ARCore ihn auflösen, wobei wieder visuelle Daten der Kamera an Google gesendet werden.
+
+Das geschieht automatisch: Es gibt keine Nachfrage und keinen Schalter in den Einstellungen. Die App fordert eine Aufbewahrung des Ankers für 1 Tag an, bei Builds mit ARCore-API-Schlüssel für 365 Tage, und speichert die Anker-ID in der Projektdatei. Um das zu vermeiden, markieren Sie keine Wandkanten. Siehe Googles [ARCore-Datenschutzanforderungen](https://developers.google.com/ar/develop/privacy-requirements) und [Datenschutzerklärung](https://policies.google.com/privacy).
+
 ## Updates
 
-Die App kontaktiert nie einen Server, um nach Updates zu suchen. Der Einstellungsbildschirm hat einen Eintrag „Release-Seite öffnen“; ein Tippen darauf öffnet die GitHub-Release-Seite dieses Projekts (github.com/HereLiesAz/GraffitiXR/releases) in Ihrem Browser, genau so, als hätten Sie den Link selbst aufgerufen. Die App selbst sendet nichts.
+Die App sucht beim Start nach einer neueren Version; das lässt sich in den Einstellungen nicht abschalten. Eine Installation aus Google Play fragt Google Play über dessen In-App-Update-API. Jede andere Installation ruft die öffentliche Release-Liste dieses Projekts bei GitHub ab (api.github.com). Die Anfrage enthält nichts über Ihre Projekte; wie bei jeder Web-Anfrage sieht der Server Ihre IP-Adresse. Gibt es eine neuere Version, zeigt die App einen Dialog; heruntergeladen oder installiert wird nichts, solange Sie nicht selbst dorthin gehen.
+
+Die Einstellungen haben außerdem den Eintrag **Release-Seite öffnen**, der github.com/HereLiesAz/GraffitiXR/releases in Ihrem Browser öffnet.
 
 ## Sicherheit
 
@@ -74,3 +82,5 @@ Wenn Sie Fragen oder Anregungen zu unserer Datenschutzerklärung haben, zögern 
 *Dokumentation aktualisiert am 2026-09-04: "Open-Source" auf "Source-Available" korrigiert (siehe LICENSE / docs/LICENSING.md) und den Platzhalter für die Kontakt-E-Mail durch den echten Issue-Link des Repositorys ersetzt. Vorheriges Update: 2026-03-17.*
 
 *Dokumentation aktualisiert am 2026-09-22: den Abschnitt „Protokolldaten" korrigiert, der Absturzdaten als automatisch und ohne Zustimmung erfasst beschrieb — tatsächlich erfordert die App eine ausdrückliche Zustimmung (Einstellungen > Absturzberichte, standardmäßig deaktiviert), bevor ein Absturzbericht das Gerät verlässt, und der Bericht wird als öffentliches GitHub-Issue eingereicht, nicht an „unsere Server" gesendet. Der bestehenden GitHub-API-Update-Prüfung wurde ein eigener Abschnitt gegeben, der klarstellt, dass sie benutzerausgelöst ist (Schaltfläche „Nach Updates suchen" in den Einstellungen), nicht automatisch.*
+
+*Dokumentation aktualisiert am 2026-12-25: Hosten und Auflösen von ARCore Cloud Anchors offengelegt; die Abschnitte zu Updates (die App prüft beim Start) und Absturzberichten (Release-Builds laden nie hoch) korrigiert.*

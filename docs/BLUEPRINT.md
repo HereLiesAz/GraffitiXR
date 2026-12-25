@@ -45,10 +45,10 @@ splat layer, no scene reconstruction, and no `draw()`." What shipped instead:
   PnP — not a voxel map (see Pillar 1).
 * **UX:** When the artist returns, the app recognizes the wall texture and "snaps" the mural back
   into place. Two mechanisms that extend this — drift correction and a self-growing doodle —
-  ship opt-in and off by default; see [`TELEOLOGICAL_SLAM.md`](TELEOLOGICAL_SLAM.md).
+  are on by default and can be switched off; see [`TELEOLOGICAL_SLAM.md`](TELEOLOGICAL_SLAM.md).
 
 ## Anti-Goals (What we are NOT building)
-* **No Cloud / No Scaniverse:** We do not use commercial spatial SDKs (like Niantic Lightship/Scaniverse). We do not map the world for Big Tech.
+* **No Cloud / No Scaniverse:** We do not use commercial spatial SDKs (like Niantic Lightship/Scaniverse). We do not map the whole room. The one upload from AR is ARCore's Cloud Anchor at the marked wall edges, which sends visual feature data of that wall to Google (see [`en/PRIVACY_POLICY.md`](en/PRIVACY_POLICY.md)).
 * **No Social:** There is no "Share to Feed." Take a screenshot if you want to share.
 * **No Gamification:** No points, no leaderboards, no avatars.
 

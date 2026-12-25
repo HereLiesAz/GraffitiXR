@@ -22,11 +22,11 @@ buildscript {
         "com.google.android.gms:play-services-basement:18.12.1",
         // Bouncy Castle: 1.79 (transitive, via the build + app classpaths) is vulnerable to
         // a covert timing channel (HIGH), LDAP injection, and a risky-crypto-algo issue in
-        // bcpkix — all first patched in 1.84. Forced here to 1.86 (a later release that still
-        // carries those fixes); the bcprov/bcpkix/bcutil versions must match.
+        // bcpkix — all first patched in 1.84. Forced here to 1.87 (a later release that still
+        // carries those fixes); the bcprov/bcpkix/bcutil versions must match (bcpkix 1.87 requires bcutil 1.87).
         "org.bouncycastle:bcprov-jdk18on:1.87",
         "org.bouncycastle:bcpkix-jdk18on:1.87",
-        "org.bouncycastle:bcutil-jdk18on:1.86",
+        "org.bouncycastle:bcutil-jdk18on:1.87",
         // Kotlin (currently 2.4.20, see `kotlin` in libs.versions.toml) emits class metadata at
         // its own version, but Hilt/Dagger (currently 2.60.1) bundles a kotlin-metadata-jvm that
         // may only read up to an older metadata version — its KSP processor fails the build with

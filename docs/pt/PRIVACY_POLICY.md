@@ -1,6 +1,6 @@
 # Política de Privacidade do GraffitiXR
 
-**Última Atualização:** 2026-10-19
+**Última Atualização:** 2026-12-25
 
 A HereLiesAZ criou o aplicativo GraffitiXR como um aplicativo de código disponível (source-available) (consulte o LICENSE do repositório e docs/LICENSING.md para os termos). Este SERVIÇO é fornecido pela HereLiesAZ sem nenhum custo e destina-se a ser usado no estado em que se encontra.
 
@@ -12,15 +12,15 @@ Se você optar por usar nosso Serviço, você concorda com a coleta e uso de inf
 
 Para uma melhor experiência, ao usar nosso Serviço, podemos exigir que você nos forneça certas informações de identificação pessoal, incluindo, mas não se limitando a:
 
-*   **Dados da Câmera:** O aplicativo requer acesso à câmera do seu dispositivo para exibir a visualização de Realidade Aumentada (AR), o modo de Sobreposição e para capturar imagens para alvos do projeto. Os dados da câmera são processados localmente em seu dispositivo e não são transmitidos aos nossos servidores, a menos que você escolha explicitamente compartilhar um arquivo de projeto.
+*   **Dados da Câmera:** O aplicativo requer acesso à câmera do seu dispositivo para exibir a visualização de Realidade Aumentada (AR), o modo de Sobreposição e para capturar imagens para alvos do projeto. Os dados da câmera são processados localmente em seu dispositivo e não são transmitidos aos nossos servidores, a menos que você escolha explicitamente compartilhar um arquivo de projeto. No modo AR, o Google participa em dois casos: o ARCore processa os dados da câmera para rastrear o dispositivo, e os Cloud Anchors enviam ao Google dados de características visuais da sua parede (veja “Cloud Anchors” abaixo).
 *   **Armazenamento / Fotos:** O aplicativo não solicita nenhuma permissão de armazenamento. As imagens que você adiciona chegam pelo seletor de fotos ou de arquivos do sistema Android, que dão ao aplicativo acesso apenas ao arquivo que você escolhe. Os projetos são salvos no armazenamento privado do aplicativo, e as imagens exportadas são salvas na galeria de fotos do seu dispositivo.
 *   **Dados de Localização (Opcional):** O aplicativo só pede a permissão de localização quando você começa a capturar um alvo de AR. Se você a conceder, o registro de captura desse alvo armazena onde ele foi capturado (latitude, longitude, altitude e precisão). Ele é salvo localmente no arquivo do projeto e só sai do seu dispositivo se você mesmo compartilhar ou exportar esse arquivo de projeto. O Link (compartilhar uma sessão com um segundo dispositivo) nunca a envia: o outro dispositivo recebe o projeto sem nenhuma localização.
 
-## Relatórios de Falha (Opt-In)
+## Relatórios de Falha
 
-Nada sobre uma falha sai do seu dispositivo por padrão. Se o aplicativo travar ou se recuperar de um erro interno, um relatório é gravado em um arquivo local e temporário no seu dispositivo, para que o aplicativo possa exibir um aviso de "a última execução travou" na próxima vez que você o abrir — esse arquivo nunca sai do dispositivo por conta própria.
+O aplicativo publicado nunca envia um relatório de falha. Se ele travar ou se recuperar de um erro interno, um relatório é gravado em um arquivo temporário no seu dispositivo e, na próxima abertura, uma janela oferece **Compartilhar relatório**. Nada é enviado a menos que você use essa opção, e você escolhe o destino (e-mail, conversa etc.).
 
-Enviar esse relatório para nós está desativado, a menos que você mesmo o ative, em **Configurações > Relatórios de falha**. Somente se — e apenas se — você tiver optado por participar, o aplicativo envia o relatório na próxima vez que iniciar, como uma **issue pública** no rastreador de issues do GitHub deste projeto (github.com/HereLiesAz/GraffitiXR). O relatório contém apenas:
+O relatório contém:
 
 *   se a falha foi fatal (o aplicativo foi encerrado) ou recuperada (capturada, com o aplicativo continuando em execução);
 *   a data e a hora da falha;
@@ -29,7 +29,7 @@ Enviar esse relatório para nós está desativado, a menos que você mesmo o ati
 *   o stack trace da exceção; e
 *   até as últimas 1.000 linhas da saída do logcat do próprio aplicativo (limitada ao processo deste aplicativo — não a logs de todo o sistema).
 
-Como o relatório é registrado como uma issue pública no GitHub, seu conteúdo (incluindo as informações de dispositivo e log acima) fica visível para qualquer pessoa que possa ver o rastreador de issues deste projeto. Ative os relatórios de falha somente se você estiver confortável com isso. Você pode desativar essa opção novamente a qualquer momento, e isso não afetará falhas que já ocorreram.
+Somente versões de desenvolvimento (debug) têm, além disso, um envio opcional em **Configurações > Relatórios de falhas** (desativado por padrão, e exige um token do GitHub inserido por você). Quando ativado, o relatório é registrado como uma **issue pública** em github.com/HereLiesAz/GraffitiXR, visível para qualquer pessoa.
 
 ## Provedores de Serviço
 
@@ -44,9 +44,17 @@ O isolamento do sujeito (remoção de fundo) usa o **U²-Net**, um modelo inclu�
 
 Nos dispositivos compatíveis, o modo AR funciona com o **Google Play Services para RA (ARCore)**, fornecido pela Google LLC e regido pela [Política de Privacidade do Google](https://policies.google.com/privacy). O ARCore processa quadros da câmera e dados dos sensores de movimento para rastrear o dispositivo; veja os [requisitos de privacidade do ARCore](https://developers.google.com/ar/develop/privacy-requirements) do Google para saber o que ele coleta. Em dispositivos sem ARCore, o app usa seu próprio rastreamento e o ARCore nunca participa.
 
+## Cloud Anchors
+
+Em dispositivos cujo ARCore oferece suporte a Cloud Anchors, depois que você marca as bordas da parede (**Contorno da superfície**) e o AR tem uma âncora confiável, o aplicativo hospeda um **Cloud Anchor** do ARCore para que, numa visita posterior, as bordas voltem ao mesmo lugar. A hospedagem envia ao Google dados de características visuais dessa parede, extraídos da imagem da câmera. Quando você reabre um projeto com uma âncora hospedada, o aplicativo pede ao ARCore que a resolva, o que envia novamente dados visuais da câmera ao Google.
+
+Isso acontece automaticamente: não há pergunta nem opção nas Configurações. O aplicativo pede que a âncora seja mantida por 1 dia, ou por 365 dias em versões com uma chave de API do ARCore, e guarda o ID da âncora no arquivo do projeto. Para evitar isso, não marque as bordas da parede. Veja os [requisitos de privacidade do ARCore](https://developers.google.com/ar/develop/privacy-requirements) e a [Política de Privacidade](https://policies.google.com/privacy) do Google.
+
 ## Atualizações
 
-O aplicativo nunca contata um servidor para verificar atualizações. A tela de Configurações tem uma entrada "Abrir a página de versões"; tocá-la abre no seu navegador a página de versões do GitHub deste projeto (github.com/HereLiesAz/GraffitiXR/releases), exatamente como se você tivesse seguido o link. O aplicativo em si não envia nada.
+O aplicativo procura uma versão mais nova ao iniciar, e nenhuma configuração desativa isso. Uma instalação feita pelo Google Play consulta o Google Play pela API de atualização no app. Qualquer outra instalação solicita ao GitHub (api.github.com) a lista pública de versões deste projeto. A solicitação não leva nada sobre seus projetos; como em qualquer solicitação web, o servidor vê seu endereço IP. Se houver uma versão mais nova, o aplicativo mostra uma janela, e nada é baixado ou instalado a menos que você escolha ir até lá.
+
+A tela de Configurações também tem a entrada **Abrir a página de versões**, que abre github.com/HereLiesAz/GraffitiXR/releases no navegador.
 
 ## Segurança
 
@@ -73,3 +81,5 @@ Se você tiver alguma dúvida ou sugestão sobre nossa Política de Privacidade,
 
 ---
 *Documentação atualizada em 2026-09-04: corrigida a seção de Dados de Registro, que descrevia a coleta de dados de falha como automática e sem consentimento — o aplicativo, na verdade, exige um opt-in explícito (Configurações > Relatórios de falha, desativado por padrão) antes que qualquer relatório de falha saia do dispositivo, e o relatório é registrado como uma issue pública no GitHub, não enviado a "nossos servidores". A divulgação existente da verificação de atualizações via API do GitHub ganhou sua própria seção e foi esclarecido que ela é iniciada pelo usuário (botão "Verificar atualizações" em Configurações), não automática. Corrigida a descrição de licenciamento (o aplicativo é de código disponível, não de código aberto) e preenchidos os placeholders de data e contato. Atualização anterior: 2026-03-17, durante a fase de redesign do site e integração do Modo Estêncil (o Modo Estêncil foi removido do aplicativo desde então).*
+
+*Documentação atualizada em 2026-12-25: informados a hospedagem e a resolução de Cloud Anchors do ARCore; corrigidas as seções de atualizações (o aplicativo verifica ao iniciar) e de relatórios de falha (versões publicadas nunca enviam).*

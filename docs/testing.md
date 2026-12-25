@@ -74,14 +74,19 @@ every { context.getSystemService(Context.CAMERA_SERVICE) } returns cameraManager
 
 ## 2. Native Tests (C++)
 **Host-native GoogleTest suite** — `core/nativebridge/src/test/cpp/`, run with
-`tools/run_native_host_tests.sh` (CI: Android CI ▸ unit-tests ▸ "Native host unit tests"). It
-compiles the SAME production sources (`MobileGS.cpp`, the ONNX wrappers)
+`tools/run_native_host_tests.sh`. **No CI job runs it**; run it by hand after touching native code.
+It compiles the SAME production sources (`MobileGS.cpp`, the ONNX wrappers)
 for x86-64 against host OpenCV 4 + GoogleTest, with one-file shims in `shim/` for Android/GL/JNI
 headers the tested paths never call. Local setup (Ubuntu): `apt-get install cmake g++ libopencv-dev
 libgtest-dev`.
 
 | Test | Pins |
 |---|---|
+| `MobileGSRelocTest` | The relocalization pass driven in eval sync mode: locks, paint marks, map carry-over, sensor turn, map growth, the surface outline, stale-solve drops. |
+| `MobileGSTeleologicalTest` | Design registration, filter targets, corroboration and painted-cell coverage, persisted confirmation counts. |
+| `MobileGSAuditTest` | Regressions: paint-grid inheritance, malformed descriptors, stale state after replacement, one-correspondence-per-feature, map duplicates, and the CV_32F reloc / map / corroboration paths. |
+| `SuperPointDetectorTest` | The detector's input geometry and pure post-processing. |
+| `SubjectModelTest` | The subject model used by the native engine. |
 | `MobileGSDoodleStateTest` | `restoreWallDoodle` / `alignToDoodle` clear the previous doodle's capture view, anchor, intrinsics (and, for the restore, the canonical patch); malformed peer bytes change nothing. Private state via the `MobileGSTestPeer` friend. Mutation-checked. |
 | `DepthScaleFitTest` | `include/DepthScaleFit.h` (ports SphereSLAM's `DepthScaleFitTest`), and `growMapFromReloc` placing off-wall features at their calibrated depth with a third of the wall depth samples corrupted. Mutation-checked against plain least squares. |
 | `FrameBufferGuardTest` | `include/FrameBufferGuard.h`, the bounds arithmetic of `nativeFeedYuvFrame`, `nativeFeedColorFrame`, `nativeYuvToRgbaBitmap`, incl. 32-bit wrap. |
@@ -89,6 +94,12 @@ libgtest-dev`.
 **OpenCV 4 vs 5:** the device links OpenCV 5; the host suite builds against 4. Only APIs present in
 both compile — if production code adopts a 5-only API the host build fails loudly rather than
 testing something else (`shim/opencv2/geometry.hpp` covers the one header 5 split out).
+
+**SuperPoint:** the bundled model does not load in host OpenCV 4, so the CV_32F paths are tested with
+a stand-in detector (ORB bits spread into 256 floats). The model's own inference and the
+SuperPoint-only multi-scale passes are not exercised on the host.
+
+`GraffitiJNI.cpp` is not compiled by this suite.
 
 Still uncovered: reloc match quality, PnP accuracy and drift-correction behaviour — see
 `docs/research/EVALUATION.md`. There is no on-device visual debug pipeline either (see

@@ -53,7 +53,8 @@ The defects `IMPLEMENTATION.md` lists as "already fixed" were repaired in PRs
 `anchor/Footprint.kt`) and **Phase 5a** (splitting painting progress from
 corroboration confidence) have landed, and **Phase 6a is complete** — all four
 todos, including 6a.4 (the eval-only fixed RNG seed and synchronous-reloc mode),
-have landed, so replay A/Bs no longer carry un-quantified RANSAC variance.
+have landed. (The seed does not control RANSAC sampling: `cv::solvePnPRansac` seeds itself and is already repeatable
+for the same input. Remaining run-to-run variation comes from which frames reloc gets, which sync mode pins.)
 Phases 2, 3, 4 and 5b are still proposed.
 
 **Phase 0 is next in the landing order and blocks all four.** It is gated on

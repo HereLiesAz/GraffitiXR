@@ -5,7 +5,7 @@
 #
 # The Android build links OpenCV 5. Set OPENCV_DIR to a directory holding OpenCVConfig.cmake for an
 # OpenCV 5 build (e.g. <prefix>/lib/cmake/opencv5) to build and run the tests against it, so an
-# OpenCV 5 API difference fails here instead of only in CI.
+# OpenCV 5 API difference fails here instead of only on device.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${NATIVE_HOST_TEST_BUILD_DIR:-$ROOT/core/nativebridge/build/native-host-tests}"

@@ -176,11 +176,10 @@ google-services plugin.
 without a key (ARCore keyless auth) but such anchors last **1 day**; after that the edges relock falls back to the compass
 guess and re-hosts when the edges are re-established. To lift this to 365 days, create an ARCore API key in Google Cloud (enable the ARCore API,
 restrict the key to that API and to this app's package and signing certificate) and add it as the **`ARCORE_API_KEY`**
-repo secret. `app/build.gradle.kts` reads the Gradle property `ARCORE_API_KEY` or the environment variable of the same name;
-when it is non-blank it generates a manifest overlay (`app/build/generated/arcore-key/AndroidManifest.xml`, never committed)
-carrying `com.google.android.ar.API_KEY`, merged into debug and release. When it is blank or unset **nothing is written to the
-manifest**. The central build workflows (`HereLiesAz/workflows`) must pass the secret to Gradle as `ARCORE_API_KEY` (env or
-`-PARCORE_API_KEY=...`); that was not checked from this repo. Never commit a key. The app decides keyed/keyless at runtime by
+repo secret. `app/build.gradle.kts` takes the first non-blank of the Gradle property `ARCORE_API_KEY`, the environment variable of the
+same name, and the `ARCORE_API_KEY` line of `local.properties`; when one is found it generates a manifest overlay (`app/build/generated/arcore-key/AndroidManifest.xml`, never committed)
+carrying `com.google.android.ar.API_KEY`, merged into debug and release. When all are blank or unset **nothing is written to the
+manifest**. The central release workflows (`HereLiesAz/workflows`) write the secret into `local.properties`. Never commit a key. The app decides keyed/keyless at runtime by
 reading the manifest, and hosts with ttl 365 or 1 accordingly.
 
 Crash reporting is **not** credentialed at build time. The old `CRASH_REPORT_TOKEN` build secret was
@@ -223,17 +222,19 @@ GraffitiXR:
 - **No AdMob / ads.** The manifest declares no ads SDK and the app does **not**
   request the `com.google.android.gms.permission.AD_ID` permission. Declare
   "no advertising ID" accordingly.
-- **Core product is offline / local.** The README states zero cloud dependencies
-  and local‑only processing — reflect that (no/minimal data collection) in the
-  form.
+- **Data that leaves the device** (declare it; do not declare "no data collection" on the strength of
+  "offline-first"): ARCore **Cloud Anchors** upload visual feature data of the artist's wall to Google, automatically,
+  once wall edges are marked and the anchor is trusted, and send visual data again when resolving
+  (`ArRenderer.observeEdgeCloud`; no prompt, no setting); the launch **update check** calls Play's in-app update API or
+  GitHub's public releases API (`UpdateChecker`); Link sends the project to the paired device over the LAN.
+  Release builds upload no crash reports. See `docs/en/PRIVACY_POLICY.md`.
 - **Third‑party SDKs that may collect data:** Google Play Services / ARCore is present. Review its
   data practices and disclose anything it collects on your behalf. *(An earlier version of this
   document also named a "Meta Wearables (mwdat)" integration here — grepping
   `gradle/libs.versions.toml` and `app/build.gradle.kts` finds no such dependency in the project, so
   that instruction has been removed.)*
-- **Permissions to justify:** `CAMERA` (core), plus optional `BLUETOOTH*`,
-  `ACCESS_*_LOCATION`, Wi‑Fi, and `INTERNET` — all already marked as optional
-  hardware features in the manifest so they don't filter the listing.
+- **Permissions to justify:** `CAMERA` (core), `INTERNET`, and the optional `ACCESS_FINE_LOCATION` /
+  `ACCESS_COARSE_LOCATION` (location hardware is declared `required="false"`). See `app/src/main/AndroidManifest.xml`.
 - The network security config (`@xml/network_security_config`) sets
   `cleartextTrafficPermitted="false"` globally (and for `api.github.com`), so no
   cleartext HTTP is allowed — good for the security/data‑safety posture.

@@ -17,7 +17,7 @@ Format: `feature/your-feature-name` or `fix/issue-description`.
 
 ## 5. Merge
 * Open a PR.
-* Ensure CI passes (Lint + Build).
+* No workflow builds or tests a pull request: run `./gradlew testDebugUnitTest detekt` and a build yourself.
 * Squash and Merge.
 
 ---

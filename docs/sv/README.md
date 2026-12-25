@@ -17,12 +17,12 @@ Bara för skojs skull har jag också med den icke-AR-baserade bildöverläggsfun
 Och sen finns det en anständig svit av relevanta designverktyg för att förbereda just den enda bilden du placerar — ton, färgbalans, konturextraktion, motivisolering. Att sätta samman flera bilder till en är kompanjonappens jobb för design, inte den här appens. Jag skulle kunna fortsätta, men jag känner att jag redan har gjort det.
 
 ## Nyckelfunktioner
-*   **Offline-First:** Inga molnberoenden för något appen gör — spårning, rendering och designarbete sker helt lokalt. Det enda som någonsin lämnar enheten är en kraschrapport, och den är valbar och avstängd som standard (Inställningar > Kraschrapporter); se [`docs/sv/PRIVACY_POLICY.md`](PRIVACY_POLICY.md).
+*   **Offline-First:** Spårning, rendering och designarbete körs på enheten, utan konto och utan någon egen server hos oss. Det som faktiskt lämnar den: på ARCore-enheter skickar Cloud Anchors visuella kännetecken från väggen till Google när du markerar väggkanter (automatiskt, utan inställning); vid start söker appen efter en nyare version hos Google Play eller GitHub; Co-op-läget skickar projektet till den parade enheten; och en kraschrapport går bara dit du själv delar den. [`docs/sv/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Fingeravtrycksbaserad omlokalisering:** en C++17-baserad, inbyggd OpenCV-pipeline (ORB/SuperPoint-deskriptorer + PnP/RANSAC) tar ett avtryck av märkena du ritar på väggen och snäpper tillbaka överlägget efter förlorad spårning — helt offline, utan att förhandsskanna rummet.
 *   **Fickredo (experimentellt, på som standard):** driftkorrigering, ett självutvidgande avtryck (så att "snäpp-tillbaka" kan överleva att originalreferensen målas över) och den beständiga kartan över väggens kännetecken är på från första start; var och en kan stängas av i AR-diagnostikpanelen (valet sparas). Ingen har validerats på riktig hårdvara ännu — se [Teleologisk SLAM](../TELEOLOGICAL_SLAM.md).
 *   **Medveten om dubbla linser:** väljer automatiskt hårdvarubaserat stereodjup på enheter som stöder det; övriga enheter spårar via ARCores monokulära positionsbestämning utan separat djupuppskattning.
-*   **Co-op-läge:** krypterad, QR-parad sessionsdelning så att en medarbetare kan se värdens levande canvas i AR. Just nu bara värd → gäst — en gästs egna ändringar synkas inte tillbaka ännu.
-*   **AzNavRail-gränssnitt:** tumdriven, enhandsnavigering utformad för konstnärer med en sprayburk i handen.
+*   **Co-op-läge:** krypterad, QR-parad sessionsdelning så att en medarbetare kan se värdens levande canvas i AR. Gästens ändringar skickas tillbaka till värden som bekräftade åtgärder som kan ångras (protokoll v10).
+*   **Stegrad:** Bild · Placera · Måla och ett verktygsblad längst ned på skärmen, inom räckhåll för tummen även med en sprayburk i handen.
 
 ## Lägen
 *   **AR-väggmålning (AR Mural):** kärninstrumentet för att förankra digitala koncept i fysiska ytor, spårat via fingeravtrycksbaserad omlokalisering enligt ovan. På det fåtal enheter som saknar ARCore spårar den överlagda bilden i stället en form du markerar på väggen, med samma OpenCV-pipeline (CameraX + SphereSLAM, endast planärt).
@@ -41,7 +41,7 @@ Strikt frikopplad, modulär Clean Architecture:
 *   `:feature:editor` — Hantering och justering av den enskilda designbilden.
 *   `:feature:dashboard` — Projektbibliotek, introduktion och inställningar.
 *   `:core:nativebridge` — Inbyggd C++-motor (`MobileGS`), JNI-brygga och omlokaliseringstrådar. OpenCV i sig är ett Maven Central-beroende (`org.opencv:opencv`), ingen inbäddad modul.
-*   `:android_collaboration_module` — peer-to-peer-nätverk för Co-op-läge (värd → gäst; se Nyckelfunktioner ovan).
+*   `:android_collaboration_module` — peer-to-peer-nätverk för Co-op-läge (värd ↔ gäst; se Nyckelfunktioner ovan).
 *   `:core:data` / `:core:domain` / `:core:common` — Enhetligt datalager och abstraktion för wearables.
 *   `:core:design` — Delat Compose-designsystem (återanvändbara kontroller och overlay).
 

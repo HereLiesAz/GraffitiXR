@@ -4,17 +4,20 @@ Required Notice: Copyright © 2026 HereLiesAz
 (https://github.com/HereLiesAz/GraffitiXR)
 
 This module — the native C++ engine (MobileGS, SuperPointDetector,
-StereoProcessor, ImageWarper, DistortionHead, GraffitiJNI, …), the JNI bridge,
+DistortionHead, GraffitiJNI, …), the JNI bridge,
 and the Kotlin engine side (SlamManager, depth providers) — is the protected
 core of GraffitiXR: the fingerprint relocalization and teleological SLAM work.
 It is licensed under the PolyForm Noncommercial License 1.0.0, reproduced in
 full below, and is deliberately NOT part of the MIT-licensed extension surface.
 See `docs/LICENSING.md` for the authoritative, path-by-path layout.
 
-NOTE ON BUNDLED THIRD PARTIES: the vendored OpenCV SDK under `libs/opencv/`
-keeps its own upstream license(s) and is not relicensed by this file; it
-includes a GPL-2.0 component (`ittnotify`) — a compliance item to review
-independently of these terms.
+NOTE ON BUNDLED THIRD PARTIES: these are not relicensed by this file. The GLM
+headers under `libs/glm/` keep their own license (`libs/glm/copying.txt`). The
+model weights under `src/main/assets/` keep their upstream terms (see
+`docs/MODELS.md`, including the unresolved non-commercial backbone weights in
+`distortion_head.onnx`). OpenCV is a Maven Central dependency and includes a
+GPL-2.0 component (`ittnotify`) — a compliance item to review independently of
+these terms.
 
 ----------------------------------------------------------------------
 

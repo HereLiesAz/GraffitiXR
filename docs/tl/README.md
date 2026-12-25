@@ -17,12 +17,12 @@ Para lang sa mga kamiseta at salaming de kolor, isinama ko ang hindi AR, ang pag
 At pagkatapos, mayroong isang disenteng suite ng mga nauugnay na tool sa disenyo, para sa paghahanda ng isang solong larawan bago mo ito idikit sa dingding. Maaari akong magpatuloy, ngunit pakiramdam ko ay mayroon na ako.
 
 ## Mga Pangunahing Tampok
-*   **Offline-Una:** Walang cloud dependencies para sa anumang ginagawa ng app — lokal ang tracking, rendering, at gawaing pang-disenyo. Ang tanging bagay na umaalis sa device ay ang crash report, at opt-in iyon at naka-off bilang default (Settings > Crash reports); tingnan ang [`docs/tl/PRIVACY_POLICY.md`](PRIVACY_POLICY.md).
+*   **Offline-Una:** Tumatakbo sa device ang tracking, rendering at gawaing pang-disenyo, walang account at walang sarili naming server. Ang lumalabas: sa mga ARCore device, kapag minarkahan mo ang mga gilid ng pader, nagpapadala ang Cloud Anchors sa Google ng data ng mga visual na katangian ng pader (awtomatiko, walang setting); sa pagsisimula, tumitingin ang app ng mas bagong bersyon sa Google Play o GitHub; ipinapadala ng Co-op Mode ang proyekto sa naka-pair na device; at ang crash report ay napupunta lang kung saan mo ito ibabahagi. [`docs/tl/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Doodle Relocalization:** isang C++17 native OpenCV pipeline (ORB/SuperPoint descriptors + PnP/RANSAC) na kumukuha ng doodle mula sa mga markang iginuhit mo sa dingding at ibinabalik ang overlay pagkatapos mawala ang tracking — lubos na offline, walang paunang pag-scan ng kwarto.
 *   **Pocket-Ready (eksperimental, naka-on bilang default):** naka-on mula sa unang paglunsad ang drift correction, ang self-extending doodle (para makaligtas ang snap-back kahit mapinturahan na ang orihinal na reference) at ang pangmatagalang feature map ng pader; maaaring i-off ang bawat isa sa AR diagnostics panel (natatandaan ang pinili). Wala pa sa mga ito ang na-validate sa tunay na hardware — tingnan ang [Teleological SLAM](../TELEOLOGICAL_SLAM.md).
 *   **May Kamalayan sa Dual-Lens:** awtomatikong pumipili ng hardware stereo depth sa mga device na may ganitong feature; sa ibang device, gumagamit ng monocular pose ng ARCore nang walang hiwalay na depth estimate.
-*   **Co-op Mode:** naka-encrypt, QR-paired na session sharing para makapanood ang isang kasamahan ng live canvas ng host sa AR. Sa kasalukuyan ay host → guest lamang — hindi pa nag-sync pabalik ang mga edit ng guest.
-*   **AzNavRail UI:** thumb-driven, isang-kamay na navigation na dinisenyo para sa mga artist na hawak ang spray can.
+*   **Co-op Mode:** naka-encrypt, QR-paired na session sharing para makapanood ang isang kasamahan ng live canvas ng host sa AR. Ang mga edit ng guest ay bumabalik sa host bilang mga kinikilala at nababawing operasyon (protocol v10).
+*   **Stage bar:** Larawan · Ilagay · Pintura at isang Tools sheet sa ibaba ng screen, abot ng hinlalaki kahit may hawak na spray can.
 
 ## Mga Mode
 *   **AR Mural:** Ang pangunahing precision instrument para sa pag-anchor ng digital na konsepto sa pisikal na ibabaw, sinusubaybayan gamit ang doodle relocalizer sa itaas. Sa iilang device na walang ARCore, ang naka-overlay na larawan ay sumusubaybay sa halip sa isang hugis na minarkahan mo sa dingding, gamit ang parehong OpenCV pipeline (CameraX + SphereSLAM, planar-only).
@@ -38,7 +38,7 @@ Mahigpit na na-decoupled na multi-module Clean Architecture:
 *   `:feature:editor` — Pagmamanipula at pag-adjust ng solong larawan.
 *   `:feature:dashboard` — Library ng proyekto, onboarding, at mga setting.
 *   `:core:nativebridge` — Native C++ engine (`MobileGS`), JNI bridge, at mga relocalization thread. Ang OpenCV mismo ay isang Maven Central dependency (`org.opencv:opencv`), hindi isang naka-vendor na module.
-*   `:android_collaboration_module` — peer-to-peer networking para sa Co-op Mode (host → guest; tingnan ang Mga Pangunahing Tampok sa itaas).
+*   `:android_collaboration_module` — peer-to-peer networking para sa Co-op Mode (host ↔ guest; tingnan ang Mga Pangunahing Tampok sa itaas).
 *   `:core:data` / `:core:domain` / `:core:common` — Pinag-isang data layer at wearable abstraction.
 *   `:core:design` — Ibinahaging Compose design system (mga reusable control at overlay).
 

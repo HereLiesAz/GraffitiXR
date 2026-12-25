@@ -666,7 +666,11 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
 - **Transport security:** protocol v2 introduced token-derived **AES-256-GCM per frame**, nonce/proof
   handshake, **no token ever on the wire**, and HKDF key derivation. Protocol **v3** keeps that
   transport and adds an explicit host wall-frame/backend/scale descriptor so cross-backend peers
-  cannot silently treat unrelated coordinates as equivalent.
+  cannot silently treat unrelated coordinates as equivalent. Protocol **v10** (the current version; older
+  peers are rejected) derives a separate HMAC key for each handshake proof.
+- **Large edits and slow joins (protocol v10):** a host edit whose encoding is large is split into
+  `DELTA_CHUNK` frames, up to 64 MB per edit; the host sends `PING`s while it builds the bulk snapshot;
+  the guest installs a snapshot off its socket read loop.
 - **Robustness:** accept-loop survives bad handshakes; ops are lossless across reconnects (seq + encode +
   buffer at enqueue); 15 s socket read timeouts; guests re-sync on host `sessionId` change; bounded
   pre-handler spectator-op buffering. Import/spectator load is hardened against Zip-Slip.
@@ -770,8 +774,9 @@ locked by a contract test.
 - **Persistence:** layers serialize with all wire-transferable fields (bitmaps excluded); custom
   serializers for `Uri`, `Offset`, `BlendMode`.
 - **Import safety:** archive import and spectator load are hardened against Zip-Slip.
-- **Privacy:** offline-first — 100% local processing, zero data collection, zero cloud dependency
-  (network only exists inside an explicit co-op session).
+- **Privacy:** offline-first — no accounts and no server of our own. The network is used by co-op sessions, the
+  launch update check, and ARCore Cloud Anchors (visual feature data of the marked wall goes to Google); see
+  `docs/en/PRIVACY_POLICY.md`.
 
 ---
 

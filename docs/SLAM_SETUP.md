@@ -94,7 +94,7 @@ pairing error). `HybridKpmCorrection` then requires a metric page, ≤500 ms obs
 ≥12 inliers, ≤4 px reprojection error, and finite transforms before the correction may enter
 `PoseFusion`.
 
-Correction priority while the off-by-default drift-correction switch is enabled is:
+Correction priority while the drift-correction switch (on by default) is enabled is:
 
 1. fresh accepted metric KPM correction;
 2. MobileGS PnP correction fallback;
