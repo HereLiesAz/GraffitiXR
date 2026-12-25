@@ -18,6 +18,9 @@ internal enum class FrameType(val code: Byte) {
     // guest→host and switches it on or off (see VideoWantPayload).
     VIDEO(0x34),
     VIDEO_WANT(0x35),
+    // v10: host→guest, a leading slice of a DELTA too large for one frame; the DELTA frame that
+    // follows carries the last slice.
+    DELTA_CHUNK(0x36),
     PING(0x40),
     PONG(0x41),
     BYE(0x50),

@@ -33,7 +33,11 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  *
  * v9 adds [com.hereliesaz.graffitixr.common.model.Op.SurfaceOutline]. A v8 peer cannot decode that
  * sealed-class variant, so the outline would be lost mid-session — hence another hard version break.
+ *
+ * v10 derives a separate HMAC key for each handshake proof (under v9's shared key a sniffed HELLO_OK
+ * could be replayed as a valid HELLO), splits large DELTAs into DELTA_CHUNK frames, and has the host
+ * send PINGs while it builds a bulk snapshot. None of these is readable by a v9 peer.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 9
+    const val CURRENT: Int = 10
 }

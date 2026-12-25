@@ -14,6 +14,7 @@ import com.hereliesaz.graffitixr.core.collaboration.wire.FrameType
 import com.hereliesaz.graffitixr.core.collaboration.wire.HelloOkPayload
 import com.hereliesaz.graffitixr.core.collaboration.wire.HelloPayload
 import com.hereliesaz.graffitixr.core.collaboration.wire.HelloRejectedPayload
+import com.hereliesaz.graffitixr.core.collaboration.wire.Limits
 import com.hereliesaz.graffitixr.core.collaboration.wire.OpCodec
 import com.hereliesaz.graffitixr.core.collaboration.wire.SessionCrypto
 import java.io.Closeable
@@ -99,13 +100,17 @@ class CoopReconnectAuditTest {
         spatialFrame = testSpatialFrame(),
     )
 
-    private fun newHost(reconnectWindowMs: Long = 30_000L) = HostSession(
+    private fun newHost(
+        reconnectWindowMs: Long = 30_000L,
+        maxDeltaBytes: Int = Limits.MAX_DELTA_BYTES,
+    ) = HostSession(
         token = TOKEN,
         protocolVersion = 1,
         localDeviceName = "host",
         projectId = "p1",
         snapshotProvider = { snapshot() },
         reconnectWindowMs = reconnectWindowMs,
+        maxDeltaBytes = maxDeltaBytes,
     )
 
     private fun stroke(i: Int) = Op.StrokeComplete(BrushStroke(points = listOf(i.toFloat())))
@@ -357,7 +362,7 @@ class CoopReconnectAuditTest {
 
     @Test
     fun `a replay entry that cannot be written falls back to a bulk`() = runBlocking {
-        val host = newHost()
+        val host = newHost(maxDeltaBytes = 1024 * 1024)
         val port = host.startListening()
 
         RawGuest(port, lastAppliedSeq = 0L).use { guest ->
@@ -367,11 +372,11 @@ class CoopReconnectAuditTest {
         }
         withTimeout(20_000) { host.state.first { it is CoopSessionState.Reconnecting } }
 
-        // A buffered entry too big for any frame (enqueueOp refuses these, so plant it directly —
+        // A buffered entry over the delta limit (enqueueOp refuses these, so plant it directly —
         // standing in for any other bad entry), followed by an ordinary op.
         val buffer = host.deltaBuffer
         host.seqCounter.set(2L)
-        buffer.append(2L, Op.DesignBitmapReplace(png = ByteArray(Frame.MAX_PAYLOAD_BYTES + 1)), 0)
+        buffer.append(2L, Op.DesignBitmapReplace(png = ByteArray(2 * 1024 * 1024)), 0)
         host.enqueueOp(stroke(3))
 
         // Before the fix this resume got DELTA 3 (the bad entry skipped) and went Live one op short.

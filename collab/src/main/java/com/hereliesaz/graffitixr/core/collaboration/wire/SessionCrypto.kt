@@ -114,13 +114,21 @@ internal class SessionCrypto private constructor(
         fun prk(token: String): ByteArray =
             Hkdf.extract(EXTRACT_SALT, token.toByteArray(StandardCharsets.UTF_8))
 
+        /** Length of both handshake nonces; either peer rejects any other. */
+        const val NONCE_BYTES = 16
+
+        // Each proof direction MACs under its own derived key, so no choice of message can turn one
+        // side's proof into the other's (which a shared key with prefixed labels allowed).
+        private fun proofKey(prk: ByteArray, label: String): ByteArray =
+            Hkdf.expand(prk, label.toByteArray(StandardCharsets.UTF_8), KEY_BYTES)
+
         /** Guest→host handshake proof of token knowledge, bound to the guest's nonce. */
         fun helloProof(prk: ByteArray, guestNonce: ByteArray): ByteArray =
-            Hkdf.hmac(prk, "gxr/hello".toByteArray(StandardCharsets.UTF_8) + guestNonce)
+            Hkdf.hmac(proofKey(prk, "gxr/v10 guest proof"), guestNonce)
 
         /** Host→guest handshake proof, binding both nonces so the guest authenticates the host. */
         fun helloOkProof(prk: ByteArray, hostNonce: ByteArray, guestNonce: ByteArray): ByteArray =
-            Hkdf.hmac(prk, "gxr/hello-ok".toByteArray(StandardCharsets.UTF_8) + hostNonce + guestNonce)
+            Hkdf.hmac(proofKey(prk, "gxr/v10 host proof"), hostNonce + guestNonce)
 
         fun forHost(token: String, sessionId: String, guestNonce: ByteArray, hostNonce: ByteArray): SessionCrypto {
             val k = keyMaterial(token, sessionId, guestNonce, hostNonce)

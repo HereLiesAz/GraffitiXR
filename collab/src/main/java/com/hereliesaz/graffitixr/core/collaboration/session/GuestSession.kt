@@ -31,15 +31,43 @@ internal class GuestSession(
     // use a short, deterministic window instead of waiting the full production 30s.
     private val reconnectWindowMs: Long = 30_000L,
     private val reconnectIntervalMs: Long = 2_000L,
+    private val readTimeoutMs: Int = READ_TIMEOUT_MS,
 ) : Session() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var sessionId: String? = null
-    @Volatile private var lastAppliedSeq: Long = 0L
+    // The highest DELTA seq accepted into the apply queue: what is acked and resumed from.
+    @Volatile private var lastQueuedSeq: Long = 0L
+
+    // ── Applying what the host sends ─────────────────────────────────────────────────────────
+    // [onBulkReceived] and [onOp] run on one applier coroutine, in wire order, never on the read
+    // loop: a bulk install can take far longer than either peer's read timeout, and the connection
+    // has to keep answering meanwhile.
+    private sealed interface Inbound {
+        class Snapshot(
+            val doodle: ByteArray,
+            val project: ByteArray,
+            val spatialFrame: CoopSpatialFrame,
+        ) : Inbound
+        class Delta(val op: Op) : Inbound
+        /** A replay-only reconnect: report Connected once everything queued before it is applied. */
+        object Resumed : Inbound
+    }
+    private val applyLock = Any()
+    private val applyQueue = ArrayDeque<Inbound>()
+    private val applySignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    // Bumped whenever everything queued or in progress is superseded (a newer snapshot, a failed
+    // apply, a new host session).
+    @Volatile private var epoch = 0
+    // Set after a failed apply: the local project is unknown, so the next connect must get a bulk.
+    @Volatile private var needsBulk = false
+    private var installedOnce = false
+    private var applyFailures = 0
+    @Volatile private var hostName = "host"
     // Read from severGuest()-style test helpers and closed from close()/attemptReconnect() on
     // whichever coroutine is running, while connectLoop() (a different IO thread each attempt)
     // assigns it. Without @Volatile a writer's assignment is not guaranteed visible to a reader
-    // on another thread, unlike its neighbours sessionId/lastAppliedSeq above.
+    // on another thread, unlike its neighbours sessionId/lastQueuedSeq above.
     @Volatile private var socket: Socket? = null
 
     /** The live socket, for tests that break one side of it. */
@@ -91,7 +119,7 @@ internal class GuestSession(
             if (e is CancellationException) throw e // the read loop notices the dead socket and reconnects
         }
     }
-    // True once a host snapshot is installed locally (Live reached). Until then the local project is
+    // True once a host snapshot is installed locally; false again while a newer one installs. Until then the local project is
     // whatever the guest had open before joining — or, after a host restart, a baseline about to be
     // replaced — so an edit made against it must not be queued for the host.
     @Volatile private var snapshotInstalled = false
@@ -138,7 +166,7 @@ internal class GuestSession(
         }
     }
 
-    private fun randomNonce(): ByteArray = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+    private fun randomNonce(): ByteArray = ByteArray(SessionCrypto.NONCE_BYTES).also { java.security.SecureRandom().nextBytes(it) }
     // Guards the check-then-set phase transition in attemptReconnect(): the inbound loop and a
     // failed PONG write can race into it, and without the lock each would run its own full
     // reconnect loop against the same host.
@@ -186,6 +214,7 @@ internal class GuestSession(
     }
 
     suspend fun connect() {
+        scope.launch { applyLoop() }
         scope.launch {
             // connectLoop never throws; it returns false on a transient failure. On the very
             // first attempt there is nothing to reconnect to, so a failure ends the session.
@@ -214,7 +243,7 @@ internal class GuestSession(
             // Bound every read (handshake, bulk, live). The host sends PING every 5s, so 15s of
             // silence means a dead/half-open host — without this, Frame.read blocks forever and
             // the reconnect path never triggers.
-            s.soTimeout = READ_TIMEOUT_MS
+            s.soTimeout = readTimeoutMs
             val input = s.getInputStream()
             val output = s.getOutputStream()
 
@@ -233,20 +262,23 @@ internal class GuestSession(
                         clientVersion = protocolVersion,
                         deviceName = localDeviceName,
                         localBackend = localBackend,
-                        lastAppliedSeq = if (isReconnect) lastAppliedSeq else 0L,
+                        lastAppliedSeq = if (isReconnect) lastQueuedSeq else 0L,
                     )
                 ),
             )
             output.flush()
 
-            val response = Frame.read(input) ?: error("peer closed before HELLO_OK")
+            val response = Frame.read(input, Limits.HANDSHAKE_MAX_PAYLOAD_BYTES)
+                ?: error("peer closed before HELLO_OK")
             when (response.type) {
                 FrameType.HELLO_OK -> {
                     val helloOk = OpCodec.decode<HelloOkPayload>(response.payload)
                     // Authenticate the host before trusting any bulk data: it must prove token
                     // knowledge bound to both nonces.
                     val expectedHostProof = SessionCrypto.helloOkProof(prk, helloOk.hostNonce, guestNonce)
-                    if (!java.security.MessageDigest.isEqual(helloOk.hostProof, expectedHostProof)) {
+                    if (helloOk.hostNonce.size != SessionCrypto.NONCE_BYTES ||
+                        !java.security.MessageDigest.isEqual(helloOk.hostProof, expectedHostProof)
+                    ) {
                         try { s.close() } catch (_: Exception) {}
                         socket = null
                         close(CoopSessionState.EndReason.BadToken)
@@ -254,12 +286,13 @@ internal class GuestSession(
                     }
                     if (isReconnect && sessionId != null && helloOk.sessionId != sessionId) {
                         // The host restarted with a fresh session (new seq space and empty
-                        // DeltaBuffer): resuming with our lastAppliedSeq would make the host
+                        // DeltaBuffer): resuming with our lastQueuedSeq would make the host
                         // replay nothing and leave this guest silently desynced. Reset local
                         // resume state and fail this attempt — the reconnect loop retries as a
-                        // fresh join (lastAppliedSeq == 0), which triggers a full bulk re-sync.
+                        // fresh join (lastQueuedSeq == 0), which triggers a full bulk re-sync.
                         sessionId = null
-                        lastAppliedSeq = 0L
+                        lastQueuedSeq = 0L
+                        newEpoch()
                         // Edits queued for the old host session may or may not have been applied
                         // there; replaying them onto a new host session's freshly bulk-synced project
                         // could overwrite newer host edits. The fresh bulk is the new baseline.
@@ -282,22 +315,26 @@ internal class GuestSession(
                     // !isReconnect branch ever called receiveBulk(), so a reconnecting guest that hit
                     // a gap received BULK_* frames it had no handler for: they fell into livePhase's
                     // `else -> {}` and were silently discarded, leaving the guest desynced forever.
-                    val first = readSecure(input, crypto) ?: error("peer closed before first live frame")
-                    if (first.type == FrameType.BULK_BEGIN) {
+                    var first = readSecure(input, crypto) ?: error("peer closed before first live frame")
+                    // A fresh join can only start with a bulk; PINGs ahead of it are the host's
+                    // keepalive while it builds the snapshot.
+                    while (!isReconnect && first.type == FrameType.PING) {
+                        first = readSecure(input, crypto) ?: error("peer closed before BULK_BEGIN")
+                    }
+                    val snapshot = if (first.type == FrameType.BULK_BEGIN) {
                         receiveBulk(first, input, output, crypto)
                     } else {
                         // Only a reconnect may skip the bulk snapshot; a fresh join must always
                         // start with one.
                         require(isReconnect) { "expected BULK_BEGIN for a fresh join, got ${first.type}" }
+                        null
                     }
-                    snapshotInstalled = true
-                    // The host's own name, now that HELLO_OK carries it. Falls back to "host" for
-                    // a peer that predates the field — the same string this used to hard-code.
-                    _state.value = CoopSessionState.Connected(
-                        peerName = helloOk.hostName.ifBlank { "host" },
-                    )
-                    phase = Phase.Live
-                    livePhase(input, output, crypto, firstFrame = if (first.type == FrameType.BULK_BEGIN) null else first)
+                    // The host's own name, now that HELLO_OK carries it.
+                    hostName = helloOk.hostName.ifBlank { "host" }
+                    synchronized(phaseLock) { if (phase != Phase.Ended) phase = Phase.Live }
+                    // Connected is published by the applier, after the snapshot is installed.
+                    if (snapshot != null) queueSnapshot(snapshot) else enqueue(Inbound.Resumed)
+                    livePhase(input, output, crypto, firstFrame = if (snapshot != null) null else first)
                     true
                 }
                 FrameType.HELLO_REJECTED -> {
@@ -342,10 +379,8 @@ internal class GuestSession(
         input: InputStream,
         output: OutputStream,
         crypto: SessionCrypto,
-    ) {
+    ): Inbound.Snapshot {
         require(begin.type == FrameType.BULK_BEGIN)
-        // A snapshot replaces whatever design this guest had diverged to.
-        designDiverged = false
         val beginPayload = OpCodec.decode<BulkBeginPayload>(begin.payload)
         require(beginPayload.spatialFrame.supportsGuest(localBackend)) {
             "host spatial frame is incompatible with $localBackend"
@@ -361,14 +396,103 @@ internal class GuestSession(
         // The snapshot is the new baseline, so the seq this guest had applied before it no longer
         // describes its state. BULK_* carries no base seq; the host treats a bulk receiver like a
         // fresh join (it drops queued deltas the snapshot covers and expects the guest to take every
-        // DELTA after it). Keeping an old, possibly higher lastAppliedSeq would make the `seq >
-        // lastAppliedSeq` filter silently drop those. Any delta at or below the snapshot that still
+        // DELTA after it). Keeping an old, possibly higher lastQueuedSeq would make the `seq >
+        // lastQueuedSeq` filter silently drop those. Any delta at or below the snapshot that still
         // arrives is absolute state, so re-applying it converges.
-        lastAppliedSeq = 0L
+        lastQueuedSeq = 0L
+        needsBulk = false
 
         writeSecure(output, crypto, FrameType.BULK_ACK, OpCodec.encode(BulkAckPayload(0L)))
 
-        onBulkReceived(doodle, project, beginPayload.spatialFrame)
+        return Inbound.Snapshot(doodle, project, beginPayload.spatialFrame)
+    }
+
+    /** A new snapshot supersedes everything still queued; edits are refused until it is installed. */
+    private fun queueSnapshot(snapshot: Inbound.Snapshot) {
+        snapshotInstalled = false
+        newEpoch()
+        enqueue(snapshot)
+    }
+
+    private fun newEpoch() = synchronized(applyLock) {
+        applyQueue.clear()
+        epoch++
+    }
+
+    private fun enqueue(item: Inbound) {
+        synchronized(applyLock) {
+            // Coalesce a backlog built up behind a slow install, by the host replay buffer's rules.
+            if (item is Inbound.Delta) {
+                subsumedBy(item.op)?.let { subsumes ->
+                    applyQueue.removeAll { it is Inbound.Delta && subsumes(it.op) }
+                }
+            }
+            applyQueue.addLast(item)
+        }
+        applySignal.trySend(Unit)
+    }
+
+    private suspend fun applyLoop() {
+        for (signal in applySignal) {
+            while (true) {
+                var at = 0
+                val item = synchronized(applyLock) {
+                    at = epoch
+                    applyQueue.removeFirstOrNull()
+                } ?: break
+                try {
+                    apply(item, at)
+                } catch (e: CancellationException) {
+                    currentCoroutineContext().ensureActive()
+                    onApplyFailed(at)
+                } catch (_: Exception) {
+                    onApplyFailed(at)
+                }
+            }
+        }
+    }
+
+    private suspend fun apply(item: Inbound, at: Int) {
+        when (item) {
+            is Inbound.Snapshot -> {
+                // A snapshot replaces whatever design this guest had diverged to.
+                designDiverged = false
+                onBulkReceived(item.doodle, item.project, item.spatialFrame)
+                if (at != epoch) return
+                installedOnce = true
+                applyFailures = 0
+                publishInstalled()
+            }
+            is Inbound.Delta -> {
+                // The host's design replaces this guest's local one: shared again.
+                if (item.op is Op.DesignReplace) designDiverged = false
+                onOp(item.op)
+            }
+            Inbound.Resumed -> if (at == epoch && installedOnce) publishInstalled()
+        }
+    }
+
+    private fun publishInstalled() {
+        snapshotInstalled = true
+        synchronized(phaseLock) {
+            if (phase == Phase.Live) _state.value = CoopSessionState.Connected(peerName = hostName)
+        }
+    }
+
+    /**
+     * The install or an op threw. A join that never installed anything ends; otherwise reconnect for
+     * a fresh bulk, giving up after [MAX_APPLY_FAILURES] installs in a row have failed.
+     */
+    private suspend fun onApplyFailed(at: Int) {
+        if (at != epoch) return
+        if (!installedOnce || ++applyFailures >= MAX_APPLY_FAILURES) {
+            close(CoopSessionState.EndReason.NetworkLost)
+            return
+        }
+        needsBulk = true
+        snapshotInstalled = false
+        newEpoch()
+        try { socket?.close() } catch (_: Exception) {} // the read loop reconnects
     }
 
     private fun receiveChunked(input: InputStream, crypto: SessionCrypto, expectedType: FrameType, totalBytes: Int): ByteArray {
@@ -429,6 +553,7 @@ internal class GuestSession(
         }
         scope.launch {
             var pending = firstFrame
+            val deltaParts = java.io.ByteArrayOutputStream() // DELTA_CHUNKs awaiting their DELTA
             while (scope.isActive) {
                 val frame = pending ?: try {
                     readSecure(input, crypto) ?: run {
@@ -440,13 +565,23 @@ internal class GuestSession(
                 pending = null
                 try {
                     when (frame.type) {
+                        FrameType.DELTA_CHUNK -> {
+                            require(frame.payload.size <= Limits.MAX_DELTA_BYTES - deltaParts.size()) {
+                                "chunked delta exceeds ${Limits.MAX_DELTA_BYTES}B"
+                            }
+                            deltaParts.write(frame.payload)
+                        }
                         FrameType.DELTA -> {
-                            val delta = OpCodec.decode<DeltaPayload>(frame.payload)
-                            if (delta.seq > lastAppliedSeq) {
-                                // The host's design replaces this guest's local one: shared again.
-                                if (delta.op is Op.DesignReplace) designDiverged = false
-                                onOp(delta.op)
-                                lastAppliedSeq = delta.seq
+                            val bytes = if (deltaParts.size() == 0) {
+                                frame.payload
+                            } else {
+                                deltaParts.write(frame.payload)
+                                deltaParts.toByteArray().also { deltaParts.reset() }
+                            }
+                            val delta = OpCodec.decode<DeltaPayload>(bytes)
+                            if (!needsBulk && delta.seq > lastQueuedSeq) {
+                                lastQueuedSeq = delta.seq
+                                enqueue(Inbound.Delta(delta.op))
                             }
                         }
                         FrameType.PING -> {
@@ -471,8 +606,11 @@ internal class GuestSession(
                         FrameType.VIDEO -> if (wantVideo) _video.value = frame.payload
                         // A reconnect's replay can fail partway, and the host then falls back to a
                         // bulk snapshot on the same connection (HostSession.adopt). The snapshot
-                        // supersedes the partial replay; receiveBulk resets lastAppliedSeq.
-                        FrameType.BULK_BEGIN -> receiveBulk(frame, input, output, crypto)
+                        // supersedes the partial replay; receiveBulk resets lastQueuedSeq.
+                        FrameType.BULK_BEGIN -> {
+                            deltaParts.reset()
+                            queueSnapshot(receiveBulk(frame, input, output, crypto))
+                        }
                         else -> { /* ignore */ }
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -493,7 +631,7 @@ internal class GuestSession(
             while (scope.isActive) {
                 delay(1_000)
                 try {
-                    writeSecure(output, crypto, FrameType.DELTA_ACK, OpCodec.encode(DeltaAckPayload(lastAppliedSeq)))
+                    writeSecure(output, crypto, FrameType.DELTA_ACK, OpCodec.encode(DeltaAckPayload(lastQueuedSeq)))
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     // A failed write means the connection is dead: reconnect now rather than wait up
@@ -513,8 +651,8 @@ internal class GuestSession(
         synchronized(phaseLock) {
             if (phase == Phase.Reconnecting || phase == Phase.Ended) return
             phase = Phase.Reconnecting
+            _state.value = CoopSessionState.Reconnecting
         }
-        _state.value = CoopSessionState.Reconnecting
         liveOutput = null
         liveCrypto = null
         try { socket?.close() } catch (_: Exception) {}
@@ -525,9 +663,9 @@ internal class GuestSession(
             delay(reconnectIntervalMs)
             // connectLoop returns true only once the live phase is running again. (It no longer
             // throws, so the previous single-shot try/return bug — which gave up after one
-            // attempt — is gone.) isReconnect follows lastAppliedSeq so that a sessionId-mismatch
+            // attempt — is gone.) isReconnect follows lastQueuedSeq so that a sessionId-mismatch
             // reset (see connectLoop) downgrades the next attempt to a fresh full join.
-            if (connectLoop(isReconnect = lastAppliedSeq > 0L, inReconnectLoop = true)) return
+            if (connectLoop(isReconnect = lastQueuedSeq > 0L && !needsBulk, inReconnectLoop = true)) return
             // A terminal rejection during reconnect already closed the session.
             if (phase == Phase.Ended) return
         }
@@ -535,8 +673,10 @@ internal class GuestSession(
     }
 
     override suspend fun close(reason: CoopSessionState.EndReason) {
-        phase = Phase.Ended
-        _state.value = CoopSessionState.Ended(reason)
+        synchronized(phaseLock) {
+            phase = Phase.Ended
+            _state.value = CoopSessionState.Ended(reason)
+        }
         // Best-effort BYE so the host learns this is a voluntary departure instead of reading it
         // as silence: without this, the host's read loop only notices up to READ_TIMEOUT_MS later
         // and reports Reconnecting/NetworkLost for a guest that in fact left cleanly. Skipped when
@@ -604,5 +744,7 @@ internal class GuestSession(
         // Write-side bound (java.net.Socket has none). Mirrors HostSession.WRITE_TIMEOUT_MS: a host that
         // stops reading for this long is treated as gone rather than left to park a blocked write.
         const val WRITE_TIMEOUT_MS = 15_000L
+
+        const val MAX_APPLY_FAILURES = 3
     }
 }
