@@ -33,7 +33,8 @@
            scanning, Wi-Fi Direct or Nearby, so no Wi-Fi/nearby-device permission);
          - the update check at launch (UpdateChecker): Play's in-app update API for Play installs,
            else GitHub's public releases API; it sends nothing about the user;
-         - downloadable Google Fonts (ui-text-google-fonts), fetched through Google Play services;
+         - ARCore Cloud Anchors: when the surface edges are marked, ARCore sends visual feature data
+           of that wall to Google, to host the anchor and resolve it on a later visit;
          - debug builds only: the opt-in crash-report upload to the project's GitHub issues. -->
     <uses-permission android:name="android.permission.INTERNET" />
 

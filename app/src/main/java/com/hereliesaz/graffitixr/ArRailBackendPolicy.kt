@@ -1,19 +1,14 @@
 package com.hereliesaz.graffitixr
 
-import androidx.annotation.StringRes
-import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.common.model.ArUiState
 
 internal data class ArRailBackendPolicy(
     val backendResolved: Boolean,
     val standalone: Boolean,
     val doodleRailEnabled: Boolean,
     val coopCalibrationAvailable: Boolean,
+    /** False leaves AR-mode Export out of the Tools menu. */
     val modePreviewExportAvailable: Boolean,
-    /**
-     * Localized string resource explaining why AR-mode Export is unavailable, or null when
-     * [modePreviewExportAvailable]. The rail shows it when Export is tapped in that state.
-     */
-    @StringRes val exportDisabledReason: Int?,
 )
 
 /**
@@ -39,7 +34,6 @@ internal fun arRailBackendPolicy(
             doodleRailEnabled = false,
             coopCalibrationAvailable = false,
             modePreviewExportAvailable = false,
-            exportDisabledReason = DesignR.string.rail_checking_ar_backend,
         )
     }
     if (arCoreAvailable) {
@@ -49,7 +43,6 @@ internal fun arRailBackendPolicy(
             doodleRailEnabled = true,
             coopCalibrationAvailable = true,
             modePreviewExportAvailable = true,
-            exportDisabledReason = null,
         )
     }
     val standaloneRuntimeReady =
@@ -60,7 +53,6 @@ internal fun arRailBackendPolicy(
         doodleRailEnabled = standaloneRuntimeReady,
         coopCalibrationAvailable = standaloneRuntimeReady,
         modePreviewExportAvailable = false,
-        exportDisabledReason = DesignR.string.export_standalone_ar_unavailable,
     )
 }
 
@@ -75,3 +67,19 @@ internal fun coopHostReady(
     } else {
         policy.coopCalibrationAvailable && arCoreAnchorEstablished && arCorePointCount > 0
     }
+
+/**
+ * Whether the backend that owns AR on this device already has a saved Doodle in the open project.
+ * Null while the backend or the project is not known yet, or no backend can run.
+ */
+internal fun backendHasDoodle(
+    arUiState: ArUiState,
+    hasArCoreDoodle: Boolean?,
+    hasSphereSlamTarget: Boolean?,
+): Boolean? = when {
+    !arUiState.isArCoreAvailabilityResolved -> null
+    arUiState.isArCoreAvailable -> hasArCoreDoodle
+    !arUiState.isSphereSlamAvailabilityResolved -> null
+    arUiState.isSphereSlamAvailable -> hasSphereSlamTarget
+    else -> null
+}

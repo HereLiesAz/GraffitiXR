@@ -64,7 +64,10 @@ class SubjectIsolator @Inject constructor(
             if (confidence.count { it >= THRESHOLD } < confidence.size * MIN_SUBJECT_FRACTION) {
                 throw SubjectNotFoundException()
             }
-            IsolationResult(isolatedBitmap = applyConfidenceThreshold(scaled, confidence, threshold = THRESHOLD))
+            IsolationResult(
+                isolatedBitmap = applyConfidenceThreshold(scaled, confidence, threshold = THRESHOLD),
+                confidence = confidence,
+            )
         }
     }
 
@@ -118,17 +121,7 @@ class SubjectIsolator @Inject constructor(
         val w = source.width; val h = source.height
         val pixels = IntArray(w * h)
         source.getPixels(pixels, 0, w, 0, 0, w, h)
-        for (i in pixels.indices) {
-            // Guard against a confidence array that doesn't match the pixel count: treat missing
-            // entries as zero confidence rather than throwing ArrayIndexOutOfBounds.
-            val conf = if (i < confidence.size) confidence[i] else 0f
-            val alpha = when {
-                conf >= threshold -> 255
-                conf <= threshold - featherRange -> 0
-                else -> ((conf - (threshold - featherRange)) / featherRange * 255f).toInt().coerceIn(0, 255)
-            }
-            pixels[i] = (pixels[i] and 0x00FFFFFF) or (alpha shl 24)
-        }
+        maskPixels(pixels, confidence, threshold, featherRange)
         val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         result.setPixels(pixels, 0, w, 0, 0, w, h)
         return result
@@ -141,16 +134,40 @@ class SubjectIsolator @Inject constructor(
         return Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true)
     }
 
-    private companion object {
-        const val MODEL_ASSET = "u2netp.onnx"
-        /** The network's square input side. */
-        const val INPUT = 320
+    companion object {
+        /** Confidence at and above which a pixel is wholly subject. */
         const val THRESHOLD = 0.5f
+
+        /**
+         * Scales each ARGB pixel's own alpha by the subject confidence, feathered below [threshold].
+         * The source alpha is kept in the product: a transparent pixel stays transparent (it holds
+         * black, so making it opaque would project black onto the wall).
+         */
+        internal fun maskPixels(pixels: IntArray, confidence: FloatArray, threshold: Float, featherRange: Float) {
+            for (i in pixels.indices) {
+                // Guard against a confidence array that doesn't match the pixel count: treat missing
+                // entries as zero confidence rather than throwing ArrayIndexOutOfBounds.
+                val conf = if (i < confidence.size) confidence[i] else 0f
+                val mask = when {
+                    conf >= threshold -> 255
+                    conf <= threshold - featherRange -> 0
+                    else -> ((conf - (threshold - featherRange)) / featherRange * 255f).toInt().coerceIn(0, 255)
+                }
+                val alpha = (pixels[i] ushr 24) * mask / 255
+                pixels[i] = (pixels[i] and 0x00FFFFFF) or (alpha shl 24)
+            }
+        }
+
+        private const val MODEL_ASSET = "u2netp.onnx"
+        /** The network's square input side. */
+        private const val INPUT = 320
         /** Less than this share of the image above [THRESHOLD] is no subject. */
-        const val MIN_SUBJECT_FRACTION = 0.005f
+        private const val MIN_SUBJECT_FRACTION = 0.005f
     }
 }
 
-data class IsolationResult(
+class IsolationResult(
     val isolatedBitmap: Bitmap,
+    /** Per-pixel subject confidence at [isolatedBitmap]'s size, for re-masking a re-toned copy. */
+    val confidence: FloatArray? = null,
 )

@@ -21,9 +21,8 @@ import timber.log.Timber
  * cached texture every frame gives smooth gestures + throttled perception + no flicker.
  *
  * Ownership of the refresh cadence stays with [ArRenderer]; this class only holds the buffer and the
- * full-screen composite. The composite assumes mostly-opaque perception (debug layers); the coverage
- * mask's sub-unit alpha can blend slightly differently than when drawn directly — acceptable for the
- * throttle probe, refine to premultiplied alpha later if it reads wrong on device.
+ * full-screen composite. The buffer holds premultiplied colour, so a translucent layer composites as
+ * it would if drawn directly.
  */
 class PerceptionFbo : GlReleasable {
     private var fbo = 0
@@ -207,7 +206,7 @@ class PerceptionFbo : GlReleasable {
     }
 
     /**
-     * Composite the cached perception texture over the current framebuffer (alpha-blended).
+     * Composite the cached (premultiplied) perception texture over the current framebuffer.
      *
      * [reveal] switches to dark-reveal-mask mode: instead of drawing the perception colour (e.g. the
      * voxel splats) over the camera, it darkens the camera everywhere EXCEPT where voxel coverage
@@ -219,7 +218,8 @@ class PerceptionFbo : GlReleasable {
         val depthWasOn = GLES20.glIsEnabled(GLES20.GL_DEPTH_TEST)
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_BLEND)
-        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        // The cached layers are premultiplied (see the layer renderers' separate alpha blend).
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
 
         GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)

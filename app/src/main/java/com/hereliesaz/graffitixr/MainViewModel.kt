@@ -170,6 +170,26 @@ class MainViewModel @Inject constructor(
         .map { true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private var updateChecked = false
+    private val _pendingUpdate = MutableStateFlow<UpdateOffer?>(null)
+
+    /** A newer build the user has not answered yet. */
+    val pendingUpdate: StateFlow<UpdateOffer?> = _pendingUpdate
+
+    /**
+     * Runs [check] once per launch. Held here, not in the Activity: a recreation (locale switch,
+     * display size) must neither check again nor bring back a dialog the user dismissed.
+     */
+    fun checkForUpdateOnce(check: suspend () -> UpdateOffer?) {
+        if (updateChecked) return
+        updateChecked = true
+        viewModelScope.launch { _pendingUpdate.value = check() }
+    }
+
+    fun dismissUpdate() {
+        _pendingUpdate.value = null
+    }
+
     fun markTutorialCompletePersistent(key: String) {
         viewModelScope.launch { settingsRepository.markTutorialComplete(key) }
     }
@@ -211,29 +231,51 @@ class MainViewModel @Inject constructor(
         val projectId = projectRepository.currentProject.value?.id
         if (projectId == null) { onResult(false); return }
         viewModelScope.launch(Dispatchers.IO) {
-            val path = runCatching {
-                projectRepository.saveArtifact(
-                    projectId, "clean_wall.png",
-                    com.hereliesaz.graffitixr.common.util.ImageUtils.bitmapToByteArray(bitmap),
-                )
-            }.getOrNull()
-            var committed = false
-            if (path != null) {
-                runCatching {
-                    projectRepository.updateProject { current ->
-                        if (current.id != projectId) current
-                        else {
-                            committed = true
-                            current.copy(cleanWallUri = android.net.Uri.parse("file://$path"))
-                        }
-                    }
-                }
-            }
+            val path = persistCleanWall(projectId, bitmap)
             withContext(Dispatchers.Main) {
-                if (path != null && committed) onSavedUri(android.net.Uri.parse("file://$path"))
-                onResult(path != null && committed)
+                if (path != null) onSavedUri(android.net.Uri.parse("file://$path"))
+                onResult(path != null)
             }
         }
+    }
+
+    /**
+     * The same from the photo's own file: a photo the camera has just returned. Reading it here, not
+     * from whatever bitmap the editor currently holds, cannot save the previous background instead.
+     */
+    fun saveCleanWallPhoto(photo: android.net.Uri) {
+        val projectId = projectRepository.currentProject.value?.id ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val bitmap = runCatching {
+                com.hereliesaz.graffitixr.common.util.ImageUtils.loadBitmapAsync(context, photo, maxDimension = 2048)
+            }.getOrNull()
+            if (bitmap == null || persistCleanWall(projectId, bitmap) == null) {
+                withContext(Dispatchers.Main) {
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_project_save_failed), long = true)
+                }
+            }
+        }
+    }
+
+    /** Writes the clean-wall photo into [projectId] if it is still the open one; its path, or null. */
+    private suspend fun persistCleanWall(projectId: String, bitmap: android.graphics.Bitmap): String? {
+        val path = runCatching {
+            projectRepository.saveArtifact(
+                projectId, "clean_wall.png",
+                com.hereliesaz.graffitixr.common.util.ImageUtils.bitmapToByteArray(bitmap),
+            )
+        }.getOrNull() ?: return null
+        var committed = false
+        runCatching {
+            projectRepository.updateProject { current ->
+                if (current.id != projectId) current
+                else {
+                    committed = true
+                    current.copy(cleanWallUri = android.net.Uri.parse("file://$path"))
+                }
+            }
+        }
+        return path.takeIf { committed }
     }
 
     fun startDoodleCapture() {
@@ -537,6 +579,9 @@ class MainViewModel @Inject constructor(
                         sphereSlamWallFeatureMap = p.sphereSlamWallFeatureMap,
                         sphereSlamWallFeatureMapFrameVersion = p.sphereSlamWallFeatureMapFrameVersion,
                         sphereSlamAtlasPages = p.sphereSlamAtlasPages,
+                        // Committing the candidate cleared these; they belong to the kept target.
+                        doodleWallNormalEnu = p.doodleWallNormalEnu,
+                        doodleEarthFrame = p.doodleEarthFrame,
                         paintMarks = p.paintMarks,
                         paintGrid = p.paintGrid,
                         grownDoodle = p.grownDoodle,
@@ -752,6 +797,8 @@ class MainViewModel @Inject constructor(
                     // A new target may be another wall: its normal is learned afresh.
                     doodleWallNormalEnu = emptyList(),
                     doodleEarthFrame = emptyList(),
+                    // How and where this capture was taken (the saved-Doodle search hint reads it).
+                    captureEnvironment = captureEnvironment,
                     doodleImageUris = updatedDoodleUris,
                     arCoreCaptureImageUri = updatedDoodleUris.lastOrNull(),
                 )

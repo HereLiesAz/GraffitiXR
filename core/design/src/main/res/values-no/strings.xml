@@ -617,8 +617,6 @@
     <string name="export_failed">Eksporten mislyktes: bildet kunne ikke lagres i galleriet.</string>
     <string name="export_failed_permission">Kunne ikke lagre i galleriet. Gi GraffitiXR tilgang til lagring og prøv igjen.</string>
     <string name="export_ar_unavailable">Eksporten er ikke klar: AR-kamerabildet kjører ikke. Åpne AR-visningen og prøv igjen.</string>
-    <string name="export_standalone_ar_unavailable">Eksport er ikke tilgjengelig i frittstående AR ennå.</string>
-    <string name="rail_checking_ar_backend">Sjekker AR-backend…</string>
 
     <string name="settings_use_arcore">Bruk ARCore</string>
     <string name="settings_arcore_depth">ARCore-dybde</string>
@@ -706,6 +704,7 @@
     <string name="guidance_open_via_design_ar">Trykk på «Design» i raden, og deretter «Åpne», for å legge til designet ditt – det projiseres på veggen med ankeret du nettopp satte.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Denne endringen kan ikke deles med verten – den blir værende på denne enheten</string>
+    <string name="ar_feedback_host_edit_too_large">Endringen var for stor til å deles; gjestens visning er utdatert</string>
     <string name="ar_feedback_backend_resolving">AR-motoren velges fortsatt – prøv å være vert igjen om litt</string>
     <string name="ar_feedback_open_project_first">Åpne et prosjekt før du deler – det er ikke noe å sende til en gjest ennå</string>
     <string name="ar_feedback_host_need_doodle_arcore">Ta opp og lås en oppdatert Krusedull før du er vert</string>

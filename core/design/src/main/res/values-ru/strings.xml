@@ -622,8 +622,6 @@
     <string name="export_failed">Не удалось экспортировать: изображение не сохранилось в галерее.</string>
     <string name="export_failed_permission">Не удалось сохранить в галерею. Разрешите GraffitiXR доступ к хранилищу и повторите попытку.</string>
     <string name="export_ar_unavailable">Экспорт пока недоступен: камера AR не запущена. Откройте режим AR и повторите попытку.</string>
-    <string name="export_standalone_ar_unavailable">Экспорт в автономном AR пока недоступен.</string>
-    <string name="rail_checking_ar_backend">Проверка AR-движка…</string>
 
     <string name="settings_use_arcore">Использовать ARCore</string>
     <string name="settings_arcore_depth">Глубина ARCore</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">Нажмите «Дизайн» на панели, затем «Открыть», чтобы добавить дизайн: он проецируется на стену с помощью только что заданного якоря.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Это изменение нельзя передать хосту — оно останется только на этом устройстве</string>
+    <string name="ar_feedback_host_edit_too_large">Это изменение слишком велико для передачи; у гостя отображается устаревшая версия</string>
     <string name="ar_feedback_backend_resolving">Движок AR ещё определяется — повторите запуск хоста через мгновение</string>
     <string name="ar_feedback_open_project_first">Откройте проект перед тем, как делиться, — гостю пока нечего отправлять</string>
     <string name="ar_feedback_host_need_doodle_arcore">Перед запуском хоста снимите и зафиксируйте актуальные Каракули</string>

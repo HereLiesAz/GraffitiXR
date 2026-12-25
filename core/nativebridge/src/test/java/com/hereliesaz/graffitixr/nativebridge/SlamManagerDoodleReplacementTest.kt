@@ -156,4 +156,13 @@ class SlamManagerDoodleReplacementTest {
         assertTrue(load(1))
         assertTrue(load(1))
     }
+
+    @Test
+    fun `a later stage of the capture is not stale when reloaded`() {
+        capture(1)
+        push(2)
+        slamManager.recordCapturedDoodle()
+        slamManager.completeDoodleReplacement(FloatArray(16))
+        assertFalse(load(2))
+    }
 }

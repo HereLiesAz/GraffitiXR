@@ -357,7 +357,8 @@ public:
      *
      * They were the same literal `0.75f` written at four call sites, which made them look like one
      * decision. They are not. The reloc match is a GLOBAL search over the backbone with no prior — as
-     * are the two map matches, which is why those keep `kRelocLoweRatio` — where a
+     * is the map reloc match, so ORB uses `kRelocLoweRatio` for both (and SuperPoint
+     * [kRelocLoweRatioSuperPoint], below) — where a
      * loose ratio admits false correspondences that RANSAC then has to reject; the corroboration
      * match after Phase 4 searches a candidate set roughly 0.2% the size, where the false-positive
      * population has already collapsed and the same threshold throws away true matches for nothing.
@@ -376,7 +377,8 @@ public:
      * most of their true matches. Host measurement (synthetic wall, close-ups, 48 live frames per
      * scenario): localised 23 of 48 at 0.75, 33 at 0.80, 41 at 0.85, 47 at 0.90, with ORB at 0.75
      * on 48; accepted-but-wrong poses stayed at 0 for SuperPoint at 0.90, and a different wall was never
-     * accepted. Used by the three global reloc matches (wall, paint, map) through [relocLoweRatioFor];
+     * accepted. Used by the three global reloc matches (wall, paint, map) and by map growth's association,
+     * through [relocLoweRatioFor];
      * ORB keeps [kRelocLoweRatio]. Not a replacement for a device measurement: see
      * `docs/research/PARAMETERS.md` section 5.
      */

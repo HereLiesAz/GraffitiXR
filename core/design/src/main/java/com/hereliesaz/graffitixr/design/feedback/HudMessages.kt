@@ -32,6 +32,7 @@ import com.hereliesaz.graffitixr.design.theme.HudScrim
 import compose.conveyance.foundation.ConveyLabels
 import compose.conveyance.foundation.ConveyNotice
 import compose.conveyance.foundation.ConveyState
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -46,7 +47,12 @@ data class HudMessage(val text: String, val long: Boolean = false, val error: Bo
  * whatever screen is up. A burst keeps only the newest few.
  */
 object HudMessages {
-    private val _messages = MutableSharedFlow<HudMessage>(extraBufferCapacity = 8)
+    // DROP_OLDEST: with the default (SUSPEND) a full buffer made tryEmit discard the NEWEST message.
+    private val _messages = MutableSharedFlow<HudMessage>(
+        extraBufferCapacity = KEPT,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    private const val KEPT = 8
     val messages: SharedFlow<HudMessage> = _messages.asSharedFlow()
 
     fun show(text: String, long: Boolean = false, error: Boolean = false) {

@@ -361,8 +361,12 @@ Open: standalone SphereSLAM has no wall plane, so the outline is ARCore-only unt
 
 Fix every audit finding, each with a regression test where testable. Three agents at a time, disjoint file ownership.
 
-- [ ] Wave 1: native engine + JNI; collab; core common/data/domain
-- [ ] Wave 2: AR view model; AR rendering/anchoring; editor/dashboard/design
-- [ ] Wave 3: app; build/scripts/docs; cross-module leftovers
-- [ ] Unit tests, native host tests, release compile
-- [ ] Owner actions and decisions listed in the PR
+- [x] Wave 1: native engine + JNI; collab; core common/data/domain
+- [x] Wave 2: AR view model; AR rendering/anchoring; editor/dashboard/design
+- [x] Wave 3: app; build/scripts/docs; cross-module leftovers
+- [x] Unit tests, native host tests, release compile
+- [x] Owner actions and decisions listed in the PR
+
+## Review
+
+All audit findings addressed except the owner decisions in the PR. `testDebugUnitTest`, `:app:assembleRelease` and the native host tests pass. Nothing run on a device.

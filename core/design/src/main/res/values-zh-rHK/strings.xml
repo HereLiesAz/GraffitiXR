@@ -622,8 +622,6 @@
     <string name="export_failed">匯出失敗：無法將圖片儲存到相簿。</string>
     <string name="export_failed_permission">無法儲存到相簿。請允許 GraffitiXR 存取儲存空間後再試一次。</string>
     <string name="export_ar_unavailable">匯出尚未就緒：AR 相機檢視未運行。請開啟 AR 檢視後再試一次。</string>
-    <string name="export_standalone_ar_unavailable">獨立 AR 模式暫不支援匯出。</string>
-    <string name="rail_checking_ar_backend">正在檢查 AR 後端…</string>
 
     <string name="settings_use_arcore">使用 ARCore</string>
     <string name="settings_arcore_depth">ARCore 深度</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">點按導軌上的「設計」，再點按「打開」以新增你的設計 — 它會借助你剛設定的錨點投影到牆上。</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">該變更無法與主機共用，只會保留在此裝置上</string>
+    <string name="ar_feedback_host_edit_too_large">該變更太大，無法分享；訪客看到的畫面已過時</string>
     <string name="ar_feedback_backend_resolving">AR 後端仍在確定中，請稍後再次嘗試主持</string>
     <string name="ar_feedback_open_project_first">分享前請先開啟一個專案，目前沒有可傳送給訪客的內容</string>
     <string name="ar_feedback_host_need_doodle_arcore">主持前請先擷取並鎖定目前的隨手畫</string>

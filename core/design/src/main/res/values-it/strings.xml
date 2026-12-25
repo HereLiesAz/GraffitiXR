@@ -617,8 +617,6 @@
     <string name="export_failed">Esportazione non riuscita: non è stato possibile salvare l\'immagine nella galleria.</string>
     <string name="export_failed_permission">Impossibile salvare nella galleria. Consenti a GraffitiXR l\'accesso all\'archiviazione e riprova.</string>
     <string name="export_ar_unavailable">L\'esportazione non è pronta: la vista fotocamera AR non è attiva. Apri la vista AR e riprova.</string>
-    <string name="export_standalone_ar_unavailable">L\'esportazione non è ancora disponibile nell\'AR autonoma.</string>
-    <string name="rail_checking_ar_backend">Verifica del motore AR…</string>
 
     <string name="settings_use_arcore">Usa ARCore</string>
     <string name="settings_arcore_depth">Profondità ARCore</string>
@@ -706,6 +704,7 @@
     <string name="guidance_open_via_design_ar">Tocca «Design» nella barra, poi «Apri», per aggiungere il tuo design: viene proiettato sul muro usando l\'ancora appena impostata.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Questa modifica non può essere condivisa con l\'host: resta su questo dispositivo</string>
+    <string name="ar_feedback_host_edit_too_large">Questa modifica era troppo grande per essere condivisa; la vista del tuo ospite non è aggiornata</string>
     <string name="ar_feedback_backend_resolving">Il backend AR è ancora in fase di selezione: riprova a fare da host tra un attimo</string>
     <string name="ar_feedback_open_project_first">Apri un progetto prima di condividere: non c\'è ancora nulla da inviare a un ospite</string>
     <string name="ar_feedback_host_need_doodle_arcore">Acquisisci e blocca uno Scarabocchio aggiornato prima di avviare «Ospita»</string>

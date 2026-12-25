@@ -273,7 +273,6 @@ dependencies {
 
     implementation(libs.convey)
     implementation(libs.coil.compose)
-    implementation(libs.compose.ui.text.google.fonts)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

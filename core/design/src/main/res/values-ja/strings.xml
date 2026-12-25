@@ -622,8 +622,6 @@
     <string name="export_failed">エクスポートに失敗しました。画像をギャラリーに保存できませんでした。</string>
     <string name="export_failed_permission">ギャラリーに保存できませんでした。GraffitiXRにストレージへのアクセスを許可してから、もう一度お試しください。</string>
     <string name="export_ar_unavailable">エクスポートの準備ができていません。ARカメラビューが動作していません。ARビューを開いてもう一度お試しください。</string>
-    <string name="export_standalone_ar_unavailable">スタンドアロンARでは、まだエクスポートできません。</string>
-    <string name="rail_checking_ar_backend">ARバックエンドを確認しています…</string>
 
     <string name="settings_use_arcore">ARCore を使用</string>
     <string name="settings_arcore_depth">ARCore 深度</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">レールの「デザイン」をタップし、続けて「開く」をタップしてデザインを追加します。設定したばかりのアンカーを使って壁に投影されます。</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">この変更はホストと共有できません。この端末にのみ残ります</string>
+    <string name="ar_feedback_host_edit_too_large">この変更は大きすぎて共有できませんでした。ゲストの画面は最新ではありません</string>
     <string name="ar_feedback_backend_resolving">AR バックエンドを判定中です。しばらくしてからもう一度ホストを試してください</string>
     <string name="ar_feedback_open_project_first">共有する前にプロジェクトを開いてください。ゲストに送るものがまだありません</string>
     <string name="ar_feedback_host_need_doodle_arcore">ホストする前に、最新のらくがきを撮影してロックしてください</string>

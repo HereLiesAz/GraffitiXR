@@ -279,7 +279,8 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
 
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, iboId)
         GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        // Android bitmaps upload premultiplied, so the source factor is ONE, not SRC_ALPHA.
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, indexCount, GLES30.GL_UNSIGNED_INT, 0)
         
@@ -470,8 +471,9 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
                     if (!inside) discard;
                 }
                 vec4 tex = texture(u_Texture, v_TexCoord);
-                // Modulate alpha by weight to show "uncertain" areas as faded
-                FragColor = vec4(tex.rgb, tex.a * v_Weight);
+                // Modulate by weight to show "uncertain" areas as faded. The texture is premultiplied,
+                // so colour fades with alpha.
+                FragColor = tex * v_Weight;
             }
         """
     }

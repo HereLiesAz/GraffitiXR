@@ -32,8 +32,10 @@ fun EditorUi(
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp)
         )
 
+        // At the top: the stage chrome's bar and tray own the bottom of the screen, and the colour
+        // balance knobs (all this panel still draws) collided with them there.
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 80.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Integrated Adjustments Panel (Knobs + Undo/Redo)

@@ -23,19 +23,29 @@ data class MechanismVerdict(val id: MechanismId, val verdict: Verdict, val ratio
  */
 object EvalDecision {
     private const val GOOD_ERR_MM = 10f // <=1 cm error is "effective" at mural scale
+    private const val MEANINGFUL_MM = 10f // how much better than every survivor counts as more accurate
 
-    fun decide(runs: List<MechanismRun>): List<MechanismVerdict> = runs.map { r ->
-        val effective = r.errMm in 0f..GOOD_ERR_MM && r.availability > 0f
-        val keep = r.uniqueCoverage || effective
-        MechanismVerdict(
-            id = r.id,
-            verdict = if (keep) Verdict.KEEP else Verdict.DROP,
-            rationale = buildString {
-                append("err=${r.errMm}mm jitter=${r.jitterMm}mm avail=${r.availability} ")
-                append("recovery=${r.recoveryMs ?: "n/a"}ms cost=${r.stageMs}ms ")
-                append(if (r.uniqueCoverage) "uniqueCoverage " else "redundant ")
-                append(if (keep) "-> KEEP" else "-> DROP (redundant & not more accurate)")
-            },
-        )
+    private fun measured(r: MechanismRun) = r.errMm >= 0f && r.availability > 0f
+
+    fun decide(runs: List<MechanismRun>): List<MechanismVerdict> {
+        fun stands(r: MechanismRun) = r.uniqueCoverage || (measured(r) && r.errMm <= GOOD_ERR_MM)
+        return runs.map { r ->
+            // The survivors are the runs kept on their own merit; with none, the other runs.
+            val others = runs.filter { it !== r }
+            val rivals = others.filter(::stands).ifEmpty { others }.filter(::measured)
+            val moreAccurate = measured(r) && rivals.isNotEmpty() &&
+                rivals.all { r.errMm + MEANINGFUL_MM < it.errMm }
+            val keep = stands(r) || moreAccurate
+            MechanismVerdict(
+                id = r.id,
+                verdict = if (keep) Verdict.KEEP else Verdict.DROP,
+                rationale = buildString {
+                    append("err=${r.errMm}mm jitter=${r.jitterMm}mm avail=${r.availability} ")
+                    append("recovery=${r.recoveryMs ?: "n/a"}ms cost=${r.stageMs}ms ")
+                    append(if (r.uniqueCoverage) "uniqueCoverage " else "redundant ")
+                    append(if (keep) "-> KEEP" else "-> DROP (redundant & not more accurate)")
+                },
+            )
+        }
     }
 }

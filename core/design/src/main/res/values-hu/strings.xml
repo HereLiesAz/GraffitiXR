@@ -622,8 +622,6 @@
     <string name="export_failed">Az exportálás nem sikerült: a képet nem lehetett menteni a galériába.</string>
     <string name="export_failed_permission">Nem sikerült a galériába menteni. Engedélyezd a tárhely-hozzáférést a GraffitiXR számára, majd próbáld újra.</string>
     <string name="export_ar_unavailable">Az exportálás nem áll készen: az AR kameranézet nem fut. Nyisd meg az AR nézetet, majd próbáld újra.</string>
-    <string name="export_standalone_ar_unavailable">Az exportálás az önálló AR-ban még nem érhető el.</string>
-    <string name="rail_checking_ar_backend">AR háttérrendszer ellenőrzése…</string>
 
     <string name="settings_use_arcore">ARCore használata</string>
     <string name="settings_arcore_depth">ARCore mélység</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">Koppints a sávon a „Tervezés”, majd a „Megnyitás” elemre a terved hozzáadásához – az az imént beállított horgony segítségével vetül a falra.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ezt a módosítást nem lehet megosztani a házigazdával – csak ezen az eszközön marad meg</string>
+    <string name="ar_feedback_host_edit_too_large">Ez a módosítás túl nagy volt a megosztáshoz; a vendég nézete elavult</string>
     <string name="ar_feedback_backend_resolving">Az AR-háttér még kiválasztás alatt áll – próbáld újra a házigazdaként indítást egy pillanat múlva</string>
     <string name="ar_feedback_open_project_first">Megosztás előtt nyiss meg egy projektet – még nincs mit küldeni a vendégnek</string>
     <string name="ar_feedback_host_need_doodle_arcore">A „Hoszt” indítása előtt rögzíts és zárolj egy aktuális Firkát</string>

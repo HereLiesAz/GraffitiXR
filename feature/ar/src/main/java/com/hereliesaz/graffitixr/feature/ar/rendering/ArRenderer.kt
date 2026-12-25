@@ -537,7 +537,7 @@ class ArRenderer(
     @Volatile var edgeCloudResetRequested = false
 
     private class CloudHostResult(val id: String?, val state: String, val outline: List<Float>, val ttlDays: Int)
-    private class CloudResolveResult(val anchor: com.google.ar.core.Anchor?, val state: String)
+    private class CloudResolveResult(val anchor: com.google.ar.core.Anchor?, val state: String, val generation: Int)
 
     private val cloudResolvePlan = EdgeCloudAnchor.ResolvePlan()
     private val cloudHostPlan = EdgeCloudAnchor.HostPlan()
@@ -552,7 +552,12 @@ class ArRenderer(
     private var cloudHostLocalSinceMs = 0L
     private var cloudHostStarted = false
 
+    // Bumped by every reset. ARCore futures are not cancelled by one (a project switch, say), so each
+    // answer carries the generation it was asked in and a stale one is thrown away.
+    @Volatile private var cloudGeneration = 0
+
     private fun resetEdgeCloud() {
+        cloudGeneration++
         cloudResolvePlan.reset(); cloudHostPlan.reset()
         cloudHostResult = null
         cloudResolveResult?.anchor?.let { runCatching { it.detach() } }
@@ -591,7 +596,11 @@ class ArRenderer(
         val mono = android.os.SystemClock.elapsedRealtime()
 
         // 1. Answers from ARCore (posted by its callbacks; consumed here on the GL thread).
-        cloudResolveResult?.let { cloudResolveResult = null; onCloudResolveAnswer(frame, it) }
+        cloudResolveResult?.let {
+            cloudResolveResult = null
+            if (it.generation == cloudGeneration) onCloudResolveAnswer(frame, it)
+            else it.anchor?.let { a -> runCatching { a.detach() } }
+        }
         cloudHostResult?.let { cloudHostResult = null; onCloudHostAnswer(it, mono) }
 
         // 2. Resolve.
@@ -625,7 +634,11 @@ class ArRenderer(
 
     private fun startCloudResolve(s: Session, record: EdgeCloudAnchor.Record) {
         try {
-            s.resolveCloudAnchorAsync(record.id) { anchor, state -> cloudResolveResult = CloudResolveResult(anchor, state.name) }
+            val generation = cloudGeneration
+            s.resolveCloudAnchorAsync(record.id) { anchor, state ->
+                if (generation == cloudGeneration) cloudResolveResult = CloudResolveResult(anchor, state.name, generation)
+                else runCatching { anchor?.detach() }
+            }
             Timber.i("ARDIAG cloud anchor resolve started (hosted ${record.hostedAtMillis}, ttl ${record.ttlDays} d)")
         } catch (e: Exception) {
             // CloudAnchorsNotConfiguredException (mode off), no network, session paused...
@@ -686,7 +699,11 @@ class ArRenderer(
                 val ttl = EdgeCloudAnchor.ttlDays(edgeCloudKeyed)
                 val snapshot = cloudHostOutline
                 try {
-                    s.hostCloudAnchorAsync(local, ttl) { id, state -> cloudHostResult = CloudHostResult(id, state.name, snapshot, ttl) }
+                    val generation = cloudGeneration
+                    s.hostCloudAnchorAsync(local, ttl) { id, state ->
+                        // A stale answer must not be saved as the record of the wall now loaded.
+                        if (generation == cloudGeneration) cloudHostResult = CloudHostResult(id, state.name, snapshot, ttl)
+                    }
                     Timber.i("ARDIAG cloud anchor host started ttl=${ttl}d keyed=$edgeCloudKeyed")
                 } catch (e: Exception) {
                     Timber.w("ARDIAG cloud anchor host not started: ${e.javaClass.simpleName}")
@@ -861,6 +878,7 @@ class ArRenderer(
     private var lastPerceptionRefreshMs = 0L
     private val lastPerceptionView = FloatArray(16)
     private var havePerceptionCache = false
+    private var lastPerceptionLayerMask = 0
     private var lastPerceptionPointCount = -1
     private var perceptionRefreshAvgMs = 0f
 
@@ -873,7 +891,7 @@ class ArRenderer(
     @Volatile var idleRateCeilingFps: Int = 12
     @Volatile var activeRateCeilingFps: Int = 0   // 0 = uncapped
     @Volatile var gestureInProgress: Boolean = false
-    /** True while the pipeline is in the gated idle state. Read-only for callers (e.g. DualAnalyzer). */
+    /** True while the pipeline is in the gated idle state. Read-only for callers. */
     @Volatile var isIdle: Boolean = false
         private set
     // GL-thread-only idle bookkeeping.
@@ -923,12 +941,12 @@ class ArRenderer(
     @Volatile var fusionSkipReason: com.hereliesaz.graffitixr.common.model.FusionState? = null
 
     /**
-     * How far the primary ARCore anchor's own pose has moved since establishment, in metres, or -1
-     * with no established anchor (or no live session, or the GL thread couldn't be locked out in
-     * time — folded into the same sentinel rather than a new result type, since callers already treat
-     * -1 as "nothing to report"). See `AnchorOrchestrator.primaryAnchorDriftMeters` — added to give
-     * a "the overlay is receding" report a number to check FIRST, before anything downstream of the
-     * anchor (fusion, relocalization) is even considered.
+     * How far the primary anchor's artwork suggestion currently disagrees with the support anchors',
+     * in metres, or -1 with no tracking primary or support anchor (or no live session, or the GL
+     * thread couldn't be locked out in time — folded into the same sentinel, since callers already
+     * treat -1 as "nothing to report"). Deliberately NOT movement since establishment: see
+     * `AnchorOrchestrator.primaryAnchorDriftMeters`. Gives a "the overlay is receding" report a
+     * number to check before anything downstream of the anchor (fusion, relocalization).
      *
      * Called from `ArViewModel.buildDiagnosticReport()` on the main thread, i.e. off the GL thread.
      * `AnchorOrchestrator`'s `synchronized(this)` covers only its own Kotlin collection fields —
@@ -1013,7 +1031,6 @@ class ArRenderer(
     /** Latest location fix, or null. Same ownership split as [attitudeSampler]. */
     @Volatile var locationSampler: (() -> com.hereliesaz.graffitixr.common.model.LocationFix?)? = null
     // Scratch holder for the mark-PnP "truth" pose read from the native anchor transform.
-    private val truthPoseScratch = FloatArray(16)
     // Visible-confidence threshold above which mark-PnP is treated as truth for eval.
     /**
      * Inliers required before a relocalization is trusted as eval ground truth.
@@ -1098,7 +1115,7 @@ class ArRenderer(
 
     /**
      * Detaches and forgets [cloudAnchor] — clearing the accumulated point cloud with it — if it has
-     * stopped tracking.
+     * STOPPED (a PAUSED anchor resumes, and is kept).
      *
      * Split out of [cloudAnchorModel] (which still calls this first) so this check can run on its
      * own, independent of whether a NEW cloud anchor should also be created right now. Previously the
@@ -1113,7 +1130,7 @@ class ArRenderer(
      */
     private fun checkCloudAnchorLiveness() {
         val existing = cloudAnchor ?: return
-        if (existing.trackingState != TrackingState.TRACKING) {
+        if (isAnchorDead(existing.trackingState)) {
             // The anchor is gone, so every accumulated point is expressed against a frame ARCore no
             // longer maintains. Detaching without clearing would leave that stale geometry pinned to
             // a fresh anchor at a different pose — worse than starting over.
@@ -1135,6 +1152,7 @@ class ArRenderer(
     private fun cloudAnchorModel(session: Session, camera: com.google.ar.core.Camera): FloatArray? {
         if (camera.trackingState != TrackingState.TRACKING) return null
         checkCloudAnchorLiveness()
+        if (cloudAnchor?.trackingState == TrackingState.PAUSED) return null
         val anchor = cloudAnchor ?: try {
             session.createAnchor(camera.pose).also { cloudAnchor = it }
         } catch (e: Exception) {
@@ -1259,6 +1277,8 @@ class ArRenderer(
     @Volatile private var smoothedCenterDepth: Float = -1f
     @Volatile var isCapturingDoodle: Boolean = false
     @Volatile var pendingAnchorEstablishment: Boolean = false
+    // GL thread: when the pending request was first seen (see anchorRequestAction); 0 when none is.
+    private var anchorRequestSinceMs = 0L
     // The wall plane the artist tapped to create this target, [px,py,pz, nx,ny,nz] in world space.
     // The anchor is placed ON it: that is the surface the doodle is back-projected onto, so an
     // anchor anywhere else (a stray hit-test point, or a free point in the air) is co-registered with
@@ -1293,8 +1313,8 @@ class ArRenderer(
     //
     // NOT unconditionally consumed on the first attempt: the freshly-created anchor may not have
     // reached TrackingState.TRACKING yet on this exact frame, in which case anchorMatrix is
-    // AnchorOrchestrator's no-tracking-anchor fallback (a PREVIOUS anchor's lastGoodMatrix, or
-    // identity) rather than this anchor's own pose — see the validation where this flag is consumed.
+    // AnchorOrchestrator's no-tracking-anchor fallback (identity: setInitialAnchor clears the last
+    // good matrix) rather than this anchor's own pose — see the validation where this flag is consumed.
     private var overlayRotationCorrectionPending: Boolean = false
     // Measure gates (set at anchor establishment / correction outcome). The overlay base frame's
     // local z is the real surface normal (a wall, or a table under a canvas) only when the anchor's
@@ -1425,8 +1445,6 @@ class ArRenderer(
     // The matching RAW-camera (mapping) view at the last tracked frame, scratch for its derived value, and
     // whether this frame's view was dead-reckoned (so the KPM sidecar may treat it as a usable camera pose).
     private val deadReckonRefMapView = FloatArray(16)
-    private val deadReckonTmpA = FloatArray(16)
-    private val deadReckonTmpB = FloatArray(16)
     private var deadReckonActive = false
     private var deadReckonRefJustSet = false   // this frame refreshed the reference view (so the mapping ref pairs with it)
     private val projMatrixScratch = FloatArray(16)
@@ -2009,8 +2027,8 @@ class ArRenderer(
     }
 
     /**
-     * Draw every world-locked perception layer in one pass: coverage mask, scan-time plane grids, and
-     * the diagnostic debug layers (feature points, plane grids, point cloud, voxel splats, mesh).
+     * Draw every world-locked perception layer in one pass: the diagnostic layers (feature points,
+     * plane grids, accumulated point cloud), each behind its own toggle.
      * Called either into the throttled FBO (normal path) or directly every frame (FBO-unavailable
      * fallback). Mirrors the gating each layer had when drawn inline.
      */
@@ -2020,14 +2038,9 @@ class ArRenderer(
         camera: com.google.ar.core.Camera,
         viewMatrix: FloatArray,
         projMatrix: FloatArray,
-        scanActive: Boolean,
         voxelRevealMaskActive: Boolean,
         isTracking: Boolean
     ) {
-        // Scan/world-mapping indicator: detected planes as metric grids on the real surfaces.
-        if (scanActive && !hideVisualization && camera.trackingState == TrackingState.TRACKING) {
-            planeRenderer.drawPlanes(activeSession, viewMatrix, projMatrix, camera.pose, gridMode = true)
-        }
         // Diagnostic perception view: ALL active layers of what the AR is seeing.
         // showVoxels/showMesh are NOT consulted: the voxel/splat map and SurfaceMesh were deleted, so
         // neither draws anything, and including them here meant two toggles that render nothing could
@@ -2044,7 +2057,7 @@ class ArRenderer(
         // and would otherwise flip the cloud back on mid-session. hideVisualization still suppresses it
         // on demand (freeze preview, export capture, manual setting). Processing keeps running
         // regardless; only the draw is gated.
-        if (anyLayerOn && isTracking && !anchorEstablished && !hideVisualization) {
+        if (perceptionVisible(hideVisualization, isTracking, anchorEstablished, anyLayerOn)) {
             if (showFeaturePoints) {
                 try {
                     frame.acquirePointCloud().use { arDebugRenderer.update(it) }
@@ -2357,7 +2370,19 @@ class ArRenderer(
                     }
                 }
             }
-            if (pendingAnchorEstablishment) {
+            if (!pendingAnchorEstablishment) anchorRequestSinceMs = 0L
+            val anchorRequest = if (!pendingAnchorEstablishment) null else {
+                val nowMs = android.os.SystemClock.elapsedRealtime()
+                if (anchorRequestSinceMs == 0L) anchorRequestSinceMs = nowMs
+                anchorRequestAction(frame.camera.trackingState == TrackingState.TRACKING, nowMs - anchorRequestSinceMs)
+            }
+            if (anchorRequest == AnchorRequestAction.DROP) {
+                pendingAnchorEstablishment = false
+                pendingRelocAnchor = null
+                pendingCapturedWallPlane = null
+                Timber.w("ARDIAG anchor request dropped: camera not tracking for ${ANCHOR_REQUEST_TTL_MS}ms")
+            }
+            if (anchorRequest == AnchorRequestAction.ESTABLISH) {
                 pendingAnchorEstablishment = false
                 // Non-null only for a return-visit anchor (see [relocAnchorCandidate]); consumed here so
                 // a later capture-confirm establishment falls through to the hit-test path.
@@ -2393,15 +2418,15 @@ class ArRenderer(
 
                     // Prefer a real surface (a wall/plane) over the nearest hit. hits[0] is the closest
                     // result, which is usually a stray feature point in front of the wall — anchoring to
-                    // it puts the overlay between the camera and the marks. Pick the first Plane hit
-                    // inside its polygon; else a depth/feature point; else the nearest hit.
-                    var chosen: com.google.ar.core.HitResult? = null
-                    for (h in hits) {
+                    // it puts the overlay between the camera and the marks. See chooseAnchorHit.
+                    val chosen = chooseAnchorHit(hits) { h ->
                         val t = h.trackable
-                        if (t is com.google.ar.core.Plane && t.isPoseInPolygon(h.hitPose)) { chosen = h; break }
-                        if (chosen == null && (t is com.google.ar.core.DepthPoint || t is com.google.ar.core.Point)) chosen = h
+                        when {
+                            t is com.google.ar.core.Plane && t.isPoseInPolygon(h.hitPose) -> AnchorHitKind.PLANE_IN_POLYGON
+                            t is com.google.ar.core.DepthPoint || t is com.google.ar.core.Point -> AnchorHitKind.DEPTH_OR_POINT
+                            else -> AnchorHitKind.OTHER
+                        }
                     }
-                    if (chosen == null) chosen = hits.firstOrNull()
 
                     val camPose = camera.pose
                     val camPosX = camPose.tx(); val camPosY = camPose.ty(); val camPosZ = camPose.tz()
@@ -2656,21 +2681,20 @@ class ArRenderer(
                         com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDeviceForDisplayFrame(displayRotationHelper.getRotation() * 90),
                     )
                 }
-                if (tracking) {
+                val step = deadReckonStep(tracking, anchorEstablished, earthFromCv != null, deadReckonRefAttitude != null)
+                if (step == DeadReckonStep.RECORD_REFERENCE) {
                     // The reference is the LAST TRACKED frame, kept rolling. The attitude sensor stops
                     // with the screen, so a reference taken on the first frame after a pocket would
                     // forget every turn made in it; the north-referenced attitude is absolute, so the
                     // turn since the last tracked frame is valid across any gap.
-                    if (earthFromCv != null) {
-                        System.arraycopy(viewMatrix, 0, deadReckonRefView, 0, 16)
-                        deadReckonRefAttitude = earthFromCv
-                        deadReckonRefJustSet = true
-                    }
+                    System.arraycopy(viewMatrix, 0, deadReckonRefView, 0, 16)
+                    deadReckonRefAttitude = earthFromCv
+                    deadReckonRefJustSet = true
                     return@run
                 }
-                val refAtt = deadReckonRefAttitude
-                if (!anchorEstablished || earthFromCv == null || refAtt == null) return@run
-                com.hereliesaz.graffitixr.feature.ar.LostTrackingDeadReckoning.apply(deadReckonRefView, refAtt, earthFromCv, deadReckonOut)
+                if (step != DeadReckonStep.DEAD_RECKON) return@run
+                val refAtt = checkNotNull(deadReckonRefAttitude)
+                com.hereliesaz.graffitixr.feature.ar.LostTrackingDeadReckoning.apply(deadReckonRefView, refAtt, checkNotNull(earthFromCv), deadReckonOut)
                 System.arraycopy(deadReckonOut, 0, viewMatrix, 0, 16)
                 deadReckonActive = true
             }
@@ -2687,9 +2711,8 @@ class ArRenderer(
             // mapping_dr = mapping_ref · view_ref⁻¹ · view_dr (the two views differ only by a fixed
             // camera-frame rotation, so this needs no knowledge of the display convention).
             if (deadReckonActive) {
-                android.opengl.Matrix.invertM(deadReckonTmpA, 0, deadReckonRefView, 0)
-                android.opengl.Matrix.multiplyMM(deadReckonTmpB, 0, deadReckonTmpA, 0, viewMatrix, 0)
-                android.opengl.Matrix.multiplyMM(mappingViewMatrix, 0, deadReckonRefMapView, 0, deadReckonTmpB, 0)
+                deadReckonedMappingView(deadReckonRefMapView, deadReckonRefView, viewMatrix)
+                    .copyInto(mappingViewMatrix)
             } else if (deadReckonRefJustSet) {
                 System.arraycopy(mappingViewMatrix, 0, deadReckonRefMapView, 0, 16)
             }
@@ -3026,8 +3049,8 @@ class ArRenderer(
             //
             // But if the anchor has not reached TrackingState.TRACKING yet on this exact frame,
             // AnchorOrchestrator.getConsensusMatrix's tracking set is empty and anchorMatrix is its
-            // no-tracking-anchor fallback instead — a PREVIOUS anchor's lastGoodMatrix (on a
-            // re-capture) or identity (a brand-new orchestrator) — NOT this anchor's own pose. A
+            // no-tracking-anchor fallback instead — identity, since setInitialAnchor clears the last
+            // good matrix — NOT this anchor's own pose. A
             // correction solved against that wrong rotation is not merely off: it is baked in once and
             // composed with the REAL anchor's rotation every later frame, so the misorientation is
             // permanent, not something that eases out. Validated below before being accepted.
@@ -3193,8 +3216,9 @@ class ArRenderer(
             if (frameCount % 4 == 0) {
                 driftCostProbe?.let { probe ->
                     val stageMs = slamManager.getStageTimings()
-                    // Truth = the mark-PnP pose, available only when relocalization actually
-                    // published one this cycle.
+                    // Truth = the anchor pose the mark-PnP result implies (markTruthPose), available
+                    // only when relocalization actually published one this cycle. NOT the stored
+                    // anchor transform, which only moves at establishment and depth fallbacks.
                     //
                     // This gate used to be `getVisibleConfidenceAvg() > markVisibleConf` (0.5f).
                     // getConfidenceAvgs returns a HARDCODED 0.0 — "voxel/splat map deleted" — so the
@@ -3218,17 +3242,16 @@ class ArRenderer(
                     val corrobDiag = slamManager.getCorroborationDiagnostics()
                     val marksVisible = relocDiag.reject == com.hereliesaz.graffitixr.common.model
                         .RelocReject.OK && relocDiag.inliers >= MIN_TRUTH_INLIERS
-                    val truth = if (marksVisible) {
-                        val a = slamManager.getAnchorTransform()
-                        if (a != null) {
-                            System.arraycopy(a, 0, truthPoseScratch, 0, 16)
-                            truthPoseScratch
-                        } else null
+                    val truth = if (marksVisible && anchorEstablished && !slamManager.awaitingNewDoodle) {
+                        com.hereliesaz.graffitixr.feature.ar.eval.markTruthPose(
+                            slamManager.getRelocResultInto(relocBuf), slamManager.captureAnchorCam, viewMatrix,
+                        )
                     } else null
                     probe.onTick(
                         candidatePose = anchorMatrix,
                         truthPose = truth,
-                        isTracking = anchorEstablished,
+                        // A usable lock now, not the anchorEstablished latch, which never drops.
+                        isTracking = isTracking && anchorEstablished && !anchorOrchestrator.isHolding,
                         stageMs = stageMs,
                         cpuPct = -1f, // CPU% sampled by overlay; -1 here keeps the GL thread cheap
                         // Why the last attempt did not publish, logged per row. EVALUATION.md §6:
@@ -3468,6 +3491,7 @@ class ArRenderer(
                                 val px = tap[0] * surfaceWidth
                                 val py = tap[1] * surfaceHeight
                                 var fallback: com.google.ar.core.Plane? = null
+                                var fallbackHit: com.google.ar.core.Pose? = null
                                 for (h in frame.hitTest(px, py)) {
                                     val tr = h.trackable
                                     if (tr !is com.google.ar.core.Plane) continue
@@ -3477,15 +3501,21 @@ class ArRenderer(
                                     if (planeRenderer.classifyPlane(tr, camera.pose) ==
                                             PlaneRenderer.PlaneMatchResult.MATCH) {
                                         fallback = tr
+                                        fallbackHit = h.hitPose
                                         break // green wins outright
                                     }
-                                    if (fallback == null) fallback = tr // first non-green hit, kept
+                                    if (fallback == null) { // first non-green hit, kept
+                                        fallback = tr
+                                        fallbackHit = h.hitPose
+                                    }
                                 }
                                 fallback?.let { tr ->
-                                    val c = tr.centerPose
                                     val nrm = FloatArray(3)
-                                    c.getTransformedAxis(1, 1.0f, nrm, 0) // plane local +Y = normal
-                                    wallPlane = floatArrayOf(c.tx(), c.ty(), c.tz(), nrm[0], nrm[1], nrm[2])
+                                    tr.centerPose.getTransformedAxis(1, 1.0f, nrm, 0) // plane local +Y = normal
+                                    // The TAPPED point, not the plane's centre: the anchor is placed
+                                    // here and the design's size is fitted to its distance.
+                                    val p = checkNotNull(fallbackHit)
+                                    wallPlane = floatArrayOf(p.tx(), p.ty(), p.tz(), nrm[0], nrm[1], nrm[2])
                                 }
                             } catch (e: Exception) {
                                 Timber.w(e, "Wall-plane hit-test for capture failed")
@@ -3634,7 +3664,7 @@ class ArRenderer(
             val feedThisFrame = if (anchorEstablished) slamManager.relocWantsFrame()
                 else isTracking && frameCount % throttleRate == 0
             if (feedThisFrame) {
-                // Calculate device motion (linear and angular velocity) for deblurring. A lost frame's
+                // Device motion (linear and angular velocity); native ignores it today. A lost frame's
                 // pose is ARCore's last guess, not a measurement: no motion from it.
                 val currentPose = camera.displayOrientedPose
                 // After a loss (lastQuat null) the first tracked sample only seeds the deltas: the
@@ -3643,8 +3673,8 @@ class ArRenderer(
                     // Delta-based velocity estimation, over the MEASURED interval. This was hardcoded
                     // to 1/20 s "approx 20Hz throttle", which only ever matched the pre-anchor rate —
                     // post-anchor the same divisor was applied to a 2 Hz sample interval, inflating
-                    // every reported velocity by 10x. The deblur consumer reads these, so the error
-                    // was real, not cosmetic. Clamped so a long first gap can't produce a wild value.
+                    // every reported velocity by 10x. Native `updateDeviceMotion` is currently a
+                    // logged no-op, so nothing consumes these yet. Clamped so a long first gap can't produce a wild value.
                     val nowNs = frame.timestamp
                     val dt = if (lastMotionSampleNs > 0L && nowNs > lastMotionSampleNs) {
                         ((nowNs - lastMotionSampleNs) / 1_000_000_000.0f).coerceIn(0.005f, 1f)
@@ -4077,7 +4107,7 @@ class ArRenderer(
 
             // Build the 2D perspective content rotation matrix for X/Y, matching Compose's
             // graphicsLayer rotationX/Y. The quad stays flat on the wall; only the content
-            // appearance tilts. Camera distance scales with half-extent for consistent feel.
+            // appearance tilts. Camera distance is fixed, from QUAD_HALF_EXTENT (see buildContentRotation).
             val contentRot = buildContentRotation(overlayRotationX, overlayRotationY)
             // The artwork stops at the artist's surface outline, when there is one.
             overlayRenderer.setClip(surfaceOutlineProvider?.invoke()?.toFloatArray(), overlayLocalScratch)
@@ -4118,7 +4148,12 @@ class ArRenderer(
             // FBO-unavailable fallback: draw straight to the screen every frame so perception is never
             // blank. Relocating coverage + scan grids here moves them from under the artwork overlay to
             // over it, which is invisible during scanning (no overlay placed yet).
-            if (perceptionFbo.ready && perceptionFbo.isSized()) {
+            val layerMask = (if (showFeaturePoints) 1 else 0) or (if (showPlaneGrids) 2 else 0) or
+                (if (showPoints) 4 else 0)
+            if (!perceptionVisible(hideVisualization, isTracking, anchorEstablished, layerMask != 0)) {
+                // Nothing to show (hidden, lost or anchored): the cached picture is of an older pose.
+                havePerceptionCache = false
+            } else if (perceptionFbo.ready && perceptionFbo.isSized()) {
                 val nowMs = android.os.SystemClock.elapsedRealtime()
                 val intervalMs = 1000f / effectivePerceptionFps()
                 val due = nowMs - lastPerceptionRefreshMs >= intervalMs
@@ -4140,16 +4175,18 @@ class ArRenderer(
                 // wall. Rate-limiting a still scene is free; rate-limiting a moving one is the
                 // artifact. Redraw whenever the pose moved, and keep the interval for the reasons
                 // that are not pose-dependent.
-                val refresh = !havePerceptionCache || moved || (due && (mapGrew || dissolving))
+                val refresh = !havePerceptionCache || layerMask != lastPerceptionLayerMask || moved ||
+                    (due && (mapGrew || dissolving))
                 if (refresh) {
                     val t0 = android.os.SystemClock.elapsedRealtime()
                     perceptionFbo.bindForRender()
-                    drawPerceptionLayers(frame, activeSession, camera, viewMatrix, projMatrix, scanActive, voxelRevealMaskActive, isTracking)
+                    drawPerceptionLayers(frame, activeSession, camera, viewMatrix, projMatrix, voxelRevealMaskActive, isTracking)
                     perceptionFbo.unbind(surfaceWidth, surfaceHeight)
                     System.arraycopy(viewMatrix, 0, lastPerceptionView, 0, 16)
                     lastPerceptionRefreshMs = nowMs
                     lastPerceptionPointCount = mappedPoints
                     havePerceptionCache = true
+                    lastPerceptionLayerMask = layerMask
                     val dt = (android.os.SystemClock.elapsedRealtime() - t0).toFloat()
                     perceptionRefreshAvgMs = perceptionRefreshAvgMs * 0.9f + dt * 0.1f
                 }
@@ -4157,7 +4194,7 @@ class ArRenderer(
                 // mapped (voxel-covered) world shows through bright and full-colour, the rest dims.
                 perceptionFbo.composite(reveal = voxelRevealMaskActive, dim = 0.85f)
             } else {
-                drawPerceptionLayers(frame, activeSession, camera, viewMatrix, projMatrix, scanActive, voxelRevealMaskActive, isTracking)
+                drawPerceptionLayers(frame, activeSession, camera, viewMatrix, projMatrix, voxelRevealMaskActive, isTracking)
             }
 
             lastStep = "export"
@@ -4705,12 +4742,16 @@ class ArRenderer(
             Thread.currentThread().interrupt()
             false
         }
-        if (!locked) return SessionLifecycleOutcome.LockTimeout
+        if (!locked) {
+            resumeStallWatchdog() // not paused: a GL thread stuck on the lock still needs watching
+            return SessionLifecycleOutcome.LockTimeout
+        }
         try {
             val s = session ?: return SessionLifecycleOutcome.NoSession
             s.pause()
             return SessionLifecycleOutcome.Applied
         } catch (e: Exception) {
+            resumeStallWatchdog()
             return SessionLifecycleOutcome.Failed(e)
         } finally {
             sessionLock.unlock()

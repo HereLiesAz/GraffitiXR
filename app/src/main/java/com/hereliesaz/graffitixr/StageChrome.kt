@@ -43,7 +43,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
@@ -63,16 +62,8 @@ import com.hereliesaz.graffitixr.design.convey.StageLabels
 import com.hereliesaz.graffitixr.design.convey.StageSwitch
 import com.hereliesaz.graffitixr.design.theme.BrandColors
 
-/**
- * The editor's whole chrome since the rail was removed: the stage switch and a Tools button at the
- * bottom (thumb range), the Place chips while placing, the Paint tray when a hold asks for it, and the
- * Tools drop-up above the bottom row. Stateless: the caller owns every value and action.
- *
- * [stage] is null in Trace, Mockup and Overlay, which sit outside the three stages: the switch is then
- * hidden and only Tools remains, so the way back is always one tap away.
- */
 /** Tools the stage chrome already offers, by [ToolEntry.id]. Not shown again in the Tools menu. */
-private val CHROME_OWNED_TOOLS = setOf(
+internal val CHROME_OWNED_TOOLS = setOf(
     "doodle.create",     // the Place chip
     "mode.ar.outline",   // the Place chip
     "design.invert",     // the tray's Invert
@@ -88,6 +79,14 @@ private val CHROME_OWNED_MODES = setOf("DESIGN", "AR", "MOCKUP")
 /** How long the Paint tray stays up after the last touch or change. */
 private const val TRAY_IDLE_HIDE_MS = 2500L
 
+/**
+ * The editor's whole chrome since the rail was removed: the stage switch and a Tools button at the
+ * bottom (thumb range), the Place chips while placing, the Paint tray when a hold asks for it, and the
+ * Tools drop-up above the bottom row. Stateless: the caller owns every value and action.
+ *
+ * [stage] is null in Trace, Mockup and Overlay, which sit outside the three stages: the switch is then
+ * replaced by Picture and Place buttons, so the way back is always one tap away.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StageChrome(
@@ -255,25 +254,22 @@ internal fun StageChrome(
                         )
                     }
                 }
-                // History: hidden until there is something to undo or redo; then BOTH icons show together, the one
-                // with nothing to do dimmed and inert, so the pair never changes shape under the thumb.
+                // History: each button shows only while it has something to do (what cannot be used is hidden).
                 if (hasPicture && stage != Stage.PLACE && (undoCount > 0 || redoCount > 0 || resetActive)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (undoCount > 0 || redoCount > 0) {
+                        if (undoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
-                                onClick = { if (undoCount > 0) onUndo() },
+                                onClick = onUndo,
                                 icon = Icons.AutoMirrored.Outlined.Undo,
                                 contentDescription = stringResource(DesignR.string.adj_undo),
-                                modifier = Modifier.alpha(if (undoCount > 0) 1f else 0.4f),
                             )
                         }
                         if (resetActive) Pill(stringResource(DesignR.string.adj_reset), true, onReset)
-                        if (undoCount > 0 || redoCount > 0) {
+                        if (redoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
-                                onClick = { if (redoCount > 0) onRedo() },
+                                onClick = onRedo,
                                 icon = Icons.AutoMirrored.Outlined.Redo,
                                 contentDescription = stringResource(DesignR.string.adj_redo),
-                                modifier = Modifier.alpha(if (redoCount > 0) 1f else 0.4f),
                             )
                         }
                     }
@@ -337,7 +333,17 @@ internal fun StageChrome(
                             ),
                         )
                     } else {
-                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        // Outside the stages (Trace, Mockup, Overlay) the stage switch cannot show a selection:
+                        // these lead back into them, since Tools does not list Design or AR.
+                        Row(
+                            Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        ) {
+                            Pill(stringResource(DesignR.string.stage_picture), false) { onStage(Stage.PICTURE) }
+                            if (canEnter(Stage.PLACE)) {
+                                Pill(stringResource(DesignR.string.stage_place), false) { onStage(Stage.PLACE) }
+                            }
+                        }
                     }
                     wholePicture()
                     if (isRightHanded) flashlight() else settings()
@@ -347,46 +353,44 @@ internal fun StageChrome(
     }
 }
 
-private class ToolMenu(
+internal class ToolMenu(
     val items: List<compose.conveyance.foundation.ConveyMenuItem>,
     val actions: Map<Any, () -> Unit>,
 )
 
 /**
  * The Tools drop-up's entries, in registry order top to bottom (convey puts item 0 nearest the trigger, so
- * the top level is reversed). A folder keeps its tools as nested options. What cannot be used now is not
- * listed, and neither is what the stage chrome already offers: one function, one place.
+ * the top level is reversed). A folder keeps its tools as nested options, to any depth (AR > Co-op > Host).
+ * What cannot be used now is not listed, and neither is what the stage chrome already offers: one
+ * function, one place.
  */
-private fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (String) -> Unit): ToolMenu {
-    val usable = tools.filter {
-        !it.disabled && (it.hostId == null || it.onClick != null) && it.id !in CHROME_OWNED_TOOLS
-    }
+internal fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (String) -> Unit): ToolMenu {
+    val usable = tools.filter { !it.disabled && it.id !in CHROME_OWNED_TOOLS }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
     val actions = mutableMapOf<Any, () -> Unit>()
-    fun item(e: ToolEntry, withKids: Boolean = true): compose.conveyance.foundation.ConveyMenuItem {
-        val selected = e.active || (e.route != null && e.route == currentRoute)
-        actions[e.id] = { if (e.hostId == null && e.onClick == null) e.route?.let(onRoute) else e.onClick?.invoke(); Unit }
-        val kids = if (withKids) childrenOf[e.id].orEmpty().map { item(it) } else emptyList()
-        return compose.conveyance.foundation.ConveyMenuItem(
-            label = e.text,
-            state = if (selected) compose.conveyance.foundation.ConveyState.Selected else compose.conveyance.foundation.ConveyState.Rest,
-            key = e.id,
-            children = kids,
-        )
-    }
-    val top = usable.filter { it.hostId == null }.mapNotNull { host ->
-        val kids = childrenOf[host.id].orEmpty()
-        val routeOpen = host.route != null && host.route !in CHROME_OWNED_MODES
-        when {
-            kids.isEmpty() -> if (routeOpen || host.onClick != null) item(host) else null
+    fun item(e: ToolEntry): compose.conveyance.foundation.ConveyMenuItem? {
+        val kids = childrenOf[e.id].orEmpty().mapNotNull { item(it) }
+        // A mode the chrome enters itself is not offered here; any other routed host is.
+        val routeOpen = e.route != null && e.route !in CHROME_OWNED_MODES
+        fun leaf(key: String): compose.conveyance.foundation.ConveyMenuItem {
+            val selected = e.active || (e.route != null && e.route == currentRoute)
+            actions[key] = { if (e.onClick == null) e.route?.let(onRoute) else e.onClick.invoke(); Unit }
+            return compose.conveyance.foundation.ConveyMenuItem(
+                label = e.text,
+                state = if (selected) compose.conveyance.foundation.ConveyState.Selected else compose.conveyance.foundation.ConveyState.Rest,
+                key = key,
+            )
+        }
+        return when {
+            kids.isEmpty() -> if (routeOpen || e.onClick != null) leaf(e.id) else null
             else -> compose.conveyance.foundation.ConveyMenuItem(
-                label = host.text,
-                key = host.id,
-                children = (if (routeOpen) listOf(item(host, withKids = false).copy(key = host.id + ".open")) else emptyList()) +
-                    kids.map { item(it) },
-            ).also { if (routeOpen) actions[host.id + ".open"] = { host.route?.let(onRoute); Unit } }
+                label = e.text,
+                key = e.id,
+                children = (if (routeOpen) listOf(leaf(e.id + ".open")) else emptyList()) + kids,
+            )
         }
     }
+    val top = usable.filter { it.hostId == null }.mapNotNull { item(it) }
     return ToolMenu(top.asReversed(), actions)
 }
 
@@ -569,6 +573,9 @@ internal fun StageChromeHost(
             onInvert = { if (it != (if (sheet != null) sheet.inverted else design?.isInverted == true)) editorViewModel.onToggleInvert() },
             onLines = { if (it != (design?.isSketch == true)) editorViewModel.onToggleOutline() },
             onGrid = { if (it != editorUiState.showPlaneGrids) editorViewModel.togglePlaneGrids() },
+            // One undo step per scrub, then saved and shared when it ends.
+            onStarted = { editorViewModel.onAdjustmentStart() },
+            onFinished = { editorViewModel.onAdjustmentEnd() },
         ),
         // Place has two ways to capture, Doodle and Area (outlining the wall or canvas edges), and both are always
         // offered: use one, then the other. The one last used starts by itself on entering Place. In Mockup both show too.

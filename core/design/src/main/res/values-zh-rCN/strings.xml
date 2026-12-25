@@ -622,8 +622,6 @@
     <string name="export_failed">导出失败：无法将图片保存到相册。</string>
     <string name="export_failed_permission">无法保存到相册。请允许 GraffitiXR 访问存储空间后重试。</string>
     <string name="export_ar_unavailable">导出尚未就绪：AR 相机视图未运行。请打开 AR 视图后重试。</string>
-    <string name="export_standalone_ar_unavailable">独立 AR 模式暂不支持导出。</string>
-    <string name="rail_checking_ar_backend">正在检查 AR 后端…</string>
 
     <string name="settings_use_arcore">使用 ARCore</string>
     <string name="settings_arcore_depth">ARCore 深度</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">点按导轨上的“设计”，再点按“打开”以添加你的设计 — 它会借助你刚设置的锚点投影到墙上。</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">该更改无法与主机共享，只会保留在此设备上</string>
+    <string name="ar_feedback_host_edit_too_large">该更改过大，无法共享；访客看到的画面已过时</string>
     <string name="ar_feedback_backend_resolving">AR 后端仍在确定中，请稍后再次尝试托管</string>
     <string name="ar_feedback_open_project_first">分享前请先打开一个项目，目前没有可发送给访客的内容</string>
     <string name="ar_feedback_host_need_doodle_arcore">托管前请先捕获并锁定当前的随手画</string>

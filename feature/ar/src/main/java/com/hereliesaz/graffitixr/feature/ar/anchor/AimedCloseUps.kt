@@ -5,6 +5,8 @@ import kotlin.math.abs
 /**
  * Which deferred close-ups ([CloseUpFeatures.detect]'s `onDeferred`) the camera is about to need: the
  * ones its frame overlaps. Pure geometry on the photo's pixels, so it can be tested without a device.
+ *
+ * Not wired into the app yet: nothing builds deferred crops, so crops cut off by the budget are lost.
  */
 internal object AimedCloseUps {
 

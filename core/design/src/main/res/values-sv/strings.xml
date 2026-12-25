@@ -622,8 +622,6 @@
     <string name="export_failed">Exporten misslyckades: bilden kunde inte sparas i galleriet.</string>
     <string name="export_failed_permission">Det gick inte att spara i galleriet. Ge GraffitiXR åtkomst till lagring och försök igen.</string>
     <string name="export_ar_unavailable">Exporten är inte redo: AR-kameravyn körs inte. Öppna AR-vyn och försök igen.</string>
-    <string name="export_standalone_ar_unavailable">Export är inte tillgänglig i fristående AR ännu.</string>
-    <string name="rail_checking_ar_backend">Kontrollerar AR-backend…</string>
 
     <string name="settings_use_arcore">Använd ARCore</string>
     <string name="settings_arcore_depth">ARCore-djup</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">Tryck på ”Design” i fältet och sedan på ”Öppna” för att lägga till din design – den projiceras på väggen med ankaret du just satte.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ändringen kan inte delas med värden – den stannar på den här enheten</string>
+    <string name="ar_feedback_host_edit_too_large">Ändringen var för stor för att delas; gästens vy är inaktuell</string>
     <string name="ar_feedback_backend_resolving">AR-backend fastställs fortfarande – försök vara värd igen om en stund</string>
     <string name="ar_feedback_open_project_first">Öppna ett projekt innan du delar – det finns inget att skicka till en gäst än</string>
     <string name="ar_feedback_host_need_doodle_arcore">Fånga och lås en aktuell Krumelur innan du är värd</string>

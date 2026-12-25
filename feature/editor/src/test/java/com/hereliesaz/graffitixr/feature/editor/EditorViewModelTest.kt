@@ -1023,4 +1023,262 @@ class EditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(1f, viewModel.uiState.value.modeAdjustments[EditorMode.AR]?.opacity ?: 1f, 0f)
     }
+
+    // ==================== Pinned placement and history ====================
+
+    /** Places the design with one gesture and pins it, as tapping Paint does. */
+    private fun placeAndPin() {
+        viewModel.setEditorMode(EditorMode.AR)
+        addDesign()
+        viewModel.onGestureStart()
+        viewModel.onModeTransformGesture(EditorMode.AR, Offset(1f, 2f), 2f, 0f)
+        viewModel.onGestureEnd()
+        viewModel.onToggleModeTransformLocked(EditorMode.AR)
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun ar() = viewModel.uiState.value.modeAdjustments[EditorMode.AR] ?: ModeAdjustment()
+
+    @Test
+    fun `undo while pinned restores tone and leaves the placement pinned`() = runTest {
+        placeAndPin()
+        viewModel.onAdjustmentStart()
+        viewModel.onPlacementOpacityChanged(0.4f)
+        viewModel.onAdjustmentEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val pinned = ar()
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(pinned.copy(opacity = 1f), ar())
+
+        // Only placement (and the import itself) is left: nothing that may move while pinned.
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(pinned.copy(opacity = 1f), ar())
+        assertNotNull(viewModel.uiState.value.design)
+        assertEquals(0, viewModel.uiState.value.undoCount)
+    }
+
+    @Test
+    fun `undo never changes the transform lock`() = runTest {
+        viewModel.setEditorMode(EditorMode.AR)
+        addDesign()
+        viewModel.onToggleModeTransformLocked(EditorMode.AR)
+        viewModel.onAdjustmentStart()
+        viewModel.onPlacementOpacityChanged(0.4f)
+        viewModel.onAdjustmentEnd()
+        viewModel.onToggleModeTransformLocked(EditorMode.AR)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1f, ar().opacity, 0f)
+        assertFalse(ar().isTransformLocked)
+    }
+
+    @Test
+    fun `a gesture or reset on a pinned mode keeps the redo stack`() = runTest {
+        viewModel.setEditorMode(EditorMode.OVERLAY)
+        addDesign()
+        viewModel.onAdjustmentStart()
+        viewModel.onPlacementOpacityChanged(0.4f)
+        viewModel.onAdjustmentEnd()
+        viewModel.onUndoClicked()
+        viewModel.onToggleModeTransformLocked(EditorMode.OVERLAY)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val undo = viewModel.uiState.value.undoCount
+
+        viewModel.onGestureStart()
+        viewModel.onModeTransformGesture(EditorMode.OVERLAY, Offset(1f, 1f), 2f, 0f)
+        viewModel.onGestureEnd()
+        viewModel.onResetClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.redoCount)
+        assertEquals(undo, viewModel.uiState.value.undoCount)
+        assertTrue(viewModel.uiState.value.showLockedFeedback)
+    }
+
+    @Test
+    fun `ops are not emitted on the calling thread`() = runTest {
+        viewModel.setEditorMode(EditorMode.TRACE)
+        addDesign()
+        io.mockk.clearMocks(opEmitter, answers = false)
+        viewModel.onToggleModeTransformLocked(EditorMode.TRACE)
+        io.mockk.verify(exactly = 0) { opEmitter.emit(ofType<com.hereliesaz.graffitixr.common.model.Op.ModeTransform>()) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        io.mockk.verify(exactly = 1) { opEmitter.emit(ofType<com.hereliesaz.graffitixr.common.model.Op.ModeTransform>()) }
+    }
+
+    // ==================== Effects and stencil sheets ====================
+
+    private fun openStencilProject(isolated: Boolean = false) {
+        fun sheet(name: String) = com.hereliesaz.graffitixr.common.model.StencilSheetSource(
+            name = name, uri = "file://$name.png", color = 0xFF000000,
+        )
+        currentProjectFlow.value = GraffitiProject(
+            id = "stencil",
+            design = OverlayLayer(
+                uri = Uri.parse("file://design.png"),
+                stencilSheets = listOf(sheet("base"), sheet("mid")),
+                isSubjectIsolated = isolated,
+            ),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun sheets() = viewModel.uiState.value.design!!.stencilSheets
+
+    @Test
+    fun `inverting a selected sheet is one undoable step`() = runTest {
+        openStencilProject()
+        viewModel.onSelectStencilSheet(1)
+        viewModel.onToggleInvert()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(sheets()[1].inverted)
+        assertEquals(1, viewModel.uiState.value.undoCount)
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(sheets()[1].inverted)
+    }
+
+    @Test
+    fun `toggling an imported sheet hides only that sheet`() = runTest {
+        openStencilProject()
+        viewModel.onToggleImportedStencilSheet(0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(false, true), sheets().map { it.visible })
+    }
+
+    @Test
+    fun `placement opacity goes to the mode even with a sheet selected`() = runTest {
+        openStencilProject()
+        viewModel.setEditorMode(EditorMode.AR)
+        viewModel.onSelectStencilSheet(0)
+        viewModel.onPlacementOpacityChanged(0.2f)
+        assertEquals(0.2f, ar().opacity, 0f)
+        assertEquals(1f, sheets()[0].opacity, 0f)
+    }
+
+    @Test
+    fun `a sheet slider does not rerun subject segmentation`() = runTest {
+        val cutOut = mockk<Bitmap>(relaxed = true)
+        every { cutOut.width } returns 100
+        every { cutOut.height } returns 100
+        coEvery { subjectIsolator.isolate(any()) } returns
+            Result.success(IsolationResult(cutOut, FloatArray(100 * 100)))
+        every { subjectIsolator.applyConfidenceThreshold(any(), any(), any(), any()) } returns cutOut
+        openStencilProject(isolated = true)
+        viewModel.onSelectStencilSheet(0)
+        listOf(0.9f, 0.8f, 0.7f).forEach {
+            viewModel.onOpacityChanged(it)
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+        coVerify(exactly = 1) { subjectIsolator.isolate(any()) }
+    }
+
+    @Test
+    fun `opening another project drops the sheet selection and the curtain`() = runTest {
+        openStencilProject()
+        viewModel.onSelectStencilSheet(1)
+        viewModel.onPaintCurtainChanged(
+            com.hereliesaz.graffitixr.common.gesture.Curtain(com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT, 0.5f),
+        )
+        currentProjectFlow.value = GraffitiProject(id = "other")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.selectedStencilSheet)
+        assertEquals(com.hereliesaz.graffitixr.common.gesture.Curtain.NONE, viewModel.uiState.value.paintCurtain)
+    }
+
+    @Test
+    fun `outline renders from the source and toggling it off gives the source back`() = runTest {
+        mockkObject(com.hereliesaz.graffitixr.common.util.SketchProcessor)
+        try {
+            val lines = mockk<Bitmap>(relaxed = true)
+            every { com.hereliesaz.graffitixr.common.util.SketchProcessor.sketchEffect(any(), any(), any()) } returns lines
+            addDesign()
+            val source = viewModel.uiState.value.design!!.bitmap
+            viewModel.onToggleOutline()
+            testDispatcher.scheduler.advanceUntilIdle()
+            org.junit.Assert.assertSame(lines, viewModel.uiState.value.design!!.bitmap)
+            viewModel.onToggleOutline()
+            testDispatcher.scheduler.advanceUntilIdle()
+            org.junit.Assert.assertSame(source, viewModel.uiState.value.design!!.bitmap)
+        } finally {
+            unmockkObject(com.hereliesaz.graffitixr.common.util.SketchProcessor)
+        }
+    }
+
+    @Test
+    fun `isolation that finds no subject keeps the picture and says so`() = runTest {
+        coEvery { subjectIsolator.isolate(any()) } returns Result.failure(SubjectNotFoundException())
+        addDesign()
+        val source = viewModel.uiState.value.design!!.bitmap
+        viewModel.onToggleSubjectIsolation()
+        testDispatcher.scheduler.advanceUntilIdle()
+        org.junit.Assert.assertSame(source, viewModel.uiState.value.design!!.bitmap)
+        assertNotNull(viewModel.uiState.value.effectFailureMessage)
+    }
+
+    // ==================== Import, peers and auto-tune ====================
+
+    @Test
+    fun `a failed replacement import leaves the loading design alive`() = runTest {
+        val original = Uri.parse("file://original.png")
+        val broken = Uri.parse("content://broken")
+        val gate = kotlinx.coroutines.CompletableDeferred<Bitmap?>()
+        val loaded = mockk<Bitmap>(relaxed = true)
+        coEvery { ImageUtils.loadBitmapAsync(context, original, any()) } coAnswers { gate.await() }
+        coEvery { ImageUtils.loadBitmapAsync(context, broken, any()) } returns null
+        currentProjectFlow.value = GraffitiProject(id = "p", design = OverlayLayer(uri = original))
+        testDispatcher.scheduler.runCurrent()
+
+        viewModel.onAddLayer(broken)
+        viewModel.confirmReplaceDesign()
+        testDispatcher.scheduler.runCurrent()
+        gate.complete(loaded)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.junit.Assert.assertSame(loaded, viewModel.uiState.value.design!!.bitmap)
+    }
+
+    @Test
+    fun `a peer's pixels become the effect source`() = runTest {
+        mockkObject(com.hereliesaz.graffitixr.common.util.SketchProcessor)
+        try {
+            val peer = mockk<Bitmap>(relaxed = true)
+            every { BitmapFactory.decodeByteArray(any(), any(), any(), any()) } answers {
+                arg<BitmapFactory.Options>(3).apply { outWidth = 10; outHeight = 10 }
+                peer
+            }
+            every { com.hereliesaz.graffitixr.common.util.SketchProcessor.sketchEffect(any(), any(), any()) } returns
+                mockk(relaxed = true)
+            addDesign()
+            viewModel.applySpectatorOp(com.hereliesaz.graffitixr.common.model.Op.DesignBitmapReplace(ByteArray(4)))
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.onToggleOutline()
+            testDispatcher.scheduler.advanceUntilIdle()
+            io.mockk.verify { com.hereliesaz.graffitixr.common.util.SketchProcessor.sketchEffect(peer, any(), any()) }
+        } finally {
+            unmockkObject(com.hereliesaz.graffitixr.common.util.SketchProcessor)
+        }
+    }
+
+    @Test
+    fun `auto-tune that finishes after a project switch changes nothing`() = runTest {
+        viewModel.setEditorMode(EditorMode.AR)
+        addDesign()
+        val scaled = mockk<Bitmap>(relaxed = true)
+        every { scaled.width } returns 64
+        every { scaled.height } returns 64
+        every { Bitmap.createScaledBitmap(any(), any(), any(), any()) } returns scaled
+        io.mockk.clearMocks(opEmitter, answers = false)
+        // The switch is queued ahead of the tune, so it lands while the stats are still being taken.
+        currentProjectFlow.value = GraffitiProject(id = "other")
+        viewModel.autoTuneActiveLayer(com.hereliesaz.graffitixr.common.util.ImageStats(200f, 120f, 80f, 140f, 50f))
+        testDispatcher.scheduler.advanceUntilIdle()
+        io.mockk.verify(exactly = 0) { opEmitter.emit(ofType<com.hereliesaz.graffitixr.common.model.Op.ModeTransform>()) }
+    }
 }

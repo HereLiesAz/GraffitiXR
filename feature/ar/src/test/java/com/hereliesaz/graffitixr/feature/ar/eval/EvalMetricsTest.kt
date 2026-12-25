@@ -61,4 +61,13 @@ class EvalMetricsTest {
         assertEquals(1500L, EvalMetrics.recoveryMs(lossMs = 1000L, relockMs = 2500L))
         assertEquals(null, EvalMetrics.recoveryMs(lossMs = 1000L, relockMs = null))
     }
+
+    @Test fun `errDeg is the rotation between the two poses`() {
+        val identity = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
+        val c = kotlin.math.cos(Math.toRadians(30.0)).toFloat()
+        val s = kotlin.math.sin(Math.toRadians(30.0)).toFloat()
+        // 30 degrees about +Y, column-major.
+        val turned = floatArrayOf(c, 0f, -s, 0f, 0f, 1f, 0f, 0f, s, 0f, c, 0f, 0f, 0f, 0f, 1f)
+        org.junit.Assert.assertEquals(30f, EvalMetrics.poseError(turned, identity).rotationDeg, 0.01f)
+    }
 }

@@ -15,7 +15,7 @@ data class EvalSample(
     val availability: Float,
     val stageMs: FloatArray,   // length 5
     val cpuPct: Float,
-    val batteryMa: Float,      // BatteryManager CURRENT_NOW (µA→mA); negative = discharging
+    val batteryMa: Float,      // BatteryManager CURRENT_NOW (µA→mA); negative = discharging, NaN = not sampled
     val tempC: Float,
     val nativeHeapKb: Long,    // Debug.getNativeHeapAllocatedSize()/1024 — memory cost proxy
     // Relocalization diagnostics (EVALUATION.md §6: "log the reject histogram"). Without these a

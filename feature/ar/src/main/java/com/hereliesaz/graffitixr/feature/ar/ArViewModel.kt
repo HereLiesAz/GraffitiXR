@@ -115,6 +115,10 @@ internal fun retryOnLockTimeout(
     return outcome
 }
 
+/** [next] after [earlier], so a second export request cannot strand the first one's caller. */
+internal fun <T> chainExportCallback(earlier: ((T) -> Unit)?, next: (T) -> Unit): (T) -> Unit =
+    if (earlier == null) next else { value -> earlier(value); next(value) }
+
 internal fun shouldRestoreLocalArCoreDoodle(
     isArCoreAvailable: Boolean,
     coopRole: com.hereliesaz.graffitixr.common.model.CoopRole,
@@ -357,17 +361,72 @@ class ArViewModel @Inject constructor(
     @Volatile private var hostedCoopSpatialFrame:
         com.hereliesaz.graffitixr.common.model.CoopSpatialFrame? = null
 
-    private fun observeCoopState() {
+    /**
+     * Mirrors the session state into the UI, and resets the co-op role when the session ends on its
+     * own. [stateBefore] is what the manager held before this session started: an [Ended] left over
+     * from an earlier session must not end the new one.
+     */
+    private fun observeCoopState(
+        stateBefore: com.hereliesaz.graffitixr.common.model.CoopSessionState?,
+    ) {
         coopStateJob?.cancel()
         coopStateJob = viewModelScope.launch {
             collaborationManager.state.collect { newState ->
-                _uiState.update { it.copy(coopSessionState = newState) }
+                if (
+                    newState is com.hereliesaz.graffitixr.common.model.CoopSessionState.Ended &&
+                    newState !== stateBefore &&
+                    _uiState.value.coopRole != com.hereliesaz.graffitixr.common.model.CoopRole.NONE
+                ) {
+                    guestEditDropJob?.cancel()
+                    guestEditDropJob = null
+                    hostEditDropJob?.cancel()
+                    hostEditDropJob = null
+                    resetCoopState(newState)
+                } else {
+                    _uiState.update { it.copy(coopSessionState = newState) }
+                }
             }
         }
     }
 
+    /** Forget everything describing a co-op session, leaving [sessionState] as the last word on it. */
+    private fun resetCoopState(sessionState: com.hereliesaz.graffitixr.common.model.CoopSessionState) {
+        reportedGuestEditDrop = false
+        hostedCoopSpatialFrame = null
+        arCorePeerDoodle = null
+        _uiState.update {
+            it.copy(
+                coopRole = com.hereliesaz.graffitixr.common.model.CoopRole.NONE,
+                coopSessionState = sessionState,
+                coopPeerSpatialFrame = null,
+                coopPeerDoodle = null,
+                guestEditWasDropped = false,
+                tripodView = false,
+                tripodFrame = null,
+            )
+        }
+        _hostQrPayload.value = null
+    }
+
     /** Collector for [CollaborationManager.guestEditDropped]; cancelled alongside [coopStateJob]. */
     private var guestEditDropJob: kotlinx.coroutines.Job? = null
+
+    /** Collector for [CollaborationManager.hostEditDropped]; cancelled alongside [coopStateJob]. */
+    private var hostEditDropJob: kotlinx.coroutines.Job? = null
+
+    /** Tell the host that an edit was too large to send, so the guest's canvas does not have it. */
+    private fun observeDroppedHostEdits() {
+        hostEditDropJob?.cancel()
+        hostEditDropJob = viewModelScope.launch {
+            collaborationManager.hostEditDropped.collect {
+                _feedback.tryEmit(
+                    com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(
+                        appContext.getString(DesignR.string.ar_feedback_host_edit_too_large)
+                    )
+                )
+            }
+        }
+    }
 
     /**
      * Tell a guest, once per session, that an edit they just made is theirs alone.
@@ -396,10 +455,16 @@ class ArViewModel @Inject constructor(
 
     @Volatile private var reportedGuestEditDrop = false
 
+    /** True from a [startHosting] call until it finishes: a double tap must not start a second one. */
+    private val hostingInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun startHosting() {
+        if (!hostingInFlight.compareAndSet(false, true)) return
         // serializeCurrentProject() zips the whole project directory and can run to several MB.
         viewModelScope.launch(dispatchers.io) {
+            val stateBefore = collaborationManager.state.value
             try {
+                if (_uiState.value.coopRole == com.hereliesaz.graffitixr.common.model.CoopRole.HOST) return@launch
                 val st = _uiState.value
                 if (!st.isArCoreAvailabilityResolved) {
                     _feedback.tryEmit(
@@ -524,8 +589,9 @@ class ArViewModel @Inject constructor(
                 _feedback.tryEmit(com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(message, e))
                 return@launch
             }
-            observeCoopState()
-        }
+            observeCoopState(stateBefore)
+            observeDroppedHostEdits()
+        }.invokeOnCompletion { hostingInFlight.set(false) }
     }
 
     /** The ARCore host's doodle this guest joined with, re-installed on every ARCore entry. */
@@ -542,6 +608,12 @@ class ArViewModel @Inject constructor(
         doodle: ByteArray,
         spatialFrame: com.hereliesaz.graffitixr.common.model.CoopSpatialFrame,
     ) {
+        // Native is about to hold the host's wall. Nothing describing this device's own Doodle may
+        // survive: a design move would repartition it over the host's, and save it.
+        partitionJob.getAndSet(null)?.cancel()
+        dropPartitionState()
+        loadedDoodle = null
+        nativeStateOwner.clear()
         slamManager.alignToPeer(doodle)
         val project = projectRepository.currentProject.value
         project?.paintMarks?.takeIf { it.pointCount > 0 }?.let { slamManager.restorePaintMarks(it) }
@@ -552,11 +624,13 @@ class ArViewModel @Inject constructor(
 
     fun joinFromQr(qr: String) {
         viewModelScope.launch {
+            val stateBefore = collaborationManager.state.value
             try {
                 val localBackend = CoopSpatialFrameFactory.localBackend(_uiState.value.isArCoreAvailable)
                 collaborationManager.joinFromQr(
                     qr = qr,
-                    localDeviceName = android.os.Build.MODEL,
+                    // Null only where the platform does not fill it in (JVM unit tests).
+                    localDeviceName = android.os.Build.MODEL ?: "Android",
                     localBackend = localBackend,
                     onBulkReceived = { doodle, project, spatialFrame ->
                         // Claim native tracking ownership BEFORE loadAsSpectator publishes the host
@@ -625,7 +699,9 @@ class ArViewModel @Inject constructor(
                                 return@joinFromQr
                             }
                             arCorePeerDoodle = doodle.copyOf()
-                            installArCorePeer(doodle, spatialFrame)
+                            // Behind any local project load still in flight, which would otherwise
+                            // finish after this and overwrite the host's geometry.
+                            projectLoadMutex.withLock { installArCorePeer(doodle, spatialFrame) }
                             // coopPeerSpatialFrame/role were published before spectator load so the
                             // generic project loader could not race this peer installation.
                         } else {
@@ -640,7 +716,7 @@ class ArViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(coopRole = com.hereliesaz.graffitixr.common.model.CoopRole.GUEST)
                 }
-                observeCoopState()
+                observeCoopState(stateBefore)
                 reportedGuestEditDrop = false
                 observeDroppedGuestEdits()
             } catch (e: Exception) {
@@ -678,22 +754,10 @@ class ArViewModel @Inject constructor(
             coopStateJob = null
             guestEditDropJob?.cancel()
             guestEditDropJob = null
+            hostEditDropJob?.cancel()
+            hostEditDropJob = null
             collaborationManager.leaveSession()
-            reportedGuestEditDrop = false
-            hostedCoopSpatialFrame = null
-            arCorePeerDoodle = null
-            _uiState.update {
-                it.copy(
-                    coopRole = com.hereliesaz.graffitixr.common.model.CoopRole.NONE,
-                    coopSessionState = com.hereliesaz.graffitixr.common.model.CoopSessionState.Idle,
-                    coopPeerSpatialFrame = null,
-                    coopPeerDoodle = null,
-                    guestEditWasDropped = false,
-                    tripodView = false,
-                    tripodFrame = null,
-                )
-            }
-            _hostQrPayload.value = null
+            resetCoopState(com.hereliesaz.graffitixr.common.model.CoopSessionState.Idle)
         }
     }
 
@@ -885,14 +949,13 @@ class ArViewModel @Inject constructor(
         // serializer with no caller — a run-identity feature that produced zero run identities,
         // ticked as done. EVALUATION.md 3.2's rule is that a CSV without a sidecar is not evidence,
         // so the call site has to supply one or the whole thing is decoration.
-        // 6a.4 — seed RANSAC before the run so a replay A/B is a controlled comparison. Applied
-        // BEFORE start() so the identity written to the sidecar and the seed actually in force are
-        // the same value; setting it afterwards would leave a window where rows were produced under
-        // a different RNG than the sidecar claims.
+        // 6a.4 — seed cv::theRNG() before the run. The PnP RANSAC solve does not depend on it
+        // (cv::solvePnPRansac seeds its own generator identically on every call); this pins only
+        // draws by code that does use theRNG(). Applied BEFORE start() so the identity written to
+        // the sidecar and the seed actually in force are the same value.
         //
-        // Debug-gated at the call site rather than inside the engine: a fixed seed shipped to users
-        // would make every device draw the identical RANSAC sample sequence forever, which is a
-        // behaviour change and not an evaluation affordance.
+        // Debug-gated at the call site rather than inside the engine: an evaluation affordance has
+        // no place in a release build.
         slamManager.setEvalRngSeedIfDebuggable(EVAL_RNG_SEED, BuildConfig.DEBUG)
         evalProbe.start(buildEvalRunIdentity())
         renderer?.driftCostProbe = evalProbe
@@ -906,8 +969,8 @@ class ArViewModel @Inject constructor(
      * `rngSeed` reports the seed that is actually in force, not a hopeful constant: it is null in a
      * release build, because [SlamManager.setEvalRngSeedIfDebuggable] declines to seed there, and a
      * sidecar claiming a seed the engine never applied would be worse than one admitting it has
-     * none. `solvePnPRansac` draws random samples, so an unseeded replay A/B is not a controlled
-     * comparison and the reader can only know that if the field says so.
+     * none. It covers draws from `cv::theRNG()` only; `solvePnPRansac` seeds itself and solves the
+     * same input the same way with or without it.
      *
      * `syncReloc` is READ BACK from the engine, not remembered from whatever this class asked for.
      * In a release build `setEvalSyncRelocIfDebuggable` declines and the engine reports 0, so the
@@ -1078,7 +1141,7 @@ class ArViewModel @Inject constructor(
      *
      * A switch that can disagree with the thing it switches invalidates the comparison it exists to
      * run, so it does not get to hold its own copy. This flow is the INTENT: seeded from the persisted
-     * setting (renderer's shipped default, off, when never written), written only through
+     * setting (on when never written, the renderer's shipped default), written only through
      * [evalSetFusionEnabled], and pushed onto every renderer that attaches (attachSessionToRenderer),
      * so the renderer is made to match it rather than read back from.
      */
@@ -1119,8 +1182,8 @@ class ArViewModel @Inject constructor(
     /**
      * Per-keyframe device-orientation log for the spherical-coverage map (Phase 1b,
      * docs/SPHERESLAM_SPHERE_MAP.md). Accumulated during standalone tracking, snapshotted onto the
-     * project in [saveProjectWallMap], co-registered with the wall feature map and reset on the same
-     * canonical-frame boundaries. Storage only — nothing consumes it for relocalization yet.
+     * project in [saveProjectWallMap], co-registered with the wall feature map and cleared on a project
+     * switch. Storage only — nothing consumes it for relocalization yet.
      */
     private val keyframeOrientationRecorder = KeyframeOrientationRecorder()
 
@@ -1979,6 +2042,24 @@ class ArViewModel @Inject constructor(
     /** Loader runs between their start and their `finally`; see [loadDoodleIfExists]. */
     private val doodleLoadsInFlight = java.util.concurrent.atomic.AtomicInteger(0)
 
+    /**
+     * One loader writes native at a time: two in parallel let a slow one (decoding photos) install its
+     * project's capture image, clean wall and frames over a newer project's.
+     */
+    private val projectLoadMutex = Mutex()
+
+    /**
+     * The latest [exitArMode] teardown, which saves what native learned. A project load waits for it:
+     * reloading from the project first would put the older state back, and the save would then write it.
+     */
+    @Volatile private var teardownJob: Job? = null
+
+    /** Bounded: a session close wedged in ARCore must not stop projects loading (the save runs first). */
+    private suspend fun awaitTeardown() {
+        val job = teardownJob ?: return
+        kotlinx.coroutines.withTimeoutOrNull(TEARDOWN_WAIT_MS) { job.join() }
+    }
+
     // A page frozen this session, waiting for ITS doodle to commit. Guards [pendingHybridPage]
     // and its capture keys: written from the GL thread (renderer callbacks) and read from the
     // project collector.
@@ -2134,6 +2215,12 @@ class ArViewModel @Inject constructor(
                             }
                         }
                         renderer?.restoreHybridPage(null)
+                        // At the switch itself, not at the end of the load: a Cloud Anchor resolve
+                        // started for the outgoing project must not anchor the incoming one.
+                        renderer?.healedEdgeRecord = null
+                        renderer?.edgeCoopResetRequested = true
+                        renderer?.edgeCloudResetRequested = true
+                        keyframeOrientationRecorder.clear()
                         // The yaw sweep and the COMPLETE latch describe the previous project's wall.
                         if (loadedProjectId != null) resetScanProgress()
                     }
@@ -2359,7 +2446,6 @@ class ArViewModel @Inject constructor(
         ) {
             return
         }
-        loadMapIfExists()
         loadDoodleIfExists()
         // A page frozen this session commits once its own doodle lands.
         tryCommitPendingHybridPage(project)
@@ -2515,13 +2601,16 @@ class ArViewModel @Inject constructor(
     // that may not work either.
     @Volatile private var forceSafeCameraConfig: Boolean = false
 
-    // One-time dual-lens probe result: null = not yet probed (or the last probe could not open the
-    // camera), true = the forced stereo config is in force, tracks and yields depth (adopt it),
-    // false = no usable depth / thrashes / never tracks (stay mono). Persisted via SettingsRepository.stereoCapability so it runs once per install.
+    // One-time dual-lens probe result: null = no verdict yet, true = the forced stereo config is in
+    // force, tracks and yields depth (adopt it), false = no stereo config, or tracks without usable
+    // depth (stay mono). A verdict is persisted via SettingsRepository.stereoCapability.
     @Volatile private var stereoCapable: Boolean? = null
     private val stereoProbeInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
-    // The in-flight session-state update (probe + init/resume/pause). Cancelled on the next update so
-    // a running probe stops and releases the camera immediately when the activity pauses or AR exits.
+    /** A probe reached no verdict this process run; do not run another until the next launch. */
+    @Volatile private var stereoProbeInconclusive = false
+    // The in-flight session-state update (probe + init/resume/pause). Cancelled on the next update:
+    // cancelling unbinds the probe service, so a running probe stops and releases the camera within a
+    // frame when the activity pauses or AR exits.
     private var sessionUpdateJob: kotlinx.coroutines.Job? = null
 
     // MURAL (gaussian-splat SLAM) and the other mural methods run on a mono camera using VIO /
@@ -2686,7 +2775,8 @@ class ArViewModel @Inject constructor(
         // of setArMode and take the session with it.
         try {
             if (attitudeProvider == null) {
-                attitudeProvider = DeviceAttitudeProvider(context).also {
+                // The application context: this view model outlives any one Activity.
+                attitudeProvider = DeviceAttitudeProvider(appContext).also {
                     if (!it.isAvailable) Timber.i("No motion sensors; captures will record no attitude")
                 }
             }
@@ -2698,7 +2788,7 @@ class ArViewModel @Inject constructor(
 
         try {
             if (locationTracker == null) {
-                locationTracker = com.hereliesaz.graffitixr.common.LocationTracker(context)
+                locationTracker = com.hereliesaz.graffitixr.common.LocationTracker(appContext)
             }
             // No subscription: one fix is taken when a capture begins (requestCaptureLocationFix),
             // not GPS held hot for the whole session.
@@ -2810,7 +2900,10 @@ class ArViewModel @Inject constructor(
             } else if (peerFrame != null && peerDoodle != null) {
                 // A guest: the local copy of the host project carries host intrinsics, anchor and
                 // view. Re-install the host's geometry instead (standalone may have replaced it).
-                viewModelScope.launch(Dispatchers.IO) { installArCorePeer(peerDoodle, peerFrame) }
+                viewModelScope.launch(Dispatchers.IO) {
+                    awaitTeardown()
+                    projectLoadMutex.withLock { installArCorePeer(peerDoodle, peerFrame) }
+                }
             }
 
             val now = System.currentTimeMillis()
@@ -2829,6 +2922,7 @@ class ArViewModel @Inject constructor(
             startEnvironmentSampling(context)
         } else {
             stopEnvironmentSampling()
+            stopCvPreview()
         }
         updateSessionStateLocked(context)
     }
@@ -2858,6 +2952,7 @@ class ArViewModel @Inject constructor(
             }
         // Release the compass sensor; re-armed when the standalone AR composition next resumes.
         cameraAttitudeProvider.stop()
+        stopCvPreview()
         // Stop the GL thread FIRST, before any of the state below is cleared.
         //
         // `onDrawFrame` returns immediately on this flag, and until it is set the renderer keeps
@@ -2895,8 +2990,9 @@ class ArViewModel @Inject constructor(
         val ownedRenderer = renderer
         return teardownScope.launch {
             performFullCleanupLocked(ownedRenderer)
-        }
+        }.also { teardownJob = it }
     }
+
 
     private fun updateSessionStateLocked(callerContext: Context? = null) {
         // Lifecycle callers (onActivityResumed/onActivityPaused) have no Context to hand. A pause/resume
@@ -3052,8 +3148,9 @@ class ArViewModel @Inject constructor(
     private fun initArSessionLocked(context: Context) {
         if (session != null || isDestroying) return
         Timber.i("ARDIAG initArSessionLocked: creating session")
+        var created: Session? = null
         try {
-            val s = Session(context)
+            val s = Session(context).also { created = it }
             val config = Config(s)
             // AUTO, except in safe mode. FIXED parks the lens at infinity, which is right for a
             // room-scale tracking app but wrong for this one: an artist works a wall at arm's length,
@@ -3202,6 +3299,8 @@ class ArViewModel @Inject constructor(
             renderer?.attachSession(s)
         } catch (e: Exception) {
             Timber.e(e, "ARDIAG Failed to create ARCore session -> camera black")
+            // A Session that was built but never adopted would leak, one per retry.
+            created?.takeIf { it !== session }?.let { runCatching { it.close() } }
             // Surface the failure instead of leaving the user on a frozen black AR screen.
             _isCameraInUseByAr.value = false
             _feedback.tryEmit(
@@ -3395,8 +3494,8 @@ class ArViewModel @Inject constructor(
      * only if the session confirms the stereo stream is in force AND, under it, reaches TRACKING and
      * hands back a populated depth image (see StereoProbeService for why that cannot prove the depth
      * came from disparity rather than ML). A device that merely lists a stereo config but stalls under
-     * it (or thrashes and never tracks) is cached as "mono". A probe that could not open the camera is
-     * NOT a verdict: nothing is persisted and the next AR entry probes again. Must be called while no
+     * it is cached as "mono". A probe that reached no verdict (camera busy, never tracked, process died,
+     * timed out, threw) persists nothing: see [StereoProbeService.persistedCapabilityFor]. Must be called while no
      * live session holds the camera (after the camera gate).
      *
      * Returns true when the probe actually ran (and so may still be releasing the camera).
@@ -3412,7 +3511,7 @@ class ArViewModel @Inject constructor(
             )
             return false
         }
-        if (stereoCapable != null) return false
+        if (stereoCapable != null || stereoProbeInconclusive) return false
         if (!stereoProbeInFlight.compareAndSet(false, true)) return false
         try {
             // On-screen so the black "session null" startup window is explained: the probe holds the
@@ -3421,10 +3520,12 @@ class ArViewModel @Inject constructor(
             val result = runProbeViaService(context)
             val persisted = StereoProbeService.persistedCapabilityFor(result)
             if (persisted == null) {
-                // The probe could not open the camera: that says nothing about the lenses. Leave the
-                // device unprobed (mono for this entry) and probe again on the next AR entry.
-                appendDiag("probe: camera unavailable — no verdict, will retry next AR entry")
-                Timber.i("ARDIAG depth-triangulation probe inconclusive: camera unavailable")
+                // Says nothing about the lenses, so nothing is persisted and the device stays unprobed
+                // (mono for this entry). A busy camera is retried on the next AR entry; any other
+                // failure on the next launch, so a broken device is not probed on every entry.
+                if (result != StereoProbeService.RESULT_CAMERA_UNAVAILABLE) stereoProbeInconclusive = true
+                appendDiag("probe: no verdict (result=$result)")
+                Timber.i("ARDIAG depth-triangulation probe inconclusive: result=$result")
                 return true
             }
             val capable = persisted == 1
@@ -3436,9 +3537,8 @@ class ArViewModel @Inject constructor(
             // A cancelled probe (AR exit / pause) must NOT be cached as a permanent mono verdict —
             // let cancellation propagate so the device stays "unprobed" and re-probes next entry.
             if (e is kotlinx.coroutines.CancellationException) throw e
-            stereoCapable = false
-            settingsRepository.setStereoCapability(0)
-            Timber.w(e, "ARDIAG depth-triangulation probe threw -> treating device as mono")
+            stereoProbeInconclusive = true
+            Timber.w(e, "ARDIAG depth-triangulation probe threw -> mono until next launch")
         } finally {
             stereoProbeInFlight.set(false)
         }
@@ -3449,11 +3549,11 @@ class ArViewModel @Inject constructor(
      * Drives [StereoProbeService] in the isolated ":probe" process and returns its verdict. The broken
      * forced-stereo thrash (if any) happens entirely in that throwaway background process, so it can
      * never starve this UI process into an ANR. If the probe process dies, the binding can't be made,
-     * or no reply arrives within the timeout, we conservatively return false (stay on mono).
+     * or no reply arrives within the timeout, the result is inconclusive (stay on mono, persist nothing).
      */
     private suspend fun runProbeViaService(context: Context): Int {
         val appCtx = context.applicationContext
-        val incapable = StereoProbeService.RESULT_INCAPABLE
+        val inconclusive = StereoProbeService.RESULT_INCONCLUSIVE
         val result = kotlinx.coroutines.CompletableDeferred<Int>()
         val replyMessenger = Messenger(Handler(Looper.getMainLooper()) { msg ->
             if (msg.what == StereoProbeService.MSG_RESULT) result.complete(msg.arg1)
@@ -3467,13 +3567,13 @@ class ArViewModel @Inject constructor(
                     }
                     Messenger(binder).send(m)
                 } catch (_: Exception) {
-                    result.complete(incapable)
+                    result.complete(inconclusive)
                 }
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
-                // The :probe process died (e.g. killed after a hang) -> treat the device as mono.
-                result.complete(incapable)
+                // The :probe process died (e.g. killed after a hang) -> no verdict.
+                result.complete(inconclusive)
             }
         }
         val bound = try {
@@ -3487,13 +3587,13 @@ class ArViewModel @Inject constructor(
         }
         if (!bound) {
             try { appCtx.unbindService(conn) } catch (_: Exception) {}
-            return incapable
+            return inconclusive
         }
         return try {
             // Bound process startup + the probe's own timeout, with headroom; never block forever.
             kotlinx.coroutines.withTimeoutOrNull(StereoProbeService.PROBE_TIMEOUT_MS + 4_000L) {
                 result.await()
-            } ?: incapable
+            } ?: inconclusive
         } finally {
             try { appCtx.unbindService(conn) } catch (_: Exception) {}
         }
@@ -3544,7 +3644,6 @@ class ArViewModel @Inject constructor(
                         current
                     } else {
                         transformApplied = true
-                        lastStandaloneGuideKey = null
                         // Doodle replacement changes only the precision/teleological layer.
                         // The base SphereSLAM photosphere and its orientation history stay alive.
                         current.copy(
@@ -4071,7 +4170,7 @@ class ArViewModel @Inject constructor(
         // rigid offset from the wall it was scanned off — and then appeared to drift as the artist
         // moved, because nothing re-registered it. It is a scan VISUALISATION (relocalization rides
         // the doodle, not the cloud), so the honest fix is not to persist it at all.
-        try {
+        val saved = try {
             withContext(dispatchers.io) { saveProjectWallMap() }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -4080,6 +4179,8 @@ class ArViewModel @Inject constructor(
             reportProgressSaveFailure(e)
             return
         }
+        // Refused: the baseline stays, so the next autosave tick tries again.
+        if (!saved) return
 
         lastSavedMapPointCount.set(slamManager.getMapPointCount())
         Timber.d("Atomic persistence complete: saved the wall feature map for $projectId")
@@ -4106,14 +4207,19 @@ class ArViewModel @Inject constructor(
     /**
      * Phase 3b: persist the in-session passive feature map into the project record (.gxr), preserving the
      * rest of the current project. No-op when building is off / the map is empty. Async + best-effort.
+     *
+     * Returns false when the save was refused (no project, or native does not hold this project's
+     * state), so the caller must not treat what native holds as saved.
      */
-    suspend fun saveProjectWallMap(outgoing: com.hereliesaz.graffitixr.common.model.GraffitiProject? = null) {
+    suspend fun saveProjectWallMap(
+        outgoing: com.hereliesaz.graffitixr.common.model.GraffitiProject? = null,
+    ): Boolean {
         // [outgoing]: the project being switched AWAY from, whose state native still holds. The
         // repository already publishes the incoming one as current, so the outgoing snapshot is written
         // whole (ProjectManager merges what it omits) instead of through the current-project transform.
-        val projectId = outgoing?.id ?: loadedProjectId ?: return
-        val currentProject = outgoing ?: projectRepository.currentProject.value ?: return
-        if (currentProject.id != projectId) return
+        val projectId = outgoing?.id ?: loadedProjectId ?: return false
+        val currentProject = outgoing ?: projectRepository.currentProject.value ?: return false
+        if (currentProject.id != projectId) return false
         suspend fun write(transform: (com.hereliesaz.graffitixr.common.model.GraffitiProject) ->
             com.hereliesaz.graffitixr.common.model.GraffitiProject) {
             if (outgoing != null) projectRepository.updateProject(transform(outgoing))
@@ -4133,7 +4239,7 @@ class ArViewModel @Inject constructor(
         // own reference-URI / map_from_doodle checks.
         if (!standaloneBackend && !nativeStateOwner.owns(projectId)) {
             Timber.d("Wall map save skipped: native state is not (yet) project $projectId's")
-            return
+            return false
         }
         if (outgoing == null) {
             saveWallNormalIfChanged(projectId, currentProject)
@@ -4149,7 +4255,7 @@ class ArViewModel @Inject constructor(
             val standalonePaint = slamManager.getPaintMarks()
             val standaloneGrid = slamManager.exportPaintGrid()?.let { java.util.Base64.getEncoder().encodeToString(it) }
             val standaloneGrown = slamManager.getGrownWall()
-            if (map == null && standalonePaint == null && standaloneGrid == null && standaloneGrown == null) return
+            if (map == null && standalonePaint == null && standaloneGrid == null && standaloneGrown == null) return true
             val mapFromFingerprint = currentProject.sphereSlamMapFromFingerprint
             // The frame check: the map's co-registration, or (no map yet) the seeded Doodle's anchor.
             val nativeAnchor = map?.anchor ?: slamManager.getDoodleAnchor()
@@ -4161,7 +4267,7 @@ class ArViewModel @Inject constructor(
                     "SphereSLAM explicit precision-map save refused: " +
                         "native anchor does not match map_from_doodle",
                 )
-                return
+                return false
             }
             write { project ->
                 if (
@@ -4190,7 +4296,9 @@ class ArViewModel @Inject constructor(
             lastStandaloneSavedMapRevision = slamManager.getWallFeatureMapRevision()
             lastStandaloneMapSaveMs = android.os.SystemClock.elapsedRealtime()
             lastSavedProgress = slamManager.getPaintingProgress()
-            return
+            standalonePaint?.let { lastSavedPaintCount.set(it.pointCount) }
+            lastSavedWallRows.set(slamManager.getWallKeypointCount())
+            return true
         }
 
         // ARCore/capture-frame persistence. Never execute this branch for the standalone native
@@ -4200,7 +4308,7 @@ class ArViewModel @Inject constructor(
             ?.let { java.util.Base64.getEncoder().encodeToString(it) }
         // What the Doodle grew this session (and the restored earlier growth it still carries).
         val grown = slamManager.getGrownWall()
-        if (map == null && paint == null && grid == null && grown == null) return
+        if (map == null && paint == null && grid == null && grown == null) return true
         write { project ->
             if (project.id == projectId) {
                 project.copy(
@@ -4216,6 +4324,7 @@ class ArViewModel @Inject constructor(
         paint?.let { lastSavedPaintCount.set(it.pointCount) }
         lastSavedWallRows.set(slamManager.getWallKeypointCount())
         lastSavedProgress = slamManager.getPaintingProgress()
+        return true
     }
 
     /**
@@ -4270,6 +4379,7 @@ class ArViewModel @Inject constructor(
         val anchor: FloatArray,
         val intrinsics: FloatArray,
         val view: FloatArray,
+        val projectId: String,
     )
 
     @Volatile private var liveDoodle: LiveDoodle? = null
@@ -4511,7 +4621,6 @@ class ArViewModel @Inject constructor(
         }
     }
 
-    /** A project load: forget the previous project's heal and cooperation state, then arm for this one. */
     /** True when the manifest carries a non-blank `com.google.android.ar.API_KEY` (a build with ARCORE_API_KEY): 365-day anchors. */
     private fun arCoreApiKeyPresent(): Boolean = try {
         val info = appContext.packageManager.getApplicationInfo(appContext.packageName, android.content.pm.PackageManager.GET_META_DATA)
@@ -4536,6 +4645,7 @@ class ArViewModel @Inject constructor(
         }
     }
 
+    /** A project load: forget the previous project's heal and cooperation state, then arm for this one. */
     private fun resetEdgeCoopForLoad(project: com.hereliesaz.graffitixr.common.model.GraffitiProject?) {
         lastHealedLockSeq = 0f
         edgeFallbackKey = null
@@ -4584,6 +4694,8 @@ class ArViewModel @Inject constructor(
         if (isDestroying) return
         latestDesignFootprint = design
         tryAutoFit()
+        // A guest on the host's geometry has no Doodle of its own to place or partition.
+        if (isGuestOnPeerGeometry()) return
         val live = liveDoodle
         if (live == null) {
             // No Doodle to partition or compose with; an edges-only project places the design by E.
@@ -4616,11 +4728,10 @@ class ArViewModel @Inject constructor(
         // partition can only write a size the artist has already left behind.
         // LAZY so the job exists to be stored before it can run: started only after getAndSet has
         // published it, so a job can never be cancelled by a successor that has not yet seen it.
-        // Captured at launch, checked before every write. `updateProject` applies to whatever is
-        // current WHEN IT RUNS, not when it was queued, so a project switch during the partition
-        // (a classify pass plus a blocking native replace) would write this doodle into the
+        // The project the live Doodle belongs to is checked before every write. `updateProject` applies
+        // to whatever is current WHEN IT RUNS, not when it was queued, so a project switch during the
+        // partition (a classify pass plus a blocking native replace) would write this doodle into the
         // wrong project's file and leave native holding the wrong map.
-        val forProjectId = loadedDoodle?.projectId
         val next = viewModelScope.launch(Dispatchers.Default, start = CoroutineStart.LAZY) {
             val current = liveDoodle ?: return@launch
             val updated = DoodlePartition.partition(current.doodle, design)
@@ -4628,8 +4739,12 @@ class ArViewModel @Inject constructor(
             // captureAnchorCam, no usable extents), and re-pushing an unchanged doodle would
             // reset native's reloc state for nothing.
             if (updated === current.doodle) return@launch
-            // The project may have changed while this ran; everything below writes.
-            if (loadedDoodle?.projectId != forProjectId) return@launch
+            // The project may have changed while this ran; everything below writes. The repository is
+            // asked too: it publishes the incoming project before the loader replaces the live Doodle.
+            val forProjectId = current.projectId
+            fun stale() = liveDoodle !== current || isGuestOnPeerGeometry() ||
+                projectRepository.currentProject.value?.id != forProjectId
+            if (stale()) return@launch
             // Idempotence, and it is load-bearing rather than an optimisation.
             //
             // `partition` returns a fresh copy whenever it CAN partition, so the identity check above
@@ -4655,6 +4770,7 @@ class ArViewModel @Inject constructor(
                 return@launch
             }
             ensureActive()
+            if (stale()) return@launch
 
             val backbone = DoodlePartition.backboneCount(updated)
             slamManager.restoreWallDoodleMetric(
@@ -4664,11 +4780,11 @@ class ArViewModel @Inject constructor(
                 viewMatrix = current.view,
                 regions = updated.regions,
             )
-            liveDoodle = LiveDoodle(updated, current.anchor, current.intrinsics, current.view)
+            liveDoodle = LiveDoodle(updated, current.anchor, current.intrinsics, current.view, forProjectId)
             lastPartitionedPose = design.rigidModelAnchorLocal.copyOf()
             // Native now holds exactly this, so the reload our own updateProject is about to trigger
             // must recognise it and not push it again.
-            forProjectId?.let { loadedDoodle = LoadedDoodle(it, updated) }
+            loadedDoodle = LoadedDoodle(forProjectId, updated)
 
             // IMPLEMENTATION.md 2.8, relocated. The capture cannot raise this — it has no footprint
             // to measure — so it is raised here, where the artwork's size is what made it true. A
@@ -4682,7 +4798,7 @@ class ArViewModel @Inject constructor(
             // A write error (a full disk) must not take the app down from a viewModelScope launch: native
             // holds the partition for this session either way.
             try {
-                projectRepository.updateProject { it.copy(doodle = updated) }
+                projectRepository.updateProject { if (it.id == forProjectId) it.copy(doodle = updated) else it }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -4699,6 +4815,10 @@ class ArViewModel @Inject constructor(
         next.start()
     }
 
+
+    private fun isGuestOnPeerGeometry(): Boolean =
+        _uiState.value.coopRole == com.hereliesaz.graffitixr.common.model.CoopRole.GUEST &&
+            _uiState.value.coopPeerSpatialFrame != null
 
     /**
      * Forget the Kotlin-side state describing a partitionable doodle.
@@ -4800,19 +4920,31 @@ class ArViewModel @Inject constructor(
 
     private fun loadDoodleIfExists() {
         viewModelScope.launch(Dispatchers.IO) {
-            val project = projectRepository.currentProject.value ?: return@launch
-            var exit = NativeStateOwner.LoadExit.ABANDONED
+            awaitTeardown()
+            // Counted while queued too, so an earlier load leaves ownership to the last one.
             doodleLoadsInFlight.incrementAndGet()
+            var counted = true
             try {
-                applyProjectDoodle(project) { exit = it }
+                projectLoadMutex.withLock {
+                    // Read under the lock: the newest project, however the launches were ordered.
+                    val project = projectRepository.currentProject.value ?: return@withLock
+                    if (isGuestOnPeerGeometry()) return@withLock
+                    var exit = NativeStateOwner.LoadExit.ABANDONED
+                    try {
+                        applyProjectDoodle(project) { exit = it }
+                    } finally {
+                        counted = false
+                        nativeStateOwner.finishLoad(
+                            project.id,
+                            exit,
+                            // Read AFTER the loader's work: a load overtaken by a newer project must not claim.
+                            stillCurrent = projectRepository.currentProject.value?.id == project.id,
+                            othersInFlight = doodleLoadsInFlight.decrementAndGet() > 0,
+                        )
+                    }
+                }
             } finally {
-                nativeStateOwner.finishLoad(
-                    project.id,
-                    exit,
-                    // Read AFTER the loader's work: a load overtaken by a newer project must not claim.
-                    stillCurrent = projectRepository.currentProject.value?.id == project.id,
-                    othersInFlight = doodleLoadsInFlight.decrementAndGet() > 0,
-                )
+                if (counted) doodleLoadsInFlight.decrementAndGet()
             }
         }
     }
@@ -4943,7 +5075,7 @@ class ArViewModel @Inject constructor(
                     slamManager.markDoodleViewStaleUnlessCapturedThisSession()
                     // Retained for the repartition path (2.2), with exactly the values just pushed
                     // so a later re-push cannot drift from what native holds.
-                    liveDoodle = LiveDoodle(fp, anchor.toFloatArray(), intr.toFloatArray(), view)
+                    liveDoodle = LiveDoodle(fp, anchor.toFloatArray(), intr.toFloatArray(), view, project.id)
                     // A different doodle from whatever was partitioned before, so the
                     // remembered pose describes a map that is no longer loaded.
                     lastPartitionedPose = null
@@ -5001,6 +5133,9 @@ class ArViewModel @Inject constructor(
                 // No map on this project: clear any map left in native from a previously loaded project.
                 slamManager.clearWallFeatureMap()
             }
+            // The autosave baseline: what native holds now is what the project has on disk. Set here,
+            // and at a save, only: any other project write must not discard unsaved growth.
+            lastSavedMapPointCount.set(slamManager.getMapPointCount())
             // Painted-design reference marks live in the doodle frame, so they are restored
             // only beside the doodle they were placed in — and cleared otherwise, so another
             // project's paint never leaks into this one's relocalization.
@@ -5066,18 +5201,6 @@ class ArViewModel @Inject constructor(
         }
         // Last step: native now holds this project's state. The caller's `finally` claims ownership.
         reportExit(NativeStateOwner.LoadExit.LOADED)
-    }
-
-    /**
-     * Seed the autosave baseline for a freshly opened project.
-     *
-     * This used to restore a saved ARCore point cloud too, which could not be correct — see
-     * [saveMapBlocking] — and before that a native `loadModel` that had been a no-op since the
-     * voxel/splat map was deleted. The wall feature map itself is restored by the project load path,
-     * which re-registers it through the doodle.
-     */
-    private fun loadMapIfExists() {
-        lastSavedMapPointCount.set(slamManager.getMapPointCount())
     }
 
     private fun startAutoSave() {
@@ -5166,7 +5289,7 @@ class ArViewModel @Inject constructor(
         val ownedRenderer = renderer
         return teardownScope.launch {
             performFullCleanupLocked(ownedRenderer)
-        }
+        }.also { teardownJob = it }
     }
 
     // Project + page URI whose persisted hybrid page was last offered to the renderer.
@@ -5371,9 +5494,9 @@ class ArViewModel @Inject constructor(
         //
         // `ArRenderer` is reconstructed whenever the AR view is (leaving and re-entering AR, and
         // some configuration changes), and a new one starts at its shipped default — `fusionEnabled
-        // = false`. Without this, turning fusion on and then stepping out of AR and back would leave
-        // the renderer off while `evalFusionEnabled` still reported on: the toggle would read ON, the
-        // HUD would read DISABLED, and the two would disagree with no way for the artist to tell
+        // = true`. Without this, turning fusion off and then stepping out of AR and back would leave
+        // the renderer on while `evalFusionEnabled` still reported off: the toggle would read OFF, the
+        // HUD would read the renderer's state, and the two would disagree with no way for the artist to tell
         // which was lying. That is the same shadow-versus-mirror defect the toggle itself had, one
         // layer down, and it only became reachable once these moved out of the debug panel.
         //
@@ -5864,7 +5987,6 @@ class ArViewModel @Inject constructor(
         }
     }
 
-    @Volatile private var lastStandaloneGuideKey: String? = null
     @Volatile private var lastStandaloneNativeUiUpdateMs: Long = Long.MIN_VALUE
     /** The native Doodle generation whose standalone paint/grid/grown rows were restored. */
     @Volatile private var standaloneTeleologicalRestoredFor: Long = Long.MIN_VALUE
@@ -5905,7 +6027,8 @@ class ArViewModel @Inject constructor(
      * contract and are tracked separately in SPHERESLAM_TODO.md.
      */
     fun updateStandalonePaintingGuide(bitmap: Bitmap, designKey: String? = null) {
-        if (designKey != null && designKey == lastStandaloneGuideKey) return
+        // No de-duplication on [designKey]: it names the image and wall page, not the design's scale or
+        // rotation, and a native doodle clear drops the registered artwork under the same key.
         if (!artworkRegInFlight.compareAndSet(false, true)) {
             deferArtworkGuide(bitmap, designKey, standalone = true)
             return
@@ -5922,7 +6045,6 @@ class ArViewModel @Inject constructor(
                     FloatArray(4),
                     FloatArray(16),
                 )
-                lastStandaloneGuideKey = designKey
                 Timber.i("Standalone MobileGS artwork guide registered: key=$designKey")
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -6009,8 +6131,9 @@ class ArViewModel @Inject constructor(
         val wallPoints = slamManager.getWallKeypointCount()
         val mapPoints = slamManager.getMapPointCount()
         val mapRevision = slamManager.getWallFeatureMapRevision()
-        maybePersistStandaloneWallFeatureMap(now, mapPoints, mapRevision)
         maybeRestoreStandaloneTeleological()
+        maybePersistStandaloneWallFeatureMap(now, mapPoints, mapRevision)
+        maybeAutosaveStandaloneProgress(now)
 
         _uiState.update { state ->
             state.copy(
@@ -6044,6 +6167,8 @@ class ArViewModel @Inject constructor(
         val referenceUri = startingProject.sphereSlamReferenceUri ?: return
         if (startingProject.sphereSlamFingerprint == null) return
         if (!standaloneMapSaveInFlight.compareAndSet(false, true)) return
+        // Stamped per attempt, not per success: a refused save must not be retried on every poll.
+        lastStandaloneMapSaveMs = nowMs
 
         viewModelScope.launch(dispatchers.io) {
             try {
@@ -6096,6 +6221,35 @@ class ArViewModel @Inject constructor(
                 standaloneMapSaveInFlight.set(false)
             }
         }
+    }
+
+    @Volatile private var lastStandaloneProgressSaveMs: Long = Long.MIN_VALUE
+
+    /**
+     * The standalone counterpart of [startAutoSave], driven by the tracking tick: paint marks, area
+     * progress and grown rows are saved as they accumulate, not only at a pause or project switch.
+     */
+    private fun maybeAutosaveStandaloneProgress(nowMs: Long) {
+        if (
+            lastStandaloneProgressSaveMs != Long.MIN_VALUE &&
+            nowMs - lastStandaloneProgressSaveMs < STANDALONE_MAP_SAVE_INTERVAL_MS
+        ) return
+        // Only once this project's saved state is back in native (maybeRestoreStandaloneTeleological).
+        if (standaloneTeleologicalRestoredFor != slamManager.getDoodleGeneration()) return
+        if (
+            !shouldAutosaveWallMap(
+                mapPoints = 0, // the wall map has its own path, maybePersistStandaloneWallFeatureMap
+                savedMapPoints = 0,
+                paintMarks = slamManager.getPaintMarkCount(),
+                savedPaintMarks = lastSavedPaintCount.get(),
+                progress = slamManager.getPaintingProgress(),
+                savedProgress = lastSavedProgress,
+                wallRows = slamManager.getWallKeypointCount(),
+                savedWallRows = lastSavedWallRows.get(),
+            )
+        ) return
+        lastStandaloneProgressSaveMs = nowMs
+        saveMapNow()
     }
 
     fun standaloneFingerprintPlacementForConfirm(): StandaloneFingerprintPlacement? {
@@ -6224,7 +6378,9 @@ class ArViewModel @Inject constructor(
             Offset(0.15f, 0.85f),
         )
 
-        viewModelScope.launch(dispatchers.default) {
+        // Tracked like the ARCore preparation, so Cancel/Retake drops it (see resetCapturePipeline).
+        captureComputeJob?.cancel()
+        captureComputeJob = viewModelScope.launch(dispatchers.default) {
             val sourceWidth = bitmap.width
             val sourceHeight = bitmap.height
             val reviewBitmap = bitmap.forDoodleReview()
@@ -6237,6 +6393,7 @@ class ArViewModel @Inject constructor(
                     // purpose; the standalone fingerprint/page geometry is resolution-independent.
                     bitmap.recycle()
                 }
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         doodleRawBitmap = reviewBitmap,
@@ -6259,6 +6416,7 @@ class ArViewModel @Inject constructor(
                         "working=${reviewBitmap.width}x${reviewBitmap.height}"
                 )
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 if (reviewBitmap !== bitmap && !reviewBitmap.isRecycled) reviewBitmap.recycle()
                 if (!bitmap.isRecycled) bitmap.recycle()
                 appendDiag(
@@ -6282,6 +6440,10 @@ class ArViewModel @Inject constructor(
      * what each colour is and how much of it the wall has answered. Re-composited about once a
      * second while on, since the answers change as the artist paints.
      */
+    private fun stopCvPreview() {
+        if (_uiState.value.cvPreviewOn) toggleCvPreview()
+    }
+
     fun toggleCvPreview() {
         val turnOn = !_uiState.value.cvPreviewOn
         cvPreviewJob?.cancel()
@@ -6821,6 +6983,8 @@ class ArViewModel @Inject constructor(
     }
 
     fun clearTapHighlights() {
+        // A cancelled capture still being prepared must not appear for review afterwards.
+        captureComputeJob?.cancel()
         pendingTapPosition = null
         pendingLasso = null
         pendingStandaloneFingerprintPlacement = null
@@ -6945,15 +7109,21 @@ class ArViewModel @Inject constructor(
      * caller must fall back. Previously both statements were null-safe no-ops, so Export in AR mode
      * with no renderer did nothing at all and reported nothing.
      */
+    private var hideBeforeExport = false
+
     fun requestExport(callback: (Bitmap) -> Unit): Boolean {
         val r = renderer ?: return false
         // Suppress the perception layers for the readback here rather than relying on the
         // `hideVisualization = isExporting` push in MainScreen's AndroidView update block: that only
         // runs on recomposition, so the GL thread could reach the readback first. Restore whatever the
         // flag was (anchorEstablished drives it independently) once the frame is captured.
-        val previousHide = r.hideVisualization
+        // A request made while one is still waiting keeps that one's saved flag (the flag read now is
+        // only its suppression) and its callback.
+        val pending = r.exportRequested
+        val previousHide = if (pending) hideBeforeExport else r.hideVisualization
+        hideBeforeExport = previousHide
         r.hideVisualization = true
-        r.onExportCaptured = { bmp ->
+        r.onExportCaptured = chainExportCallback(if (pending) r.onExportCaptured else null) { bmp ->
             r.hideVisualization = previousHide
             viewModelScope.launch(Dispatchers.Main) {
                 callback(bmp)
@@ -7054,6 +7224,9 @@ class ArViewModel @Inject constructor(
         /** How often the design may be re-registered for a Doodle of another descriptor type. */
         const val TYPE_REREGISTER_MIN_INTERVAL_MS = 10_000L
 
+        /** How long a project load waits for an AR teardown still saving. */
+        private const val TEARDOWN_WAIT_MS = 5_000L
+
         /** Longest Align waits for a design registration in flight before giving up as "no match". */
         const val ALIGN_REGISTRATION_WAIT_MS = 5_000L
 
@@ -7073,12 +7246,11 @@ class ArViewModel @Inject constructor(
         const val AUTOSAVE_PROGRESS_DELTA = 0.02f
 
         /**
-         * Fixed RANSAC seed for eval runs (`IMPLEMENTATION.md` 6a.4, `EVALUATION.md` §3.1).
+         * Fixed `cv::theRNG()` seed for eval runs (`IMPLEMENTATION.md` 6a.4, `EVALUATION.md` §3.1).
+         * It does not control PnP RANSAC sampling, which `cv::solvePnPRansac` seeds itself.
          *
-         * The value is arbitrary; what matters is that it is a CONSTANT and that it is recorded in
-         * the run-identity sidecar, so two runs being compared drew the same RANSAC sample sequence
-         * and a reader can tell which sequence that was. Changing it invalidates comparisons against
-         * previously recorded runs, so treat it as part of the run identity rather than a knob.
+         * The value is arbitrary; it is a constant recorded in the run-identity sidecar, so treat it
+         * as part of the run identity rather than a knob.
          */
         const val EVAL_RNG_SEED = 20260801L
 
@@ -7445,6 +7617,8 @@ class ArViewModel @Inject constructor(
         coopStateJob = null
         guestEditDropJob?.cancel()
         guestEditDropJob = null
+        hostEditDropJob?.cancel()
+        hostEditDropJob = null
         collaborationManager.leaveSessionAsync()
         // setArMode(false) is not guaranteed to run before the ViewModel dies (process death,
         // task removal), and a registered SensorEventListener outlives it.

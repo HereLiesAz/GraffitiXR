@@ -78,23 +78,3 @@ fun Knob(
         )
     }
 }
-
-/**
- * Applies an absolute [target] (clamped to [range]) as one bracketed change, the way an accessibility
- * set-progress action arrives. Returns false, firing nothing, when it leaves the value as it was.
- */
-internal fun applyKnobProgress(
-    target: Float,
-    current: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onStart: (() -> Unit)?,
-    onValueChange: (Float) -> Unit,
-    onFinished: (() -> Unit)?,
-): Boolean {
-    val newValue = target.coerceIn(range.start, range.endInclusive)
-    if (newValue == current) return false
-    onStart?.invoke()
-    onValueChange(newValue)
-    onFinished?.invoke()
-    return true
-}

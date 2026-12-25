@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -42,9 +46,31 @@ data class PaintTrayHandlers(
     val onInvert: (Boolean) -> Unit,
     val onLines: (Boolean) -> Unit,
     val onGrid: (Boolean) -> Unit,
-    /** A drag ended or typed text was accepted: the place to commit an undo step. Optional. */
+    /** A drag ended or typed text was accepted: the place to save and share the edit. Optional. */
     val onFinished: (() -> Unit)? = null,
+    /** The first change of a drag or entry, before it is applied: the place to record an undo step. */
+    val onStarted: (() -> Unit)? = null,
 )
+
+/**
+ * Brackets one scrub. convey reports no gesture start, so the first change after a finish is it; a
+ * finish with no change before it is nothing to commit.
+ */
+internal class ScrubSession {
+    private var active = false
+
+    fun change(onStarted: (() -> Unit)?) {
+        if (active) return
+        active = true
+        onStarted?.invoke()
+    }
+
+    fun finish(onFinished: (() -> Unit)?) {
+        if (!active) return
+        active = false
+        onFinished?.invoke()
+    }
+}
 
 data class PaintTrayLabels(
     val opacity: String,
@@ -81,6 +107,7 @@ fun PaintTray(
                 value = PaintMapping.opacityToUi(values.opacity),
                 range = PaintMapping.OpacityRange,
                 onValue = { handlers.onOpacity(PaintMapping.opacityFromUi(it)) },
+                onStarted = handlers.onStarted,
                 onFinished = handlers.onFinished,
             )
             TrayField(
@@ -88,6 +115,7 @@ fun PaintTray(
                 value = PaintMapping.lightToUi(values.brightness),
                 range = PaintMapping.BipolarRange,
                 onValue = { handlers.onBrightness(PaintMapping.lightFromUi(it)) },
+                onStarted = handlers.onStarted,
                 onFinished = handlers.onFinished,
             )
             TrayField(
@@ -95,6 +123,7 @@ fun PaintTray(
                 value = PaintMapping.contrastToUi(values.contrast),
                 range = PaintMapping.BipolarRange,
                 onValue = { handlers.onContrast(PaintMapping.contrastFromUi(it)) },
+                onStarted = handlers.onStarted,
                 onFinished = handlers.onFinished,
             )
             TrayField(
@@ -102,6 +131,7 @@ fun PaintTray(
                 value = PaintMapping.colorToUi(values.saturation),
                 range = PaintMapping.BipolarRange,
                 onValue = { handlers.onSaturation(PaintMapping.colorFromUi(it)) },
+                onStarted = handlers.onStarted,
                 onFinished = handlers.onFinished,
             )
         }
@@ -123,12 +153,20 @@ private fun TrayField(
     value: Int,
     range: ClosedFloatingPointRange<Float>,
     onValue: (Float) -> Unit,
+    onStarted: (() -> Unit)?,
     onFinished: (() -> Unit)?,
 ) {
+    val session = remember { ScrubSession() }
+    val finished by rememberUpdatedState(onFinished)
+    // A tray that goes away mid-drag still commits what the drag changed.
+    DisposableEffect(Unit) { onDispose { session.finish(finished) } }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyScrubField(
             value = value.toFloat(),
-            onValueChange = onValue,
+            onValueChange = {
+                session.change(onStarted)
+                onValue(it)
+            },
             label = label,
             axis = ConveyScrubAxis.Vertical,
             size = ConveyScrubSize.Diameter(76.dp),
@@ -136,7 +174,7 @@ private fun TrayField(
             colors = GxrConvey.scrubColors(),
             valueRange = range,
             step = 1f,
-            onValueChangeFinished = onFinished,
+            onValueChangeFinished = { session.finish(onFinished) },
         )
         Text(
             text = label,

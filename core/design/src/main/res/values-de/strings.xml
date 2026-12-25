@@ -617,8 +617,6 @@
     <string name="export_failed">Export fehlgeschlagen: Das Bild konnte nicht in der Galerie gespeichert werden.</string>
     <string name="export_failed_permission">Speichern in der Galerie nicht möglich. Erlaube GraffitiXR den Speicherzugriff und versuche es erneut.</string>
     <string name="export_ar_unavailable">Export nicht bereit: Die AR-Kameraansicht läuft nicht. Öffne die AR-Ansicht und versuche es erneut.</string>
-    <string name="export_standalone_ar_unavailable">Der Export ist im eigenständigen AR noch nicht verfügbar.</string>
-    <string name="rail_checking_ar_backend">AR-Backend wird geprüft…</string>
 
     <string name="settings_use_arcore">ARCore verwenden</string>
     <string name="settings_arcore_depth">ARCore-Tiefe</string>
@@ -706,6 +704,7 @@
     <string name="guidance_open_via_design_ar">Tippe in der Leiste auf „Design“ und dann auf „Öffnen“, um dein Design hinzuzufügen – es wird mithilfe des gerade gesetzten Ankers auf die Wand projiziert.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Diese Änderung kann nicht mit dem Host geteilt werden – sie bleibt auf diesem Gerät</string>
+    <string name="ar_feedback_host_edit_too_large">Diese Änderung war zu groß zum Teilen; die Ansicht deines Gasts ist nicht mehr aktuell</string>
     <string name="ar_feedback_backend_resolving">Das AR-Backend wird noch ermittelt – versuche es in einem Moment erneut mit „Hosten“</string>
     <string name="ar_feedback_open_project_first">Öffne ein Projekt, bevor du teilst – es gibt noch nichts, was an einen Gast gesendet werden könnte</string>
     <string name="ar_feedback_host_need_doodle_arcore">Erfasse und fixiere eine aktuelle Kritzelei, bevor du „Hosten“ startest</string>

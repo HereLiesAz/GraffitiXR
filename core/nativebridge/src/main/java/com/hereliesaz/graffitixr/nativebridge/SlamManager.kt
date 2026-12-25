@@ -225,6 +225,15 @@ class SlamManager @Inject constructor(
     }
 
     /**
+     * The doodle just pushed was built by a capture in this session. For the builder's later install
+     * stages, which follow the completion that recorded only the first. Never for a project load.
+     */
+    fun recordCapturedDoodle() {
+        capturedDoodle = pushedDoodle
+        capturedDoodleEpoch = sessionEpoch
+    }
+
+    /**
      * Centroid of the matched doodle marks, expressed in the DOODLE ANCHOR's local frame
      * (the anchor PoseFusion converges the live render anchor toward), or null to fall back to the
      * anchor's own position. Anchor-local (not world) so it survives a project reload into a new

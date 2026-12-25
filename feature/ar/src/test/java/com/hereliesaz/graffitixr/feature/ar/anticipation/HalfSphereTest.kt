@@ -56,14 +56,14 @@ class HalfSphereTest {
 
     @Test
     fun `each half-sphere has its pole and every cut, none on the equator, at every roll and aim`() {
-        val s = AnticipationSettings(distance = 3, latitude = 4, longitude = 1)
+        val s = AnticipationSettings(distance = 3, latitude = 4, longitude = 1, roll = 1)
         val p = plans(s)
         assertEquals(s.maxViews, p.size)
         assertEquals(9 + 4 + 1, p.count { it.kind == HalfSphere.Kind.POLE })
         assertTrue(p.filter { it.kind == HalfSphere.Kind.CUT }.all { it.label.contains("tilt 45°") })
         assertEquals(setOf(0, 1, 2, 3), p.filter { it.site.circle == 1 }.map { it.site.meridian }.toSet())
         // Three circles split the quarter into four.
-        val three = plans(AnticipationSettings(1, 4, 3))
+        val three = plans(AnticipationSettings(1, 4, 3, roll = 1))
         assertEquals(1 + 4 * 3, three.size)
         assertEquals(setOf("22.5", "45", "67.5"), three.filter { it.kind == HalfSphere.Kind.CUT }.map { it.label.substringAfter("tilt ").substringBefore("°") }.toSet())
         // Roll 2: upright and upside down.
@@ -110,7 +110,7 @@ class HalfSphereTest {
         val portrait = CameraIntrinsics(260f, 250f, 119.5f, 159.5f, 240, 320)
         assertEquals(250.0 / 320.0, HalfSphere.captureDistance(w, h, portrait), 1e-9)
         // The outermost pole is the reference as captured: the target fills the frame's width.
-        val pole = plans(AnticipationSettings(1, 0, 0)).single()
+        val pole = plans(AnticipationSettings(1, 0, 0, roll = 1)).single()
         assertEquals(1.0 * camera.width / w, pole.scale, 1e-9)
     }
 
@@ -165,7 +165,7 @@ class HalfSphereTest {
 
     @Test
     fun `close up, the aims tile the whole target, and steep partial views are kept`() {
-        val s = AnticipationSettings(3, 8, 3)
+        val s = AnticipationSettings(3, 8, 3, roll = 1)
         val p = plans(s)
         // Every reference pixel on a coarse grid is in frame in some square-on, upright view of each half-sphere.
         for (shell in 0 until 3) {

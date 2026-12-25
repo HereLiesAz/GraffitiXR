@@ -165,7 +165,9 @@ class BackgroundRenderer : GlReleasable {
                 hasTransformed = true
             } else {
                 // Fall back to the last accepted UVs (identity until one is accepted) and retry next
-                // frame, by which time DisplayRotationHelper will have pushed the viewport.
+                // frame, by which time DisplayRotationHelper will have pushed the viewport. Cleared
+                // because a rejection after an earlier success (a later rotation) must retry too.
+                hasTransformed = false
                 quadTexCoordTransformed.put(lastGoodTexCoords)
                 if (badTransformFrame++ % 120 == 0) {
                     Log.w("ARDIAG", "BackgroundRenderer: camera UV transform rejected -> last good UVs")
