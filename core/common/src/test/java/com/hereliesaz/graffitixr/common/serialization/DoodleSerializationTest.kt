@@ -81,8 +81,8 @@ class DoodleSerializationTest {
     @Test
     fun `legacy doodle without points3d or patch deserializes with defaults`() {
         // Pre-existing projects predate points3d/patchData. They must still load (defaulted), so the
-        // format stays backward-compatible across the `.gxr` reshape. ByteArray encodes as a JSON
-        // number array under kotlinx.serialization.
+        // format stays backward-compatible across the `.gxr` reshape. Older saves hold byte arrays as
+        // JSON number arrays.
         val legacyJson =
             """{"keypoints":[],"descriptorsData":[1,2,3],"descriptorsRows":1,"descriptorsCols":3,"descriptorsType":0}"""
         val decoded = json.decodeFromString(Doodle.serializer(), legacyJson)
@@ -174,5 +174,30 @@ class DoodleSerializationTest {
         )
         assertEquals(2, fp.descriptorsRows)
         assertEquals(0, fp.points3d.size)
+    }
+
+    @Test
+    fun `large arrays are written packed and the number lists of older saves still read`() {
+        val original = Doodle(
+            keypoints = emptyList(),
+            points3d = listOf(0.5f, -0.25f, Float.NaN),
+            descriptorsData = byteArrayOf(1, -2, 127, -128),
+            descriptorsRows = 1,
+            descriptorsCols = 4,
+            descriptorsType = 0,
+            patchData = byteArrayOf(5, 6),
+            regions = byteArrayOf(1),
+            pinned = byteArrayOf(0),
+        )
+        val tolerant = Json { allowSpecialFloatingPointValues = true }
+
+        val packed = tolerant.encodeToString(Doodle.serializer(), original)
+        assertEquals(false, packed.contains("-128"))
+        assertEquals(original, tolerant.decodeFromString(Doodle.serializer(), packed))
+
+        val legacy = """{"keypoints":[],"points3d":[0.5,-0.25,NaN],"descriptorsData":[1,-2,127,-128],""" +
+            """"descriptorsRows":1,"descriptorsCols":4,"descriptorsType":0,"patchData":[5,6],""" +
+            """"regions":[1],"pinned":[0]}"""
+        assertEquals(original, tolerant.decodeFromString(Doodle.serializer(), legacy))
     }
 }

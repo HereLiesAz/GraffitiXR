@@ -31,4 +31,13 @@ class SharedImageIntentPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun `our own provider is recognised with or without a user prefix`() {
+        val own = SharedImageIntentPolicy::isOwnProvider
+        org.junit.Assert.assertTrue(own("app.id.fileprovider", "app.id"))
+        org.junit.Assert.assertTrue(own("0@app.id.fileprovider", "app.id"))
+        org.junit.Assert.assertFalse(own("other.app.fileprovider", "app.id"))
+        org.junit.Assert.assertFalse(own(null, "app.id"))
+    }
 }

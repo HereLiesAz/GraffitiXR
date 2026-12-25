@@ -42,6 +42,13 @@ class KeyframeOrientationsTest {
     }
 
     @Test
+    fun `number lists from older saves still read`() {
+        val legacy = """{"timestampsNs":[9000000000],"quaternions":[0.0,0.0,0.0,1.0]}"""
+        val decoded = json.decodeFromString<KeyframeOrientations>(legacy)
+        assertEquals(KeyframeOrientations(longArrayOf(9_000_000_000L), floatArrayOf(0f, 0f, 0f, 1f)), decoded)
+    }
+
+    @Test
     fun `empty log round-trips (back-compat default)`() {
         val decoded = json.decodeFromString<KeyframeOrientations>(json.encodeToString(KeyframeOrientations()))
         assertEquals(KeyframeOrientations(), decoded)

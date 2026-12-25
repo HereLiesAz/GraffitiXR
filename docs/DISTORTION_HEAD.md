@@ -129,6 +129,10 @@ a few ms inference (the 200 ms reloc cadence is a generous budget).
 
 Self-supervised **homographic adaptation**; the head only ever sees frozen SuperPoint features.
 
+> **License problem, open:** the frozen backbone the training scripts load, and the shipped
+> `distortion_head.onnx` embeds, is Magic Leap's `superpoint_v1.pth` (non-commercial research license).
+> See [`MODELS.md`](MODELS.md).
+
 - **Corpus:** a few thousand generic wall/texture/mural images. Domain barely matters — the backbone
   is frozen and the runtime target is unseen at training time anyway. (Pipeline includes a
   procedural-texture fallback so it runs end-to-end with no corpus, for smoke tests.)

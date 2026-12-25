@@ -1,0 +1,69 @@
+package com.hereliesaz.graffitixr
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Wiring that lives inside composables, pinned at source level. */
+class AppChromeWiringSourceTest {
+
+    private fun source(name: String) = File("src/main/java/com/hereliesaz/graffitixr/$name.kt").readText()
+    private val activity by lazy { source("MainActivity") }
+    private val screen by lazy { source("MainScreen") }
+    private val chrome by lazy { source("StageChrome") }
+
+    @Test
+    fun `navigation always replaces the current destination`() {
+        assertFalse(activity.contains("navController.navigate("))
+        assertTrue(activity.contains("private fun NavController.replaceWith("))
+    }
+
+    @Test
+    fun `only the stage chrome arms a Doodle capture from the editor screen`() {
+        // The one call left is a button's tap; no effect arms on its own.
+        assertFalse(screen.contains("selectedBackendHasDoodle"))
+    }
+
+    @Test
+    fun `opacity scrubs and drags are bracketed as one undo step`() {
+        assertTrue(chrome.contains("onStarted = { editorViewModel.onAdjustmentStart() }"))
+        assertTrue(chrome.contains("onFinished = { editorViewModel.onAdjustmentEnd() }"))
+        assertTrue(screen.contains("if (opacityStarted) editorViewModel.onAdjustmentEnd()"))
+        assertTrue(activity.contains("onOpacityStart = { editorViewModel.onAdjustmentStart() }"))
+        assertTrue(activity.contains("onOpacityEnd = { editorViewModel.onAdjustmentEnd() }"))
+        assertFalse(activity.contains("editorViewModel.onOpacityChanged("))
+    }
+
+    @Test
+    fun `picture tools are left out without a picture`() {
+        for (id in listOf("adjust", "balance", "invert", "blend", "outline", "isolate", "lock")) {
+            val item = activity.substringAfter("id = \"design.$id\"").substringBefore("onClick")
+            assertTrue("design.$id", item.contains("disabled = noPicture"))
+        }
+    }
+
+    @Test
+    fun `AR overlays stay off the Library and Settings`() {
+        assertTrue(activity.contains("val showDiag = inAr && hudVisible &&"))
+        assertTrue(activity.contains("if (hudVisible) OffscreenIndicators("))
+    }
+
+    @Test
+    fun `a shared project file waits while frozen`() {
+        assertTrue(activity.contains("if (sharedFux != null && !shareFrozen)"))
+        assertTrue(activity.contains("outState.putParcelable(STATE_PENDING_SHARED_FUX"))
+    }
+
+    @Test
+    fun `an unreported battery current shows no row`() {
+        assertTrue(activity.contains("if (!metrics.batteryMa.isNaN())"))
+    }
+
+    @Test
+    fun `the update check is not repeated by a recreated Activity`() {
+        assertEquals(1, Regex("""UpdateChecker\.check\(""").findAll(activity).count())
+        assertTrue(activity.contains("mainViewModel.checkForUpdateOnce { UpdateChecker.check("))
+    }
+}

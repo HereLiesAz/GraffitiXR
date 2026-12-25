@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Width of the int[] `nativeGetRelocDiagnostics` packs its snapshot into (GraffitiJNI.cpp's
- * `jint vals[RELOC_DIAGNOSTICS_ARRAY_SIZE]`). Named and referenced from
+ * `kDiagnosticsCount`). Named and referenced from
  * [SlamManager.getRelocDiagnostics]'s KDoc instead of spelling the count out in prose there: that
  * count has already gone stale three times (three, four, six, nine, and now fourteen) as the array
  * grew, and `NativeMethodAritySignatureTest` asserts this constant against the array literal in
@@ -205,16 +205,32 @@ class SlamManager @Inject constructor(
     /** The loaded doodle's capture view is from another tracking world (see MobileGS::mDoodleViewStale). */
     fun markDoodleViewStale() = nativeMarkDoodleViewStale()
 
-    /** The session epoch the loaded doodle was captured in; -1 for one loaded from a project. */
-    @Volatile private var doodleViewEpoch = -1
+    /** Identity (descriptor hash) of the metric doodle last pushed to native. */
+    @Volatile private var pushedDoodle: Int? = null
+    /** The doodle this process last captured, and the session epoch it was captured in. */
+    @Volatile private var capturedDoodle: Int? = null
+    @Volatile private var capturedDoodleEpoch = -1
+    /** Between [beginDoodleReplacement] and the capture's completion; a project load never sets it. */
+    @Volatile private var capturePending = false
 
     /**
      * A doodle loaded from a project carries a capture view from the tracking world it was captured
      * in. Unless that is this session (the capture just made, reloaded), rectification waits for a
-     * lock to re-derive the view in this world.
+     * lock to re-derive the view in this world. Call after [restoreWallDoodleMetric].
      */
     fun markDoodleViewStaleUnlessCapturedThisSession() {
-        if (doodleViewEpoch != sessionEpoch) nativeMarkDoodleViewStale()
+        val capturedHere = capturedDoodleEpoch == sessionEpoch && capturedDoodle != null &&
+            capturedDoodle == pushedDoodle
+        if (!capturedHere) nativeMarkDoodleViewStale()
+    }
+
+    /**
+     * The doodle just pushed was built by a capture in this session. For the builder's later install
+     * stages, which follow the completion that recorded only the first. Never for a project load.
+     */
+    fun recordCapturedDoodle() {
+        capturedDoodle = pushedDoodle
+        capturedDoodleEpoch = sessionEpoch
     }
 
     /**
@@ -268,6 +284,7 @@ class SlamManager @Inject constructor(
         previousCaptureAnchorCam = captureAnchorCam
         captureAnchorCam = null
         awaitingNewDoodle = true
+        capturePending = true
     }
 
     private var previousCaptureAnchorCam: FloatArray? = null
@@ -279,6 +296,7 @@ class SlamManager @Inject constructor(
      * of the still-valid saved target for the rest of the session.
      */
     fun abortDoodleReplacement() {
+        capturePending = false
         if (!awaitingNewDoodle) return
         captureAnchorCam = previousCaptureAnchorCam
         awaitingNewDoodle = false
@@ -291,7 +309,13 @@ class SlamManager @Inject constructor(
      */
     fun completeDoodleReplacement(newCaptureAnchorCam: FloatArray?) {
         captureAnchorCam = newCaptureAnchorCam
-        doodleViewEpoch = sessionEpoch
+        // Only a capture's completion records what was captured here: the project loader calls this
+        // too, and its doodle's view is from whichever world it was saved in.
+        if (capturePending) {
+            capturedDoodle = pushedDoodle
+            capturedDoodleEpoch = sessionEpoch
+            capturePending = false
+        }
         awaitingNewDoodle = false
     }
 
@@ -331,12 +355,9 @@ class SlamManager @Inject constructor(
     /**
      * Why the last relocalization attempt did not publish a pose, and how far it got. See
      * [RelocDiagnostics]; the native side packs [RELOC_DIAGNOSTICS_ARRAY_SIZE] values into one int[]
-     * so the read is a consistent snapshot rather than that many racing getters. (Three separate
-     * comments used to say three, four and six; the array was six wide until 2.11 added the three
-     * backbone counts, nine until 4.6 added the three corroboration counts, and is now fourteen with
-     * the corrobGate/growOutcome reason codes below. [RELOC_DIAGNOSTICS_ARRAY_SIZE] is the number
-     * that must stay in sync with GraffitiJNI.cpp's `jint vals[...]` — see that constant's doc and
-     * `NativeMethodAritySignatureTest` for the guard.)
+     * so the read is a consistent snapshot rather than that many racing getters.
+     * [RELOC_DIAGNOSTICS_ARRAY_SIZE] must stay in sync with GraffitiJNI.cpp — see that constant's doc
+     * and `NativeMethodAritySignatureTest` for the guard.
      *
      * A short array falls back to the default [RelocDiagnostics] — whose backbone and corroboration
      * fields are the -1 "not measured" sentinel, not 0 — rather than to a partially-filled one, so
@@ -416,9 +437,8 @@ class SlamManager @Inject constructor(
     }
 
     /**
-     * Null only under allocation pressure severe enough that the native side couldn't allocate the
-     * 16-float result array (`GraffitiJNI.cpp`'s `nativeGetAnchorTransform`) — vanishingly rare, but
-     * real; callers must handle it rather than assume this can't fail.
+     * Null whenever there is no native engine, or when it could not allocate the 16-float result
+     * array (`GraffitiJNI.cpp`'s `nativeGetAnchorTransform`); callers must handle it.
      */
     fun getAnchorTransform(): FloatArray? = nativeGetAnchorTransform()
 
@@ -437,6 +457,11 @@ class SlamManager @Inject constructor(
         return fp
     }
 
+    /**
+     * Restore a doodle with no co-registration. [points3d] is three floats per descriptor row, or
+     * empty (a descriptors-only save). Native refuses anything else, and any descriptor format other
+     * than ORB or SuperPoint, by clearing its doodle so no other project's stays live.
+     */
     fun restoreWallDoodle(descriptorsData: ByteArray, rows: Int, cols: Int, type: Int, points3d: FloatArray) {
         nativeRestoreWallDoodle(descriptorsData, rows, cols, type, points3d)
     }
@@ -453,8 +478,8 @@ class SlamManager @Inject constructor(
      * persisted) — then that pass is skipped rather than run against a stale frontal frame.
      *
      * [regions] is the Phase-2 partition: one byte per 3D point, holding a `Footprint.Region`
-     * ordinal. The reloc correspondence build excludes the points tagged `INSIDE` — they sit under
-     * the artwork and decay as it is painted. **An empty array means all-backbone**, which is
+     * ordinal. Points tagged `INSIDE` or `BAND` sit under or beside the artwork; reloc matches them
+     * until their cell reads painted and locks stop seeing them. **An empty array means all-backbone**, which is
      * exactly the behaviour before Phase 2, so a legacy doodle keeps relocalizing against its
      * whole map rather than losing it. A non-empty array of the wrong length is rejected native-side
      * rather than silently truncating, because the partition is indexed by point.
@@ -465,6 +490,7 @@ class SlamManager @Inject constructor(
         viewMatrix: FloatArray = FloatArray(0),
         regions: ByteArray = ByteArray(0),
     ) {
+        pushedDoodle = descriptorsData.contentHashCode()
         nativeRestoreWallDoodleMetric(
             descriptorsData, rows, cols, type, points3d, anchorMatrix, intrinsics, viewMatrix,
             regions,
@@ -482,6 +508,8 @@ class SlamManager @Inject constructor(
         nativeClearWallDoodle()
         // No doodle left to be stale against; reloc has nothing to match either way.
         awaitingNewDoodle = false
+        capturePending = false
+        pushedDoodle = null
     }
 
     /** Restore the persistent wall feature map into native (Phase 2a: stored; matched in Phase 2b). */
@@ -779,20 +807,16 @@ class SlamManager @Inject constructor(
     fun setSelfGrowEnabled(enabled: Boolean) = nativeSetSelfGrowEnabled(enabled)
 
     /**
-     * `EVALUATION.md` §3.1 / `IMPLEMENTATION.md` 6a.4 — fix OpenCV's RNG so a replayed eval run is
-     * reproducible. **Evaluation only.**
+     * `EVALUATION.md` §3.1 / `IMPLEMENTATION.md` 6a.4 — set OpenCV's global `cv::theRNG()` to
+     * [seed] before each reloc PnP solve. **Evaluation only.**
      *
-     * `solvePnPRansac` draws random samples, so two replays of the same recording can disagree, and
-     * an A/B of two parameter values then reports RANSAC variance as a parameter effect. §3.1 calls
-     * this out as "the single most common way a tuning exercise produces confident nonsense".
+     * This does not change the PnP result: `cv::solvePnPRansac` seeds its own generator identically
+     * on every call, so the same input already gives the same solve. It only pins draws by code that
+     * does use `theRNG()`.
      *
      * A **negative** seed means "leave the RNG alone" and is the default, so this is inert unless an
      * eval run turns it on. [setEvalRngSeedIfDebuggable] is the safer entry point; call this one
      * only from code that has already established it is not a release build.
-     *
-     * Note the seed is applied immediately before every PnP solve rather than once at start-up: the
-     * reloc thread shares the global `cv::theRNG()` with other consumers, so a single seeding would
-     * drift as soon as anything else drew from it.
      */
     fun setEvalRngSeed(seed: Long) = nativeSetEvalRngSeed(seed)
 
@@ -800,9 +824,7 @@ class SlamManager @Inject constructor(
      * [setEvalRngSeed], but a no-op unless [debuggable] is true — the guard that keeps 6a.4's
      * "must be inert in release builds" true at the call site rather than by convention.
      *
-     * Pass `BuildConfig.DEBUG` (or the app's own debuggable check). A fixed RANSAC seed shipped to
-     * users would make every device draw the identical sample sequence forever, which is a
-     * behaviour change and not an evaluation affordance.
+     * Pass `BuildConfig.DEBUG` (or the app's own debuggable check).
      */
     fun setEvalRngSeedIfDebuggable(seed: Long, debuggable: Boolean) {
         if (debuggable) nativeSetEvalRngSeed(seed)

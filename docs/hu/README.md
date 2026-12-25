@@ -17,12 +17,12 @@ Csak a móka kedvéért beépítettem a nem AR-alapú képrétegzési funkciót 
 Ezen kívül pedig ott van egy tisztességes, a témához illő tervezőeszköz-csomag az egyetlen elhelyezendő kép előkészítéséhez — tónus, színegyensúly, körvonal-kinyerés, téma-elkülönítés. Több kép egybe rendezése a társ-tervezőalkalmazás feladata, nem ezé. Folytathatnám, de úgy érzem, már így is eleget mondtam.
 
 ## Főbb jellemzők
-*   **Elsősorban Offline:** Nincs felhőfüggőség semmihez, amit az alkalmazás csinál — a követés, a renderelés és a tervezési munka is helyben történik. Az egyetlen dolog, ami valaha elhagyja az eszközt, egy hibajelentés, és az is opt-in, alapértelmezetten kikapcsolt (Beállítások > Hibajelentések); lásd [`docs/hu/PRIVACY_POLICY.md`](PRIVACY_POLICY.md).
+*   **Elsősorban Offline:** A követés, a renderelés és a tervezés az eszközön fut, fiók és saját szerverünk nélkül. Ami elhagyja az eszközt: ARCore-eszközökön, amint megjelölöd a fal széleit, a Cloud Anchors a fal vizuális jellemzőadatait küldi a Google-nek (automatikusan, beállítás nélkül); indításkor az alkalmazás a Google Playen vagy a GitHubon keres újabb verziót; a Co-op mód a projektet a párosított eszközre küldi; a hibajelentés pedig csak oda kerül, ahová te megosztod. [`docs/hu/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Ujjlenyomat-alapú Újralokalizáció:** egy C++17 natív OpenCV pipeline (ORB/SuperPoint leírók + PnP/RANSAC) ujjlenyomatot készít a falra rajzolt jelekről, és követésvesztés után visszapattantja a rétegzést — teljesen offline, helyiség-előszkennelés nélkül.
 *   **Zsebre Kész (kísérleti, alapértelmezetten bekapcsolva):** a sodródás-korrekció, az önbővülő ujjlenyomat (hogy a visszapattanás túlélje, ha az eredeti referenciát lefestik) és a tartós faljellemző-térkép az első indítástól aktív; mindegyik kikapcsolható az AR diagnosztikai panelen (a választás megmarad). Egyiket sem validálták még valós hardveren — lásd [Teleologikus SLAM](../TELEOLOGICAL_SLAM.md).
 *   **Kétlencsés Tudatosság:** automatikusan kiválasztja a hardveres sztereó mélységet azokon az eszközökön, amelyek ezt biztosítják; más eszközök az ARCore monokuláris pózbecslésével követnek, külön mélységadat nélkül.
-*   **Co-op Mód:** titkosított, QR-kóddal párosított munkamenet-megosztás, így egy közreműködő élőben figyelheti a host vásznát AR-ben. Jelenleg csak host → guest irányban működik — a vendég saját szerkesztései még nem szinkronizálódnak vissza.
-*   **AzNavRail Felület:** hüvelykujjal vezérelt, egykezes navigáció művészeknek, akik festékszóróval a kezükben dolgoznak.
+*   **Co-op Mód:** titkosított, QR-kóddal párosított munkamenet-megosztás, így egy közreműködő élőben figyelheti a host vásznát AR-ben. A vendég szerkesztései nyugtázott, visszavonható műveletként jutnak vissza a hosthoz (v10-es protokoll).
+*   **Fázissáv:** Kép · Elhelyezés · Festés és egy eszközlap a képernyő alján, hüvelykujjal elérhetően, festékszóróval a kézben is.
 
 ## Módok
 *   **AR Falfestmény:** A digitális koncepciók fizikai felületekhez rögzítésének fő precíziós eszköze, a fenti ujjlenyomat-alapú újralokalizátorral követve. Azon kevés eszközön, ahol nincs ARCore, a ráhelyezett kép ehelyett egy, a falra rajzolt alakzatot követ ugyanazzal az OpenCV pipeline-nal (CameraX + SphereSLAM, csak síkban).
@@ -41,7 +41,7 @@ Szigorúan szétválasztott, többmodulos Clean Architecture:
 *   `:feature:editor` — Egyetlen kép manipulálása és módosításai.
 *   `:feature:dashboard` — Projektkönyvtár, onboarding és beállítások.
 *   `:core:nativebridge` — Natív C++ motor (`MobileGS`), JNI híd és újralokalizációs szálak. Maga az OpenCV egy Maven Central függőség (`org.opencv:opencv`), nem egy becsomagolt modul.
-*   `:android_collaboration_module` — peer-to-peer hálózat a Co-op Módhoz (host → guest; lásd a Főbb jellemzők fenti szakaszát).
+*   `:android_collaboration_module` — peer-to-peer hálózat a Co-op Módhoz (host ↔ guest; lásd a Főbb jellemzők fenti szakaszát).
 *   `:core:data` / `:core:domain` / `:core:common` — Egységes adatréteg és viselhető eszköz absztrakció.
 *   `:core:design` — Megosztott Compose design rendszer (újrafelhasználható vezérlők és overlay-ek).
 

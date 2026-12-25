@@ -15,6 +15,18 @@ import org.junit.Test
 class HomographyOverlayRendererTest {
 
     @Test
+    fun `a recreated GL context gets the latest artwork again`() {
+        val mailbox = TextureUpdateMailbox()
+        val bitmap = io.mockk.mockk<android.graphics.Bitmap>()
+        mailbox.replace(bitmap)
+        mailbox.take()
+        mailbox.requeue()
+        org.junit.Assert.assertSame(bitmap, (mailbox.take() as TextureUpdateCommand.Replace).bitmap)
+        org.junit.Assert.assertNull(mailbox.take())
+    }
+
+
+    @Test
     fun `texture mailbox clear wins when it is the latest command`() {
         val mailbox = TextureUpdateMailbox()
         val bitmap = mockk<Bitmap>(relaxed = true)

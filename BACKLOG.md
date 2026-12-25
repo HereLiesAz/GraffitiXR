@@ -558,7 +558,7 @@ device, no ARCore) and a half-built AR interaction is worse than a documented pl
 ### Phase 7 — Test backfill
 
 **Infra decided and built (2026-10-08):** a host-native GoogleTest target
-(`core/nativebridge/src/test/cpp`, `tools/run_native_host_tests.sh`, wired into Android CI) and
+(`core/nativebridge/src/test/cpp`, `tools/run_native_host_tests.sh`; it was wired into Android CI, which has since been deleted, so no CI runs it) and
 Robolectric for `:core:common`. Instrumented (`androidTest`/emulator) tests remain unbuilt. See
 `docs/testing.md` §2. Per-item status below; the original "blocked" analysis is kept under each.
 

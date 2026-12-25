@@ -28,8 +28,9 @@ import java.util.EnumSet
  *
  * Protocol: bind, then send [MSG_RUN_PROBE] with `replyTo` set. The service runs a short forced-stereo
  * session on a worker thread and replies with [MSG_RESULT] whose `arg1` is [RESULT_CAPABLE],
- * [RESULT_INCAPABLE], or [RESULT_CAMERA_UNAVAILABLE] (the camera could not be opened — no verdict;
- * the client must not persist anything and retries on the next AR entry).
+ * [RESULT_INCAPABLE], [RESULT_CAMERA_UNAVAILABLE] (the camera could not be opened) or
+ * [RESULT_INCONCLUSIVE] (the run ended without learning anything about the lenses). The last two are
+ * no verdict: the client must not persist anything.
  *
  * What the verdict does and does not prove. ARCore exposes no per-frame "this depth came from the
  * second lens" signal: `DepthMode.AUTOMATIC` fuses whatever sources the session has, and on a mono
@@ -57,21 +58,34 @@ class StereoProbeService : Service() {
         const val RESULT_CAPABLE = 1
         /** The camera could not be opened (another client held it). Not a verdict — do not persist. */
         const val RESULT_CAMERA_UNAVAILABLE = 2
+        /** Never tracked, threw, or was stopped. Not a verdict — do not persist. */
+        const val RESULT_INCONCLUSIVE = 3
+
+        /**
+         * The `stereoCapability` value to persist for a probe [result], or null for "no verdict —
+         * persist nothing" (camera could not be opened, or the run was inconclusive).
+         */
+        internal fun persistedCapabilityFor(result: Int): Int? = when (result) {
+            RESULT_CAPABLE -> 1
+            RESULT_INCAPABLE -> 0
+            else -> null
+        }
+
+        /**
+         * The result of a run whose window closed without a depth map. Only a session that tracked and
+         * still gave no depth says something about the lenses; a phone set down on a table does not.
+         */
+        internal fun timedOutResult(reachedTracking: Boolean): Int =
+            if (reachedTracking) RESULT_INCAPABLE else RESULT_INCONCLUSIVE
+
+        /** True while the probe may go on pumping frames (and so holding the camera). */
+        internal fun shouldKeepProbing(nowMs: Long, deadlineMs: Long, stopped: Boolean): Boolean =
+            !stopped && nowMs < deadlineMs
 
         /**
          * True only when the session's ACTIVE camera config reports it is using the stereo camera.
          * Pure so the decision is unit-testable without a device.
          */
-        /**
-         * The `stereoCapability` value to persist for a probe [result], or null for "no verdict —
-         * persist nothing and probe again on the next AR entry" (camera could not be opened).
-         */
-        internal fun persistedCapabilityFor(result: Int): Int? = when (result) {
-            RESULT_CAPABLE -> 1
-            RESULT_CAMERA_UNAVAILABLE -> null
-            else -> 0
-        }
-
         internal fun isDualLensStreamInForce(usage: CameraConfig.StereoCameraUsage?): Boolean =
             usage == CameraConfig.StereoCameraUsage.REQUIRE_AND_USE
         /**
@@ -85,6 +99,8 @@ class StereoProbeService : Service() {
 
     private lateinit var worker: HandlerThread
     private lateinit var workerHandler: Handler
+    /** Set when the client unbinds: the running probe stops and releases the camera. */
+    @Volatile private var stopped = false
 
     private val incoming = Messenger(Handler(Looper.getMainLooper()) { msg ->
         if (msg.what == MSG_RUN_PROBE) {
@@ -113,6 +129,8 @@ class StereoProbeService : Service() {
     override fun onBind(intent: Intent?): IBinder = incoming.binder
 
     override fun onDestroy() {
+        // quitSafely() does not interrupt the runnable already running; the flag does.
+        stopped = true
         worker.quitSafely()
         super.onDestroy()
     }
@@ -121,12 +139,14 @@ class StereoProbeService : Service() {
      * Blocking probe. Returns [RESULT_CAPABLE] iff the session confirms the dual-lens stream is in
      * force AND, under it, reaches TRACKING and produces a populated depth image within the timeout
      * (see the class doc for what that does and does not prove). [RESULT_CAMERA_UNAVAILABLE] when the
-     * camera could not be opened at all; [RESULT_INCAPABLE] otherwise.
+     * camera could not be opened at all; [RESULT_INCONCLUSIVE] when it never tracked, threw or was
+     * stopped; [RESULT_INCAPABLE] otherwise.
      */
     private fun runStereoProbe(): Int {
         var egl: ProbeEgl? = null
         var probe: Session? = null
         try {
+            if (stopped) return RESULT_INCONCLUSIVE
             probe = Session(this)
             // No Depth API support means there is no depth to triangulate from the lenses, period.
             if (!probe.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) {
@@ -178,12 +198,12 @@ class StereoProbeService : Service() {
             // Monotonic clock: a wall-clock jump (NTP sync) must not extend or truncate the window.
             val deadline = android.os.SystemClock.elapsedRealtime() + PROBE_TIMEOUT_MS
             var reachedTracking = false
-            while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            while (shouldKeepProbing(android.os.SystemClock.elapsedRealtime(), deadline, stopped)) {
                 val frame = try {
                     probe.update()
                 } catch (e: Exception) {
                     Timber.w(e, "ARDIAG depth-triangulation probe: update() failed")
-                    return RESULT_INCAPABLE
+                    return RESULT_INCONCLUSIVE
                 }
                 // No Thread.sleep here: UpdateMode.BLOCKING already paces update() to the camera frame
                 // rate, so the loop runs at full ~30fps. An explicit sleep would halve that and shrink
@@ -207,14 +227,15 @@ class StereoProbeService : Service() {
                     Timber.w(e, "ARDIAG depth-triangulation probe: depth acquire failed")
                 }
             }
+            if (stopped) return RESULT_INCONCLUSIVE
             Timber.i(
                 "ARDIAG depth-triangulation probe: tracking=$reachedTracking but no valid depth map " +
-                    "within ${PROBE_TIMEOUT_MS}ms -> incapable"
+                    "within ${PROBE_TIMEOUT_MS}ms"
             )
-            return RESULT_INCAPABLE
+            return timedOutResult(reachedTracking)
         } catch (e: Exception) {
-            Timber.w(e, "ARDIAG depth-triangulation probe: setup failed -> incapable")
-            return RESULT_INCAPABLE
+            Timber.w(e, "ARDIAG depth-triangulation probe: setup failed -> inconclusive")
+            return RESULT_INCONCLUSIVE
         } finally {
             try { probe?.pause() } catch (_: Exception) {}
             try { probe?.close() } catch (_: Exception) {}

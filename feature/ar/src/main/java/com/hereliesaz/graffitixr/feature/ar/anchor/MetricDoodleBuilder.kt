@@ -6,26 +6,19 @@ import com.hereliesaz.graffitixr.nativebridge.SlamManager
 import org.opencv.android.Utils
 import org.opencv.core.KeyPoint
 import org.opencv.core.Mat
-import org.opencv.core.MatOfDMatch
 import org.opencv.core.MatOfKeyPoint
-import org.opencv.features.DescriptorMatcher
 import org.opencv.features.ORB
 import org.opencv.imgproc.Imgproc
 import com.hereliesaz.sphereslam.math.RigidMath
 import com.hereliesaz.sphereslam.reloc.MetricMarks
 
 /**
- * Builds a wall doodle from two camera keyframes by triangulation — the depth-off path. Detects
- * ORB on both views, matches with a Lowe ratio test, triangulates the matches into metric 3D via
- * SphereSLAM's [MetricMarks.triangulateTwoView], and hands the result to the native
- * engine through [SlamManager.restoreWallDoodleMetric].
+ * Builds a wall doodle from one capture: detects features (SuperPoint first, ORB fallback) and
+ * back-projects them onto the tracked wall plane in metres, then hands the result to the native
+ * engine through [SlamManager.restoreWallDoodleMetric]. No second view, no ML depth.
  *
- * The artist's natural step-in / step-back supplies the baseline; no second lens, no ML depth. Points
- * land in keyframe-0's CV camera frame with the anchor pose attached, so they relocalize through the
- * same PnP/PoseFusion path as a depth-built doodle.
- *
- * ORB (CV_8U) descriptors are used deliberately: the native reloc thread only takes the SuperPoint
- * path when the stored descriptors are CV_32F, so CV_8U keeps both ends on ORB and consistent.
+ * ORB (CV_8U) descriptors are used deliberately as the fallback: the native reloc thread only takes
+ * the SuperPoint path when the stored descriptors are CV_32F, so CV_8U keeps both ends on ORB.
  */
 object MetricDoodleBuilder {
 
@@ -42,130 +35,6 @@ object MetricDoodleBuilder {
         return out
     }
 
-    /** One captured view: grayscale image, its ARCore/GL world→camera view, and pinhole intrinsics. */
-    class Keyframe(
-        val gray: Mat,
-        val glView: FloatArray,
-        val fx: Float, val fy: Float, val cx: Float, val cy: Float,
-    )
-
-    /**
-     * Detect, match, triangulate, and ingest. Returns a persistable [Doodle] (descriptors +
-     * keyframe-0-frame 3D points), or null if the geometry was too weak — too few matches survived
-     * triangulation/reprojection filtering. The result is also committed to the live native engine.
-     *
-     * @param anchorModel the anchor's world pose (column-major 4x4) at keyframe-0's time.
-     */
-    fun build(
-        slam: SlamManager,
-        kf0: Keyframe,
-        kf1: Keyframe,
-        anchorModel: FloatArray,
-        minPoints: Int = 20,
-        ratio: Float = 0.75f,
-    ): Doodle? {
-        val matched = detectAndMatch(kf0.gray, kf1.gray, ratio) ?: return null
-        return assemble(slam, matched, kf0.glView, kf1.glView,
-            floatArrayOf(kf0.fx, kf0.fy, kf0.cx, kf0.cy), anchorModel, minPoints)
-    }
-
-    /** Triangulate a Matched set into metric 3D, ingest it, and return the persistable Doodle. */
-    private fun assemble(
-        slam: SlamManager, matched: Matched,
-        glView0: FloatArray, glView1: FloatArray, intr0: FloatArray,
-        anchorModel: FloatArray, minPoints: Int,
-    ): Doodle? {
-        try {
-            val cv0 = RigidMath.glViewToCv(glView0)
-            val cv1 = RigidMath.glViewToCv(glView1)
-            val tri = MetricMarks.triangulateTwoView(matched.corrs, cv0, cv1, intr0[0], intr0[1], intr0[2], intr0[3])
-            if (tri.count < minPoints) return null
-
-            // Center the AR overlay on the marks (their centroid), not the screen-center anchor.
-            val markCenterLocal = marksCentroidLocal(tri.points, cv0, anchorModel)
-            slam.overlayMarkCenterLocal = markCenterLocal
-
-            // Keep the rows of frame-0's descriptors (and the frame-0 keypoints) whose match survived.
-            val keptDesc = Mat(tri.count, matched.descriptors.cols(), matched.descriptors.type())
-            val keypoints = ArrayList<KeyPoint>(tri.count)
-            for ((dst, src) in tri.kept.withIndex()) {
-                matched.descriptors.row(src).copyTo(keptDesc.row(dst))
-                val c = matched.corrs[src]
-                keypoints.add(KeyPoint(c.u0, c.v0, 7f))
-            }
-            val type = keptDesc.type()
-            val rows = keptDesc.rows(); val cols = keptDesc.cols()
-            val bytes: ByteArray
-            if (type == org.opencv.core.CvType.CV_32F) {
-                val floats = FloatArray(rows * cols)
-                keptDesc.get(0, 0, floats)
-                val buffer = java.nio.ByteBuffer.allocate(floats.size * 4).order(java.nio.ByteOrder.nativeOrder())
-                buffer.asFloatBuffer().put(floats)
-                bytes = buffer.array()
-            } else {
-                bytes = ByteArray(rows * cols * keptDesc.elemSize().toInt())
-                keptDesc.get(0, 0, bytes)
-            }
-            keptDesc.release()
-
-            // New capture = new doodle frame: no capture view here to relate it to the old one, so
-            // paint marks and the map go; area progress (design-relative) stays.
-            slam.carryDoodleFrameState(null)
-            slam.restoreWallDoodleMetric(
-                bytes, rows, cols, type, tri.points, anchorModel, intr0,
-            )
-            return Doodle(
-                keypoints, tri.points.toList(), bytes, rows, cols, type,
-                markCenterLocal = markCenterLocal?.toList() ?: emptyList(),
-            )
-        } finally {
-            matched.descriptors.release()
-        }
-    }
-
-    /**
-     * Bitmap convenience overload: converts each view to grayscale and builds. The two intrinsics
-     * (fx,fy,cx,cy) must describe the same pixel frame as the bitmaps; pass the two views' ARCore
-     * world→camera matrices and the anchor's world pose at keyframe-0's time.
-     */
-    fun build(
-        slam: SlamManager,
-        bitmap0: Bitmap, glView0: FloatArray, intr0: FloatArray,
-        bitmap1: Bitmap, glView1: FloatArray, intr1: FloatArray,
-        anchorModel: FloatArray,
-        minPoints: Int = 20,
-    ): Doodle? {
-        // Prefer SuperPoint (learned, far more robust to viewpoint/illumination) so the depth-off
-        // doodle is CV_32F and the reloc thread runs its SuperPoint path. Falls back to ORB if the
-        // model isn't loaded or the SuperPoint match/triangulation is too weak — strictly never-worse.
-        val sp = matchSuperPoint(slam, bitmap0, bitmap1, 0.75f)
-        if (sp != null) {
-            val fp = assemble(slam, sp, glView0, glView1, intr0, anchorModel, minPoints)
-            if (fp != null) return fp
-        }
-
-        val gray0 = toGray(bitmap0)
-        val gray1 = toGray(bitmap1)
-        try {
-            val kf0 = Keyframe(gray0, glView0, intr0[0], intr0[1], intr0[2], intr0[3])
-            val kf1 = Keyframe(gray1, glView1, intr1[0], intr1[1], intr1[2], intr1[3])
-            return build(slam, kf0, kf1, anchorModel, minPoints)
-        } finally {
-            gray0.release(); gray1.release()
-        }
-    }
-
-    /**
-     * Single-capture path: build the wall doodle from ONE view by back-projecting detected
-     * features onto a known wall plane (the green ARCore plane, whose metric pose ARCore has already
-     * solved). No triangulation, no second view. Detects SuperPoint first (CV_32F → reloc runs its
-     * SuperPoint path), falls back to ORB. Returns null if too few features hit the plane.
-     *
-     * @param glView the capture's ARCore/GL world→camera matrix.
-     * @param planePointWorld a point on the wall plane in world space (e.g. plane centre).
-     * @param planeNormalWorld the wall plane normal in world space.
-     * @param anchorModel the anchor's world pose (column-major 4x4) at capture time.
-     */
     /**
      * How a [buildSingle] attempt went, so a failure can say what was actually short instead of a
      * generic "not enough texture". Reset at the start of each attempt.
@@ -227,6 +96,16 @@ object MetricDoodleBuilder {
 
 
     /**
+     * Single-capture path: build the wall doodle from ONE view by back-projecting detected
+     * features onto a known wall plane (the green ARCore plane, whose metric pose ARCore has already
+     * solved). No triangulation, no second view. Detects SuperPoint first (CV_32F → reloc runs its
+     * SuperPoint path), falls back to ORB. Returns null if too few features hit the plane.
+     *
+     * @param glView the capture's ARCore/GL world→camera matrix.
+     * @param planePointWorld a point on the wall plane in world space (e.g. plane centre).
+     * @param planeNormalWorld the wall plane normal in world space.
+     * @param anchorModel the anchor's world pose (column-major 4x4) at capture time.
+     *
      * @param rotationDeg `rotationNeeded` for this capture — the angle the caller already applied
      *   to [bitmap] and to [intr]. The view is rotated to match (`IMPLEMENTATION.md` Phase 0,
      *   convention B); passing 0 while handing in rotated pixels reinstates the `PAPER.md` §8
@@ -255,6 +134,8 @@ object MetricDoodleBuilder {
             com.hereliesaz.graffitixr.common.model.DoodleFeatures.DEFAULT,
     ): Doodle? {
         lastDetected = 0; lastPlaced = 0; lastRequired = minPoints
+        // One per capture, shared by every install stage and both detector passes.
+        val carry = CaptureCarry(slam::carryDoodleFrameState)
         // Convention B: the bitmap and intrinsics arrived in display orientation, so the view goes
         // there too. This is the fix for PAPER.md §8 — previously `glViewToCv(glView)`, which left
         // display-frame rays intersecting a sensor-frame plane.
@@ -269,7 +150,7 @@ object MetricDoodleBuilder {
                 while (i + 1 < pos.size) { pixels.add(Pixel(pos[i], pos[i + 1])); i += 2 }
                 val (basePixels, baseDescs) = applyMask(mask, bitmap, pixels, descs)
                 val early = EarlyInstall(slam, cvView, intr, planePointWorld, planeNormalWorld, anchorModel,
-                    minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height)
+                    minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry)
                 // Install the photo's own features straight away so relocalization starts now; the
                 // close-ups below only add to it.
                 if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap)
@@ -281,7 +162,7 @@ object MetricDoodleBuilder {
                 }
                 if (baseDescs !== descs && baseDescs !== mDescs) baseDescs.release()
                 val fp = try {
-                    ingestSingle(slam, mDescs, mPixels, cvView, intr,
+                    ingestSingle(slam, carry, mDescs, mPixels, cvView, intr,
                         planePointWorld, planeNormalWorld, anchorModel, minPoints, glView, rotationDeg,
                         markCenterOverride = early.markCenter,
                         pinMask = mask, photoW = bitmap.width, photoH = bitmap.height)
@@ -315,7 +196,7 @@ object MetricDoodleBuilder {
             val pixels = kp.toArray().map { Pixel(it.pt.x.toFloat(), it.pt.y.toFloat()) }
             val (basePixels, baseDescs) = applyMask(mask, bitmap, pixels, d)
             val early = EarlyInstall(slam, cvView, intr, planePointWorld, planeNormalWorld, anchorModel,
-                minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height)
+                minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry)
             if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap)
             val (mPixels, mDescs) = withCloseUps(bitmap, mask, basePixels, baseDescs, features.closeUps,
                 onQuickSet = { p, dd -> early.install(p, dd) }, firstStage = 2, stages = 3, stepsBefore = 1,
@@ -324,7 +205,7 @@ object MetricDoodleBuilder {
             }
             if (baseDescs !== d && baseDescs !== mDescs) baseDescs.release()
             try {
-                return ingestSingle(slam, mDescs, mPixels, cvView, intr,
+                return ingestSingle(slam, carry, mDescs, mPixels, cvView, intr,
                     planePointWorld, planeNormalWorld, anchorModel, minPoints, glView, rotationDeg,
                     markCenterOverride = early.markCenter,
                     pinMask = mask, photoW = bitmap.width, photoH = bitmap.height)
@@ -349,13 +230,19 @@ object MetricDoodleBuilder {
         private val anchorModel: FloatArray, private val minPoints: Int,
         private val glView: FloatArray, private val rotationDeg: Int,
         private val pinMask: Bitmap?, private val photoW: Int, private val photoH: Int,
+        private val carry: CaptureCarry,
     ) {
         var markCenter: FloatArray? = null
             private set
 
         /** Stage 1 of 3: the photo's own features. Reports itself, since the close-ups report the rest. */
         fun installBase(pixels: List<Pixel>, descs: Mat, photo: Bitmap) {
-            val total = 1 + CloseUpFeatures.views(photo.width, photo.height).size
+            // The same crop list the close-up pass will walk: zoom cap from the capture distance.
+            val total = 1 + CloseUpFeatures.viewCount(
+                photo.width, photo.height,
+                CloseUpFeatures.maxZoomFor(captureDistanceMeters(glView, planePointWorld, planeNormalWorld)),
+                pixelArray(pixels),
+            )
             DoodleBuildProgress.set(DoodleBuildProgress.Step(1, 3, 0, 1, 0, total))
             install(pixels, descs)
             DoodleBuildProgress.set(DoodleBuildProgress.Step(1, 3, 1, 1, 1, total))
@@ -363,7 +250,7 @@ object MetricDoodleBuilder {
 
         fun install(pixels: List<Pixel>, descs: Mat) {
             val savedRefusal = lastRefusalReason
-            val fp = ingestSingle(slam, descs, pixels, cvView, intr, planePointWorld, planeNormalWorld,
+            val fp = ingestSingle(slam, carry, descs, pixels, cvView, intr, planePointWorld, planeNormalWorld,
                 anchorModel, minPoints, glView, rotationDeg, markCenterOverride = markCenter,
                 pinMask = pinMask, photoW = photoW, photoH = photoH)
             // A short first install is not a refusal: the final pass reports the real outcome.
@@ -372,11 +259,6 @@ object MetricDoodleBuilder {
         }
     }
 
-    /**
-     * [pixels]/[descs] followed by the photo's close-up features ([CloseUpFeatures]) found by
-     * [detect] (the same detector, so the descriptors match), kept to [mask]. Returns the inputs
-     * unchanged when there are none; otherwise a new descriptor Mat the caller must release.
-     */
     /**
      * The camera's distance to the wall plane at capture, metres (ARCore world units): the camera
      * centre `-Rᵀt` of the column-major GL world-to-view [glView], measured along [normal] from
@@ -392,6 +274,11 @@ object MetricDoodleBuilder {
         return kotlin.math.abs(d)
     }
 
+    /**
+     * [pixels]/[descs] followed by the photo's close-up features ([CloseUpFeatures]) found by
+     * [detect] (the same detector, so the descriptors match), kept to [mask]. Returns the inputs
+     * unchanged when there are none; otherwise a new descriptor Mat the caller must release.
+     */
     private fun withCloseUps(
         bitmap: Bitmap, mask: Bitmap?, pixels: List<Pixel>, descs: Mat, enabled: Boolean,
         /**
@@ -490,13 +377,14 @@ object MetricDoodleBuilder {
     /** Back-project the detected pixels onto the plane, keep the descriptors that hit, ingest. */
     private fun ingestSingle(
         slam: SlamManager,
+        carry: CaptureCarry,
         descAll: Mat,
         pixels: List<Pixel>,
         cvView: FloatArray, intr: FloatArray,
         planePointWorld: FloatArray, planeNormalWorld: FloatArray,
         anchorModel: FloatArray, minPoints: Int,
         // GL-convention capture view, handed to native so the reloc thread can pre-cancel
-        // oblique-vs-frontal distortion. Null on the two-keyframe path, which has no single view.
+        // oblique-vs-frontal distortion.
         glView: FloatArray? = null,
         /** rotationNeeded for this capture; rotates [glView] to match the points. See 0.10. */
         rotationDeg: Int = 0,
@@ -578,8 +466,10 @@ object MetricDoodleBuilder {
         // homography rotated by R_z. Note the GL sign is NEGATED — see glViewDisplayOriented.
         // New capture = new doodle frame. A fresh lock of the old Doodle relates the two, so the
         // paint marks and map are carried across (native), not thrown away; area progress stays.
+        // Once per capture, before its first install: that install drops the old lock, so a second
+        // carry would have nothing to relate the frames with (or only a stale one).
         val captureView = glView?.let { MetricMarks.glViewDisplayOriented(it, rotationDeg) }
-        slam.carryDoodleFrameState(captureView)
+        carry.once(captureView)
         slam.restoreWallDoodleMetric(
             bytes, rows, cols, type, res.points, anchorModel, intr,
             viewMatrix = captureView ?: FloatArray(0),
@@ -597,6 +487,7 @@ object MetricDoodleBuilder {
         // doodle is the same wrong-frame composition the replacement gate exists to prevent.
         // This is also what lowers `awaitingNewDoodle` -- the new doodle AND the new pose
         // are both in place only here.
+        slam.recordCapturedDoodle()
         slam.completeDoodleReplacement(anchorCam.copyOf())
         return Doodle(
             keypoints, res.points.toList(), bytes, rows, cols, type,
@@ -609,36 +500,6 @@ object MetricDoodleBuilder {
             captureAnchorCam = anchorCam.toList(),
             pinned = if (pinnedKept.any { it.toInt() != 0 }) pinnedKept else ByteArray(0),
         )
-    }
-
-    /** SuperPoint detect (native, CLAHE'd) on both views + L2 ratio match → Matched (CV_32F descs). */
-    private fun matchSuperPoint(slam: SlamManager, bitmap0: Bitmap, bitmap1: Bitmap, ratio: Float): Matched? {
-        val sp0 = unpackSuperPoint(slam.detectSuperPoint(bitmap0)) ?: return null
-        val sp1 = unpackSuperPoint(slam.detectSuperPoint(bitmap1)) ?: return null
-        val (pos0, d0) = sp0
-        val (pos1, d1) = sp1
-        try {
-            val matcher = DescriptorMatcher.create(DescriptorMatcher.BRUTEFORCE) // L2 for float descriptors
-            val knn = ArrayList<MatOfDMatch>()
-            matcher.knnMatch(d0, d1, knn, 2)
-            val corrs = ArrayList<MetricMarks.Corr>(knn.size)
-            val rows = ArrayList<Int>(knn.size)
-            for (mm in knn) {
-                val m = mm.toArray()
-                if (m.size < 2) continue
-                if (m[0].distance < ratio * m[1].distance) {
-                    val q = m[0].queryIdx; val t = m[0].trainIdx
-                    corrs.add(MetricMarks.Corr(pos0[2 * q], pos0[2 * q + 1], pos1[2 * t], pos1[2 * t + 1]))
-                    rows.add(q)
-                }
-            }
-            if (corrs.isEmpty()) return null
-            val desc = Mat(corrs.size, d0.cols(), d0.type())
-            for ((dst, src) in rows.withIndex()) d0.row(src).copyTo(desc.row(dst))
-            return Matched(corrs, desc)
-        } finally {
-            d0.release(); d1.release()
-        }
     }
 
     /** Unpack the native [n, dim, (u,v)*n, descriptors] array into (positions, CV_32F descriptor Mat). */
@@ -714,51 +575,15 @@ object MetricDoodleBuilder {
         rgba.release()
         return gray
     }
+}
 
-    private class Matched(val corrs: List<MetricMarks.Corr>, val descriptors: Mat)
+/** Carries the old doodle's paint marks and map into a new capture's frame on the first install only. */
+internal class CaptureCarry(private val carry: (FloatArray?) -> Unit) {
+    private var done = false
 
-    /** ORB detect + ratio-tested BF-Hamming match. descriptors[i] is frame-0's descriptor for corrs[i]. */
-    private fun detectAndMatch(gray0: Mat, gray1: Mat, ratio: Float): Matched? {
-        val orb = ORB.create(1500)
-        // Illumination-normalize identically to the native reloc path (CLAHE 2.0 / 8x8) so this
-        // triangulated doodle's descriptors match the live frame's under light/color changes.
-        // CLAHE doesn't move pixels, so keypoint positions (used for triangulation) are unaffected.
-        val clahe = Imgproc.createCLAHE(2.0, org.opencv.core.Size(8.0, 8.0))
-        val n0 = Mat(); val n1 = Mat()
-        clahe.apply(gray0, n0); clahe.apply(gray1, n1)
-        val kp0 = MatOfKeyPoint(); val kp1 = MatOfKeyPoint()
-        val d0 = Mat(); val d1 = Mat()
-        try {
-            orb.detectAndCompute(n0, Mat(), kp0, d0)
-            orb.detectAndCompute(n1, Mat(), kp1, d1)
-            n0.release(); n1.release()
-            if (d0.empty() || d1.empty()) return null
-
-            val matcher = DescriptorMatcher.create(DescriptorMatcher.BRUTEFORCE_HAMMING)
-            val knn = ArrayList<MatOfDMatch>()
-            matcher.knnMatch(d0, d1, knn, 2)
-
-            val pts0 = kp0.toArray()
-            val pts1 = kp1.toArray()
-            val corrs = ArrayList<MetricMarks.Corr>(knn.size)
-            val rows = ArrayList<Int>(knn.size)
-            for (mm in knn) {
-                val m = mm.toArray()
-                if (m.size < 2) continue
-                if (m[0].distance < ratio * m[1].distance) {
-                    val p0 = pts0[m[0].queryIdx].pt
-                    val p1 = pts1[m[0].trainIdx].pt
-                    corrs.add(MetricMarks.Corr(p0.x.toFloat(), p0.y.toFloat(), p1.x.toFloat(), p1.y.toFloat()))
-                    rows.add(m[0].queryIdx)
-                }
-            }
-            if (corrs.isEmpty()) return null
-
-            val desc = Mat(corrs.size, d0.cols(), d0.type())
-            for ((dst, src) in rows.withIndex()) d0.row(src).copyTo(desc.row(dst))
-            return Matched(corrs, desc)
-        } finally {
-            kp0.release(); kp1.release(); d0.release(); d1.release()
-        }
+    fun once(captureView: FloatArray?) {
+        if (done) return
+        done = true
+        carry(captureView)
     }
 }

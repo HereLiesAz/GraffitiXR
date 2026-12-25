@@ -35,27 +35,19 @@ MobileGS* gSlamEngine = nullptr;
 // std::unique_lock; every entry point that only dereferences it takes a std::shared_lock and can
 // run concurrently with other readers -- that's the actual fix for heavy OpenCV/SuperPoint work
 // (doodle generation, relocalization) blocking the per-frame camera/render path behind one
-// global lock. Three more entry points also need std::unique_lock despite not touching the
-// pointer: nativeLoadSuperPoint/nativeLoadDistortionHead/nativeLoadLowLightEnhancer mutate
-// mSuperPoint/mDistortionHead/mEnhancer in place via their load() calls.
+// global lock. The three model loaders (nativeLoadSuperPoint/nativeLoadDistortionHead/
+// nativeLoadLowLightEnhancer) are readers too: they only dereference the pointer. Parsing a model
+// takes long enough that an exclusive lock here stalled the main and GL threads behind it.
 //
-// CORRECTION: an earlier version of this comment claimed gEngineMutex was "the only thing"
-// serializing those reloads against an in-flight detect()/enhance()/run() -- false, and dangerous
-// to believe. relocThreadFunc's background worker (MobileGS.cpp) calls runRelocPass/
-// tryUpdateDoodle, which call into SuperPointDetector/DistortionHead/LowLightEnhancer,
-// WITHOUT ever taking gEngineMutex -- it's a std::thread, not a JNI entry point. What actually
-// makes a live reload safe against that thread is each of those three classes' own internal
-// std::mutex (SuperPointDetector.h/DistortionHead.h/LowLightEnhancer.h each declare `mMutex`,
-// taken in both load() and the inference call). gEngineMutex's exclusive lock on the three loader
-// entry points is still correct and still necessary -- it's what protects them against the OTHER
-// JNI-entry readers (getSuperPointFeatures, getDoodleKeypoints, generateDoodle, all
-// called only via JNI) -- it just isn't sufficient on its own, and the reloc-thread path was never
-// covered by it in the first place.
+// What makes a load safe against an in-flight detect()/enhance()/run() -- from a JNI reader or from
+// relocThreadFunc's worker, which never takes gEngineMutex at all -- is each of those three classes'
+// own internal std::mutex (SuperPointDetector.h/DistortionHead.h/LowLightEnhancer.h each declare
+// `mMutex`, taken in both load() and the inference call), with an atomic `mLoaded` beside it.
 //
-// tools/check_native_locking.py finds gaps like the load-vs-JNI-reader one, but it only parses
+// tools/check_native_locking.py finds some locking gaps, but it only parses
 // MobileGS.h/MobileGS.cpp member declarations -- it cannot see JNI-level globals in this file, or
 // classes declared elsewhere (SuperPointDetector etc., which is how it also can't see the mMutex
-// that actually protects the load-vs-reloc-thread race above). Don't treat a clean run of that
+// that actually protects the model loads above). Don't treat a clean run of that
 // script as proof gEngineMutex's shared/exclusive split is sufficient by itself anywhere in this
 // file. (A JNI-level global once lived here, gLastColorFrame + gColorFrameMutex, written by both
 // nativeFeedYuvFrame and nativeFeedColorFrame -- exactly the kind of thing that script cannot see.
@@ -261,8 +253,15 @@ void bitmapToMat(JNIEnv * env, jobject bitmap, cv::Mat& dst) {
     if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS) return;
     if (info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) return;
     if (AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS || !pixels) return;
-    cv::Mat tmp(info.height, info.width, CV_8UC4, pixels, info.stride);
-    tmp.copyTo(dst);
+    // The copy allocates a whole frame. An OpenCV exception must not cross JNI (it kills the
+    // process), and most callers run this outside their own try: leave dst empty instead.
+    try {
+        cv::Mat tmp(info.height, info.width, CV_8UC4, pixels, info.stride);
+        tmp.copyTo(dst);
+    } catch (const std::exception& e) {
+        LOGE("bitmapToMat: %s", e.what());
+        dst.release();
+    }
     AndroidBitmap_unlockPixels(env, bitmap);
 }
 
@@ -604,21 +603,10 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeFeedYuvFrame(
             // thread, every call.
             frameSnapshot = yuv;
         } else if (uvPixelStride == 2) {
-            // Semi-planar (NV12/NV21): the interleaved chroma can be memcpy'd straight into the YUV
-            // block's rows. The previous version built a separate zero-filled full-chroma Mat and then
-            // copyTo'd it across — an extra allocation, an extra zero-fill and an extra copy per frame.
-            jlong vCap = env->GetDirectBufferCapacity(vBuffer);
-            cv::Mat chroma = yuv(cv::Rect(0, height, width, height / 2));
-            size_t limit = (vCap > 0) ? (size_t)vCap : (size_t)((height / 2 - 1) * uvStride + width);
-            for (int r = 0; r < height / 2; ++r) {
-                uint8_t* dst = chroma.ptr(r);
-                size_t rowStart = (size_t)r * uvStride;
-                size_t rowLen = std::min((size_t)width, (size_t)(limit > rowStart ? limit - rowStart : 0));
-                if (rowLen > 0) std::memcpy(dst, vData + rowStart, rowLen);
-                // Rows the source can't fill must still be cleared: a fresh cv::Mat is uninitialised,
-                // whereas the scratch Mat this replaces was zero-filled.
-                if (rowLen < (size_t)width) std::memset(dst + rowLen, 0, (size_t)width - rowLen);
-            }
+            // Semi-planar (NV12/NV21): straight into the YUV block's chroma rows (see the helper).
+            graffitixr::copySemiPlanarChroma(vData, env->GetDirectBufferCapacity(vBuffer),
+                                             uData, env->GetDirectBufferCapacity(uBuffer),
+                                             width, height, uvStride, yuv.ptr(height), yuv.step);
             frameSnapshot = yuv;
         } else {
             cv::cvtColor(yMat, frameSnapshot, cv::COLOR_GRAY2RGB);
@@ -721,21 +709,10 @@ Java_com_hereliesaz_graffitixr_nativebridge_YuvConverter_nativeYuvToRgbaBitmap(
             }
         }
     } else if (uvPixelStride == 2) {
-        // NV21/NV12 semi-planar: the V plane's buffer already contains the interleaved VU (or UV)
-        // rows one byte apart. Copy row-by-row respecting uvRowStride which may be padded past
-        // width. Guard on vBuffer capacity in case of a truncated final row.
-        jlong vCap = env->GetDirectBufferCapacity(vBuffer);
-        size_t limit = (vCap > 0) ? (size_t)vCap : (size_t)((height / 2 - 1) * uvRowStride + width);
-        for (int r = 0; r < height / 2; ++r) {
-            size_t rowStart = r * uvRowStride;
-            size_t rowLen = std::min((size_t)width, (size_t)(limit > rowStart ? limit - rowStart : 0));
-            uint8_t* dst = nv21.ptr(height + r);
-            if (rowLen > 0) std::memcpy(dst, vData + rowStart, rowLen);
-            // Rows the source can't fill must still be cleared: nv21 is a freshly allocated,
-            // uninitialised cv::Mat (unlike nativeFeedYuvFrame's yuv Mat, which gets this same
-            // treatment at its sibling call site) -- see the matching memset there.
-            if (rowLen < (size_t)width) std::memset(dst + rowLen, 0, (size_t)width - rowLen);
-        }
+        // NV21/NV12 semi-planar, rows possibly padded past width (see the helper).
+        graffitixr::copySemiPlanarChroma(vData, env->GetDirectBufferCapacity(vBuffer),
+                                         uData, env->GetDirectBufferCapacity(uBuffer),
+                                         width, height, uvRowStride, nv21.ptr(height), nv21.step);
     } else {
         // Unusual pixelStride (not 1 or 2). No sane camera exposes this; fill grayscale so the
         // caller at least gets a visible frame instead of a crash.
@@ -817,6 +794,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeFeedColorFrame(
         return;
     }
 
+    // As the other feeds do: no conversion for a frame the reloc worker would not take.
+    if (!gSlamEngine->relocWantsFrame()) return;
+
     try {
         cv::Mat frame(height, width, CV_8UC4, buffer);
         // colorFrame used to be the process-global gLastColorFrame, written here under
@@ -825,14 +805,13 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeFeedColorFrame(
         // local variable and needs no lock.
         cv::Mat colorFrame;
         cv::cvtColor(frame, colorFrame, cv::COLOR_RGBA2RGB);
-        cv::Mat relocFrame = colorFrame.clone();
         if (cvRotateCode >= 0) {
-            cv::rotate(relocFrame, relocFrame, cvRotateCode);
+            cv::rotate(colorFrame, colorFrame, cvRotateCode);
         }
         // In EVAL SYNC MODE, scheduleRelocCheck runs the reloc pass (solvePnPRansac and friends)
         // inline on this thread rather than handing off to the background worker -- same exception
         // hazard nativeFeedYuvFrame guards against.
-        gSlamEngine->scheduleRelocCheck(relocFrame);
+        gSlamEngine->scheduleRelocCheck(colorFrame);
     } catch (const std::exception& e) {
         LOGE("nativeFeedColorFrame: exception: %s", e.what());
     } catch (...) {
@@ -843,7 +822,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeFeedColorFrame(
 JNIEXPORT jboolean JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadSuperPoint(
         JNIEnv* env, jobject thiz, jobject assetManager) {
-    std::unique_lock<std::shared_mutex> engineLock(gEngineMutex);
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
     if (!gSlamEngine) return JNI_FALSE;
     AAssetManager* mgr = AAssetManager_fromJava(env, assetManager);
     AAsset* asset = AAssetManager_open(mgr, "superpoint.onnx", AASSET_MODE_BUFFER);
@@ -859,7 +838,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadSuperPoint(
 JNIEXPORT jboolean JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadDistortionHead(
         JNIEnv* env, jobject thiz, jobject assetManager) {
-    std::unique_lock<std::shared_mutex> engineLock(gEngineMutex);
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
     if (!gSlamEngine) return JNI_FALSE;
     AAssetManager* mgr = AAssetManager_fromJava(env, assetManager);
     AAsset* asset = AAssetManager_open(mgr, "distortion_head.onnx", AASSET_MODE_BUFFER);
@@ -878,7 +857,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadDistortionHead
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadLowLightEnhancer(
         JNIEnv* env, jobject thiz, jobject assetManager) {
-    std::unique_lock<std::shared_mutex> engineLock(gEngineMutex);
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
     if (!gSlamEngine) return;
     AAssetManager* mgr = AAssetManager_fromJava(env, assetManager);
     AAsset* asset = AAssetManager_open(mgr, "zerodce.onnx", AASSET_MODE_BUFFER);
@@ -914,9 +893,13 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeRestoreWallDoodle(
     jsize ptsLen = env->GetArrayLength(ptsArray);
     // Point count must match the descriptor row count (mirrors nativeRestorePaintMarks /
     // nativeRestoreWallFeatureMap): a disagreement means a malformed/old blob, so refuse it rather than
-    // store a doodle whose keypoints and descriptors have different sizes.
-    if ((jlong)ptsLen != (jlong)rows * 3) {
+    // store a doodle whose keypoints and descriptors have different sizes. No points at all is a
+    // descriptors-only save and is installed as such. A refusal must not leave the previous
+    // project's doodle live, so it clears.
+    if (!MobileGS::isRestorableDoodle(rows, cols, type, ptsLen, true)) {
         env->ReleaseByteArrayElements(descArray, descData, JNI_ABORT);
+        LOGE("nativeRestoreWallDoodle: refused %dx%d type=%d with %d point floats", rows, cols, type, (int)ptsLen);
+        gSlamEngine->clearWallDoodle();
         return;
     }
     jfloat* ptsData = env->GetFloatArrayElements(ptsArray, nullptr);
@@ -955,9 +938,13 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeRestoreWallDoodleM
     cv::Mat descriptors(rows, cols, type, descData);
     jsize ptsLen = env->GetArrayLength(ptsArray);
     // Point count must match the descriptor row count (mirrors the sibling restores): refuse a
-    // malformed/old blob rather than store mismatched keypoints and descriptors.
-    if ((jlong)ptsLen != (jlong)rows * 3) {
+    // malformed/old blob rather than store mismatched keypoints and descriptors. A metric doodle
+    // is its points, so none is a refusal too; either way the previous doodle must not stay live.
+    if (!MobileGS::isRestorableDoodle(rows, cols, type, ptsLen, false)) {
         env->ReleaseByteArrayElements(descArray, descData, JNI_ABORT);
+        LOGE("nativeRestoreWallDoodleMetric: refused %dx%d type=%d with %d point floats",
+             rows, cols, type, (int)ptsLen);
+        gSlamEngine->clearWallDoodle();
         return;
     }
     jfloat* ptsData = env->GetFloatArrayElements(ptsArray, nullptr);
@@ -1356,7 +1343,8 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetLatestDepthMap(
         return;
     }
     const jsize n = env->GetArrayLength(data);
-    if (n < (jsize)w * h || w <= 0 || h <= 0) {
+    // 64-bit: w * h wraps a jint, and a wrapped product passes the check.
+    if (w <= 0 || h <= 0 || (jlong)n < (jlong)w * (jlong)h) {
         gSlamEngine->setLatestDepthMap(nullptr, 0, 0, 0, 0);
         return;
     }
@@ -1486,6 +1474,7 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetWallDoodle(
 
     cv::Mat maskMat;
     if (mask) bitmapToMat(env, mask, maskMat);
+    if (mask && maskMat.empty()) return nullptr;   // an unmasked build is not what was asked for
 
     auto* depthData = static_cast<const uint8_t*>(
             depthBuffer ? env->GetDirectBufferAddress(depthBuffer) : nullptr);
@@ -1935,7 +1924,8 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetRelocDiagnostic
     static constexpr jint kRelocUnknownOrdinal = 7;
     // [12] and [13] default to the "not run" ordinals (kCorrobNotRun = 6, kGrowNotRun = 0) rather
     // than -1: they are enums, and with no engine nothing ran, which is exactly what those say.
-    jint vals[17] = {kRelocUnknownOrdinal, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, 0, -1, -1, -1};
+    static constexpr jsize kDiagnosticsCount = 17;   // RELOC_DIAGNOSTICS_ARRAY_SIZE in SlamManager.kt
+    jint vals[kDiagnosticsCount] = {kRelocUnknownOrdinal, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, 0, -1, -1, -1};
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
     if (gSlamEngine) {
         vals[0] = gSlamEngine->lastRelocReject();
@@ -1956,9 +1946,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetRelocDiagnostic
         vals[15] = gSlamEngine->lastRelocMapCorr();
         vals[16] = gSlamEngine->lastRelocSensorPrior();
     }
-    jintArray out = env->NewIntArray(17);
+    jintArray out = env->NewIntArray(kDiagnosticsCount);
     if (!out) return nullptr;
-    env->SetIntArrayRegion(out, 0, 14, vals);
+    env->SetIntArrayRegion(out, 0, kDiagnosticsCount, vals);
     return out;
 }
 

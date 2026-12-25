@@ -180,32 +180,9 @@ fun MainScreen(
         }
 
         if (hasCameraPermission && isCameraActive && uiState.editorMode != EditorMode.TRACE) {
-            val selectedBackendHasDoodle: Boolean? = when {
-            !arUiState.isArCoreAvailabilityResolved -> null
-            // Saved surface edges are a target too: they must not force a Doodle capture on every AR entry.
-            arUiState.surfaceOutline.size >= 6 -> true
-            arUiState.isArCoreAvailable -> mainUiState.hasArCoreDoodle
-            !arUiState.isSphereSlamAvailabilityResolved -> null
-            arUiState.isSphereSlamAvailable -> mainUiState.hasSphereSlamTarget
-            else -> null
-        }
-        LaunchedEffect(
-            uiState.editorMode,
-            selectedBackendHasDoodle,
-            mainUiState.isCapturingDoodle,
-            mainUiState.isConfirmingDoodle,
-        ) {
-            if (
-                uiState.editorMode == EditorMode.AR &&
-                selectedBackendHasDoodle == false &&
-                !mainUiState.isCapturingDoodle &&
-                !mainUiState.isConfirmingDoodle
-            ) {
-                // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
-                arViewModel.prepareCloseRangeBackend()
-                mainViewModel.startDoodleCapture()
-            }
-        }
+            // Nothing here arms a Doodle capture: entering Place does, once per visit (StageChromeHost).
+            // An effect here that re-armed whenever no capture was running made Cancel, Back and the
+            // Paint stage fight it in an endless on/off loop.
 
         when (uiState.editorMode) {
                 EditorMode.AR -> {
@@ -1114,40 +1091,54 @@ fun MainScreen(
                         if (!isPaintStage || isTouchLocked) return@pointerInput
                         val cfg = com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig(pxPerDp = density)
                         var g = com.hereliesaz.graffitixr.common.gesture.PaintGestureState()
+                        // One opacity drag is one undo step, saved and shared when it ends.
+                        var opacityStarted = false
                         fun push(r: com.hereliesaz.graffitixr.common.gesture.PaintGestureResult) {
                             g = r.state
-                            r.opacity?.let { editorViewModel.onOpacityChanged(it) }
+                            r.opacity?.let {
+                                if (!opacityStarted) {
+                                    opacityStarted = true
+                                    editorViewModel.onAdjustmentStart()
+                                }
+                                editorViewModel.onPlacementOpacityChanged(it)
+                            }
                             r.curtain?.let { editorViewModel.onPaintCurtainChanged(it) }
                             if (r.openTray) editorViewModel.onPaintTrayRequested()
                         }
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             editorViewModel.onPaintTouch(true)
-                            g = g.copy(
-                                curtain = editorViewModel.uiState.value.paintCurtain,
-                                opacity = editorViewModel.uiState.value.modeAdjustments[EditorMode.AR]?.opacity ?: 1f,
-                            )
-                            push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
-                                g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Down(
-                                    down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()), cfg))
-                            while (true) {
-                                val ev = withTimeoutOrNull(com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig.HOLD_MS) {
-                                    awaitPointerEvent()
-                                }
-                                if (ev == null) {
-                                    push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
-                                        g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.HoldElapsed, cfg))
-                                    continue
-                                }
-                                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!ch.pressed) { ch.consume(); break }
+                            opacityStarted = false
+                            // Also runs when the gesture is cancelled (stage change, freeze).
+                            try {
+                                g = g.copy(
+                                    curtain = editorViewModel.uiState.value.paintCurtain,
+                                    opacity = editorViewModel.uiState.value.modeAdjustments[EditorMode.AR]?.opacity ?: 1f,
+                                )
                                 push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
-                                    g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Move(ch.position.x, ch.position.y), cfg))
-                                ch.consume()
+                                    g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Down(
+                                        down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()), cfg))
+                                while (true) {
+                                    val ev = withTimeoutOrNull(com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig.HOLD_MS) {
+                                        awaitPointerEvent()
+                                    }
+                                    if (ev == null) {
+                                        push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                            g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.HoldElapsed, cfg))
+                                        continue
+                                    }
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) { ch.consume(); break }
+                                    push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                        g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Move(ch.position.x, ch.position.y), cfg))
+                                    ch.consume()
+                                }
+                                push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
+                                    g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Up, cfg))
+                            } finally {
+                                if (opacityStarted) editorViewModel.onAdjustmentEnd()
+                                editorViewModel.onPaintTouch(false)
                             }
-                            push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
-                                g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Up, cfg))
-                            editorViewModel.onPaintTouch(false)
                         }
                     }
                     .pointerInput(uiState.design?.id, isImageLocked, isWaitingForTap, isTouchLocked, isGuest, uiState.editorMode, isOutlining, isPaintStage) {

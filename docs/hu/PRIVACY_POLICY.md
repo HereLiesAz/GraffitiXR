@@ -1,6 +1,6 @@
 # Adatvédelmi Irányelvek a GraffitiXR-hez
 
-**Utolsó frissítés:** 2026-10-19
+**Utolsó frissítés:** 2026-12-25
 
 A HereLiesAZ a GraffitiXR alkalmazást forráskód-elérhető alkalmazásként készítette (lásd a tároló LICENSE és docs/LICENSING.md fájljait a feltételekért). Ezt a SZOLGÁLTATÁST a HereLiesAZ ingyenesen nyújtja, és "ahogy van" (as is) használatra szánták.
 
@@ -12,15 +12,15 @@ Ha úgy döntesz, hogy használod a Szolgáltatásunkat, akkor beleegyezel az in
 
 A jobb élmény érdekében a Szolgáltatásunk használata során megkövetelhetjük, hogy adj meg nekünk bizonyos személyazonosításra alkalmas információkat, beleértve, de nem kizárólagosan:
 
-*   **Kamera Adatok:** Az alkalmazásnak hozzá kell férnie az eszközöd kamerájához a Kiterjesztett Valóság (AR) nézet, a Rétegzés mód megjelenítéséhez, és a projekt célpontjaihoz szükséges képek rögzítéséhez. A kamera adatai helyileg, az eszközödön kerülnek feldolgozásra, és nem továbbítódnak a szervereinkre, hacsak nem döntesz kifejezetten egy projektfájl megosztása mellett.
+*   **Kamera Adatok:** Az alkalmazásnak hozzá kell férnie az eszközöd kamerájához a Kiterjesztett Valóság (AR) nézet, a Rétegzés mód megjelenítéséhez, és a projekt célpontjaihoz szükséges képek rögzítéséhez. A kamera adatai helyileg, az eszközödön kerülnek feldolgozásra, és nem továbbítódnak a szervereinkre, hacsak nem döntesz kifejezetten egy projektfájl megosztása mellett. AR módban két esetben a Google is érintett: az ARCore a kamera adatait dolgozza fel az eszköz követéséhez, a Cloud Anchors pedig a falad vizuális jellemzőadatait küldi el a Google-nek (lásd lent a „Cloud Anchors” részt).
 *   **Tárhely / Fotók:** Az alkalmazás semmilyen tárhely-engedélyt nem kér. A hozzáadott képek az Android rendszer fotó- vagy fájlválasztóján keresztül érkeznek, amelyek csak az általad kiválasztott fájlhoz adnak hozzáférést. A projektek az alkalmazás privát tárhelyére, az exportált képek pedig az eszközöd fotógalériájába kerülnek.
 *   **Helyadatok (Opcionális):** Az alkalmazás csak akkor kér helymeghatározási engedélyt, amikor elkezdesz egy AR-célpontot rögzíteni. Ha megadod, a célpont rögzítési adatai eltárolják, hol készült (szélesség, hosszúság, magasság és pontosság). Ez helyileg, a projektfájlban kerül mentésre, és csak akkor hagyja el az eszközödet, ha te magad osztod meg vagy exportálod a projektfájlt. A Link (munkamenet megosztása egy második eszközzel) soha nem küldi el: a másik eszköz minden helyadat nélkül kapja meg a projektet.
 
-## Hibajelentések (Opt-In)
+## Hibajelentések
 
-Alapértelmezetten semmi nem hagyja el az eszközödet egy összeomlás miatt. Ha az alkalmazás összeomlik, vagy kilábal egy belső hibából, egy jelentés íródik egy helyi, ideiglenes fájlba az eszközödön, hogy az alkalmazás meg tudjon mutatni egy "az előző futás összeomlott" értesítést a következő megnyitáskor — ez a fájl önmagától soha nem hagyja el az eszközt.
+A kiadott alkalmazás soha nem tölt fel hibajelentést. Ha összeomlik, vagy kilábal egy belső hibából, egy jelentés íródik egy ideiglenes fájlba az eszközödön, és a következő megnyitáskor egy párbeszédablak felajánlja a **Jelentés megosztása** lehetőséget. Semmi nem kerül elküldésre, amíg ezt nem használod, és te választod meg, hova menjen (e-mail, csevegés stb.).
 
-A jelentés hozzánk küldése alapértelmezetten ki van kapcsolva, hacsak te magad be nem kapcsolod a **Beállítások > Hibajelentések** menüben. Ha — és csak ha — bekapcsoltad, az alkalmazás a következő induláskor feltölti a jelentést, mint **nyilvános issue-t** ennek a projektnek a GitHub issue-trackerében (github.com/HereLiesAz/GraffitiXR). A jelentés csak a következőket tartalmazza:
+A jelentés tartalma:
 
 *   hogy az összeomlás végzetes volt-e (az alkalmazást leállították) vagy helyreállt (elkapva, és az alkalmazás tovább futott);
 *   az összeomlás dátumát és időpontját;
@@ -29,7 +29,7 @@ A jelentés hozzánk küldése alapértelmezetten ki van kapcsolva, hacsak te ma
 *   a kivétel (exception) stack trace-ét; és
 *   az alkalmazás saját logcat-kimenetének utolsó legfeljebb 1000 sorát (csak erre az alkalmazásra korlátozva — nem a rendszerszintű naplókra).
 
-Mivel a jelentés nyilvános GitHub issue-ként kerül benyújtásra, annak tartalma (beleértve a fenti eszköz- és naplóinformációkat) mindenki számára látható, aki hozzáfér ennek a projektnek az issue-trackeréhez. Csak akkor kapcsold be a hibajelentéseket, ha ezzel egyetértesz. Bármikor kikapcsolhatod ezt a beállítást újra, ez nem érinti a már megtörtént összeomlásokat.
+Csak a fejlesztői (debug) buildekben van ezen felül egy bekapcsolható feltöltés a **Beállítások > Összeomlási jelentések** alatt (alapértelmezetten kikapcsolva, és saját magad által megadott GitHub-token kell hozzá). Bekapcsolva a jelentés **nyilvános issue-ként** kerül a github.com/HereLiesAz/GraffitiXR oldalra, ahol bárki láthatja.
 
 ## Szolgáltatók
 
@@ -44,9 +44,17 @@ Az alany kiemelése (háttér eltávolítása) a **U²-Net** nevű, az alkalmaz�
 
 A támogatott eszközökön az AR mód a **Google Play-szolgáltatások AR-hez (ARCore)** segítségével fut, amelyet a Google LLC biztosít, és a [Google adatvédelmi irányelvei](https://policies.google.com/privacy) szabályoznak. Az ARCore a kamera képkockáit és a mozgásérzékelők adatait dolgozza fel az eszköz követéséhez; hogy mit gyűjt, azt a Google [ARCore adatvédelmi követelményei](https://developers.google.com/ar/develop/privacy-requirements) írják le. ARCore nélküli eszközökön az alkalmazás saját követést használ, és az ARCore sosem vesz részt.
 
+## Cloud Anchors
+
+Azokon az eszközökön, ahol az ARCore támogatja a Cloud Anchors funkciót, miután megjelölted a falad széleit (**Felületi körvonal**), és az AR megbízható horgonnyal rendelkezik, az alkalmazás egy ARCore **Cloud Anchort** tárol a felhőben, hogy egy későbbi látogatáskor a szélek ugyanoda kerüljenek vissza. A tárolás a fal kameraképből nyert vizuális jellemzőadatait elküldi a Google-nek. Ha újra megnyitsz egy tárolt horgonnyal rendelkező projektet, az alkalmazás az ARCore-ral oldatja fel, ami ismét vizuális kameraadatokat küld a Google-nek.
+
+Ez automatikusan történik: nincs megerősítő kérdés, és nincs kapcsoló a Beállításokban. Az alkalmazás a horgony 1 napig, ARCore API-kulcsot tartalmazó buildeknél 365 napig való megőrzését kéri, és a horgony azonosítóját a projektfájlban tárolja. Ha ezt el akarod kerülni, ne jelöld meg a fal széleit. Lásd a Google [ARCore adatvédelmi követelményeit](https://developers.google.com/ar/develop/privacy-requirements) és [adatvédelmi irányelveit](https://policies.google.com/privacy).
+
 ## Frissítések
 
-Az alkalmazás soha nem lép kapcsolatba szerverrel frissítések keresése céljából. A Beállítások képernyőn található egy "Kiadások oldalának megnyitása" bejegyzés; megérintésével a böngésződben megnyílik a projekt GitHub kiadási oldala (github.com/HereLiesAz/GraffitiXR/releases), pontosan úgy, mintha magad nyitottad volna meg a hivatkozást. Maga az alkalmazás semmit sem küld.
+Az alkalmazás indításkor ellenőrzi, van-e újabb verzió, és ezt semmilyen beállítás nem kapcsolja ki. A Google Playből telepített példány a Google Play alkalmazáson belüli frissítési API-ján keresztül kérdezi le. Minden más telepítés a projekt nyilvános kiadáslistáját kéri le a GitHubról (api.github.com). A kérés semmit nem tartalmaz a projektjeidről; mint minden webes kérésnél, a szerver látja az IP-címedet. Ha van újabb verzió, az alkalmazás párbeszédablakot mutat, és semmi nem töltődik le vagy települ, amíg te magad oda nem lépsz.
+
+A Beállítások képernyőn található a **Kiadások oldalának megnyitása** bejegyzés is, amely a böngészőben megnyitja a github.com/HereLiesAz/GraffitiXR/releases oldalt.
 
 ## Biztonság
 
@@ -72,3 +80,5 @@ Ha bármilyen kérdésed vagy javaslatod van az Adatvédelmi Irányelveinkkel ka
 
 ---
 *A dokumentációt 2026-09-04-én frissítettük: kijavítottuk a Naplóadatok szakaszt, amely úgy írta le az összeomlási adatokat, mintha azokat automatikusan és beleegyezés nélkül gyűjtenénk — valójában az alkalmazás kifejezett opt-in hozzájárulást igényel (Beállítások > Hibajelentések, alapértelmezetten kikapcsolva), mielőtt bármilyen hibajelentés elhagyná az eszközt, és a jelentés nyilvános GitHub issue-ként kerül benyújtásra, nem "a szervereinkre" küldve. Hozzáadtuk a GitHub API frissítés-ellenőrzés közzétételét, amely hiányzott ebből a dokumentumból, pedig az alkalmazás már küldött ilyen kéréseket (felhasználó által indítva, a Beállítások "Frissítések ellenőrzése" gombjával). Korábbi frissítés: 2026-03-17, a weboldal újratervezése és a Sablon Mód integrációs szakasza során.*
+
+*A dokumentációt 2026-12-25-én frissítettük: feltüntettük az ARCore Cloud Anchors tárolását és feloldását; kijavítottuk a Frissítések (az alkalmazás indításkor ellenőriz) és a Hibajelentések (a kiadott verziók soha nem töltenek fel) részt.*

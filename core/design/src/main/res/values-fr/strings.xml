@@ -353,8 +353,6 @@
     <string name="export_failed">Échec de l\'exportation : l\'image n\'a pas pu être enregistrée dans la galerie.</string>
     <string name="export_failed_permission">Impossible d\'enregistrer dans la galerie. Autorisez GraffitiXR à accéder au stockage et réessayez.</string>
     <string name="export_ar_unavailable">L\'exportation n\'est pas prête : la vue caméra AR n\'est pas active. Ouvrez la vue AR et réessayez.</string>
-    <string name="export_standalone_ar_unavailable">L\'exportation n\'est pas encore disponible en AR autonome.</string>
-    <string name="rail_checking_ar_backend">Vérification du moteur AR…</string>
 
     <string name="settings_use_arcore">Utiliser ARCore</string>
     <string name="settings_arcore_depth">Profondeur ARCore</string>
@@ -442,6 +440,7 @@
     <string name="guidance_open_via_design_ar">Appuyez sur « Conception » dans la barre, puis sur « Ouvrir », pour ajouter votre conception : elle se projette sur le mur à partir de l\'ancre que vous venez de définir.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ce changement ne peut pas être partagé avec l\'hôte : il reste sur cet appareil</string>
+    <string name="ar_feedback_host_edit_too_large">Ce changement était trop volumineux pour être partagé ; la vue de votre invité n\'est plus à jour</string>
     <string name="ar_feedback_backend_resolving">Le moteur AR est encore en cours de sélection : réessayez d\'héberger dans un instant</string>
     <string name="ar_feedback_open_project_first">Ouvrez un projet avant de partager : il n\'y a encore rien à envoyer à un invité</string>
     <string name="ar_feedback_host_need_doodle_arcore">Capturez et verrouillez un Gribouillis à jour avant de lancer « Héberger »</string>

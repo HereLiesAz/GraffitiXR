@@ -9,8 +9,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * Guest→host handshake — the only guest-authored plaintext frame. The token is never transmitted;
- * [proof] = HMAC(prk(token), "gxr/hello" || guestNonce) proves knowledge of it, and [guestNonce]
- * seeds the per-connection key schedule. Every frame after this is encrypted (FrameType.ENC).
+ * [proof] (see [SessionCrypto.helloProof]) proves knowledge of it, and [guestNonce]
+ * seeds the per-connection key schedule. [lastAppliedSeq] is the last DELTA the guest has accepted
+ * (applied, or queued to apply), 0 for a fresh join. Every frame after this is encrypted (FrameType.ENC).
  */
 @Serializable
 internal data class HelloPayload(
@@ -41,8 +42,8 @@ internal data class HelloPayload(
 }
 
 /**
- * Host→guest handshake reply. [hostNonce] completes the key schedule and [hostProof] =
- * HMAC(prk, "gxr/hello-ok" || hostNonce || guestNonce) lets the guest authenticate the host
+ * Host→guest handshake reply. [hostNonce] completes the key schedule and [hostProof]
+ * (see [SessionCrypto.helloOkProof]) lets the guest authenticate the host
  * before trusting any bulk data.
  */
 @Serializable
@@ -89,8 +90,8 @@ internal data class HelloRejectedPayload(val reason: RejectReason) {
 internal data class BulkBeginPayload(
     val projectId: String,
     /**
-     * Left from when a project had several layers; a project has one design. Nothing reads it, but
-     * protocol-7 peers require the field, so it is sent as [ONE_DESIGN] until the next protocol bump.
+     * Left from when a project had several layers; a project has one design. Nothing reads it; it is
+     * always sent as [ONE_DESIGN].
      */
     val layerCount: Int,
     @SerialName("fingerprintBytes")

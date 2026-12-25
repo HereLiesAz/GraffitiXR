@@ -24,6 +24,9 @@ $HardExcludedDirs = @(".git", ".gradle", ".idea", "build", ".cxx", "node_modules
 
 $CustomExcludedPaths = @()
 
+# Secret-bearing files that the .properties whitelist would otherwise sweep into the extract.
+$SecretFiles = @("local.properties", "keystore.properties", "signing.properties", "secrets.properties")
+
 # --- .azignore Assimilation ---
 if (Test-Path "$PSScriptRoot\.azignore") {
     Write-Host "Parsing .azignore..." -ForegroundColor Magenta
@@ -53,6 +56,7 @@ function Test-IsExcluded {
 
     # 3. The Strict Whitelist (If it's a file)
     if (-not $Item.PSIsContainer) {
+        if ($SecretFiles -contains $Item.Name) { return $true }
         $ext = $Item.Extension.ToLower()
         # Explicit exception for files without extensions but specific names (like CMakeLists.txt)
         if ($Item.Name -eq "CMakeLists.txt") { return $false }

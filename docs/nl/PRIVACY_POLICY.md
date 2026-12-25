@@ -1,6 +1,6 @@
 # Privacybeleid voor GraffitiXR
 
-**Laatst bijgewerkt:** 2026-10-19
+**Laatst bijgewerkt:** 2026-12-25
 
 HereLiesAZ heeft de GraffitiXR-app gebouwd als een source-available app (zie de LICENSE en docs/LICENSING.md van de repository voor de voorwaarden). Deze DIENST wordt kosteloos door HereLiesAZ geleverd en is bedoeld voor gebruik zoals deze is.
 
@@ -12,15 +12,15 @@ Als u ervoor kiest om onze Dienst te gebruiken, gaat u akkoord met het verzamele
 
 Voor een betere ervaring tijdens het gebruik van onze Service kunnen we van u verlangen dat u ons bepaalde persoonlijk identificeerbare informatie verstrekt, inclusief maar niet beperkt tot:
 
-*   **Cameragegevens:** De app heeft toegang tot de camera van uw apparaat nodig om de Augmented Reality (AR)-weergave en de overlay-modus weer te geven en om afbeeldingen vast te leggen voor projectdoelen. Cameragegevens worden lokaal op uw apparaat verwerkt en worden niet naar onze servers verzonden, tenzij u er expliciet voor kiest om een ​​projectbestand te delen.
+*   **Cameragegevens:** De app heeft toegang tot de camera van uw apparaat nodig om de Augmented Reality (AR)-weergave en de overlay-modus weer te geven en om afbeeldingen vast te leggen voor projectdoelen. Cameragegevens worden lokaal op uw apparaat verwerkt en worden niet naar onze servers verzonden, tenzij u er expliciet voor kiest om een ​​projectbestand te delen. In de AR-modus is Google in twee gevallen betrokken: ARCore verwerkt cameragegevens om het apparaat te volgen, en Cloud Anchors sturen visuele kenmerkgegevens van uw muur naar Google (zie ‘Cloud Anchors’ hieronder).
 *   **Opslag / Foto's:** De app vraagt geen opslagrechten. Afbeeldingen die u toevoegt komen via de foto- of bestandskiezer van het Android-systeem, die de app alleen toegang geven tot het bestand dat u kiest. Projecten worden opgeslagen in de privéopslag van de app en geëxporteerde afbeeldingen in de fotogalerij van uw apparaat.
 *   **Locatiegegevens (optioneel):** De app vraagt alleen om locatietoestemming wanneer u begint met het vastleggen van een AR-doel. Als u die geeft, slaat het vastlegrecord van dat doel op waar het is vastgelegd (breedtegraad, lengtegraad, hoogte en nauwkeurigheid). Dit wordt lokaal in het projectbestand opgeslagen en verlaat uw apparaat alleen als u dat projectbestand zelf deelt of exporteert. Link (een sessie delen met een tweede apparaat) verstuurt ze nooit: het andere apparaat ontvangt het project zonder enige locatie.
 
-## Crashrapporten (Opt-In)
+## Crashrapporten
 
-Standaard verlaat er niets over een crash uw apparaat. Als de app crasht of herstelt van een interne fout, wordt er een rapport weggeschreven naar een lokaal, tijdelijk bestand op uw apparaat, zodat de app u bij de volgende keer opstarten een melding "vorige sessie is gecrasht" kan tonen — dat bestand verlaat op zichzelf nooit het apparaat.
+De uitgebrachte app uploadt nooit een crashrapport. Als de app crasht of herstelt van een interne fout, wordt een rapport naar een tijdelijk bestand op uw apparaat geschreven, en bij de volgende start biedt een dialoog **Rapport delen** aan. Er wordt niets verstuurd tenzij u dat gebruikt, en u kiest waar het heen gaat (e-mail, chat enz.).
 
-Het versturen van dat rapport naar ons staat uit, tenzij u dit zelf inschakelt, via **Instellingen > Crashrapporten**. Alleen als u zich hiervoor heeft aangemeld, uploadt de app het rapport bij de volgende start, als een **openbaar issue** in de GitHub-issue-tracker van dit project (github.com/HereLiesAz/GraffitiXR). Het rapport bevat alleen:
+Het rapport bevat:
 
 *   of de crash fataal was (de app werd afgesloten) of hersteld (opgevangen en de app bleef draaien);
 *   de datum en tijd van de crash;
@@ -29,7 +29,7 @@ Het versturen van dat rapport naar ons staat uit, tenzij u dit zelf inschakelt, 
 *   de stack trace van de uitzondering; en
 *   maximaal de laatste 1.000 regels van de eigen logcat-uitvoer van de app (beperkt tot het proces van deze app — geen systeembrede logs).
 
-Omdat het rapport wordt ingediend als een openbaar GitHub-issue, is de inhoud ervan (inclusief de bovenstaande apparaat- en loginformatie) zichtbaar voor iedereen die de issue-tracker van dit project kan bekijken. Zet crashrapporten alleen aan als u daar geen probleem mee heeft. U kunt de instelling op elk moment weer uitzetten; dit heeft geen invloed op crashes die al hebben plaatsgevonden.
+Alleen ontwikkelaarsbuilds (debug) hebben daarnaast een optionele upload onder **Instellingen > Crashrapporten** (standaard uit, en er is een GitHub-token nodig dat u zelf invoert). Als die aanstaat, wordt het rapport als **openbaar issue** ingediend op github.com/HereLiesAz/GraffitiXR, zichtbaar voor iedereen.
 
 ## Dienstverleners
 
@@ -44,9 +44,17 @@ Onderwerpisolatie (achtergrondverwijdering) gebruikt **U²-Net**, een model dat 
 
 Op apparaten die het ondersteunen, draait de AR-modus op **Google Play-services voor AR (ARCore)**, geleverd door Google LLC en vallend onder het [privacybeleid van Google](https://policies.google.com/privacy). ARCore verwerkt camerabeelden en gegevens van bewegingssensoren om het apparaat te volgen; zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) voor wat het verzamelt. Op apparaten zonder ARCore gebruikt de app zijn eigen tracking en komt ARCore er nooit aan te pas.
 
+## Cloud Anchors
+
+Op apparaten waarvan ARCore Cloud Anchors ondersteunt, host de app een ARCore-**Cloud Anchor** zodra u de randen van uw muur hebt gemarkeerd (**Oppervlakteomtrek**) en AR een betrouwbaar anker heeft, zodat de randen bij een later bezoek weer op hun plaats komen. Bij het hosten worden visuele kenmerkgegevens van die muur, uit het camerabeeld, naar Google gestuurd. Als u een project met een gehost anker opnieuw opent, vraagt de app ARCore het op te lossen, waarbij opnieuw visuele cameragegevens naar Google gaan.
+
+Dit gebeurt automatisch: er is geen bevestigingsvraag en geen schakelaar in Instellingen. De app vraagt om het anker 1 dag te bewaren, of 365 dagen in builds met een ARCore-API-sleutel, en slaat de anker-ID op in het projectbestand. Wilt u dit niet, markeer dan geen muurranden. Zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) en [privacybeleid](https://policies.google.com/privacy).
+
 ## Updates
 
-De app neemt nooit contact op met een server om naar updates te zoeken. Het instellingenscherm heeft een item "Open de releasepagina"; als u erop tikt, opent de GitHub-releasepagina van dit project (github.com/HereLiesAz/GraffitiXR/releases) in uw browser, precies alsof u de link zelf had gevolgd. De app zelf verstuurt niets.
+De app controleert bij het opstarten op een nieuwere versie; geen instelling zet dit uit. Een installatie uit Google Play vraagt het aan Google Play via de in-app-update-API. Elke andere installatie vraagt de openbare releaselijst van dit project op bij GitHub (api.github.com). Het verzoek bevat niets over uw projecten; zoals bij elk webverzoek ziet de server uw IP-adres. Als er een nieuwere versie is, toont de app een dialoog, en er wordt niets gedownload of geïnstalleerd tenzij u er zelf heen gaat.
+
+Het instellingenscherm heeft ook het item **Open de releasepagina**, dat github.com/HereLiesAz/GraffitiXR/releases in uw browser opent.
 
 ## Beveiliging
 
@@ -68,8 +76,10 @@ Dit beleid is van kracht vanaf 01-01-2024
 
 ## Neem contact met ons op
 
-Als u vragen of suggesties heeft over ons privacybeleid, aarzel dan niet om contact met ons op te nemen via [Contact-e-mail invoegen of GitHub Repository Link].
+Als u vragen of suggesties heeft over ons privacybeleid, aarzel dan niet om contact met ons op te nemen via https://github.com/HereLiesAz/GraffitiXR/issues.
 
 
 ---
 *Documentatie bijgewerkt op 2026-09-04: het onderdeel Loggegevens, dat crashgegevens beschreef als automatisch en zonder toestemming verzameld, is gecorrigeerd — de app vereist in werkelijkheid een expliciete opt-in (Instellingen > Crashrapporten, standaard uit) voordat er een crashrapport het apparaat verlaat, en het rapport wordt ingediend als een openbaar GitHub-issue, niet verzonden naar "onze servers". De bestaande melding over de GitHub-API-updatecontrole heeft nu een eigen sectie gekregen en is verduidelijkt als door de gebruiker geïnitieerd (de knop "Controleren op updates" in Instellingen), niet automatisch. Vorige update: 17-03-2026, tijdens het herontwerp van de website en de integratiefase van de stencilmodus.*
+
+*Documentatie bijgewerkt op 2026-12-25: het hosten en oplossen van ARCore Cloud Anchors is vermeld; de onderdelen over updates (de app controleert bij het opstarten) en crashrapporten (uitgebrachte versies uploaden nooit) zijn gecorrigeerd.*

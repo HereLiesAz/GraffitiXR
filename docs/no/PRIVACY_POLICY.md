@@ -1,6 +1,6 @@
 # Personvernerklæring for GraffitiXR
 
-**Sist oppdatert:** 2026-10-19
+**Sist oppdatert:** 2026-12-25
 
 HereLiesAZ bygde GraffitiXR-appen som en kildetilgjengelig app (source-available) (se LICENSE og docs/LICENSING.md i repositoriet for vilkårene). Denne TJENESTEN leveres av HereLiesAZ uten kostnad og er beregnet for bruk som den er.
 
@@ -12,15 +12,15 @@ Hvis du velger å bruke tjenesten vår, godtar du innsamling og bruk av informas
 
 For en bedre opplevelse, mens du bruker tjenesten vår, kan vi kreve at du gir oss visse personlig identifiserbare opplysninger, inkludert men ikke begrenset til:
 
-* **Kameradata:** Appen krever tilgang til enhetens kamera for å vise Augmented Reality (AR)-visningen, overleggsmodus og for å ta bilder for prosjektmål. Kameradata behandles lokalt på enheten din og overføres ikke til våre servere med mindre du eksplisitt velger å dele en prosjektfil.
+* **Kameradata:** Appen krever tilgang til enhetens kamera for å vise Augmented Reality (AR)-visningen, overleggsmodus og for å ta bilder for prosjektmål. Kameradata behandles lokalt på enheten din og overføres ikke til våre servere med mindre du eksplisitt velger å dele en prosjektfil. I AR-modus er Google involvert på to måter: ARCore behandler kameradata for å spore enheten, og Cloud Anchors sender visuelle kjennetegnsdata fra veggen din til Google (se «Cloud Anchors» nedenfor).
 * **Lagring / Bilder:** Appen ber ikke om noen lagringstillatelse. Bilder du legger til kommer via Android-systemets bilde- eller filvelger, som bare gir appen tilgang til filen du velger. Prosjekter lagres i appens private lagring, og eksporterte bilder lagres i enhetens bildegalleri.
 * **Stedsdata (valgfritt):** Appen ber om stedstillatelse bare når du begynner å ta opp et AR-mål. Hvis du gir den, lagrer opptaksposten for målet hvor det ble tatt (breddegrad, lengdegrad, høyde og nøyaktighet). Den lagres lokalt i prosjektfilen og forlater enheten bare hvis du selv deler eller eksporterer prosjektfilen. Link (dele en økt med en annen enhet) sender den aldri: den andre enheten får prosjektet uten noen posisjon.
 
-## Krasjrapporter (opt-in)
+## Krasjrapporter
 
-Ingenting om et krasj forlater enheten din som standard. Hvis appen krasjer eller gjenoppretter etter en intern feil, skrives en rapport til en lokal, midlertidig fil på enheten din, slik at appen kan vise deg et varsel om at «forrige økt krasjet» neste gang du åpner den — den filen forlater aldri enheten av seg selv.
+Den utgitte appen laster aldri opp en krasjrapport. Hvis den krasjer eller gjenoppretter etter en intern feil, skrives en rapport til en midlertidig fil på enheten din, og neste gang du åpner appen tilbyr en dialog **Del rapport**. Ingenting sendes med mindre du bruker den, og du velger hvor den går (e-post, chat osv.).
 
-Å sende den rapporten til oss er avslått med mindre du selv slår det på, under **Innstillinger > Krasjrapporter**. Bare hvis — og bare hvis — du har valgt å delta, laster appen opp rapporten neste gang den starter, som en **offentlig sak (issue)** i dette prosjektets GitHub-feilsporing (github.com/HereLiesAz/GraffitiXR). Rapporten inneholder kun:
+Rapporten inneholder:
 
 *   om krasjet var fatalt (appen ble drept) eller gjenopprettet (fanget opp, og appen fortsatte å kjøre);
 *   dato og klokkeslett for krasjet;
@@ -29,7 +29,7 @@ Ingenting om et krasj forlater enheten din som standard. Hvis appen krasjer elle
 *   unntakets stack trace; og
 *   opptil de siste 1000 linjene av appens egen logcat-utdata (begrenset til denne appens prosess — ikke systemomfattende logger).
 
-Fordi rapporten sendes inn som en offentlig GitHub-sak, er innholdet (inkludert enhets- og logginformasjonen ovenfor) synlig for alle som kan se dette prosjektets feilsporing. Slå bare på krasjrapporter hvis du er komfortabel med det. Du kan slå av innstillingen igjen når som helst, og det vil ikke påvirke krasj som allerede har skjedd.
+Bare utviklerbygg (debug) har i tillegg en valgfri opplasting under **Innstillinger > Krasjrapporter** (av som standard, og krever et GitHub-token du selv skriver inn). Når den er på, sendes rapporten inn som en **offentlig sak** på github.com/HereLiesAz/GraffitiXR, synlig for alle.
 
 ## Tjenesteleverandører
 
@@ -44,9 +44,17 @@ Motivisolering (bakgrunnsfjerning) bruker **U²-Net**, en modell som er bygd inn
 
 På enheter som støtter det, kjører AR-modus på **Google Play-tjenester for AR (ARCore)**, levert av Google LLC og underlagt [Googles personvernerklæring](https://policies.google.com/privacy). ARCore behandler kamerabilder og data fra bevegelsessensorene for å spore enheten; se Googles [personvernkrav for ARCore](https://developers.google.com/ar/develop/privacy-requirements) for hva det samler inn. På enheter uten ARCore bruker appen sin egen sporing, og ARCore er aldri involvert.
 
+## Cloud Anchors
+
+På enheter der ARCore støtter Cloud Anchors, lagrer appen et ARCore-**Cloud Anchor** i skyen når du har markert kantene på veggen (**Flateomriss**) og AR har et pålitelig anker, slik at kantene havner på samme sted ved et senere besøk. Lagringen sender visuelle kjennetegnsdata fra veggen, hentet fra kamerabildet, til Google. Når du åpner et prosjekt med et lagret anker på nytt, ber appen ARCore om å løse det opp, noe som igjen sender visuelle kameradata til Google.
+
+Dette skjer automatisk: det er ingen forespørsel og ingen bryter i Innstillinger. Appen ber om at ankeret beholdes i 1 dag, eller 365 dager i bygg som har en ARCore API-nøkkel, og lagrer ankerets ID i prosjektfilen. Vil du unngå dette, ikke marker veggkanter. Se Googles [personvernkrav for ARCore](https://developers.google.com/ar/develop/privacy-requirements) og [personvernerklæring](https://policies.google.com/privacy).
+
 ## Oppdateringer
 
-Appen kontakter aldri en server for å se etter oppdateringer. Innstillinger-skjermen har et «Åpne utgivelsessiden»-valg; et trykk på det åpner prosjektets GitHub-utgivelsesside (github.com/HereLiesAz/GraffitiXR/releases) i nettleseren din, akkurat som om du hadde fulgt lenken selv. Appen selv sender ingenting.
+Appen ser etter en nyere versjon når den starter, og ingen innstilling slår dette av. En installasjon fra Google Play spør Google Play gjennom oppdaterings-API-et i appen. Alle andre installasjoner henter prosjektets offentlige utgivelsesliste fra GitHub (api.github.com). Forespørselen inneholder ingenting om prosjektene dine; som ved alle nettforespørsler ser serveren IP-adressen din. Finnes det en nyere versjon, viser appen en dialog, og ingenting lastes ned eller installeres med mindre du selv velger å gå dit.
+
+Innstillinger-skjermen har også valget **Åpne utgivelsessiden**, som åpner github.com/HereLiesAz/GraffitiXR/releases i nettleseren.
 
 ## Sikkerhet
 
@@ -73,3 +81,5 @@ Hvis du har spørsmål eller forslag om personvernreglene våre, ikke nøl med �
 
 ---
 *Dokumentasjonen ble oppdatert 2026-09-04: rettet avsnittet om krasjrapporter, som tidligere beskrev automatisk og ikke-samtykkebasert innsamling — appen krever faktisk et eksplisitt opt-in (Innstillinger > Krasjrapporter, av som standard) før noen krasjrapport forlater enheten, og rapporten sendes inn som en offentlig GitHub-sak, ikke til «våre servere». Ga den eksisterende GitHub API-oppdateringssjekken en egen seksjon og presiserte at den er brukerinitiert (knappen «Se etter oppdateringer» i Innstillinger), ikke automatisk. Fylte inn dato- og kontaktplassholdere. Forrige oppdatering: 2026-03-17, under redesign av nettstedet og integreringsfasen for sjablongmodus.*
+
+*Dokumentasjonen ble oppdatert 2026-12-25: lagring og oppløsning av ARCore Cloud Anchors er opplyst; avsnittene om oppdateringer (appen sjekker ved oppstart) og krasjrapporter (utgitte versjoner laster aldri opp) er rettet.*

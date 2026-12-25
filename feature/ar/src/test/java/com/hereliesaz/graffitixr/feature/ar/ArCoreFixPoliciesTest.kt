@@ -35,6 +35,29 @@ class ArCoreFixPoliciesTest {
     }
 
     @Test
+    fun `a run that learned nothing about the lenses persists no verdict`() {
+        assertNull(StereoProbeService.persistedCapabilityFor(StereoProbeService.RESULT_INCONCLUSIVE))
+        assertEquals(StereoProbeService.RESULT_INCONCLUSIVE, StereoProbeService.timedOutResult(reachedTracking = false))
+        assertEquals(StereoProbeService.RESULT_INCAPABLE, StereoProbeService.timedOutResult(reachedTracking = true))
+    }
+
+    @Test
+    fun `a stopped probe gives up the camera before its deadline`() {
+        assertTrue(StereoProbeService.shouldKeepProbing(nowMs = 0L, deadlineMs = 6_000L, stopped = false))
+        assertFalse(StereoProbeService.shouldKeepProbing(nowMs = 0L, deadlineMs = 6_000L, stopped = true))
+        assertFalse(StereoProbeService.shouldKeepProbing(nowMs = 6_000L, deadlineMs = 6_000L, stopped = false))
+    }
+
+    @Test
+    fun `a second export request keeps the first caller's callback`() {
+        val seen = mutableListOf<String>()
+        val first = chainExportCallback<Int>(null) { seen += "first $it" }
+        val both = chainExportCallback(first) { seen += "second $it" }
+        both(1)
+        assertEquals(listOf("first 1", "second 1"), seen)
+    }
+
+    @Test
     fun `only an active REQUIRE_AND_USE config counts as the dual-lens stream`() {
         assertTrue(StereoProbeService.isDualLensStreamInForce(CameraConfig.StereoCameraUsage.REQUIRE_AND_USE))
         assertFalse(StereoProbeService.isDualLensStreamInForce(CameraConfig.StereoCameraUsage.DO_NOT_USE))

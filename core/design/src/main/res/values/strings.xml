@@ -640,9 +640,7 @@
     <!-- AR export was requested while the AR renderer is not attached. -->
     <string name="export_ar_unavailable">Export isn\'t ready: the AR camera view isn\'t running. Open the AR view and try again.</string>
     <!-- Shown when Export is tapped in standalone (non-ARCore) AR. -->
-    <string name="export_standalone_ar_unavailable">Export isn\'t available in standalone AR yet.</string>
     <!-- Export reason while the AR backend is still being detected. -->
-    <string name="rail_checking_ar_backend">Checking AR backend…</string>
 
     <!-- Hard-coded English moved out of Settings, the first-run flow, the standalone SphereSLAM
          overlay and target creation. Every key here exists in every values-* directory. -->
@@ -766,6 +764,7 @@
     <string name="doodle_cd_unwarp_base">Captured surface photo with corner handles</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">That change can\'t be shared with the host — it stays on this device</string>
+    <string name="ar_feedback_host_edit_too_large">That change was too large to share; your guest\'s view is out of date</string>
     <string name="ar_feedback_backend_resolving">AR backend is still being resolved — try Host again in a moment</string>
     <string name="ar_feedback_open_project_first">Open a project before sharing — there\'s nothing to send to a guest yet</string>
     <string name="ar_feedback_host_need_doodle_arcore">Capture and lock a current Doodle before hosting</string>

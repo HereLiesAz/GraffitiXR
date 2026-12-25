@@ -7,9 +7,8 @@ package com.hereliesaz.graffitixr.feature.ar.anchor
  * This is the pure-Kotlin **reference implementation**; `KeypointGrid.h` transliterates it and is
  * what actually runs. `KeypointGridTest` holds this copy to a brute-force equivalence check on
  * random points across a range of radii, and `CorroborationTranslitTest` pins the structural
- * choices of the C++ against it. There is **no native test harness in this project**, so nothing
- * executes the transliteration under test — a limit recorded in `PARAMETERS.md` §5, not one this
- * file can fix. Writing the reference first is still worth it: the matching change lives in C++,
+ * choices of the C++ against it. The native harness (`core/nativebridge/src/test/cpp`) exercises
+ * the C++ grid as well. Writing the reference first is still worth it: the matching change lives in C++,
  * where a subtle off-by-one in the cell sweep shows up as slightly fewer corroborated features and
  * nothing else, which is exactly the kind of defect that survives a code review and a device test
  * alike.

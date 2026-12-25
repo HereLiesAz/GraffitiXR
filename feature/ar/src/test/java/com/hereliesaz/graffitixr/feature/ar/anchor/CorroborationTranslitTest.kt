@@ -10,9 +10,8 @@ import java.io.File
  * `SearchRadius.h` and `KeypointGrid.h` transliterate, and the running code is the C++ one.
  *
  * That is an uncomfortable arrangement: every test in `SearchRadiusTest` and `KeypointGridTest`
- * exercises a copy of the algorithm that never executes on a device. There is no native test
- * harness in this project, and adding one — a second toolchain, a gtest dependency, a CI target —
- * is a larger change than the phase it would be serving.
+ * exercises a copy of the algorithm that never executes on a device. The native harness
+ * (`core/nativebridge/src/test/cpp`) covers the C++ grid, but not agreement between the two copies.
  *
  * So this file pins what *can* be pinned from Kotlin: that the two sides agree on the numbers and
  * on the handful of structural choices where a plausible rewrite silently changes behaviour. It
@@ -163,8 +162,9 @@ class CorroborationTranslitTest {
     /**
      * SuperPoint's descriptors (float, L2) need a looser reloc ratio than ORB's: at the shared 0.75 most of
      * their true matches were rejected (host measurement, see `MobileGS.h`). The three global reloc
-     * matches (wall, paint, map) must take the ratio for their descriptor kind; the map-association and
-     * pre-Phase-4 corroboration matches keep the plain one.
+     * matches (wall, paint, map) and map growth's association must take the ratio for their descriptor
+     * kind (at 0.75 association missed SuperPoint points already in the map and added them again); the
+     * pre-Phase-4 corroboration match keeps the plain one.
      */
     @Test
     fun `SuperPoint relocalization uses its own, looser Lowe ratio`() {
@@ -175,11 +175,12 @@ class CorroborationTranslitTest {
         assertEquals(0.9f, sp, 0f)
         val cpp = source("core/nativebridge/src/main/cpp/MobileGS.cpp").readText()
         assertEquals(
-            "the wall, paint and map reloc matches must use relocLoweRatioFor",
-            3, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
+            "the wall, paint and map reloc matches and map association must use relocLoweRatioFor",
+            4, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
         )
         assertTrue("the wall match", cpp.contains("match[0].distance < relocLoweRatioFor(descs) * match[1].distance"))
-        assertTrue("the paint match", cpp.contains("m[0].distance < relocLoweRatioFor(descs) * m[1].distance"))
+        assertTrue("the paint match", cpp.contains("!(m[0].distance < relocLoweRatioFor(descs) * m[1].distance)"))
+        assertTrue("map association", cpp.contains("if (m[0].distance < relocLoweRatioFor(descs) * m[1].distance) {"))
         assertTrue("the map match", cpp.contains("m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance"))
     }
 

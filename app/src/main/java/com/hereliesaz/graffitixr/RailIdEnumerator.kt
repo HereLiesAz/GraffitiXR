@@ -31,9 +31,8 @@ internal fun enumerateRailItemIds(mode: EditorMode): Set<String> =
  * Same registrations as [enumerateRailItemIds] but in registration order and WITH duplicates
  * preserved.
  *
- * AzNavRail throws IllegalArgumentException at runtime the moment an ID is registered twice — a
- * duplicate "project.host" once took the whole app down on launch. The Set form above hides such
- * collisions; this list form lets a unit test (RailIdUniquenessTest) catch them at build time.
+ * [ToolsScope] keys entries by id, so a second registration silently replaces the first. The Set form
+ * above hides such collisions; this list form lets a unit test (RailIdUniquenessTest) catch them.
  */
 internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
     val ids = mutableListOf<String>()
@@ -91,8 +90,8 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
  * across modes, only whether the child is registered at all does (see [enumerateRailItemIdRegistrations]).
  *
  * Backs the hostId-validity check: every entry's value must itself be a
- * registered id whenever the entry's key is registered, or the sub-item silently fails to render
- * (AzNavRail resolves an unrecognised `hostId` to nothing, with no crash and no log line) — the same
+ * registered id whenever the entry's key is registered, or the sub-item is silently left out of the
+ * Tools menu (an unrecognised `hostId` belongs to no folder, with no crash and no log line) — the same
  * silent-orphan class of bug this whole enumerator exists to catch for help/guidance ids.
  */
 internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(

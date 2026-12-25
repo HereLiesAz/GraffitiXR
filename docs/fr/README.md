@@ -17,12 +17,12 @@ Juste pour le plaisir, j'ai intégré la fonction de superposition d'image hors 
 Et puis, il y a une bonne suite d'outils de conception pertinents pour préparer l'unique image que vous placez — tons, balance des couleurs, extraction de contours, isolement du sujet. Composer plusieurs images en une seule, c'est le travail de l'application de conception compagnon, pas de celle-ci. Je pourrais continuer, mais j'ai l'impression d'en avoir déjà assez dit.
 
 ## Fonctionnalités clés
-*   **Hors ligne d'abord :** Aucune dépendance au cloud pour quoi que ce soit que fait l'application — le suivi, le rendu et le travail de conception se font tous en local. La seule chose qui quitte jamais l'appareil, c'est un rapport de plantage, et c'est facultatif et désactivé par défaut (Réglages > Rapports de plantage) ; voir [`docs/en/PRIVACY_POLICY.md`](../en/PRIVACY_POLICY.md).
+*   **Hors ligne d'abord :** Le suivi, le rendu et la conception s'exécutent sur l'appareil, sans compte et sans serveur à nous. Ce qui en sort : sur les appareils ARCore, dès que vous marquez les bords du mur, les Cloud Anchors envoient à Google des données de caractéristiques visuelles du mur (automatiquement, sans réglage) ; au démarrage, l'application cherche une version plus récente sur Google Play ou GitHub ; le mode Coop envoie le projet à l'appareil appairé ; et un rapport de plantage ne va que là où vous choisissez de le partager. [`docs/fr/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Relocalisation par empreinte :** un pipeline OpenCV natif en C++17 (descripteurs ORB/SuperPoint + PnP/RANSAC) capture une empreinte des traits que vous dessinez sur le mur et recale la superposition après une perte de suivi — entièrement hors ligne, sans pré-scan de la pièce.
 *   **Prêt pour la poche (expérimental, activé par défaut) :** la correction de dérive, une empreinte auto-extensible (pour que le recalage survive même si la référence d'origine est recouverte de peinture) et la carte persistante des repères du mur sont actives dès le premier lancement ; chacune peut être désactivée depuis le panneau de diagnostic AR (le choix est mémorisé). Aucune n'a encore été validée sur du matériel réel — voir [SLAM téléologique](../TELEOLOGICAL_SLAM.md).
 *   **Sensible au double objectif :** sélectionne automatiquement la profondeur stéréo matérielle sur les appareils qui l'exposent ; les autres appareils suivent via la pose monoculaire d'ARCore, sans estimation de profondeur séparée.
-*   **Mode Coop :** partage de session chiffré et couplé par QR code, permettant à un collaborateur de suivre en direct le canevas de l'hôte en RA. Pour l'instant, uniquement de l'hôte vers l'invité — les modifications propres à un invité ne sont pas encore resynchronisées.
-*   **Interface AzNavRail :** navigation au pouce, à une main, conçue pour les artistes qui tiennent une bombe de peinture.
+*   **Mode Coop :** partage de session chiffré et couplé par QR code, permettant à un collaborateur de suivre en direct le canevas de l'hôte en RA. Les modifications de l'invité remontent à l'hôte sous forme d'opérations acquittées et annulables (protocole v10).
+*   **Barre d'étapes :** Image · Placer · Peindre et un panneau d'outils en bas de l'écran, à portée de pouce même avec une bombe de peinture en main.
 
 ## Modes
 *   **Fresque RA :** L'instrument de précision central pour ancrer des concepts numériques sur des surfaces physiques, suivi grâce au relocalisateur par empreinte décrit ci-dessus. Sur le petit nombre d'appareils sans ARCore, l'image superposée suit à la place une forme que vous marquez sur le mur, en utilisant le même pipeline OpenCV (CameraX + SphereSLAM, en planaire uniquement).
@@ -41,7 +41,7 @@ Architecture Clean multi-modules strictement découplée :
 *   `:feature:editor` — Manipulation et ajustements de l'unique image de conception.
 *   `:feature:dashboard` — Bibliothèque de projets, intégration et réglages.
 *   `:core:nativebridge` — Moteur natif en C++ (`MobileGS`), pont JNI et threads de relocalisation. OpenCV lui-même est une dépendance Maven Central (`org.opencv:opencv`), pas un module intégré.
-*   `:android_collaboration_module` — Réseau pair-à-pair pour le Mode Coop (hôte → invité ; voir Fonctionnalités clés ci-dessus).
+*   `:android_collaboration_module` — Réseau pair-à-pair pour le Mode Coop (hôte ↔ invité ; voir Fonctionnalités clés ci-dessus).
 *   `:core:data` / `:core:domain` / `:core:common` — Couche de données unifiée et abstraction pour montres connectées.
 *   `:core:design` — Système de conception Compose partagé (contrôles et superpositions réutilisables).
 

@@ -108,22 +108,29 @@ class NativeMethodAritySignatureTest {
      * `getRelocDiagnostics`'s KDoc used to spell out the packed array's width as a word in prose,
      * and that word went stale three times as the array grew (three, four, six, nine). It now
      * references [RELOC_DIAGNOSTICS_ARRAY_SIZE] instead of repeating the number; this
-     * test is what keeps that constant honest against the actual `jint vals[...]` literal in
-     * GraffitiJNI.cpp so a fifth drift fails here rather than silently.
+     * test is what keeps that constant honest against `kDiagnosticsCount` in GraffitiJNI.cpp, and
+     * checks that the returned array is both allocated and filled at that width.
      */
     @Test
     fun `RELOC_DIAGNOSTICS_ARRAY_SIZE matches GraffitiJNI's packed diagnostics array literal`() {
         val cpp = File(repoRoot(), CPP_SRC).readText()
-        val match = Regex("""jint vals\[(\d+)]\s*=""").find(cpp)
+        val match = Regex("""kDiagnosticsCount\s*=\s*(\d+)\s*;""").find(cpp)
         assertTrue(
-            "could not find `jint vals[N] = ...` in $CPP_SRC — nativeGetRelocDiagnostics's packing " +
-                "array literal, or its shape, changed",
+            "could not find `kDiagnosticsCount = N` in $CPP_SRC — nativeGetRelocDiagnostics's packing " +
+                "changed",
             match != null,
         )
+        for (use in listOf(
+            "jint vals[kDiagnosticsCount]",
+            "NewIntArray(kDiagnosticsCount)",
+            "SetIntArrayRegion(out, 0, kDiagnosticsCount, vals)",
+        )) {
+            assertTrue("$CPP_SRC no longer has `$use`: the diagnostics would be cut short", use in cpp)
+        }
         val cppSize = match!!.groupValues[1].toInt()
         assertEquals(
             "RELOC_DIAGNOSTICS_ARRAY_SIZE (${RELOC_DIAGNOSTICS_ARRAY_SIZE}) " +
-                "no longer matches GraffitiJNI.cpp's `jint vals[$cppSize]` — update the Kotlin " +
+                "no longer matches GraffitiJNI.cpp's kDiagnosticsCount=$cppSize — update the Kotlin " +
                 "constant (and its KDoc) to match.",
             cppSize, RELOC_DIAGNOSTICS_ARRAY_SIZE,
         )

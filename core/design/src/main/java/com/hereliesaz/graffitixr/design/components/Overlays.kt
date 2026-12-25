@@ -37,6 +37,7 @@ import com.hereliesaz.graffitixr.design.R
  * - one finger from a screen edge pulls (or grabs and moves) the curtain, in any of the four directions;
  * - two fingers dragged vertically anywhere change opacity (300dp = 1.0).
  * [curtain] / [opacity] read the current values when a touch begins; [onCurtain] / [onOpacity] receive changes.
+ * [onOpacityStart] and [onOpacityEnd] bracket the [onOpacity] calls of one touch.
  * Every new finger-down is reported ([onTouchDown]) so rapid taps can surface the unfreeze hint.
  * Unlock itself stays on the volume buttons (see MainActivity.dispatchKeyEvent): a resting hand or paper
  * being traced over the screen must not be able to brush it by accident.
@@ -49,6 +50,8 @@ fun TouchLockOverlay(
     opacity: () -> Float = { 1f },
     onCurtain: (Curtain) -> Unit = {},
     onOpacity: (Float) -> Unit = {},
+    onOpacityStart: () -> Unit = {},
+    onOpacityEnd: () -> Unit = {},
 ) {
     if (!isLocked) return
     val currentTouchDown by rememberUpdatedState(onTouchDown)
@@ -56,6 +59,8 @@ fun TouchLockOverlay(
     val currentGetOpacity by rememberUpdatedState(opacity)
     val currentOnCurtain by rememberUpdatedState(onCurtain)
     val currentOnOpacity by rememberUpdatedState(onOpacity)
+    val currentOnOpacityStart by rememberUpdatedState(onOpacityStart)
+    val currentOnOpacityEnd by rememberUpdatedState(onOpacityEnd)
     Box(
         Modifier
             .fillMaxSize()
@@ -70,40 +75,52 @@ fun TouchLockOverlay(
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
                     var g = PaintGestureState(curtain = currentGetCurtain(), opacity = currentGetOpacity())
+                    var opacityStarted = false
                     fun push(input: PaintGestureInput) {
                         val r = PaintGestureReducer.reduce(g, input, cfg)
                         g = r.state
-                        r.opacity?.let { currentOnOpacity(it) }
+                        r.opacity?.let {
+                            if (!opacityStarted) {
+                                opacityStarted = true
+                                currentOnOpacityStart()
+                            }
+                            currentOnOpacity(it)
+                        }
                         r.curtain?.let { currentOnCurtain(it) }
                     }
-                    push(PaintGestureInput.Down(down.position.x, down.position.y, w, h))
-                    var twoFinger = false
-                    var baseY = 0f
-                    while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Main)
-                        if (ev.changes.any { it.changedToDown() }) currentTouchDown()
-                        val pressed = ev.changes.filter { it.pressed }
-                        ev.changes.forEach { it.consume() }
-                        if (pressed.isEmpty()) break
-                        if (pressed.size >= 2) {
-                            val cy = pressed.map { it.position.y }.average().toFloat()
-                            if (!twoFinger) {
-                                twoFinger = true
-                                push(PaintGestureInput.Up)
-                                // A fresh touch in mid-screen with no curtain in play, so the pair can only mean
-                                // opacity; its travel is the pair's vertical travel.
-                                g = PaintGestureState(curtain = Curtain.NONE, opacity = currentGetOpacity())
-                                push(PaintGestureInput.Down(w / 2f, h / 2f, w, h))
-                                baseY = cy
-                            } else {
-                                push(PaintGestureInput.Move(w / 2f, h / 2f + (cy - baseY)))
+                    // The end is reported even if the touch is cancelled (unfrozen mid-drag).
+                    try {
+                        push(PaintGestureInput.Down(down.position.x, down.position.y, w, h))
+                        var twoFinger = false
+                        var baseY = 0f
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Main)
+                            if (ev.changes.any { it.changedToDown() }) currentTouchDown()
+                            val pressed = ev.changes.filter { it.pressed }
+                            ev.changes.forEach { it.consume() }
+                            if (pressed.isEmpty()) break
+                            if (pressed.size >= 2) {
+                                val cy = pressed.map { it.position.y }.average().toFloat()
+                                if (!twoFinger) {
+                                    twoFinger = true
+                                    push(PaintGestureInput.Up)
+                                    // A fresh touch in mid-screen with no curtain in play, so the pair can only mean
+                                    // opacity; its travel is the pair's vertical travel.
+                                    g = PaintGestureState(curtain = Curtain.NONE, opacity = currentGetOpacity())
+                                    push(PaintGestureInput.Down(w / 2f, h / 2f, w, h))
+                                    baseY = cy
+                                } else {
+                                    push(PaintGestureInput.Move(w / 2f, h / 2f + (cy - baseY)))
+                                }
+                                continue
                             }
-                            continue
+                            if (twoFinger) continue
+                            push(PaintGestureInput.Move(pressed[0].position.x, pressed[0].position.y))
                         }
-                        if (twoFinger) continue
-                        push(PaintGestureInput.Move(pressed[0].position.x, pressed[0].position.y))
+                        push(PaintGestureInput.Up)
+                    } finally {
+                        if (opacityStarted) currentOnOpacityEnd()
                     }
-                    push(PaintGestureInput.Up)
                 }
             }
     )

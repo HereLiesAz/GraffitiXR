@@ -64,6 +64,8 @@ class MainViewModelStandaloneReplacementTest {
         sphereSlamPlacementAnchorGeneration = 3L,
         sphereSlamFingerprint = oldDoodle,
         sphereSlamMapFromFingerprint = List(16) { 1f },
+        doodleWallNormalEnu = listOf(0f, 1f, 0f),
+        doodleEarthFrame = listOf(1f, 2f, 3f),
         sphereSlamAtlasPages = listOf(
             SphereSlamAtlasPage(
                 pageNo = 1,
@@ -151,6 +153,8 @@ class MainViewModelStandaloneReplacementTest {
         assertSame(oldDoodle, restored.sphereSlamFingerprint)
         assertEquals(previous.sphereSlamMapFromFingerprint, restored.sphereSlamMapFromFingerprint)
         assertEquals(previous.sphereSlamAtlasPages, restored.sphereSlamAtlasPages)
+        assertEquals(previous.doodleWallNormalEnu, restored.doodleWallNormalEnu)
+        assertEquals(previous.doodleEarthFrame, restored.doodleEarthFrame)
         // A new generation (everything re-solves for the page), still placed.
         assertEquals(5L, restored.sphereSlamAnchorGeneration)
         assertEquals(5L, restored.sphereSlamPlacementAnchorGeneration)

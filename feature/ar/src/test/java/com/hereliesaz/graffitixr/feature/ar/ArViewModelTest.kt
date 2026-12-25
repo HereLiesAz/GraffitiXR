@@ -179,6 +179,9 @@ class ArViewModelTest {
 
     @Test
     fun `setTrackingState with false sets correct state`() = runTest {
+        viewModel.setTrackingState(true, 0, false)
+        assertTrue(viewModel.uiState.value.isScanning)
+
         viewModel.setTrackingState(false, 0, false)
 
         val state = viewModel.uiState.value
@@ -755,6 +758,8 @@ class ArViewModelTest {
 
     @Test
     fun `setTrackingState false with isDepthApiSupported true reflects correctly`() = runTest {
+        viewModel.setTrackingState(true, 0, false)
+
         viewModel.setTrackingState(false, 0, true)
 
         val state = viewModel.uiState.value
@@ -764,6 +769,9 @@ class ArViewModelTest {
 
     @Test
     fun `setTrackingState false with zero splats reflects correctly`() = runTest {
+        viewModel.setTrackingState(true, 100, true)
+        assertEquals(100, viewModel.uiState.value.splatCount)
+
         viewModel.setTrackingState(false, 0, true)
 
         val state = viewModel.uiState.value
@@ -948,6 +956,87 @@ class ArViewModelTest {
         }
     }
 
+    /** The repository publishes the incoming project before the loader replaces the live Doodle. */
+    @Test
+    fun `a design move after a project switch writes nothing`() = runTest {
+        val projects = MutableStateFlow<com.hereliesaz.graffitixr.common.model.GraffitiProject?>(null)
+        val vm = viewModelOn(projects)
+        vm.onDesignFootprintChanged(fixtureFootprint)
+        projects.value = projectWith(unpartitionedDoodle())
+        settle()
+        io.mockk.clearMocks(projectRepository, slamManager, answers = false)
+
+        // Switched, and the collector not yet run.
+        projects.value = com.hereliesaz.graffitixr.common.model.GraffitiProject(id = "other")
+        vm.onDesignFootprintChanged(DoodlePartition.DesignFootprint(identityMatrix(), halfW = 1.1f, halfH = 1.1f))
+        Thread.sleep(600)
+
+        coVerify(exactly = 0) {
+            projectRepository.updateProject(any<(com.hereliesaz.graffitixr.common.model.GraffitiProject) -> com.hereliesaz.graffitixr.common.model.GraffitiProject>())
+        }
+        verify(exactly = 0) {
+            slamManager.restoreWallDoodleMetric(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(),
+            )
+        }
+    }
+
+    @Test
+    fun `a save native does not own is reported as refused`() = runTest {
+        val project = com.hereliesaz.graffitixr.common.model.GraffitiProject(id = "not-loaded")
+        assertFalse(viewModel.saveProjectWallMap(outgoing = project))
+    }
+
+    @Test
+    fun `the standalone guide is registered again for the same design key`() {
+        val bitmap = mockk<Bitmap>(relaxed = true)
+        viewModel.updateStandalonePaintingGuide(bitmap, "same")
+        verify(timeout = 5_000, exactly = 1) {
+            slamManager.setArtworkDoodle(bitmap, any(), any(), any(), any(), any(), any())
+        }
+        Thread.sleep(100) // the in-flight flag drops after the call returns
+        viewModel.updateStandalonePaintingGuide(bitmap, "same")
+        verify(timeout = 5_000, exactly = 2) {
+            slamManager.setArtworkDoodle(bitmap, any(), any(), any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `a cancelled standalone capture never reaches review`() = runTest {
+        val bitmap = mockk<Bitmap>(relaxed = true)
+        every { bitmap.width } returns 100
+        every { bitmap.height } returns 100
+
+        viewModel.onStandaloneTargetCaptured(bitmap)
+        viewModel.clearCaptureForRetry()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.tempCaptureBitmap)
+        assertNull(viewModel.uiState.value.annotatedCaptureBitmap)
+    }
+
+    @Test
+    fun `a session ending remotely resets the co-op role`() = runTest {
+        val state = MutableStateFlow<com.hereliesaz.graffitixr.common.model.CoopSessionState>(
+            com.hereliesaz.graffitixr.common.model.CoopSessionState.Idle,
+        )
+        every { collaborationManager.state } returns state
+        every { collaborationManager.guestEditDropped } returns kotlinx.coroutines.flow.MutableSharedFlow()
+        every { collaborationManager.hostEditDropped } returns kotlinx.coroutines.flow.MutableSharedFlow()
+        viewModel.joinFromQr("qr")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(com.hereliesaz.graffitixr.common.model.CoopRole.GUEST, viewModel.uiState.value.coopRole)
+
+        val ended = com.hereliesaz.graffitixr.common.model.CoopSessionState.Ended(
+            com.hereliesaz.graffitixr.common.model.CoopSessionState.EndReason.HostClosed,
+        )
+        state.value = ended
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(com.hereliesaz.graffitixr.common.model.CoopRole.NONE, viewModel.uiState.value.coopRole)
+        assertEquals(ended, viewModel.uiState.value.coopSessionState)
+    }
+
     /**
      * The other half, without which the test above would also pass if partitioning were broken
      * outright: an UNpartitioned doodle must be partitioned and persisted — once.
@@ -983,7 +1072,7 @@ class ArViewModelTest {
      *
      * `attachSessionToRenderer` also pushes the fusion intent onto the renderer, and that is the
      * half that actually fixes a user-visible desync — `ArRenderer` is rebuilt when the AR view is,
-     * so a new one starts at its shipped `fusionEnabled = false` while the toggle still reads ON.
+     * so a new one starts at its shipped `fusionEnabled = true` while the toggle may read OFF.
      *
      * It is not covered because `ArRenderer` cannot be mocked in this harness: `mockk(relaxed = true)`
      * does not intercept it, so `attachSession` runs its real body and dereferences a `sessionLock`

@@ -175,4 +175,10 @@ class CloseUpFeaturesTest {
         assertEquals(0f, DoodleBuildProgress.Step(1, 3, 0, 0, 0, 0).fraction, 0f)
         assertNull(DoodleBuildProgress.state.value)
     }
+
+    @Test fun `the progress total counts the crops the capture distance allows`() {
+        val far = CloseUpFeatures.viewCount(1000, 800, maxZoom = 6f, basePositions = null)
+        assertEquals(CloseUpFeatures.views(1000, 800, maxZoom = 6f).size, far)
+        assertTrue(far > CloseUpFeatures.viewCount(1000, 800, CloseUpFeatures.NON_METRIC_MAX_ZOOM, null))
+    }
 }

@@ -65,6 +65,12 @@ internal class HostSession(
     // How long a dropped guest has to complete a reconnect before the session ends NetworkLost.
     // Injectable so tests can use a short window instead of the production 30s.
     private val reconnectWindowMs: Long = 30_000L,
+    // A local edit too large to send even in chunks (see [enqueueOp]): the guest will not see it.
+    private val onOpDropped: (Op) -> Unit = {},
+    // Injectable so tests can use short windows and small limits.
+    private val readTimeoutMs: Int = READ_TIMEOUT_MS,
+    private val bulkKeepaliveMs: Long = 5_000L,
+    private val maxDeltaBytes: Int = Limits.MAX_DELTA_BYTES,
 ) : Session() {
 
     // ── Protocol v7: the tripod stream ───────────────────────────────────────────────────────
@@ -281,13 +287,9 @@ internal class HostSession(
      * should be enqueued from a background dispatcher, which OpEmitterImpl's editor call sites
      * already do.
      *
-     * An op whose encoded DELTA frame cannot fit under [Frame.MAX_PAYLOAD_BYTES] is rejected here
-     * rather than queued: [Frame.write] would throw [IllegalArgumentException] the moment this op
-     * reached the wire, and that happens twice over for a bad entry — once (harmlessly) in
-     * [outboundLoop], which treats any write failure as a dropped connection, and then again,
-     * unguarded, on every subsequent reconnect's replay in [handleConnection], permanently
-     * stranding the guest. Refusing it here means it never enters [deltaBuffer] or [outQueue] at
-     * all, so neither path ever sees it.
+     * A large op is split into DELTA_CHUNK frames at send time ([writeDelta]). One whose encoding
+     * exceeds [Limits.MAX_DELTA_BYTES] is refused here (the guest would reject it): it never enters
+     * [deltaBuffer] or [outQueue], and [onOpDropped] reports it if a guest has joined.
      */
     fun enqueueOp(op: Op) {
         synchronized(enqueueLock) {
@@ -299,18 +301,14 @@ internal class HostSession(
             // Encode once here only to validate the size and to size the deltaBuffer entry; the bytes are
             // not retained (outboundLoop re-encodes from deltaBuffer at send time — see EncodedDelta).
             val encodedSize = OpCodec.encode(DeltaPayload(seq, op)).size
-            // The guard must measure against the PLAINTEXT budget: writeSecure seals this payload, and
-            // seal() adds SEAL_OVERHEAD_BYTES (counter + inner type + GCM tag). Measuring against the raw
-            // MAX_PAYLOAD_BYTES let a near-max op pass here, then throw inside Frame.write at send time —
-            // bouncing the live guest and permanently dropping the op (it is skipped on replay too).
-            val maxPlaintext = Frame.MAX_PAYLOAD_BYTES - SessionCrypto.SEAL_OVERHEAD_BYTES
-            if (encodedSize > maxPlaintext) {
+            if (encodedSize > maxDeltaBytes) {
                 Log.w(
                     TAG,
                     "dropping op (seq=$seq, ${op.javaClass.simpleName}): encoded size ${encodedSize}B " +
-                        "exceeds the sealed-frame plaintext budget (${maxPlaintext}B); it can never " +
-                        "be sent as a single DELTA frame",
+                        "exceeds the delta limit (${maxDeltaBytes}B)",
                 )
+                // Before any guest has joined nothing diverges: a first join starts from a bulk.
+                if (phase != Phase.Handshake) onOpDropped(op)
                 return
             }
             deltaBuffer.append(seq, op, encodedSize)
@@ -334,6 +332,15 @@ internal class HostSession(
                 _state.value = CoopSessionState.Ended(CoopSessionState.EndReason.NetworkLost)
                 return
             }
+            // Bounded pre-auth slots. When they are full the OLDEST handshake is closed rather than
+            // the newcomer refused: a real guest sends its HELLO at once, so it is the idle or
+            // trickling sockets that age out.
+            synchronized(pendingHandshakes) {
+                pendingHandshakes.addLast(socket)
+                while (pendingHandshakes.size > MAX_PENDING_HANDSHAKES) {
+                    try { pendingHandshakes.removeFirst().close() } catch (_: Exception) {}
+                }
+            }
             // Each pre-auth handshake runs in its own coroutine. It used to run inline, so every
             // idle socket from any LAN peer held this loop for up to HANDSHAKE_TOTAL_TIMEOUT_MS
             // before the next accept() — a handful of them starved a legitimate guest's reconnect
@@ -349,10 +356,20 @@ internal class HostSession(
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     try { socket.close() } catch (_: Exception) {}
+                } finally {
+                    synchronized(pendingHandshakes) { pendingHandshakes.remove(socket) }
                 }
             }
         }
     }
+
+    /** Sockets still reading their HELLO, oldest first. */
+    private val pendingHandshakes = ArrayDeque<Socket>()
+
+    // A limitedParallelism view of Dispatchers.IO has its own threads on top of IO's shared pool, so
+    // blocking HELLO reads from unauthenticated peers cannot starve the app's disk IO.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val handshakeDispatcher = Dispatchers.IO.limitedParallelism(MAX_PENDING_HANDSHAKES)
 
     /**
      * Serializes adopting an authenticated guest ([adopt]): the single-guest slot, the bulk/replay
@@ -374,7 +391,8 @@ internal class HostSession(
         // soTimeout is per read(): a peer trickling one byte every <5s would never trip it, so the
         // whole HELLO read also runs under a total deadline that closes the socket, and its payload
         // is capped to a few KB (a HELLO is a nonce, a 32-byte proof and a version) so a declared
-        // 16 MB frame cannot force a 16 MB allocation before authentication.
+        // 16 MB frame cannot force a 16 MB allocation before authentication. The lengths declared
+        // inside the CBOR are bounded separately, by [OpCodec.decode].
         val helloTimedOut = java.util.concurrent.atomic.AtomicBoolean(false)
         val helloWatchdog = scope.launch {
             delay(HANDSHAKE_TOTAL_TIMEOUT_MS)
@@ -382,7 +400,7 @@ internal class HostSession(
             try { socket.close() } catch (_: Exception) {}
         }
         val helloRead = try {
-            withContext(Dispatchers.IO) { Frame.read(input, HELLO_MAX_PAYLOAD_BYTES) }
+            withContext(handshakeDispatcher) { Frame.read(input, Limits.HANDSHAKE_MAX_PAYLOAD_BYTES) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (helloTimedOut.get()) {
@@ -391,6 +409,7 @@ internal class HostSession(
             throw e
         } finally {
             helloWatchdog.cancel()
+            synchronized(pendingHandshakes) { pendingHandshakes.remove(socket) }
         }
         val helloFrame = helloRead ?: return socket.close()
         if (helloFrame.type != FrameType.HELLO) {
@@ -400,10 +419,12 @@ internal class HostSession(
         val hello = OpCodec.decode<HelloPayload>(helloFrame.payload)
 
         // Verify the guest's proof of token knowledge (constant-time). The token itself is never
-        // transmitted; proof = HMAC(prk(token), "gxr/hello" || guestNonce).
+        // transmitted; see [SessionCrypto.helloProof]. The nonce length is fixed by the protocol.
         val prk = SessionCrypto.prk(token)
         val expectedProof = SessionCrypto.helloProof(prk, hello.guestNonce)
-        if (!java.security.MessageDigest.isEqual(hello.proof, expectedProof)) {
+        if (hello.guestNonce.size != SessionCrypto.NONCE_BYTES ||
+            !java.security.MessageDigest.isEqual(hello.proof, expectedProof)
+        ) {
             writeFrameTimed(
                 output,
                 FrameType.HELLO_REJECTED,
@@ -535,14 +556,14 @@ internal class HostSession(
         val replay = if (isReconnect && inRange) deltaBuffer.opsAfter(lastAppliedSeq) else null
         // Any replay failure falls back to a bulk. It used to log and skip the failed entry and go
         // Live anyway, leaving the guest one op short of the host with nothing to ever repair it.
-        // (enqueueOp rejects an op that can't fit a single Frame, but a bad buffered entry can still
+        // (enqueueOp rejects an op over the delta limit, but a bad buffered entry can still
         // come from elsewhere, e.g. version skew with a peer running an older cap.) A bulk carries the
         // whole project, so the partial replay already written doesn't matter: the guest resets to the
         // snapshot (it accepts BULK_BEGIN mid-stream). If the stream itself is broken the bulk throws
         // too, which ends this attempt and leaves the reconnect watcher running, as before.
         val replayed = replay != null && try {
             replay.forEach { (seq, op) ->
-                writeSecure(output, crypto, FrameType.DELTA, OpCodec.encode(DeltaPayload(seq, op)))
+                writeDelta(output, crypto, seq, op)
             }
             true
         } catch (e: Exception) {
@@ -552,7 +573,7 @@ internal class HostSession(
         if (!replayed) sendBulk(output, crypto)
 
         // Handshake done — widen the read timeout for the live phase.
-        socket.soTimeout = READ_TIMEOUT_MS
+        socket.soTimeout = readTimeoutMs
         // A new connection never inherits the last one's stream request; the guest asks again.
         _videoWanted.value = false
         videoFrames.tryReceive()
@@ -584,7 +605,7 @@ internal class HostSession(
         if (seenGuestNonces.containsKey(key)) false else { seenGuestNonces[key] = Unit; true }
     }
 
-    private fun randomNonce(): ByteArray = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+    private fun randomNonce(): ByteArray = ByteArray(SessionCrypto.NONCE_BYTES).also { java.security.SecureRandom().nextBytes(it) }
 
     /**
      * Send a full project snapshot: to a fresh guest, or to a reconnecting one whose replay
@@ -599,7 +620,24 @@ internal class HostSession(
         // provider is about to read — in MEMORY. The snapshot reads disk, which lags; see the grace
         // window in dropStaleQueueEntries.
         val seqCutoff = seqCounter.get()
-        val snapshot = snapshotProvider()
+        // Serializing a large project can take longer than the guest's read timeout, so keep the
+        // connection audibly alive meanwhile.
+        val keepalive = scope.launch {
+            while (isActive) {
+                delay(bulkKeepaliveMs)
+                try {
+                    writeSecure(output, crypto, FrameType.PING, OpCodec.encode(PingPayload(System.currentTimeMillis())))
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    return@launch // the bulk write that follows reports the dead connection
+                }
+            }
+        }
+        val snapshot = try {
+            snapshotProvider()
+        } finally {
+            keepalive.cancelAndJoin()
+        }
         if (snapshot.spatialFrame != hostedSpatialFrame) {
             // A recapture changes the coordinate object itself. Continuing under one session id
             // would make the guest apply later design deltas in the old wall frame. End the session
@@ -679,6 +717,19 @@ internal class HostSession(
         }
     }
 
+    /** Send one DELTA, splitting a large one into DELTA_CHUNK frames ahead of a final DELTA. */
+    private suspend fun writeDelta(output: OutputStream, crypto: SessionCrypto, seq: Long, op: Op) {
+        val bytes = OpCodec.encode(DeltaPayload(seq, op))
+        require(bytes.size <= maxDeltaBytes) { "delta of ${bytes.size}B exceeds ${maxDeltaBytes}B" }
+        var offset = 0
+        while (bytes.size - offset > Limits.DELTA_CHUNK_BYTES) {
+            val end = offset + Limits.DELTA_CHUNK_BYTES
+            writeSecure(output, crypto, FrameType.DELTA_CHUNK, bytes.copyOfRange(offset, end))
+            offset = end
+        }
+        writeSecure(output, crypto, FrameType.DELTA, if (offset == 0) bytes else bytes.copyOfRange(offset, bytes.size))
+    }
+
     private suspend fun outboundLoop(output: OutputStream, crypto: SessionCrypto) {
         // The queue carries only seqs; re-encode each from deltaBuffer at send time. A null means the op
         // is no longer buffered. Usually it was superseded by a newer op (whose seq is also queued and
@@ -701,7 +752,7 @@ internal class HostSession(
                 continue
             }
             try {
-                writeSecure(output, crypto, FrameType.DELTA, OpCodec.encode(DeltaPayload(delta.seq, op)))
+                writeDelta(output, crypto, delta.seq, op)
             } catch (e: Exception) {
                 // A reconnect handoff cancels liveJob (see enterReconnecting/handleConnection),
                 // which surfaces here as a CancellationException from inside writeSecure/delay.
@@ -917,8 +968,8 @@ internal class HostSession(
         /** Total budget for the pre-auth HELLO frame, however slowly the peer trickles it. */
         const val HANDSHAKE_TOTAL_TIMEOUT_MS = 8_000L
 
-        /** A HELLO is tiny; anything bigger pre-auth is hostile or broken. */
-        const val HELLO_MAX_PAYLOAD_BYTES = 4 * 1024
+        /** Unauthenticated sockets allowed to be mid-HELLO at once. */
+        const val MAX_PENDING_HANDSHAKES = 16
 
         // Plain java.net.Socket exposes no write-side timeout, so writeFrameTimed enforces one
         // itself. Mirrors READ_TIMEOUT_MS: a guest that stops reading for this long (backgrounded,
@@ -940,6 +991,10 @@ internal class HostSession(
             clientSocket = null
             activeCrypto = null
             try { serverSocket?.close() } catch (_: Exception) {}
+            synchronized(pendingHandshakes) {
+                pendingHandshakes.forEach { try { it.close() } catch (_: Exception) {} }
+                pendingHandshakes.clear()
+            }
             // Under enqueueLock so a concurrent enqueueOp (which checks phase and appends under
             // the same lock) can't append to deltaBuffer or send after this cleanup.
             synchronized(enqueueLock) {

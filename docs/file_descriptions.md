@@ -13,13 +13,14 @@ This document lists key files in the repository and their purposes.
 *   OpenCV (Java + native C++) is imported from Maven Central (`org.opencv:opencv`, native via its Prefab part); GLM headers are committed under `core/nativebridge/libs/glm`.
 
 ## Application (`:app`)
-*   `MainActivity.kt`: Entry point. Holds `ArViewModel by viewModels()` for `onResume/onPause` ARCore lifecycle. Configures the AzNavRail (10.18) via `azTheme()`, `azConfig()`, `azAdvanced(helpEnabled = true, helpList = …)`, registers the rail items (`ConfigureRailItems`), and the reactive guidance graph (`ConfigureGuidance`). Captures the host-provided `AzGuidanceController` from `LocalAzGuidanceController.current` so the Help item can replay the tour. Passes `arViewModel` and `onRendererCreated` into `MainScreen`.
+*   `MainActivity.kt`: Entry point. Holds `ArViewModel by viewModels()` for the `onResume`/`onPause` ARCore lifecycle and registers the Tools actions (`ConfigureRailItems`). Passes `arViewModel` and `onRendererCreated` into `MainScreen`.
+*   `StageChrome.kt`: The bottom chrome: the Picture · Place · Paint stage switch and the Tools sheet. See `UI_UX.md`.
+*   `ToolsScope.kt`: Collects the actions `ConfigureRailItems` registers, for `StageChrome` to render.
 *   `MainScreen.kt`: `ArViewport` composable. Selects the AR backend after ARCore capability
     resolves: supported devices keep the existing ARCore `ArRenderer`; unsupported devices keep AR
     mode and layer `SphereSlamStandaloneOverlay` over CameraX. Overlay mode remains CameraX and can
     use its separate legacy homography tracker on non-ARCore devices; Mockup/Trace are static.
 *   `MainViewModel.kt`: Cross-cutting state — touch lock, Overlay ▸ Gyro toggle (`isOverlayGyroActive`), `CaptureStep` wizard for target creation, and the persisted first-run flag for the AR-unavailable explainer.
-*   `GuidanceDefinitions.kt`: The reactive status-driven guidance graph (AzNavRail 10.18) that replaced the old scripted-tutorial API and the hand-built onboarding coach. Declares `azStatus`/`azEdge`/`azGoal`/`azSuppressGuide` reusing the existing `onboarding_*` strings; per-mode goals self-activate on mode entry and persist completion.
 *   `onboarding/ScribbleGenerator.kt`, `ScribbleFit.kt`, `ScribbleFitLoader.kt`, `ScribbleDrawScreen.kt`, `ScribbleView.kt`,
     implement the first-run "draw this on your surface" step. The characters are
     distinct ones from `GLYPH_POOL`, chosen for how much the tracker has to hold on to (corners and crossings:
@@ -36,8 +37,6 @@ This document lists key files in the repository and their purposes.
     During DRAW, `MainActivity` mounts only `CameraPreview` instead of `MainScreen` and returns before
     any library or editor UI is drawn. `loadFirstRunSubject` returns only subject geometry and releases
     its decoded bitmap. If camera permission is missing, no marks are shown; Skip remains available.
-*   `HelpItemsBuilder.kt`: Builds the `helpList` map for the rail's help overlay (rail-item id → help text).
-*   `RailIntegrityCheck.kt`: Debug-only invariants — validates helpList keys and guidance highlight ids against the registered rail items.
 
 ## Core Modules
 
@@ -261,8 +260,6 @@ the real (non-stub) tracker is packaged.
 *   `StandaloneAnalyzerRecovery.kt`: what the standalone overlay does after a fatal analyzer
     (restore the previous target and recreate the analyzer, or report) and the status-pill text.
 *   `StandaloneFrameAttitude.kt`: the capture-time `Frame.attitude` for the tracking session.
-*   `computervision/DualAnalyzer.kt`: ARCore-side `ImageAnalysis.Analyzer` for relocalization
-    callbacks and light estimation.
 *   `src/test/.../ArViewModelTest.kt` plus standalone/hybrid tests: lifecycle/persistence,
     tracking-state/failure, the gyro-bridge wiring, and PoseFusion world-rebase/agreement behavior
     (including an `Observation.forTesting` → `HybridKpmCorrection` → `PoseFusion` wiring test). The

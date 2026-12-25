@@ -62,8 +62,9 @@ public:
     // generateDoodle (the depth path, disabled) ever set it.
     //
     // regions (optional, IMPLEMENTATION.md Phase 2) is one Footprint::Region ordinal per 3D point.
-    // The reloc correspondence build excludes INSIDE points — they sit under the artwork and decay
-    // as it is painted, so matching against them is what makes accuracy degrade with task progress.
+    // INSIDE and BAND points sit under or at the edge of the artwork. The reloc correspondence build
+    // keeps them until the paint grid has their cell painted and the locks have stopped seeing them
+    // (kCoveredStaleLocks); they are never counted as backbone.
     // EMPTY MEANS ALL BACKBONE, reproducing pre-Phase-2 behaviour exactly for legacy doodles.
     void restoreWallDoodleMetric(const cv::Mat& descriptors, const std::vector<cv::Point3f>& points3d,
                                       const float* anchorMatrix16, const float* intrinsics4,
@@ -75,8 +76,8 @@ public:
     // earlier in the session. Reloc already treats an empty doodle as "nothing to match".
     void clearWallDoodle();
     // Persistent wall *feature* map (lean reloc backbone; docs/RELOC_MAP_DESIGN.md), co-registered to
-    // the doodle anchor. Restore replaces the stored map (confidence/obs optional). Phase 2a stores
-    // it only; reloc matching against it (Phase 2b) is gated separately.
+    // the doodle anchor. Restore replaces the stored map (confidence/obs optional). Reloc matching
+    // against it and growing it have their own switches, below.
     void restoreWallFeatureMap(const cv::Mat& descriptors, const std::vector<cv::Point3f>& points3d,
                                const std::vector<float>& confidence, const std::vector<int>& obs,
                                const float* anchorMatrix16, const float* intrinsics4);
@@ -86,9 +87,11 @@ public:
     // Phase 3b: pack the live feature map (points/descriptors/confidence/obs + co-registration) into a
     // self-describing little-endian blob for .gxr persistence; empty if there's no map. Race-free (one lock).
     std::vector<uint8_t> exportWallFeatureMap() const;
-    // Phase 2b: gate live map-matching in relocThreadFunc. Default OFF — ships inert until validated.
+    // Phase 2b: gate live map-matching in relocThreadFunc. The engine starts with it off; the app
+    // pushes the user's setting, which is on by default.
     void setMapRelocEnabled(bool e) { mMapRelocEnabled.store(e, std::memory_order_relaxed); }
-    // Phase 3: passively grow the feature map from reloc-locked frames. Default OFF, and independent of
+    // Phase 3: passively grow the feature map from reloc-locked frames. Off in the engine until the
+    // app pushes its setting, and independent of
     // the match flag (accumulate without matching, or match a persisted map without growing).
     void setMapBuildEnabled(bool e) { mMapBuildEnabled.store(e, std::memory_order_relaxed); }
 
@@ -354,7 +357,8 @@ public:
      *
      * They were the same literal `0.75f` written at four call sites, which made them look like one
      * decision. They are not. The reloc match is a GLOBAL search over the backbone with no prior — as
-     * are the two map matches, which is why those keep `kRelocLoweRatio` — where a
+     * is the map reloc match, so ORB uses `kRelocLoweRatio` for both (and SuperPoint
+     * [kRelocLoweRatioSuperPoint], below) — where a
      * loose ratio admits false correspondences that RANSAC then has to reject; the corroboration
      * match after Phase 4 searches a candidate set roughly 0.2% the size, where the false-positive
      * population has already collapsed and the same threshold throws away true matches for nothing.
@@ -373,13 +377,24 @@ public:
      * most of their true matches. Host measurement (synthetic wall, close-ups, 48 live frames per
      * scenario): localised 23 of 48 at 0.75, 33 at 0.80, 41 at 0.85, 47 at 0.90, with ORB at 0.75
      * on 48; accepted-but-wrong poses stayed at 0 for SuperPoint at 0.90, and a different wall was never
-     * accepted. Used by the three global reloc matches (wall, paint, map) through [relocLoweRatioFor];
+     * accepted. Used by the three global reloc matches (wall, paint, map) and by map growth's association,
+     * through [relocLoweRatioFor];
      * ORB keeps [kRelocLoweRatio]. Not a replacement for a device measurement: see
      * `docs/research/PARAMETERS.md` section 5.
      */
     static constexpr float kRelocLoweRatioSuperPoint = 0.9f;
 
     /** The reloc ratio for descriptors of [descs]' kind: SuperPoint's are CV_32F, ORB's are not. */
+    // The two descriptor formats this engine produces: ORB (32 bytes) and SuperPoint (256 floats).
+    static bool isDoodleDescriptorFormat(int cvType, int cols) {
+        return (cvType == CV_8UC1 && cols == 32) || (cvType == CV_32FC1 && cols == 256);
+    }
+    // Whether a saved doodle's arrays may replace the stored one: a known descriptor format, and three
+    // floats per descriptor row -- or, when [allowNoPoints], none at all (a descriptors-only save).
+    static bool isRestorableDoodle(int rows, int cols, int cvType, long long pointFloats, bool allowNoPoints) {
+        if (rows <= 0 || !isDoodleDescriptorFormat(cvType, cols)) return false;
+        return pointFloats == 3LL * rows || (allowNoPoints && pointFloats == 0);
+    }
     static float relocLoweRatioFor(const cv::Mat& descs) {
         return descs.type() == CV_32F ? kRelocLoweRatioSuperPoint : kRelocLoweRatio;
     }
@@ -522,8 +537,9 @@ public:
     void scheduleRelocCheck(const cv::Mat& colorFrame);
     /**
      * Cheap pre-check for the three conditions under which scheduleRelocCheck() drops the frame:
-     * relocalization disabled, no wall doodle to match against yet, or the reloc worker still
-     * busy with the previous request.
+     * relocalization disabled, no wall doodle to match against yet, or a request already queued
+     * that the reloc worker has not picked up. The flag clears when a pass STARTS, so one more
+     * frame can queue during a pass; it is that much older than a fresh one when solved.
      *
      * Callers convert a raw camera frame to RGB (and rotate it) before they can schedule it, which
      * is the single most expensive thing on the GL render thread. Ask this first so that work is
@@ -605,14 +621,14 @@ public:
     void setRelocEnabled(bool enabled);
 
     /**
-     * EVALUATION.md 3.1 / IMPLEMENTATION.md 6a.4 — fix OpenCV's RNG so a replayed run is
-     * reproducible. `solvePnPRansac` draws random samples, so two replays of the same recording can
-     * differ and an A/B of two parameter values reports scheduling noise as an effect.
+     * EVALUATION.md 3.1 / IMPLEMENTATION.md 6a.4 — set OpenCV's global cv::theRNG() to [seed]
+     * before each reloc PnP solve.
      *
-     * A NEGATIVE seed (the default) means "do not touch the RNG", which is the production path:
-     * the feature is inert unless an eval run explicitly turns it on. It is an evaluation
-     * affordance, not a behaviour change — a fixed seed in production would make every user's
-     * RANSAC draw the identical sample sequence forever.
+     * It does NOT change the PnP result: cv::solvePnPRansac seeds its own generator the same way on
+     * every call and never reads theRNG(), so the solve is already reproducible for the same input.
+     * The seed only pins draws by code that does use theRNG() after that point on that thread.
+     *
+     * A NEGATIVE seed (the default) means "do not touch the RNG", which is the production path.
      */
     void setEvalRngSeed(long long seed);
     /**
@@ -666,7 +682,8 @@ public:
      * How much of the registered design the wall now answers for: a PROGRESS measurement, on the
      * timescale of hours, roughly monotonic. For the user's progress readout.
      *
-     * Never decayed. It used to be, which conflated it with the signal below.
+     * Not decayed with time. It is what the wall shows now, so it does go down when something that was
+     * confirmed is looked for in view and is no longer there.
      */
     float getPaintingProgress() const { return mPaintingProgress.load(std::memory_order_relaxed); }
 
@@ -901,14 +918,19 @@ private:
     // Phase 3 passive builder: on a reloc lock, back-project the frame's features onto the wall plane
     // (fit from the doodle points) to get 3D points in the doodle frame, associate to the map
     // by descriptor (bump confidence) or add new (capped). Co-registers the map to the doodle anchor.
-    void growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv::KeyPoint>& kps,
-                          const cv::Mat& descs, double fx, double fy, double cx, double cy);
+    // False, with the map untouched by this frame, when it could not be used; in particular when
+    // [solveGeneration] (the doodle [camFromFp] was solved against) is no longer the stored one.
+    bool growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv::KeyPoint>& kps,
+                          const cv::Mat& descs, double fx, double fy, double cx, double cy,
+                          const uint64_t* solveGeneration = nullptr);
+    // Two features or map points closer than this (pixels, each axis) are the same spot in a view.
+    static constexpr float kSameFeaturePx = 3.0f;
 
     mutable std::mutex mMutex;
     // Deliberately backend-neutral. ARCore and standalone KPM both drive this through the same seam.
     std::atomic<bool> mHasTrackingPose{false};
 
-    cv::Ptr<cv::ORB> mFeatureDetector;
+    cv::Ptr<cv::Feature2D> mFeatureDetector;   // the ORB fallback; tests substitute float descriptors
     cv::Ptr<cv::DescriptorMatcher> mMatcher;    // BruteForce-Hamming for ORB (CV_8U)
     cv::Ptr<cv::DescriptorMatcher> mL2Matcher;  // BruteForce-L2 for SuperPoint (CV_32F)
     SuperPointDetector mSuperPoint;
@@ -931,28 +953,27 @@ private:
     static constexpr uint8_t kRegionBand = 1;
     static constexpr uint8_t kRegionOutside = 2;
     cv::Mat mArtworkDescriptors;
-    std::vector<cv::Point3f> mArtworkKeypoints3D;
     // IMPLEMENTATION.md 4.5 — the artwork features' 2D positions in the composite the descriptors
     // were detected on, kept 1:1 with mArtworkDescriptors THROUGH the depth-path row filter in
-    // setArtworkDoodle. mArtworkKeypoints3D is not usable for this: it is empty on the shipping
-    // path (the design composite carries no depth) and, when depth does exist, it is expressed in
-    // the artwork CAPTURE camera's frame, which has no relation to the wall doodle frame the
-    // reloc pose is in. Predicting where a design feature should appear goes through the design's
+    // setArtworkDoodle. Depth at these pixels would not do: the shipping path has none (the design
+    // composite carries no depth) and, where depth does exist, it is in the artwork CAPTURE
+    // camera's frame, which has no relation to the wall doodle frame the reloc pose is in. Predicting where a design feature should appear goes through the design's
     // placement instead, which is a frame the app actually knows.
     std::vector<cv::Point2f> mArtworkKeypoints2D;
     // Pixel size of that composite; the design-plane mapping is parametric in it, so a design
     // re-registered at a different resolution stays correct without rescaling the keypoints.
     int mArtworkImageW = 0;
     int mArtworkImageH = 0;
-    // One flag per artwork descriptor: has the wall EVER answered for this feature? Painting
-    // progress is the popcount over this, not the current frame's match count.
+    // One count per artwork descriptor: consecutive confirmations by the wall, up to
+    // kCorrobConfirmations. Painting progress is the number of features at that level, not the
+    // current frame's match count.
     //
     // Before Phase 4 the instantaneous ratio was already the whole design's, so a frame that saw
     // everything reported everything. The gated match only ever looks at the part of the design in
     // view, so the instantaneous ratio would become a statement about where the artist is standing.
-    // Accumulating is also closer to what getPaintingProgress() already promises — "on the timescale
-    // of hours, roughly monotonic. Never decayed." Cleared whenever a new artwork is registered,
-    // because every prior reading was against a different target.
+    // Accumulating is also closer to what getPaintingProgress() already promises. A confirmed feature
+    // that is looked for in view and not found drops a level; one out of view keeps its count. Cleared
+    // whenever a new artwork is registered, because every prior reading was against a different target.
     std::vector<uint8_t> mArtworkCorroborated;
     // See kMaxPaintMarks. Rows of mPaintDescriptors are 1:1 with mPaintPoints3D (doodle frame).
     // Independent of the artwork registration: once confirmed, paint stays a reference even if the
@@ -1026,8 +1047,13 @@ private:
         std::vector<cv::Vec3f> paintSum;           // per design cluster: learned paint colour
         std::vector<int> paintN;
         bool baseGroupsBuilt = false;
+        std::vector<cv::Vec3f> designRgb;          // mean design colour per cell, to recognise the same design
     };
     PaintGrid mGrid;
+    // Whether [a] and [b] (same shape) were built from the same picture, allowing for tone edits.
+    static bool sameDesign(const PaintGrid& a, const PaintGrid& b);
+    // mGrid was built beside a doodle since replaced: a restored paint state may be for the next design.
+    bool mGridPredatesDoodle = false;
     // Per-pass diagnostics (see PassEvidence.h), guarded by mMutex.
     passes::Stats mPassStats[passes::kPassCount];
     cv::Mat mCaptureRgb;                           // capture photo (doodle frame = its camera)
@@ -1228,8 +1254,8 @@ private:
     static constexpr float kOutlinePlaneSlackM = 0.15f;
     static constexpr float kOutlineMarginM = 0.05f;
     // --- Persistent wall feature map (lean reloc backbone; docs/RELOC_MAP_DESIGN.md) ---
-    // Co-registered to the doodle anchor. Phase 2a stores it; reloc matching (Phase 2b) is gated
-    // separately, so today this is inert state with no effect on relocalization.
+    // Co-registered to the doodle anchor. Matched by reloc (mMapRelocEnabled) and grown from locked
+    // frames (mMapBuildEnabled); the app turns both on by default.
     cv::Mat mMapDescriptors;
     std::vector<cv::Point3f> mMapPoints3D;
     std::vector<float> mMapConfidence;
@@ -1324,8 +1350,8 @@ private:
      * EVALUATION.md 3.1 — run relocalization INLINE on the calling thread, one pass every Nth
      * frame, instead of handing frames to the background worker.
      *
-     * The second of the three named sources of replay non-determinism. RANSAC's RNG is seeded
-     * (mEvalRngSeed) and the frame order is fixed by the recording, but the worker's
+     * The second of the three named sources of replay non-determinism. RANSAC is deterministic for
+     * given input (see setEvalRngSeed) and the frame order is fixed by the recording, but the worker's
      * `locked ? 200 : 60` ms sleep means WHICH frames it receives is a scheduling outcome. Two
      * replays of one recording therefore sample it differently, and a parameter A/B silently
      * becomes a comparison of two different frame subsets.
@@ -1344,7 +1370,7 @@ private:
      */
     std::atomic<long long> mEvalSyncFrameCounter{0};
 
-    /** Fixed RANSAC seed for reproducible replay, or <0 for "leave the RNG alone" (default). */
+    /** Seed for cv::theRNG() set before each PnP solve, or <0 (default) to leave it. See setEvalRngSeed. */
     std::atomic<long long> mEvalRngSeed{-1};
     long mLastGrowSeq = 0;
     cv::Mat mWallPatch; // raw 256x256 gray canonical patch for the distortion head (desc_fp source)

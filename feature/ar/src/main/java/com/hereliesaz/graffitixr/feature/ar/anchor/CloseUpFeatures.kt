@@ -146,6 +146,10 @@ internal object CloseUpFeatures {
         return kept
     }
 
+    /** How many crops [detect] will walk for these inputs. */
+    fun viewCount(width: Int, height: Int, maxZoom: Float, basePositions: FloatArray?): Int =
+        prioritized(views(width, height, maxZoom = maxZoom), basePositions).size
+
     /**
      * When the crops past the quick set must stop starting: [budgetMs] after the quick set is learned
      * (after the first call when there is none), by [now] in milliseconds. A crop under way is finished.
@@ -250,8 +254,8 @@ internal object CloseUpFeatures {
         budgetMs: Long = FINE_BUDGET_MS,
         now: () -> Long = { System.nanoTime() / 1_000_000L },
         /**
-         * Called once, at the end, with the crops the [budgetMs] clock cut off (empty when none): they are
-         * not detected here, so a caller can build them later, on demand, instead of losing them.
+         * Called once, at the end, with the crops the [budgetMs] clock cut off (empty when none). No
+         * production caller passes this yet, so those crops are currently lost.
          */
         onDeferred: ((List<View>) -> Unit)? = null,
         detect: (Bitmap, Int) -> DetectedFeatures?,

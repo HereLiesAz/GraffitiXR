@@ -2,6 +2,7 @@
 // One definition, included by every test translation unit, so the struct is ODR-identical.
 #pragma once
 #include <opencv2/core.hpp>
+#include <algorithm>
 #include <vector>
 #include <cstring>
 #include "MobileGS.h"
@@ -131,5 +132,35 @@ struct MobileGSTestPeer {
     static std::vector<uint8_t> promoted(MobileGS& g) {
         std::lock_guard<std::mutex> lock(g.mMutex);
         return g.mArtworkPromoted;
+    }
+    // Area progress: every cell painted / how many are.
+    static void paintAll(MobileGS& g) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        std::fill(g.mGrid.painted.begin(), g.mGrid.painted.end(), 1);
+    }
+    static int paintedCells(MobileGS& g) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        return (int)std::count(g.mGrid.painted.begin(), g.mGrid.painted.end(), 1);
+    }
+    static void setFeatureProgress(MobileGS& g, float v) { g.mFeatureProgress.store(v); }
+    static std::vector<cv::Point2f> targetPoints(MobileGS& g, int filter) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        return (size_t)filter < g.mTargetSets.size() ? g.mTargetSets[(size_t)filter].pts : std::vector<cv::Point2f>{};
+    }
+    // Stand a detector in for ORB (the bundled SuperPoint model does not load in host OpenCV 4).
+    static void setFeatureDetector(MobileGS& g, cv::Ptr<cv::Feature2D> d) { g.mFeatureDetector = std::move(d); }
+    static int mapDescriptorType(MobileGS& g) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        return g.mMapDescriptors.type();
+    }
+    // An artwork registration with the given descriptors, bypassing detection.
+    static void setArtwork(MobileGS& g, const cv::Mat& descs, const std::vector<cv::Point2f>& pts, int w, int h) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        g.mArtworkDescriptors = descs.clone();
+        g.mArtworkKeypoints2D = pts;
+        g.mArtworkImageW = w;
+        g.mArtworkImageH = h;
+        g.mArtworkCorroborated.assign(pts.size(), 0);
+        g.mArtworkPromoted.assign(pts.size(), 0);
     }
 };

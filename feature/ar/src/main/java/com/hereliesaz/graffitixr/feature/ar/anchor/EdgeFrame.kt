@@ -112,7 +112,7 @@ object EdgeFrame {
      * native's `setEarthFrame` makes, so a record this accepts is one native will not silently drop.
      */
     fun isUsableRecord(record: List<Float>): Boolean =
-        record.size == EARTH_FRAME_SIZE && isRotation(record.toFloatArray())
+        record.size == EARTH_FRAME_SIZE && record.all { it.isFinite() } && isRotation(record.toFloatArray())
 
     /**
      * `Q` for a live anchor `A` against its overlay base `E`: `Q = inverse(E) * A` (rotation only, the two

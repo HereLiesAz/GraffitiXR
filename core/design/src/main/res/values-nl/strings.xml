@@ -622,8 +622,6 @@
     <string name="export_failed">Exporteren mislukt: de afbeelding kon niet in je galerij worden opgeslagen.</string>
     <string name="export_failed_permission">Opslaan in je galerij is niet gelukt. Geef GraffitiXR toegang tot de opslag en probeer het opnieuw.</string>
     <string name="export_ar_unavailable">Exporteren is niet klaar: de AR-camerabeeld draait niet. Open de AR-weergave en probeer het opnieuw.</string>
-    <string name="export_standalone_ar_unavailable">Exporteren is nog niet beschikbaar in zelfstandige AR.</string>
-    <string name="rail_checking_ar_backend">AR-backend controleren…</string>
 
     <string name="settings_use_arcore">ARCore gebruiken</string>
     <string name="settings_arcore_depth">ARCore-diepte</string>
@@ -711,6 +709,7 @@
     <string name="guidance_open_via_design_ar">Tik in de balk op \'Ontwerp\' en dan op \'Open\' om je ontwerp toe te voegen – het wordt op de muur geprojecteerd met het anker dat je net hebt gezet.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Die wijziging kan niet met de host worden gedeeld – ze blijft op dit apparaat</string>
+    <string name="ar_feedback_host_edit_too_large">Die wijziging was te groot om te delen; de weergave van je gast is verouderd</string>
     <string name="ar_feedback_backend_resolving">De AR-backend wordt nog bepaald – probeer over een moment opnieuw te hosten</string>
     <string name="ar_feedback_open_project_first">Open een project voordat je deelt – er is nog niets om naar een gast te sturen</string>
     <string name="ar_feedback_host_need_doodle_arcore">Leg een actuele Krabbel vast en vergrendel die voordat je host</string>

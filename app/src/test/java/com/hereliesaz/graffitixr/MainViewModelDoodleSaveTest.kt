@@ -91,8 +91,11 @@ class MainViewModelDoodleSaveTest {
     }
 
     /** The depth-buffer path (no wall plane); the mocked anchor wait answers at once. */
-    private fun confirmDepthCapture() {
+    private fun confirmDepthCapture(
+        environment: com.hereliesaz.graffitixr.common.model.CaptureEnvironment? = null,
+    ) {
         viewModel.onConfirmDoodleCreation(
+            captureEnvironment = environment,
             bitmap = bitmap(),
             depthBuffer = ByteBuffer.allocateDirect(16),
             depthW = 2, depthH = 2, depthStride = 4,
@@ -140,5 +143,49 @@ class MainViewModelDoodleSaveTest {
             assertTrue("no failure toast: $toastTexts", toastTexts.any { it.startsWith("Couldn't save the Doodle") })
         }
         synchronized(toastTexts) { assertFalse("success was announced", toastTexts.contains("Doodle saved and locked")) }
+    }
+
+    @Test
+    fun `the depth path keeps how the capture was taken`() {
+        val environment: com.hereliesaz.graffitixr.common.model.CaptureEnvironment = mockk(relaxed = true)
+        var written: GraffitiProject? = null
+        coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } coAnswers {
+            written = firstArg<(GraffitiProject) -> GraffitiProject>()(currentProject.value!!)
+        }
+
+        confirmDepthCapture(environment)
+        awaitSaveFinished()
+
+        assertEquals(environment, written?.captureEnvironment)
+    }
+
+    @Test
+    fun `the clean wall is read from the photo's own file`() {
+        val images = com.hereliesaz.graffitixr.common.util.ImageUtils
+        io.mockk.mockkObject(images)
+        try {
+            val photo: android.net.Uri = mockk(relaxed = true)
+            val decoded = bitmap()
+            coEvery { images.loadBitmapAsync(context, photo, any()) } returns decoded
+            every { images.bitmapToByteArray(decoded) } returns byteArrayOf(1)
+
+            viewModel.saveCleanWallPhoto(photo)
+
+            coVerify(timeout = 5_000) { projectRepository.saveArtifact("captured", "clean_wall.png", byteArrayOf(1)) }
+        } finally {
+            io.mockk.unmockkObject(images)
+        }
+    }
+
+    @Test
+    fun `a launch checks for an update once, and a dismissed offer stays dismissed`() {
+        var checks = 0
+        val offer = UpdateOffer.Play
+        viewModel.checkForUpdateOnce { checks++; offer }
+        assertEquals(offer, viewModel.pendingUpdate.value)
+        viewModel.dismissUpdate()
+        viewModel.checkForUpdateOnce { checks++; offer }
+        assertEquals(1, checks)
+        assertEquals(null, viewModel.pendingUpdate.value)
     }
 }

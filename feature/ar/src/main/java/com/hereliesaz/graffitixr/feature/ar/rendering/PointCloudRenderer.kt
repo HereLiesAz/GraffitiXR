@@ -175,7 +175,12 @@ class PointCloudRenderer : GlReleasable {
         GLES20.glUseProgram(program)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_BLEND)
-        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        // Alpha is accumulated separately so that drawing into PerceptionFbo's transparent buffer
+        // leaves premultiplied colour there, not colour blended twice.
+        GLES20.glBlendFuncSeparate(
+            GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+            GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+        )
 
         Matrix.multiplyMM(viewProj, 0, projectionMatrix, 0, viewMatrix, 0)
         Matrix.multiplyMM(mvpMatrix, 0, viewProj, 0, anchorModel, 0)

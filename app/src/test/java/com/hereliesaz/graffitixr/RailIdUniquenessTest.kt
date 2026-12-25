@@ -5,11 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Guards the duplicate-rail-ID crash class. AzNavRail throws IllegalArgumentException
- * ("Duplicate ID detected") the instant ConfigureRailItems registers the same ID twice,
- * crashing the app on launch (this happened once with "project.host"). If a duplicate is
- * ever reintroduced into [enumerateRailItemIdRegistrations] — which mirrors ConfigureRailItems —
- * this test fails at build time instead.
+ * Guards against a duplicate tool id. [ToolsScope] keys entries by id, so a second registration
+ * silently replaces the first and a tool disappears from the Tools menu.
  */
 class RailIdUniquenessTest {
 
@@ -19,7 +16,7 @@ class RailIdUniquenessTest {
             val registrations = enumerateRailItemIdRegistrations(mode)
             val duplicates = registrations.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
             assertEquals(
-                "Duplicate rail IDs in mode $mode would crash AzNavRail at runtime: $duplicates",
+                "Duplicate tool ids in mode $mode would overwrite each other: $duplicates",
                 emptySet<String>(),
                 duplicates,
             )

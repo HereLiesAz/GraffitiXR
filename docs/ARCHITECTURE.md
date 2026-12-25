@@ -17,7 +17,7 @@ graph TD
     App --> CoreCollab[":android_collaboration_module"]
 
     FeatureAR --> CoreNative
-    FeatureAR --> SphereSLAM[":sphereslam"]
+    FeatureAR --> SphereSLAM["SphereSLAM (external artifacts)"]
     SphereSLAM --> CoreNative
     FeatureAR --> CoreCollab
     FeatureAR --> CoreDomain[":core:domain"]
@@ -74,8 +74,9 @@ correction and the self-growing doodle (`docs/TELEOLOGICAL_SLAM.md`): on by defa
 off from the AR diagnostic overlay. OpenCV
 is a Maven Central dependency (`org.opencv:opencv`), not a vendored/embedded copy.
 
-### `:sphereslam`
-Native tracking/relocalization module built around the pinned artoolkitX integration. It has two
+### SphereSLAM (external dependency)
+Not a module of this build: the `com.github.HereLiesAz.SphereSLAM` artifacts (see `gradle/libs.versions.toml`),
+built around the pinned artoolkitX integration. It has two
 architectural roles:
 
 - **ARCore-capable devices:** run beside `ArCorePoseSource` as a lower-rate metric wall
@@ -176,8 +177,8 @@ from the superseded wall or erase a still-valid ARCore placement.
 
 ## Relocalization and Drift Correction
 
-There are now two explicit correction sources behind the same off-by-default drift-correction
-switch:
+There are now two explicit correction sources behind the same drift-correction switch (on by
+default):
 
 1. **Metric hybrid KPM** — a target capture with a real ARCore wall plane is rectified into a
    physically-scaled KPM page. Each worker observation is paired with the nearest raw sensor-camera
@@ -250,10 +251,10 @@ would recreate the frame ambiguity v3 exists to remove.
 The feature is called **Link** in the app (one person with two devices is as likely as two people); the
 code, protocol and these docs still say co-op/host/guest.
 
-The current protocol is **v9** (`wire/ProtocolVersion.kt`); v8 and older peers are rejected as
+The current protocol is **v10** (`wire/ProtocolVersion.kt`); v9 and older peers are rejected as
 `VersionMismatch`. v4 added guest→host edits (`GUEST_OP`/`GUEST_OP_ACK`: queued until acknowledged,
 deduped and applied by the host as undoable persisted edits); v5 added `Op.WallWidth` so Measure
 results are shared both ways; v6 added the shared `Layer` fields `isStencil`, `stencilView` and
 `stencilDark`, because an older peer drops them and would show the artwork unstencilled while the host
-shows the stencil; v7 added the tripod stream (`VIDEO` host→guest, `VIDEO_WANT` guest→host); v8 writes the wall feature map's arrays as Base64; v9 added `Op.SurfaceOutline` (the artist's surface outline, metric and plane-local, so it crosses backends unconverted). See
+shows the stencil; v7 added the tripod stream (`VIDEO` host→guest, `VIDEO_WANT` guest→host); v8 writes the wall feature map's arrays as Base64; v9 added `Op.SurfaceOutline` (the artist's surface outline, metric and plane-local, so it crosses backends unconverted); v10 derives a separate HMAC key for each handshake proof, splits a large host edit (up to 64 MB) into `DELTA_CHUNK` frames, and has the host send `PING`s while it builds the bulk snapshot (the guest installs a snapshot off its socket read loop). See
 `docs/FEATURE_REFERENCE.md` §8.

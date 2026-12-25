@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.data.repository
 
+import androidx.datastore.preferences.core.edit
 import com.hereliesaz.graffitixr.common.model.CoverageGlowColor
 import com.hereliesaz.graffitixr.common.model.CoverageGlowIntensity
 import com.hereliesaz.graffitixr.common.model.CoverageGlowStyle
@@ -133,5 +134,18 @@ class SettingsRepositoryImplTest {
         repo.setCoverageGlowColor(CoverageGlowColor.DEFAULT.argb)
         repo.setCoverageGlowStyle(CoverageGlowStyle.WASH)
         assertEquals(CoverageGlowStyle.WASH, repo.coverageGlowStyle.first())
+    }
+
+    @Test
+    fun `a token saved in the old settings store is moved to its own store`() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val key = androidx.datastore.preferences.core.stringPreferencesKey("crash_report_token")
+        val repo = newRepository()
+        repo.setCrashReportToken("")
+        context.dataStore.edit { it[key] = "ghp_legacy" }
+
+        assertEquals("ghp_legacy", repo.crashReportToken.first())
+        assertFalse(key in context.dataStore.data.first())
+        repo.setCrashReportToken("") // restore the default (shared DataStore)
     }
 }

@@ -50,11 +50,16 @@ data class ProjectSnapshot(
     }
 }
 
-/** Public API. Editor + AR features depend on this surface only. */
-@Singleton
 /** Hosting needs this device on a local network (Wi-Fi or hotspot): no LAN address was found. */
 class NoLanAddressException : IllegalStateException("no local network address: join Wi-Fi or start a hotspot")
 
+/**
+ * Public API. Editor + AR features depend on this surface only.
+ *
+ * Must stay a [Singleton]: the editor's [OpEmitterImpl] and the AR view model have to share the one
+ * instance that holds the live session.
+ */
+@Singleton
 class CollaborationManager @Inject constructor() {
 
     // The address a guest dials, or null with no local network. Replaceable for tests.
@@ -100,6 +105,7 @@ class CollaborationManager @Inject constructor() {
             projectId = projectId,
             snapshotProvider = snapshotProvider,
             onGuestOp = { op -> _guestOps.trySend(op) },
+            onOpDropped = { _hostEditDropped.tryEmit(Unit) },
         )
         hostSession = session
         observe(session.state)
@@ -205,6 +211,18 @@ class CollaborationManager @Inject constructor() {
     )
     val guestEditDropped: SharedFlow<Unit> get() = _guestEditDropped
 
+    private val _hostEditDropped = MutableSharedFlow<Unit>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /**
+     * Host: signalled when one of this device's edits is too large to send even in chunks, so the
+     * guest's canvas no longer matches. Conflated like [guestEditDropped].
+     */
+    val hostEditDropped: SharedFlow<Unit> get() = _hostEditDropped
+
     /**
      * Guest edits the host accepted (protocol v4), for the host's editor to apply to the
      * authoritative project and then emit like a local edit (that emit is the re-broadcast).
@@ -214,7 +232,6 @@ class CollaborationManager @Inject constructor() {
     private val _guestOps = kotlinx.coroutines.channels.Channel<Op>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     val guestOps: kotlinx.coroutines.flow.Flow<Op> = _guestOps.receiveAsFlow()
 
-    /** Called by OpEmitterImpl on every editor mutation. */
     /**
      * Publish a local edit to the session, whatever this device's role: as host it is broadcast; as
      * guest it is sent to the host. For callers outside the editor's [OpEmitterImpl] (e.g. Measure).
@@ -224,6 +241,7 @@ class CollaborationManager @Inject constructor() {
     /** True while hosting or joined; an op enqueued with neither has nowhere to go. */
     internal fun hasSession(): Boolean = hostSession != null || guestSession != null
 
+    /** Called by [OpEmitterImpl] on every editor mutation. */
     internal fun enqueueHostOp(op: Op) {
         val host = hostSession
         if (host != null) {

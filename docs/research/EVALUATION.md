@@ -26,7 +26,7 @@ number" produces a number nobody can defend later.
 > This makes **E2, E3, E4, E5, E10, E11 and E12 unrunnable as written**, not merely
 > noisy: each compares `errMm`, and there was no `errMm`. All of Phase 6a's
 > telemetry — the CSV shape guard, the reloc columns, the run-identity sidecar, the
-> fixed RANSAC seed — was feeding a file whose headline column was absent.
+> eval RNG seed — was feeding a file whose headline column was absent.
 >
 > The gate now keys on `RelocDiagnostics`: truth is recorded when relocalization
 > published a pose this cycle (`reject == OK`) with at least 6 inliers, matching
@@ -194,11 +194,10 @@ comparison — same input, one variable changed.
 
 **Three sources of non-determinism will break this if not handled:**
 
-1. **RANSAC.** `cv::solvePnPRansac` with 100 iterations draws random samples. Two
-   runs on identical input can differ. **Fix:** seed OpenCV's RNG
-   (`cv::theRNG().state = <constant>`) at the start of each eval run, and log the
-   seed. Do not do this in production builds — the fixed seed is an evaluation
-   affordance, not a behaviour change.
+1. **Global RNG.** `cv::solvePnPRansac` samples randomly but seeds its own generator
+   identically on every call, so identical input gives an identical solve; it does not
+   read `cv::theRNG()`. Code that does use `cv::theRNG()` can be pinned with
+   `cv::theRNG().state = <constant>` in eval runs only; log that seed.
 2. **Thread interleaving.** The reloc thread runs asynchronously and its sleep is
    `locked ? 200 : 60` ms. Which frames it gets depends on scheduling. **Fix:**
    add an eval-only synchronous mode that runs reloc inline on every Nth frame.

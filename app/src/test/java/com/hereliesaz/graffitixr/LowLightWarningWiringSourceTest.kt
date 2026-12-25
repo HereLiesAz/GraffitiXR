@@ -8,7 +8,20 @@ import org.junit.Test
 class LowLightWarningWiringSourceTest {
     @Test fun `MainActivity shows the policy-driven too-dark pill`() {
         val src = File("src/main/java/com/hereliesaz/graffitixr/MainActivity.kt").readText()
-        assertTrue(src.contains("LowLightWarningPolicy.next("))
-        assertTrue(src.contains("strings.ar.scanHintTooDark"))
+        assertTrue(src.contains("lowLight = LowLightWarningPolicy.next(lowLight, arUiState.lightLevel)"))
+        // The pill's text sits inside the block the policy's result guards.
+        val guarded = src.substringAfter("if (inAr && hudVisible && lowLight) {", "")
+        val block = guarded.take(closingBrace(guarded))
+        assertTrue(block.contains("strings.ar.scanHintTooDark"))
+    }
+
+    /** Index of the brace closing an already-open block. */
+    private fun closingBrace(body: String): Int {
+        var depth = 1
+        for ((i, c) in body.withIndex()) {
+            if (c == '{') depth++
+            if (c == '}' && --depth == 0) return i
+        }
+        return 0
     }
 }

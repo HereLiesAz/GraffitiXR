@@ -28,6 +28,17 @@ class CollaborationManagerProtocolTest {
     }
 
     @Test
+    fun `handshake key separation and chunked deltas are a v10 protocol feature`() {
+        assertTrue(ProtocolVersion.CURRENT >= 10)
+    }
+
+    @Test
+    fun `the manager is a singleton so the editor and AR share one session`() {
+        assertTrue(CollaborationManager::class.java.isAnnotationPresent(javax.inject.Singleton::class.java))
+        assertTrue(!NoLanAddressException::class.java.isAnnotationPresent(javax.inject.Singleton::class.java))
+    }
+
+    @Test
     fun `old QR is rejected locally as version mismatch before socket connect`() = runBlocking {
         val manager = CollaborationManager()
         val qr = QrPayload(

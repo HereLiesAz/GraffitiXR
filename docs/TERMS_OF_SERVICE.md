@@ -1,6 +1,6 @@
 # Terms of Service for GraffitiXR
 
-**Last Updated:** 2026-11-05
+**Last Updated:** 2026-12-25
 
 These Terms govern your use of the GraffitiXR app (the "App" or "Service"), provided by HereLiesAZ ("we," "us"). By installing or using the App, you agree to these Terms. If you do not agree, do not use the App.
 
@@ -40,7 +40,7 @@ AR tracking, scale, alignment and surface detection are approximations. Results 
 
 ## 7. Third-Party Services
 
-On supported devices, AR mode uses Google Play Services for AR (ARCore), governed by Google's own terms and [privacy policy](https://policies.google.com/privacy). Links to GitHub (releases, issue tracker, opt-in crash reports) are governed by GitHub's terms. We are not responsible for third-party services.
+On supported devices, AR mode uses Google Play Services for AR (ARCore), governed by Google's own terms and [privacy policy](https://policies.google.com/privacy). AR mode also uses ARCore Cloud Anchors: once the wall edges are marked, visual feature data of that wall is sent to Google, as described in the Privacy Policy. Links to GitHub (releases, the update check, issue tracker, crash reports you choose to share) are governed by GitHub's terms. We are not responsible for third-party services.
 
 ## 8. Privacy
 

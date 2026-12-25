@@ -10,7 +10,7 @@ class CoverageGlowSettingsTest {
     @Test
     fun `defaults are a hot pink 14 percent wash`() {
         val d = CoverageGlowAppearance.DEFAULT
-        assertEquals(0xFFFF69B4.toInt(), d.colorArgb)
+        assertEquals(CoverageGlowColor.HOT_PINK.argb, d.colorArgb)
         assertEquals(0.14f, d.intensity, 0f)
         assertEquals(CoverageGlowStyle.WASH, d.style)
         assertEquals("COMPLEMENT", d.style.rendererFillMode)
@@ -69,14 +69,14 @@ class CoverageGlowSettingsTest {
     @Test
     fun `palette is bright neon from the icon, defaults to hot pink, is opaque and unique`() {
         assertEquals(CoverageGlowColor.LIME, CoverageGlowColor.entries.first())
-        // Very bright and vivid: every swatch has HSV value >= 0.95 and saturation >= 0.55.
+        // Very bright and vivid: every swatch has HSV value >= 0.89 (violet, as sampled) and saturation >= 0.55.
         CoverageGlowColor.entries.forEach {
             val r = ((it.argb shr 16) and 0xFF) / 255f
             val g = ((it.argb shr 8) and 0xFF) / 255f
             val b = (it.argb and 0xFF) / 255f
             val v = maxOf(r, g, b)
             val sat = if (v == 0f) 0f else (v - minOf(r, g, b)) / v
-            assert(v >= 0.95f) { "${it.name} value $v" }
+            assert(v >= 0.89f) { "${it.name} value $v" }
             assert(sat >= 0.55f) { "${it.name} saturation $sat" }
         }
         assertEquals(CoverageGlowColor.HOT_PINK, CoverageGlowColor.DEFAULT)

@@ -8,6 +8,8 @@ import kotlin.math.abs
  * centred wall frame of `PhotosphereFingerprintFrame` (+X right, +Y up, +Z toward the camera, metres),
  * and a relocalization result is the OpenCV `camera_from_doodle` view (column-major 16; x right, y down,
  * z forward), as `SlamManager.getRelocResultInto` publishes it in `[0..15]`.
+ *
+ * Not wired into the app yet (only its tests call it); see [AimedCloseUps].
  */
 internal object PhotoFootprint {
     private const val MILLIMETERS_PER_INCH = 25.4f

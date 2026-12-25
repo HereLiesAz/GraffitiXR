@@ -192,13 +192,10 @@ class DiagnosticRecorder(
                     // (correctionMm < 0) it genuinely never has.
                     (it.fusion.state == FusionState.AWAITING_AGREEMENT && it.fusion.correctionMm >= 0f) }) {
                 // Distinguished from a fusion that was ON and never managed to correct anything.
-                //
-                // `ArRenderer.fusionEnabled` ships FALSE and its only writer sits behind the
-                // debug-only eval panel, so in a release build every sample is DISABLED and the bare
-                // "never corrected" line would print on 100% of field reports — a finding that is a
-                // constant is not a finding, and the first reader to chase it wastes the trip.
+                // Fusion ships ON, so OFF means it was switched off, and that alone explains drift.
                 if (ring.all { it.fusion.state == FusionState.DISABLED }) {
-                    add("fusion was OFF for the whole run (expected — it ships default-off)")
+                    add("fusion was OFF for the whole run — correction was switched off (it ships on), " +
+                        "so drift was never corrected")
                 } else if (ring.any { it.fusion.state == FusionState.NO_DOODLE }) {
                     add("fusion had no doodle to compose against — a consequence, not a fault")
                 } else if (ring.any { it.fusion.state == FusionState.NO_CAPTURE_POSE }) {

@@ -1,6 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
 import androidx.compose.ui.geometry.Offset
+import com.hereliesaz.graffitixr.common.gesture.Curtain
 import com.hereliesaz.graffitixr.common.model.EditorMode
 import com.hereliesaz.graffitixr.common.model.EditorPanel
 import com.hereliesaz.graffitixr.common.model.EditorUiState
@@ -127,7 +128,9 @@ internal object EditorReducer {
         is EditorIntent.RestoreDesign -> state.copy(design = intent.design, transformStash = null)
         is EditorIntent.LoadedProject ->
             state.copy(projectId = intent.projectId, design = intent.design, transformStash = null,
-                backgroundBitmap = null, pendingReplaceUri = null, isLoading = false, activePanel = EditorPanel.NONE)
+                backgroundBitmap = null, pendingReplaceUri = null, isLoading = false, activePanel = EditorPanel.NONE,
+                // A sheet index and a curtain describe the picture being left, not the one arriving.
+                selectedStencilSheet = null, paintCurtain = Curtain.NONE)
         EditorIntent.ClearProject -> state.copy(
             projectId = null,
             design = null,
@@ -137,6 +140,8 @@ internal object EditorReducer {
             activePanel = EditorPanel.NONE,
             backgroundBitmap = null,
             transformStash = null,
+            selectedStencilSheet = null,
+            paintCurtain = Curtain.NONE,
         )
     }
 

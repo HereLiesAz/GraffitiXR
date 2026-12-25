@@ -65,7 +65,7 @@ enum class CoverageGlowStyle(
 
 /**
  * The fixed glow-colour palette offered in Settings: very bright neon colours sampled from the app icon
- * (its lime, cyan, orange, pink, violet and periwinkle, at full brightness). Persisted as the opaque ARGB int,
+ * (its lime, cyan, orange, pink, violet and periwinkle). Persisted as the opaque ARGB int,
  * so a stored value stays meaningful even if the palette changes.
  */
 enum class CoverageGlowColor(val argb: Int) {

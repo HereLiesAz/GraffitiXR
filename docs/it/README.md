@@ -17,12 +17,12 @@ Solo per divertimento, ho incluso la funzionalità di sovrapposizione dell'immag
 E poi c'è una discreta suite di strumenti di progettazione pertinenti per preparare l'unica immagine che stai posizionando — tono, bilanciamento colore, estrazione dei contorni, isolamento del soggetto. Comporre più immagini in una sola è compito dell'app di design complementare, non di questa. Potrei continuare, ma mi sembra di averlo già fatto.
 
 ## Funzionalità Chiave
-*   **Offline-First:** Nessuna dipendenza dal cloud per qualsiasi cosa faccia l'app — tracciamento, rendering e lavoro di design sono tutti locali. L'unica cosa che può lasciare il dispositivo è un report di crash, ed è opzionale e disattivato di default (Impostazioni > Report di crash); vedi [`docs/en/PRIVACY_POLICY.md`](../en/PRIVACY_POLICY.md).
+*   **Offline-First:** Tracciamento, rendering e design vengono eseguiti sul dispositivo, senza account e senza server nostri. Ciò che esce: sui dispositivi ARCore, quando segni i bordi del muro, i Cloud Anchors inviano a Google dati sulle caratteristiche visive del muro (automaticamente, senza impostazione); all'avvio l'app cerca una versione più recente su Google Play o GitHub; la modalità Co-op invia il progetto al dispositivo abbinato; e un report di crash va solo dove scegli di condividerlo. [`docs/it/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Rilocalizzazione tramite Impronta Digitale:** una pipeline nativa OpenCV in C++17 (descrittori ORB/SuperPoint + PnP/RANSAC) cattura un'impronta digitale delle marcature disegnate sul muro e riaggancia la sovrapposizione dopo una perdita di tracciamento — completamente offline, senza pre-scansione della stanza.
 *   **Pronto per la tasca (sperimentale, attivo di default):** la correzione della deriva, un'impronta autoestensibile (in modo che il riaggancio sopravviva anche se il riferimento originale viene ridipinto sopra) e la mappa persistente dei punti del muro sono attive dal primo avvio; ognuna si può disattivare dal pannello diagnostico AR (la scelta viene ricordata). Nessuna è ancora stata convalidata su hardware reale — vedi [SLAM Teleologico](../TELEOLOGICAL_SLAM.md).
 *   **Consapevole del Doppio Obiettivo:** seleziona automaticamente la profondità stereo hardware sui dispositivi che la offrono; gli altri dispositivi eseguono il tracciamento tramite la posa monoculare di ARCore, senza una stima di profondità separata.
-*   **Modalità Co-op:** condivisione di sessione cifrata e abbinata via QR, così un collaboratore può seguire in tempo reale la tela dell'host in AR. Attualmente solo host → guest — le modifiche del guest non vengono ancora sincronizzate indietro.
-*   **UI AzNavRail:** navigazione guidata dal pollice, a una mano, pensata per artisti che tengono in mano una bomboletta spray.
+*   **Modalità Co-op:** condivisione di sessione cifrata e abbinata via QR, così un collaboratore può seguire in tempo reale la tela dell'host in AR. Le modifiche del guest tornano all'host come operazioni confermate e annullabili (protocollo v10).
+*   **Barra delle fasi:** Immagine · Posiziona · Dipingi e un pannello Strumenti in fondo allo schermo, a portata di pollice anche con una bomboletta in mano.
 
 ## Modalità
 *   **Murale AR:** Lo strumento di precisione principale per ancorare concetti digitali a superfici fisiche, tracciato tramite il rilocalizzatore a impronta digitale descritto sopra. Sul piccolo numero di dispositivi privi di ARCore, l'immagine sovrapposta traccia invece una forma marcata sul muro, usando la stessa pipeline OpenCV (CameraX + SphereSLAM, solo in modalità planare).
@@ -41,7 +41,7 @@ Architettura multi-modulo Clean Architecture strettamente disaccoppiata:
 *   `:feature:editor` — Manipolazione e regolazioni dell'unica immagine di design.
 *   `:feature:dashboard` — Libreria dei progetti, onboarding e impostazioni.
 *   `:core:nativebridge` — Motore nativo C++ (`MobileGS`), bridge JNI e thread di rilocalizzazione. OpenCV stesso è una dipendenza Maven Central (`org.opencv:opencv`), non un modulo incluso nel repository.
-*   `:android_collaboration_module` — rete peer-to-peer per la Modalità Co-op (host → guest; vedi Funzionalità Chiave sopra).
+*   `:android_collaboration_module` — rete peer-to-peer per la Modalità Co-op (host ↔ guest; vedi Funzionalità Chiave sopra).
 *   `:core:data` / `:core:domain` / `:core:common` — Livello dati unificato e astrazione per i wearable.
 *   `:core:design` — Sistema di design Compose condiviso (controlli e overlay riutilizzabili).
 

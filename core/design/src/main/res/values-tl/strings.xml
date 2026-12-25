@@ -332,8 +332,6 @@
     <string name="export_failed">Nabigo ang pag-export: hindi na-save ang larawan sa iyong gallery.</string>
     <string name="export_failed_permission">Hindi ma-save sa iyong gallery. Payagan ang GraffitiXR na ma-access ang storage at subukan ulit.</string>
     <string name="export_ar_unavailable">Hindi pa handa ang pag-export: hindi tumatakbo ang AR camera view. Buksan ang AR view at subukan ulit.</string>
-    <string name="export_standalone_ar_unavailable">Hindi pa available ang pag-export sa standalone na AR.</string>
-    <string name="rail_checking_ar_backend">Sinusuri ang AR backend…</string>
 
     <string name="settings_use_arcore">Gamitin ang ARCore</string>
     <string name="settings_arcore_depth">Lalim ng ARCore</string>
@@ -421,6 +419,7 @@
     <string name="guidance_open_via_design_ar">I-tap ang \'Disenyo\' sa rail, pagkatapos ang \'Bukas\', para idagdag ang iyong disenyo — ipo-project ito sa pader gamit ang anchor na katatakda mo lang.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Hindi maibabahagi sa host ang pagbabagong iyon — mananatili ito sa device na ito</string>
+    <string name="ar_feedback_host_edit_too_large">Masyadong malaki ang pagbabagong iyon para maibahagi; luma na ang nakikita ng iyong bisita</string>
     <string name="ar_feedback_backend_resolving">Tinutukoy pa ang AR backend — subukang mag-host ulit sa ilang saglit</string>
     <string name="ar_feedback_open_project_first">Magbukas ng proyekto bago magbahagi — wala pang maipapadala sa bisita</string>
     <string name="ar_feedback_host_need_doodle_arcore">Kunan at i-lock ang kasalukuyang Guhit-guhit bago mag-host</string>

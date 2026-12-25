@@ -290,6 +290,17 @@ standalone_analyzer = read(
     "feature/ar/src/main/java/com/hereliesaz/graffitixr/feature/ar/SphereSlamStandaloneTrackingAnalyzer.kt"
 )
 standalone_analyzer = re.sub(r"/\*.*?\*/", "", standalone_analyzer, flags=re.S)
+# One reviewed exception: updatePrecisionLayer() (called from the UI, never per frame) runs a KPM rebuild on
+# its own executor, latest request wins. Exactly these two statements are exempt, and only with that
+# latest-wins slot in place; any other thread, executor submit or coroutine still fails below.
+precision_thread = 'Thread(r, "graffitixr-precision-layer")'
+precision_submit = "precisionExecutor.execute {"
+if "pendingPrecisionLayer.getAndSet(null)" not in standalone_analyzer:
+    fail("Standalone precision-layer swap is no longer latest-wins (pendingPrecisionLayer.getAndSet(null)).")
+for allowed in (precision_thread, precision_submit):
+    if standalone_analyzer.count(allowed) > 1:
+        fail(f"Standalone analyzer repeats the reviewed precision-layer statement {allowed!r}.")
+    standalone_analyzer = standalone_analyzer.replace(allowed, "", 1)
 for token in ("launch(", "launch {", "async {", "async(", "runAsync", ".execute(", ".submit(", "Thread("):
     if token in standalone_analyzer:
         fail(

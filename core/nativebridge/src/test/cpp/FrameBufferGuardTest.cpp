@@ -3,8 +3,11 @@
 // nativeSetWallDoodle / nativeSetArtworkDoodle. Expected byte counts are
 // written out by hand, not recomputed with the guard's own formula.
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <vector>
 #include "FrameBufferGuard.h"
 
+using graffitixr::copySemiPlanarChroma;
 using graffitixr::packedFrameFits;
 using graffitixr::plane16Fits;
 using graffitixr::planeFits;
@@ -59,4 +62,26 @@ TEST(FrameBufferGuard, Depth16RefusesStrideNarrowerThanTwoBytesPerSample) {
     EXPECT_TRUE(plane16Fits(0, 160, 120, 320));    // unknown capacity accepted as elsewhere
     EXPECT_FALSE(plane16Fits(0, 0, 120, 320));
     EXPECT_FALSE(plane16Fits(0, 160, 0, 320));
+}
+
+// A 4x4 frame's chroma, stride 6. Each plane ends one byte short of the last row's full width, as
+// Camera2's do; `memory` is what they are views into.
+TEST(FrameBufferGuard, SemiPlanarChromaComesOutVuForNv21AndNv12) {
+    const uint8_t memory[10] = {10, 20, 11, 21, 0, 0, 12, 22, 13, 23};   // two rows of pairs
+    const std::vector<uint8_t> vu = {10, 20, 11, 21, 12, 22, 13, 23};
+    std::vector<uint8_t> out(8, 0);
+    // NV21: V first.
+    copySemiPlanarChroma(memory, 9, memory + 1, 9, 4, 4, 6, out.data(), 4);
+    EXPECT_EQ(vu, out) << "the last U is in the U plane, one byte past the V plane's end";
+    // NV12: U first, so the same memory reads the other way round.
+    std::fill(out.begin(), out.end(), 0);
+    copySemiPlanarChroma(memory + 1, 9, memory, 9, 4, 4, 6, out.data(), 4);
+    EXPECT_EQ((std::vector<uint8_t>{20, 10, 21, 11, 22, 12, 23, 13}), out);
+}
+
+TEST(FrameBufferGuard, ChromaNeitherPlaneCoversIsNeutral) {
+    const uint8_t memory[10] = {10, 20, 11, 21, 0, 0, 12, 22, 13, 23};
+    std::vector<uint8_t> out(8, 0);
+    copySemiPlanarChroma(memory, 7, memory + 1, 7, 4, 4, 6, out.data(), 4);
+    EXPECT_EQ((std::vector<uint8_t>{10, 20, 11, 21, 12, 22, 128, 128}), out);
 }

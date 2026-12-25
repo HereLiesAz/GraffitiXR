@@ -617,8 +617,6 @@
     <string name="export_failed">Error al exportar: no se pudo guardar la imagen en la galería.</string>
     <string name="export_failed_permission">No se pudo guardar en la galería. Permite a GraffitiXR acceder al almacenamiento e inténtalo de nuevo.</string>
     <string name="export_ar_unavailable">La exportación no está lista: la vista de cámara AR no está activa. Abre la vista AR e inténtalo de nuevo.</string>
-    <string name="export_standalone_ar_unavailable">La exportación aún no está disponible en AR independiente.</string>
-    <string name="rail_checking_ar_backend">Comprobando el motor AR…</string>
 
     <string name="settings_use_arcore">Usar ARCore</string>
     <string name="settings_arcore_depth">Profundidad de ARCore</string>
@@ -706,6 +704,7 @@
     <string name="guidance_open_via_design_ar">Toca «Diseño» en la barra y luego «Abrir» para añadir tu diseño: se proyecta sobre la pared usando el ancla que acabas de fijar.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ese cambio no se puede compartir con el anfitrión: se queda en este dispositivo</string>
+    <string name="ar_feedback_host_edit_too_large">Ese cambio era demasiado grande para compartirlo; la vista de tu invitado está desactualizada</string>
     <string name="ar_feedback_backend_resolving">El motor de AR aún se está determinando: vuelve a probar Alojar en un momento</string>
     <string name="ar_feedback_open_project_first">Abre un proyecto antes de compartir: todavía no hay nada que enviar a un invitado</string>
     <string name="ar_feedback_host_need_doodle_arcore">Captura y fija un Garabato actual antes de usar «Anfitrión»</string>

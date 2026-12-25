@@ -20,4 +20,11 @@ internal object SharedImageIntentPolicy {
         if (isRestoredInstance) return false
         return launchFlags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
     }
+
+    /**
+     * Whether [authority] resolves to this app's own FileProvider. The platform strips a
+     * `userId@` prefix when resolving a content uri, so it is stripped before comparing.
+     */
+    fun isOwnProvider(authority: String?, packageName: String): Boolean =
+        authority?.substringAfterLast('@') == "$packageName.fileprovider"
 }

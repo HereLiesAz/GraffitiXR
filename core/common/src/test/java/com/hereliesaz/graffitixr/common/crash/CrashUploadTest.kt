@@ -20,6 +20,25 @@ class CrashUploadBodyTest {
     }
 
     @Test
+    fun `a multi-line report from the reporter keeps its logcat marker when fitted`() {
+        val report = CrashReporter.formatReport(
+            fatal = true,
+            timestamp = "2026-10-11 10:00:00",
+            device = "Test Phone (Android 15)",
+            version = "1.0",
+            stackTrace = "java.lang.IllegalStateException: boom\n\tat com.example.A.call(A.kt:1)",
+            logcat = (0 until 5_000).joinToString("\n") { "I Tag: logcat line $it" },
+        )
+
+        assertTrue(report.startsWith("FATAL: true\nTIMESTAMP:"))
+        assertTrue(report.contains("\nLOGCAT:\n"))
+        val fitted = CrashUploadWorker.fitReport(report, 20_000)
+        // The newest log lines get nearly the whole budget, not the quarter the no-logcat path left.
+        assertTrue(fitted.length - fitted.indexOf("omitted to fit") > 15_000)
+        assertTrue(fitted.endsWith("logcat line 4999"))
+    }
+
+    @Test
     fun `a report under the limit is untouched`() {
         val report = jvmReport(traceLines = 20, logcatLines = 50)
         val body = CrashUploadWorker.buildIssueBody("intro", report)

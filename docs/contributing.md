@@ -4,13 +4,16 @@ We welcome pull requests, but this is a specialized tool with strict architectur
 
 ## ⛔ The Three Hard Rules
 
-1.  **NO CLOUD FEATURES.**
+1.  **NO NEW CLOUD FEATURES.**
     * Do not add "Social Sharing" features that upload data.
     * This tool is designed for off-grid usage. PRs adding network dependencies will be closed immediately.
+    * The network use that exists (ARCore Cloud Anchors, the launch update check, LAN co-op) is listed in
+      [`en/PRIVACY_POLICY.md`](en/PRIVACY_POLICY.md); a change to it must update that text.
 
-2.  **PRESERVE THE RAIL.**
-    * All navigation must go through `AzNavRail`. If a feature doesn't fit on the rail, you need to ask for that feature in a custom implementation.
-    * All UI elements must be handled by `AzHostActivityLayout`.
+2.  **FOLLOW THE STAGE BAR UI.**
+    * The navigation rail is retired. Modes, Projects and tools live in the chrome described in
+      [`UI_UX.md`](UI_UX.md) (`StageChrome.kt`); add new controls there, not as a rail item.
+    * A control that cannot be used is hidden, not disabled.
 
 3.  **NATIVE SAFETY.**
     * The C++ layer manages its own memory.
@@ -26,12 +29,14 @@ We welcome pull requests, but this is a specialized tool with strict architectur
 
 ## 🧪 Testing
 
+* **CI:** No workflow builds or tests a pull request. Run `./gradlew testDebugUnitTest detekt` and
+  build the app yourself before submitting.
 * **Unit Tests:** Required for all ViewModel logic (`src/test`). See [`testing.md`](testing.md) for
   the current test organization, how to list the current files, and mock patterns.
 * **UI Tests:** There are no instrumented (`src/androidTest/`) tests in this repository yet — see
   `testing.md` §3. Verify UI changes by running the app.
-* **Native changes:** There is no automated C++ test runner and no on-device debug visualization to
-  check against — see `testing.md` §2. Verify with the "Wall Test" (`testing.md` §4) and, for JNI
+* **Native changes:** Run the host-side GoogleTest suite, `tools/run_native_host_tests.sh` (see
+  `testing.md` §2; no CI runs it). There is no on-device debug visualization to check against. Also verify with the "Wall Test" (`testing.md` §4) and, for JNI
   signature changes, `./gradlew :core:nativebridge:testDebugUnitTest` (`NativeMethodAritySignatureTest`
   catches a drifted parameter count, not a drifted type).
 

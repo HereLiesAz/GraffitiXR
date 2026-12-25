@@ -194,10 +194,9 @@ class DashboardViewModel @Inject constructor(
     }
 
     /**
-     * Opens the public releases page in the browser. That is the whole update story: the app never
-     * contacts a server to check for updates (docs/en/PRIVACY_POLICY.md), so there is no "latest
-     * version" to compare against and nothing to poll. Only a failure to open the browser is
-     * reported back, as [DashboardUiState.releasesPageError].
+     * Opens the public releases page in the browser. This checks nothing itself: the automatic
+     * update check runs at launch (the app module's UpdateChecker). Only a failure to open the
+     * browser is reported back, as [DashboardUiState.releasesPageError].
      */
     fun openReleasesPage(context: Context) {
         try {

@@ -60,18 +60,19 @@ internal class EditHistory(private val maxStackSize: Int = 20) {
 
     /**
      * Pops the most recent undoable command, recording [counterEntry] of it on the redo stack.
-     * Returns null (and records nothing) when there is nothing to undo.
+     * Returns null (and records nothing) when there is nothing to undo. A null counter entry drops the
+     * command without recording one.
      */
-    fun popUndo(counterEntry: (EditCommand) -> EditCommand): EditCommand? {
+    fun popUndo(counterEntry: (EditCommand) -> EditCommand?): EditCommand? {
         val command = undoStack.removeLastOrNull() ?: return null
-        redoStack.addLast(counterEntry(command))
+        counterEntry(command)?.let { redoStack.addLast(it) }
         return command
     }
 
     /** Symmetric to [popUndo]: pops the most recent redoable command onto the undo stack. */
-    fun popRedo(counterEntry: (EditCommand) -> EditCommand): EditCommand? {
+    fun popRedo(counterEntry: (EditCommand) -> EditCommand?): EditCommand? {
         val command = redoStack.removeLastOrNull() ?: return null
-        undoStack.addLast(counterEntry(command))
+        counterEntry(command)?.let { undoStack.addLast(it) }
         return command
     }
 

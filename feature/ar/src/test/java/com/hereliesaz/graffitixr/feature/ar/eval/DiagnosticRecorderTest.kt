@@ -99,12 +99,8 @@ class DiagnosticRecorderTest {
     }
 
     /**
-     * A finding that is a constant is not a finding.
-     *
-     * `ArRenderer.fusionEnabled` ships `false` and its only writer sits behind the debug-only eval
-     * panel, so in a release build every sample is `DISABLED` and a bare "fusion never corrected the
-     * overlay" would print on 100% of field reports. The first reader to chase it wastes the trip —
-     * so the always-true case has to name itself, the way the self-grow line already does.
+     * Fusion ships ON, so OFF for a whole run means it was switched off — the cause of any drift,
+     * which the report must name rather than dismiss as normal.
      */
     @Test
     fun `fusion being off for the whole run is reported as such, not as a failure`() {
@@ -112,6 +108,8 @@ class DiagnosticRecorderTest {
         repeat(20) { r.tick(state = FusionState.DISABLED) }
         val out = r.report(emptyMap(), emptyMap(), emptyList())
         assertTrue(out, out.contains("fusion was OFF for the whole run"))
+        assertTrue(out, out.contains("switched off"))
+        assertFalse(out, out.contains("expected"))
         assertFalse(out, out.contains("fusion never corrected the overlay"))
     }
 

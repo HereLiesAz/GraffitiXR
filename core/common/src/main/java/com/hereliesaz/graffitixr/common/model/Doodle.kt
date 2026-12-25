@@ -12,13 +12,18 @@ data class Doodle(
     val keypoints: List<@Serializable(with = com.hereliesaz.graffitixr.common.serialization.KeyPointSerializer::class) org.opencv.core.KeyPoint>,
     // 3D coordinates relative to the anchor at capture time.
     // Flattened list [x0, y0, z0, x1, y1, z1...] for serialization efficiency.
+    // The large arrays are written packed ([WrappedPackedSerializer]); the number lists of older saves
+    // still read. As one JSON number per line they made project.json tens of MB.
+    @Serializable(with = PackedFloatListSerializer::class)
     val points3d: List<Float> = emptyList(),
+    @Serializable(with = WrappedPackedByteArraySerializer::class)
     val descriptorsData: ByteArray,
     val descriptorsRows: Int,
     val descriptorsCols: Int,
     val descriptorsType: Int,
     // Canonical 256x256 raw-gray patch of the marks (row-major) for the distortion head. Empty when
     // the head isn't in use. Defaulted so older saved projects deserialize unchanged.
+    @Serializable(with = WrappedPackedByteArraySerializer::class)
     val patchData: ByteArray = ByteArray(0),
     // Marks centroid [x,y,z] in the doodle anchor's local frame, so the AR overlay can re-center
     // on the marks after a project reload (when the builder doesn't run). Empty when unavailable;
@@ -55,6 +60,7 @@ data class Doodle(
      * reason the points/descriptor-rows check is: the reloc path indexes these by row, so a
      * disagreement reads past the end of a vector rather than failing.
      */
+    @Serializable(with = WrappedPackedByteArraySerializer::class)
     val regions: ByteArray = ByteArray(0),
     /**
      * The design's **effective** (scale-included) half-extents in metres at the moment [regions]
@@ -108,6 +114,7 @@ data class Doodle(
      * them. A capture is still masked to the tapped marks, so every stored point is normally
      * pinned; any point that is not is classified by where the design falls, as before.
      */
+    @Serializable(with = WrappedPackedByteArraySerializer::class)
     val pinned: ByteArray = ByteArray(0),
 ) {
     init {

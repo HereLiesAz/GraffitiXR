@@ -17,12 +17,12 @@ Só por diversão, também incluí a funcionalidade de sobreposição de imagem 
 Além disso, há um bom conjunto de ferramentas de design pertinentes para preparar a única imagem que você está posicionando — tom, balanço de cores, extração de contorno, isolamento de assunto. Compor várias imagens em uma só é trabalho do aplicativo de design complementar, não deste. Eu poderia continuar, mas sinto que já falei bastante.
 
 ## Principais Recursos
-*   **Primeiro Offline (Offline-First):** Sem dependências da nuvem para nada que o aplicativo faça — rastreamento, renderização e trabalho de design são todos locais. A única coisa que já sai do dispositivo é um relatório de falha, e isso é opt-in e desativado por padrão (Configurações > Relatórios de falha); veja [`docs/en/PRIVACY_POLICY.md`](../en/PRIVACY_POLICY.md).
+*   **Primeiro Offline (Offline-First):** Rastreamento, renderização e design rodam no dispositivo, sem conta e sem servidor nosso. O que sai dele: em dispositivos com ARCore, ao marcar as bordas da parede, os Cloud Anchors enviam ao Google dados de características visuais da parede (automaticamente, sem opção); ao iniciar, o aplicativo procura uma versão mais nova no Google Play ou no GitHub; o Modo Co-op envia o projeto ao dispositivo pareado; e um relatório de falha só vai para onde você decidir compartilhá-lo. [`docs/pt/PRIVACY_POLICY.md`](PRIVACY_POLICY.md)
 *   **Doodle Relocalization:** um pipeline nativo em C++17 do OpenCV (descritores ORB/SuperPoint + PnP/RANSAC) captura a impressão digital das marcas que você desenha na parede e realinha a sobreposição após a perda de rastreamento — totalmente offline, sem pré-varredura do ambiente.
 *   **Pronto para o bolso (experimental, ativado por padrão):** a correção de deriva, uma impressão digital autoexpansível (para que o realinhamento sobreviva mesmo que a referência original seja pintada por cima) e o mapa persistente de características da parede ficam ativos desde a primeira abertura; cada um pode ser desligado no painel de diagnóstico de AR (a escolha fica salva). Nenhum foi validado em hardware real ainda — veja [Teleological SLAM](../TELEOLOGICAL_SLAM.md).
 *   **Dual-Lens Aware:** seleciona automaticamente a profundidade estéreo de hardware em dispositivos que a oferecem; outros dispositivos rastreiam via a pose monocular do ARCore, sem uma estimativa de profundidade separada.
-*   **Modo Co-op:** compartilhamento de sessão criptografado e pareado por QR code, para que um colaborador possa acompanhar o canvas ao vivo do anfitrião em AR. Atualmente apenas anfitrião → convidado — as próprias edições de um convidado ainda não são sincronizadas de volta.
-*   **Interface AzNavRail:** navegação acionada pelo polegar, com uma mão só, projetada para artistas segurando uma lata de spray.
+*   **Modo Co-op:** compartilhamento de sessão criptografado e pareado por QR code, para que um colaborador possa acompanhar o canvas ao vivo do anfitrião em AR. As edições do convidado voltam ao anfitrião como operações confirmadas e reversíveis (protocolo v10).
+*   **Barra de etapas:** Imagem · Posicionar · Pintar e uma folha de ferramentas na parte inferior da tela, ao alcance do polegar mesmo segurando uma lata de spray.
 
 ## Modos
 *   **Mural AR:** O instrumento central de precisão para ancorar conceitos digitais a superfícies físicas, rastreado pelo relocalizador com impressão digital descrito acima. No pequeno número de dispositivos sem ARCore, a imagem sobreposta rastreia em vez disso uma forma que você marca na parede, usando o mesmo pipeline do OpenCV (CameraX + SphereSLAM, apenas de forma planar).
@@ -41,7 +41,7 @@ Arquitetura multi-módulo estritamente desacoplada:
 *   `:feature:editor` — Manipulação e ajustes de imagem para uma única imagem.
 *   `:feature:dashboard` — Biblioteca de projetos, integração inicial (onboarding) e configurações.
 *   `:core:nativebridge` — Motor nativo em C++ (`MobileGS`), ponte JNI e threads de relocalização. O próprio OpenCV é uma dependência do Maven Central (`org.opencv:opencv`), não um módulo empacotado.
-*   `:android_collaboration_module` — rede ponto a ponto para o Modo Co-op (anfitrião → convidado; veja Principais Recursos acima).
+*   `:android_collaboration_module` — rede ponto a ponto para o Modo Co-op (anfitrião ↔ convidado; veja Principais Recursos acima).
 *   `:core:data` / `:core:domain` / `:core:common` — Camada de dados unificada e abstração de wearables.
 *   `:core:design` — Sistema de design Compose compartilhado (controles e sobreposições reutilizáveis).
 

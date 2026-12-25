@@ -66,6 +66,21 @@ class LocationTrackerTest {
     }
 
     @Test
+    fun `approximate location alone is enough`() {
+        every { ContextCompat.checkSelfPermission(any(), any()) } answers {
+            if (secondArg<String>() == android.Manifest.permission.ACCESS_COARSE_LOCATION) {
+                PackageManager.PERMISSION_GRANTED
+            } else {
+                PackageManager.PERMISSION_DENIED
+            }
+        }
+
+        LocationTracker(context).startLocationUpdates { }
+
+        verify(exactly = 1) { client.requestLocationUpdates(any<LocationRequest>(), any<LocationCallback>(), any<Looper>()) }
+    }
+
+    @Test
     fun `a stopped tracker does not start when permission arrives later`() {
         val tracker = LocationTracker(context)
         tracker.startLocationUpdates { }

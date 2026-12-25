@@ -81,7 +81,7 @@ real camera and motion sensors. Confirm:
 - SphereSLAM runs beside ARCore; loss/failure of KPM does not break normal ARCore tracking.
 - A target captured on a real ARCore wall plane seeds a perspective-rectified **metric** KPM page;
   the generic 72-DPI default is never treated as a physical hybrid scale.
-- With drift correction OFF (the default), KPM cannot move the artwork.
+- With drift correction switched OFF (it is ON by default), KPM cannot move the artwork.
 - With drift correction ON, an accepted KPM correction adjusts only the artwork anchor through
   PoseFusion; ARCore remains the renderer camera pose. Covering/removing the KPM target must not
   make the overlay ride the screen or keep correcting from a stale observation.

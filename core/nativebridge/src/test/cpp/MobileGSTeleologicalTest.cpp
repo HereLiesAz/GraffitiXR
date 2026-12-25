@@ -78,8 +78,9 @@ TEST(MobileGSTeleological, AnAllInsidePartitionStillRelocalizes) {
     g.destroy();
 }
 
-// ...but with real backbone the partition still decides: INSIDE marks are not matched.
-TEST(MobileGSTeleological, ARealBackboneStillExcludesTheInsideMarks) {
+// INSIDE marks are matched like any other until their cell reads painted and the locks have stopped
+// seeing them; only then does the pass stand on the backbone alone.
+TEST(MobileGSTeleological, InsideMarksAreMatchedUntilTheyArePaintedOver) {
     MobileGS g;
     g.initialize(0, 0);
     const cv::Mat wall = makeWall(800, 600);
@@ -89,12 +90,25 @@ TEST(MobileGSTeleological, ARealBackboneStillExcludesTheInsideMarks) {
     std::vector<uint8_t> regions((size_t)n, 0);                                // all INSIDE ...
     for (int i = 0; i < n; i += 4) regions[(size_t)i] = 2;                    // ... but a quarter OUTSIDE
     MobileGSTestPeer::setWallRegions(g, regions);
+    g.setArtworkDoodle(wall, nullptr, 0, 0, 0, nullptr, nullptr);
+    g.awaitFilterTargets();
+    const float hw = (float)wall.cols / (2.0f * K[0]), hh = (float)wall.rows / (2.0f * K[1]);
+    const float place[16] = {1,0,0,0, 0,-1,0,0, 0,0,-1,0,
+                             (wall.cols * 0.5f - K[2]) / K[0], (wall.rows * 0.5f - K[3]) / K[1], 1.0f, 1};
+    g.setDesignPlacement(place, hw, hh);
     g.setLiveIntrinsics(K);
     g.setEvalSyncReloc(true, 1);
     g.scheduleRelocCheck(wall);
     ASSERT_EQ(MobileGS::kRelocOk, g.lastRelocReject());
     EXPECT_GT(g.lastRelocBackboneMatches(), 0);
-    EXPECT_LT(g.lastRelocMatches(), n) << "INSIDE marks were matched despite a usable backbone";
+    EXPECT_GT(g.lastRelocMatches(), 2 * g.lastRelocBackboneMatches()) << "unpainted INSIDE marks were dropped";
+
+    // Painted, and unseen for more locks than kCoveredStaleLocks.
+    MobileGSTestPeer::paintAll(g);
+    MobileGSTestPeer::setPnpResult(g, 0, 0, 1000);
+    MobileGSTestPeer::setWallLastSeen(g, std::vector<long>((size_t)n, 0));
+    g.scheduleRelocCheck(wall);
+    EXPECT_EQ(g.lastRelocBackboneMatches(), g.lastRelocMatches()) << "painted-over marks were still matched";
     g.setEvalSyncReloc(false, 1);
     g.destroy();
 }
@@ -439,6 +453,16 @@ TEST(MobileGSTeleological, FilterTargetsAreBuiltOffTheCallingThreadAndSuperseded
     g.setArtworkDoodle(makeWall(800, 600, 0x2222), nullptr, 0, 0, 0, nullptr, nullptr);
     g.awaitFilterTargets();
     EXPECT_GE(g.readyFilterTargets(), 4);
+    // What is installed is the second design's: the same places a fresh engine finds for it alone.
+    MobileGS only;
+    only.initialize(0, 0);
+    doodleFrontalWall(only, wall, K);
+    only.setArtworkDoodle(makeWall(800, 600, 0x2222), nullptr, 0, 0, 0, nullptr, nullptr);
+    only.awaitFilterTargets();
+    for (int f = 0; f < designfilters::kCount; ++f)
+        EXPECT_EQ(MobileGSTestPeer::targetPoints(only, f), MobileGSTestPeer::targetPoints(g, f))
+            << designfilters::name(f) << " holds another design's targets";
+    only.destroy();
     // Clearing the wall drops the targets with the design.
     g.clearWallDoodle();
     g.awaitFilterTargets();

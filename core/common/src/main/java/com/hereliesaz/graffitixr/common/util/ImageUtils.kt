@@ -12,18 +12,14 @@ import timber.log.Timber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.util.UUID
 
 /**
  * Consolidated utility class for [Bitmap] operations.
  *
- * Provides both synchronous and asynchronous methods for:
+ * Provides methods for:
  * - Loading bitmaps from URIs
  * - Decoding image dimensions without full memory allocation
  * - Transforming bitmaps (rotation)
- * - Saving/caching bitmaps
  * - Format conversion
  *
  * Handles API level differences (ImageDecoder vs MediaStore/BitmapFactory).
@@ -102,11 +98,13 @@ object ImageUtils {
                     val source = ImageDecoder.createSource(context.contentResolver, uri)
                     var width = 0
                     var height = 0
+                    // The header gives the (EXIF-oriented) size; decode into 1x1 and discard it.
                     ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                         width = info.size.width
                         height = info.size.height
                         decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-                    }
+                        decoder.setTargetSize(1, 1)
+                    }.recycle()
                     Pair(width, height)
                 } else {
                     val options = BitmapFactory.Options().apply {
@@ -121,29 +119,6 @@ object ImageUtils {
                 Timber.e(e, "ImageUtils: getBitmapDimensions failed")
                 Pair(0, 0)
             }
-        }
-    }
-
-    // ==================== Sync Operations (Use sparingly) ====================
-
-    /**
-     * Loads a [Bitmap] from the specified URI synchronously.
-     *
-     * Prefer [loadBitmapAsync] for main-thread safety.
-     * Use this only when you're already on a background thread.
-     *
-     * @param context Application context.
-     * @param uri The URI of the image to load.
-     * @return The loaded [Bitmap], or null if loading failed.
-     */
-    fun loadBitmapSync(context: Context, uri: Uri): Bitmap? {
-        return try {
-            context.contentResolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it)
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "ImageUtils: loadBitmapSync failed")
-            null
         }
     }
 
@@ -163,34 +138,6 @@ object ImageUtils {
     }
 
     // ==================== Serialization ====================
-
-    /**
-     * Saves a bitmap to the app's cache directory.
-     *
-     * @param context Application context.
-     * @param bitmap The bitmap to save.
-     * @param format The compression format (default: PNG).
-     * @param quality The compression quality 0-100 (default: 100).
-     * @return The [Uri] pointing to the saved file.
-     */
-    fun saveBitmapToCache(
-        context: Context,
-        bitmap: Bitmap,
-        format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG,
-        quality: Int = 100
-    ): Uri {
-        val extension = when (format) {
-            Bitmap.CompressFormat.JPEG -> "jpg"
-            Bitmap.CompressFormat.WEBP_LOSSY, Bitmap.CompressFormat.WEBP_LOSSLESS -> "webp"
-            else -> "png"
-        }
-        val filename = "layer_${UUID.randomUUID()}.$extension"
-        val file = File(context.cacheDir, filename)
-        FileOutputStream(file).use { out ->
-            bitmap.compress(format, quality, out)
-        }
-        return Uri.fromFile(file)
-    }
 
     /**
      * Converts a [Bitmap] to a [ByteArray] in the specified format.

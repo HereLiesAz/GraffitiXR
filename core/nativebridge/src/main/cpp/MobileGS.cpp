@@ -690,6 +690,7 @@ bool MobileGS::runEdgesOnlyPass(const cv::Mat& frame, const float* relocView, co
         mPnpPaintInliers.store(0, std::memory_order_relaxed);
         mPnpInlierSpread = -1.0f;                                           // not measured
         mPnpResultSeq.fetch_add(1, std::memory_order_relaxed);
+        for (long& seen : mWallLastSeen) ++seen;   // no mark was looked for: no mark ages
         mPnpPublishTime = std::chrono::steady_clock::now();
         mLastRelocReject.store(kRelocOk, std::memory_order_relaxed);
     }
@@ -1235,6 +1236,8 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // the grown-row eviction) and how much of it stood on paint (mPnpPaintInliers).
     std::vector<uint8_t> paintSeen(paintPts.size(), 0);
     std::vector<int> corrRow;
+    // Which base-frame keypoints the plain pass spent, so the map does not count them a second time.
+    std::vector<uint8_t> baseUsed(baseKps.size(), 0);
     const bool paintUsable = !paintDescs.empty() && (size_t)paintDescs.rows == paintPts.size() &&
         (wallDescs.empty() || (paintDescs.type() == wallDescs.type() && paintDescs.cols == wallDescs.cols));
     // Paint marks have no partition and no frustum gate of their own, so on repetitive mural texture
@@ -1255,7 +1258,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         const std::vector<cv::KeyPoint>& kps = (preKps && preDescs) ? *preKps : localKps;
         const cv::Mat& descs = (preKps && preDescs) ? *preDescs : localDescs;
         if (descs.empty() || wallDescs.empty()) return;
-        if (descs.type() != wallDescs.type()) return;
+        // Width too: knnMatch throws on a column mismatch, and a doodle from a peer or a saved
+        // project can be the right type at the wrong width.
+        if (descs.type() != wallDescs.type() || descs.cols != wallDescs.cols) return;
         // trainIdx indexes wallDescs' ROWS but is used to subscript wallKps3d, so the two must be
         // the same length. Every in-tree producer keeps them aligned; a truncated or hand-edited
         // .gxr does not, and the result would be an out-of-bounds vector read feeding garbage 3D
@@ -1267,15 +1272,16 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         std::vector<std::vector<cv::DMatch>> matches;
         matcher->knnMatch(descs, wallDescs, matches, 2);
         // A live keypoint answers for one stored point at most, across the wall and paint sets.
-        std::vector<uint8_t> usedQuery(kps.size(), 0);
+        std::vector<uint8_t> localUsed;
+        const bool isBase = preKps && preDescs;
+        if (!isBase) localUsed.assign(kps.size(), 0);
+        std::vector<uint8_t>& usedQuery = isBase ? baseUsed : localUsed;
         for (auto& match : matches) {
             if (match.size() < 2) continue;
             if (match[0].distance < relocLoweRatioFor(descs) * match[1].distance) {
-                // PAPER.md §5: the reloc PnP solves the GLOBAL problem, with no prior, and must
-                // therefore see only the backbone. Points under the artwork (INSIDE) are the
-                // work surface — they decay as it is painted, which is exactly what makes
-                // accuracy degrade with task progress. BAND straddles the edge and is trusted by
-                // neither side. Corroboration against F_in happens later, once a pose exists.
+                // Points under the artwork (PAPER.md §5) are the work surface and decay as it is
+                // painted. They are matched like any other until painted over: wallCovered marks
+                // the INSIDE / BAND rows whose cell is painted and which the locks no longer see.
                 if (!wallCovered.empty() && wallCovered[match[0].trainIdx]) continue;
                 if (corrSeen[match[0].trainIdx]) continue;
                 corrSeen[match[0].trainIdx] = 1;
@@ -1289,10 +1295,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                 }
                 outImg.push_back(p);
                 outObj.push_back(wallKps3d[match[0].trainIdx]);
-                // Everything that survives the filter above is F_out: under a partition because
-                // non-OUTSIDE rows were skipped, and without one because 2.7's zero-length rule
-                // makes the whole doodle backbone. Recorded per correspondence rather than
-                // counted, because the inlier attribution below indexes back through this.
+                // Backbone (F_out) is the OUTSIDE rows under a usable partition, and without one
+                // the whole doodle (2.7's zero-length rule). Recorded per correspondence rather
+                // than counted, because the inlier attribution below indexes back through this.
                 outFromBackbone.push_back(
                     (!usePartition || wallRegions[match[0].trainIdx] == kRegionOutside) ? 1 : 0);
             }
@@ -1422,21 +1427,22 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         }
     }
 
-    // --- Persistent feature-map matching (Phase 2b; default OFF via mMapRelocEnabled) ---
+    // --- Persistent feature-map matching (Phase 2b; mMapRelocEnabled, on by default in the app) ---
     // When the overlay is larger than the marks, the marks leave frame; the map carries features
     // across the whole wall so reloc still locks. Hard constraint: NEVER brute-force the whole map —
     // frustum-gate to the subset the last reloc pose says is in view, then match only those and
     // APPEND the correspondences (same doodle object frame, matched in this live image) so PnP
     // solves over both.
     // Requires a prior pose (mapPriorSeq>0, i.e. the doodle has locked at least once) and a
-    // matching descriptor type. Default-off, so this is inert until device-validated.
+    // matching descriptor type.
     // Only with a FRESH prior (see priorFresh): out of a pocket the last pose is from before the loss,
     // and gating with it matches a small, wrong subset whose ratio test is weak.
     // Without a fresh pose the map is NOT dropped: a sensor guess gates it with a wide margin, and with
     // no guess at all the eligible map is tried whole (capped). The surroundings the artist's marks
     // were grown into are exactly what is left to see when the marks are covered or out of frame.
     if (mMapRelocEnabled.load(std::memory_order_relaxed) && !mapDescs.empty()
-            && mapDescs.type() == wallDescs.type() && mapKps3d.size() == (size_t)mapDescs.rows) {
+            && mapDescs.type() == wallDescs.type() && mapDescs.cols == wallDescs.cols
+            && mapKps3d.size() == (size_t)mapDescs.rows) {
         const bool gateByPose = priorFresh || sensorPrior;
         glm::mat4 camFromFp = glm::make_mat4(mapPriorPose);
         // The gate asks "which map points land in THIS frame", so it projects with this frame's
@@ -1474,15 +1480,29 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             cv::Mat gatedDescs((int)visible.size(), mapDescs.cols, mapDescs.type());
             for (size_t i = 0; i < visible.size(); ++i)
                 mapDescs.row(visible[i]).copyTo(gatedDescs.row((int)i));
-            if (!baseDescs.empty() && baseDescs.type() == gatedDescs.type()) {
+            if (!baseDescs.empty() && baseDescs.type() == gatedDescs.type() && baseDescs.cols == gatedDescs.cols) {
                 cv::Ptr<cv::DescriptorMatcher>& matcher = (baseDescs.type() == CV_32F) ? mL2Matcher : mMatcher;
                 std::vector<std::vector<cv::DMatch>> matches;
                 matcher->knnMatch(baseDescs, gatedDescs, matches, 2);
                 size_t before = imgPts.size();
+                std::vector<uint8_t> mapTaken(visible.size(), 0);
                 for (auto& m : matches) {
                     if (m.size() < 2) continue;
                     if (m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance) {
-                        imgPts.push_back(baseKps[m[0].queryIdx].pt);
+                        // The same rule as the wall and paint passes: one live feature and one stored
+                        // point each count once. The map is grown from these frames, so it holds the
+                        // same marks; without this they would be counted again as fresh evidence.
+                        if (baseUsed[(size_t)m[0].queryIdx] || mapTaken[(size_t)m[0].trainIdx]) continue;
+                        const cv::Point2f q = baseKps[m[0].queryIdx].pt;
+                        bool counted = false;   // the scaled / rectified passes, or a keypoint on top of it
+                        for (const cv::Point2f& have : imgPts)
+                            if (std::abs(have.x - q.x) < kSameFeaturePx && std::abs(have.y - q.y) < kSameFeaturePx) {
+                                counted = true;
+                                break;
+                            }
+                        if (counted) continue;
+                        mapTaken[(size_t)m[0].trainIdx] = 1;
+                        imgPts.push_back(q);
                         objPts.push_back(mapKps3d[visible[m[0].trainIdx]]);
                         corrRow.push_back(-1);
                         // NOT backbone: the persistent map is a separate point set that Φ has
@@ -1603,12 +1623,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         double idata[] = {fx, 0.0, cx, 0.0, fy, cy, 0.0, 0.0, 1.0};
         cv::Mat intr = cv::Mat(3, 3, CV_64F, idata).clone();
         StageTimer _pnpTimer(&mStageAccumMs[4], &mStageSamples[4]);
-        // EVALUATION.md 3.1: solvePnPRansac draws random samples, so two replays of the same
-        // recording can disagree and a parameter A/B reports RANSAC variance as an effect.
-        // Re-seeded immediately before EVERY solve, not once at start-up: the reloc thread is
-        // one of several consumers of the global cv::theRNG(), so a single seeding would drift
-        // as soon as anything else drew from it. Negative = leave it alone, which is the
-        // production default and keeps this inert outside an eval run.
+        // EVALUATION.md 3.1: the eval seed (see setEvalRngSeed). solvePnPRansac does not read
+        // cv::theRNG() -- it seeds its own generator identically on every call -- so this leaves
+        // the solve unchanged. Negative (the default) = leave theRNG alone.
         const long long evalSeed = mEvalRngSeed.load(std::memory_order_relaxed);
         if (evalSeed >= 0) cv::theRNG().state = (uint64_t)evalSeed;
         if (!cv::solvePnPRansac(objPts, imgPts, intr, cv::Mat(), rvec, tvec, false, kPnpRansacIterations, 8.0, kPnpRansacConfidence, inliers)) {
@@ -1719,13 +1736,33 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         // that matched the design). The correction arbiter lets such a lock through
                         // a degrading hybrid page.
                         int paintInl = 0;
+                        std::vector<uint8_t> sighted(mWallLastSeen.size(), 0);
                         if (corrRow.size() == imgPts.size()) {
                             for (int idx : inliers) {
                                 if (idx < 0 || idx >= (int)corrRow.size()) continue;
                                 const int row = corrRow[(size_t)idx];
                                 if (row == kCorrRowPaint || (row >= 0 && (size_t)row >= mDoodleBaseCount)) ++paintInl;
-                                if (row >= 0 && (size_t)row < mWallLastSeen.size()) mWallLastSeen[(size_t)row] = seqNow;
+                                if (row >= 0 && (size_t)row < mWallLastSeen.size()) {
+                                    mWallLastSeen[(size_t)row] = seqNow;
+                                    sighted[(size_t)row] = 1;
+                                }
                             }
+                        }
+                        // A mark this lock could not have seen (behind the camera, or outside the
+                        // frame) says nothing about whether it is still on the wall. Its age is held,
+                        // so only locks that had it in view count towards kCoveredStaleLocks (and
+                        // towards eviction).
+                        for (size_t i = 0; i < mWallLastSeen.size() && i < mWallKeypoints3D.size(); ++i) {
+                            if (sighted[i]) continue;
+                            const cv::Point3f& P = mWallKeypoints3D[i];
+                            const glm::vec4 pc = pnpMat * glm::vec4(P.x, P.y, P.z, 1.0f);
+                            bool inView = pc.z > 1e-3f;
+                            if (inView) {
+                                const double u = liveK[0] * pc.x / pc.z + liveK[2];
+                                const double v = liveK[1] * pc.y / pc.z + liveK[3];
+                                inView = u >= 0.0 && v >= 0.0 && u < gray.cols && v < gray.rows;
+                            }
+                            if (!inView) mWallLastSeen[i] = std::min(seqNow, mWallLastSeen[i] + 1);
                         }
                         mPnpPaintInliers.store(paintInl, std::memory_order_relaxed);
                         // A capture view from another tracking world is re-derived from this lock:
@@ -1738,6 +1775,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                             mDoodleViewStale = false;
                             mDoodleViewDerived = true;
                         }
+                        // Stored under the same lock: a replacement landing after it sets its own
+                        // code, and must not be overwritten by this solve's.
+                        mLastRelocReject.store(kRelocOk, std::memory_order_relaxed);
                         published = true;
                     }
                 }
@@ -1748,7 +1788,6 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     // mPnpCamFromFpWorld describes THIS frame.
                     mLastRelocReject.store(kRelocPnpFailed, std::memory_order_relaxed);
                 } else {
-                    mLastRelocReject.store(kRelocOk, std::memory_order_relaxed);
                     LOGI("Relocalization: PnP match published (%zu/%zu inliers)", inliers.size(), imgPts.size());
                     // Learn the wall's normal in the earth's frame from a well-supported lock, for the
                     // sensor turn the next time the camera is lost. Averaged in, so one lock's noise
@@ -1762,15 +1801,18 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                             const cv::Matx33d eD = earthFromCam * Rm;
                             const cv::Vec3d ctr = -(Rm.t() * tv);
                             std::lock_guard<std::mutex> lock(mMutex);
-                            for (int i = 0; i < 9; ++i) mEarthFromDoodle[i] = (float)eD.val[i];
-                            for (int i = 0; i < 3; ++i) mLockCamCentre[i] = (float)ctr[i];
-                            mHasSensorPrior = true;
+                            if (solveDoodleGeneration == mDoodleGeneration) {
+                                for (int i = 0; i < 9; ++i) mEarthFromDoodle[i] = (float)eD.val[i];
+                                for (int i = 0; i < 3; ++i) mLockCamCentre[i] = (float)ctr[i];
+                                mHasSensorPrior = true;
+                            }
                         }
                         if (wallNormalFromLock(wallKps3d, Rm, tv, earthFromCam, n)) {
                             std::lock_guard<std::mutex> lock(mMutex);
+                            const bool sameWall = solveDoodleGeneration == mDoodleGeneration;
                             const cv::Vec3d prev(mWallNormalEnu[0], mWallNormalEnu[1], mWallNormalEnu[2]);
                             cv::Vec3d next = n;
-                            if (mHasWallNormalEnu) {
+                            if (sameWall && mHasWallNormalEnu) {
                                 if (prev.dot(n) > 0.5) {
                                     mWallNormalDisagree = 0;
                                     next = 0.8 * prev + 0.2 * n;
@@ -1781,7 +1823,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                                 }
                             }
                             const double len = cv::norm(next);
-                            if (len > 1e-9) {
+                            if (sameWall && len > 1e-9) {
                                 for (int i = 0; i < 3; ++i) mWallNormalEnu[i] = (float)(next[i] / len);
                                 mHasWallNormalEnu = true;
                             }
@@ -1789,7 +1831,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     }
                     // Phase 3 passive build: grow the feature map from this locked frame (default OFF).
                     if (mMapBuildEnabled.load(std::memory_order_relaxed)) {
-                        growMapFromReloc(pnpMat, baseKps, baseDescs, fx, fy, cx, cy);
+                        growMapFromReloc(pnpMat, baseKps, baseDescs, fx, fy, cx, cy, &solveDoodleGeneration);
                         grewFromLock = true;
                     }
                 }
@@ -1806,8 +1848,11 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     if (!grewFromLock && priorFresh && !sensorPrior && mMapBuildEnabled.load(std::memory_order_relaxed) &&
         !baseDescs.empty() && !baseKps.empty() &&
         poseAgreesWithCorrespondences(mapPriorPose, liveK, objPts, imgPts, kGrowAgreePx, kGrowAgreeMin, kGrowAgreeFraction)) {
-        growMapFromReloc(glm::make_mat4(mapPriorPose), baseKps, baseDescs, liveK[0], liveK[1], liveK[2], liveK[3]);
-        mLastRelocMapGrewFromPose.fetch_add(1, std::memory_order_relaxed);
+        // The standing pose and the correspondences are the snapshot's: against a doodle replaced
+        // since, they agree with each other and are still in the old wall's frame.
+        if (growMapFromReloc(glm::make_mat4(mapPriorPose), baseKps, baseDescs, liveK[0], liveK[1], liveK[2], liveK[3],
+                             &solveDoodleGeneration))
+            mLastRelocMapGrewFromPose.fetch_add(1, std::memory_order_relaxed);
     }
 
     // Teleological gatekeeper: update painting-progress from how much of the artwork base the clean
@@ -1848,7 +1893,13 @@ void MobileGS::relocThreadFunc() {
         // parks. (Switching modes mid-run can let one already-queued request through; the flag is an
         // eval affordance set before a run starts, not a live toggle.)
         const auto passStart = std::chrono::steady_clock::now();
-        runRelocPass(frame, relocView, relocHasAttitude ? relocAttitude : nullptr);
+        try {
+            runRelocPass(frame, relocView, relocHasAttitude ? relocAttitude : nullptr);
+        } catch (const std::exception& e) {
+            // An exception leaving a std::thread terminates the process; losing one attempt does not.
+            mLastRelocReject.store(kRelocPnpFailed, std::memory_order_relaxed);
+            __android_log_print(ANDROID_LOG_ERROR, "MobileGS", "reloc pass failed: %s", e.what());
+        }
         gRelocPerf.passUs.fetch_add(std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - passStart).count(), std::memory_order_relaxed);
         gRelocPerf.passes.fetch_add(1, std::memory_order_relaxed);
@@ -2044,13 +2095,17 @@ bool MobileGS::setSurfaceOutline(const float* xyz, int n) {
     return true;
 }
 
-void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv::KeyPoint>& kps,
-                                const cv::Mat& descs, double fx, double fy, double cx, double cy) {
-    if (descs.empty() || kps.empty() || (int)kps.size() != descs.rows) return;
+bool MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv::KeyPoint>& kps,
+                                const cv::Mat& descs, double fx, double fy, double cx, double cy,
+                                const uint64_t* solveGeneration) {
+    if (descs.empty() || kps.empty() || (int)kps.size() != descs.rows) return false;
     std::lock_guard<std::mutex> lock(mMutex);
-    if (mWallKeypoints3D.size() < 8) return;                                   // need the doodle plane
-    if (!mMapDescriptors.empty() && mMapDescriptors.type() != descs.type()) return;
-    if (mMapPoints3D.size() != (size_t)mMapDescriptors.rows) return;  // corrupted map: bail rather than crash
+    // [camFromFp] is in the frame of the doodle the solve ran against. Replaced since: not this wall's.
+    if (solveGeneration && *solveGeneration != mDoodleGeneration) return false;
+    if (mWallKeypoints3D.size() < 8) return false;                             // need the doodle plane
+    if (!mMapDescriptors.empty() &&
+        (mMapDescriptors.type() != descs.type() || mMapDescriptors.cols != descs.cols)) return false;
+    if (mMapPoints3D.size() != (size_t)mMapDescriptors.rows) return false;  // corrupted map: bail rather than crash
     bool mapMutated = false;
 
     // Keep the parallel arrays aligned with the points: a restored map may have carried points +
@@ -2131,7 +2186,7 @@ void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
     }
     cv::Matx33d C(cov[0],cov[1],cov[2], cov[1],cov[3],cov[4], cov[2],cov[4],cov[5]);
     cv::Vec3d eval; cv::Matx33d evec;
-    if (!cv::eigen(C, eval, evec)) return;
+    if (!cv::eigen(C, eval, evec)) return false;
     glm::vec3 n((float)evec(2,0), (float)evec(2,1), (float)evec(2,2));   // smallest-eigenvalue eigenvector
     glm::vec3 cc(c.x, c.y, c.z);
 
@@ -2144,7 +2199,7 @@ void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
         matcher->knnMatch(descs, mMapDescriptors, matches, 2);
         for (auto& m : matches) {
             if (m.size() < 2) continue;
-            if (m[0].distance < kRelocLoweRatio * m[1].distance) {
+            if (m[0].distance < relocLoweRatioFor(descs) * m[1].distance) {
                 int ti = m[0].trainIdx, qi = m[0].queryIdx;
                 if (ti >= 0 && ti < (int)mMapConfidence.size() && qi >= 0 && qi < (int)matched.size()) {
                     const float oldConfidence = mMapConfidence[ti];
@@ -2220,10 +2275,37 @@ void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
         depthFit = graffitixr::fitDepthScale(oneOverZ, invDepth);
     }
 
+    // Where the map already has a point in this view. A feature there that the ratio test did not
+    // associate is that point seen again (two near-identical copies defeat the ratio for each other),
+    // so adding it fills the cap with one view. A point decayed to nothing no longer holds its place.
+    std::unordered_map<int64_t, std::vector<cv::Point2f>> occupied;
+    auto cellKey = [](int x, int y) { return ((int64_t)x << 32) ^ (int64_t)(uint32_t)y; };
+    auto cellOf = [](double v) { return (int)std::floor(v / kSameFeaturePx); };
+    auto occupy = [&](const cv::Point2f& p) { occupied[cellKey(cellOf(p.x), cellOf(p.y))].push_back(p); };
+    auto isOccupied = [&](const cv::Point2f& p) {
+        for (int dx = -1; dx <= 1; ++dx) for (int dy = -1; dy <= 1; ++dy) {
+            const auto it = occupied.find(cellKey(cellOf(p.x) + dx, cellOf(p.y) + dy));
+            if (it == occupied.end()) continue;
+            for (const auto& q : it->second)
+                if (std::abs(q.x - p.x) < kSameFeaturePx && std::abs(q.y - p.y) < kSameFeaturePx) return true;
+        }
+        return false;
+    };
+    for (size_t i = 0; i < mMapPoints3D.size(); ++i) {
+        if (mMapConfidence[i] <= kMapDeadConfidence) continue;
+        const cv::Point3f& P = mMapPoints3D[i];
+        const glm::vec4 pc = camFromFp * glm::vec4(P.x, P.y, P.z, 1.0f);
+        if (!(pc.z > 0.1f)) continue;
+        const double u = fx * pc.x / pc.z + cx, v = fy * pc.y / pc.z + cy;
+        if (!std::isfinite(u) || !std::isfinite(v) || std::abs(u) > 1e6 || std::abs(v) > 1e6) continue;
+        occupy(cv::Point2f((float)u, (float)v));
+    }
+
     int added = 0;
     for (size_t i = 0; i < kps.size(); ++i) {
         if (matched[i]) continue;
         if (mMapPoints3D.size() >= kMapCap) break;
+        if (isOccupied(kps[i].pt)) continue;
         glm::vec3 dir = R * glm::vec3((float)((kps[i].pt.x - cx) / fx),
                                       (float)((kps[i].pt.y - cy) / fy), 1.0f);
         float denom = glm::dot(n, dir);
@@ -2247,6 +2329,7 @@ void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
         mMapConfidence.push_back(0.1f);
         mMapObs.push_back(1);
         mMapDescriptors.push_back(descs.row((int)i));
+        occupy(kps[i].pt);
         mapMutated = true;
         ++added;
     }
@@ -2258,6 +2341,7 @@ void MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
     mMapIntrinsics[0]=(float)fx; mMapIntrinsics[1]=(float)fy; mMapIntrinsics[2]=(float)cx; mMapIntrinsics[3]=(float)cy;
     if (mapMutated) mMapRevision.fetch_add(1, std::memory_order_relaxed);
     if (added > 0) LOGI("Map build: +%d pts (map now %zu)", added, mMapPoints3D.size());
+    return true;
 }
 
 void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
@@ -2319,7 +2403,8 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
     // over this identical frame, and with SuperPoint that is a whole ONNX forward pass. A descriptor
     // type mismatch can't knnMatch against the artwork anyway, so that case re-detects.
     std::vector<cv::KeyPoint> localKps; cv::Mat localDescs;
-    const bool reuse = preKps && preDescs && !preDescs->empty() && preDescs->type() == artDescs.type();
+    const bool reuse = preKps && preDescs && !preDescs->empty() && preDescs->type() == artDescs.type() &&
+        preDescs->cols == artDescs.cols;
     if (!reuse) {
         bool sp = mSuperPoint.isLoaded() && (artDescs.type() == CV_32F);
         if (sp && !mSuperPoint.detect(grayClean, localKps, localDescs)) sp = false;
@@ -2327,7 +2412,7 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
     }
     const std::vector<cv::KeyPoint>& kps = reuse ? *preKps : localKps;
     const cv::Mat& descs = reuse ? *preDescs : localDescs;
-    if (descs.empty() || descs.type() != artDescs.type()) return;
+    if (descs.empty() || descs.type() != artDescs.type() || descs.cols != artDescs.cols) return;
 
     // IMPLEMENTATION.md 4.5 — is the SPATIALLY-CONSTRAINED match available for this frame?
     //
@@ -2544,8 +2629,8 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
         }
     }
 
-    // The distortion head's coverage is the principled progress signal; only fall back to these
-    // descriptor-corroboration ratios when the head isn't present.
+    // Progress and confidence both come from the descriptor corroboration. The distortion head's
+    // coverage is not progress (see runRelocPass).
     //
     // The two channels have DIFFERENT denominators now, which is the point of Phase 4/5b.
     //
@@ -2792,19 +2877,17 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
                                                  newPts[i])
                     : kRegionBand;
                 // 3.5 — an INSIDE promotion is wet paint: it sits under the artwork and is going to
-                // change again as the artist works over it. Tagged INSIDE, which puts it in F_in,
-                // where the reloc filter already refuses to see it and corroboration can. Whether
-                // those should additionally EXPIRE is 3.5's open half, and IMPLEMENTATION.md is
-                // explicit that it be decided from E5's result rather than in advance — so nothing
-                // here invents a lifetime.
+                // change again as the artist works over it. Whether those should EXPIRE is 3.5's
+                // open half, and IMPLEMENTATION.md is explicit that it be decided from E5's result
+                // rather than in advance — so nothing here invents a lifetime.
                 if (region == kRegionOutside) ++promotedOutside;
                 else if (region == kRegionInside) ++promotedInside;
                 else ++promotedBand;
                 // Tagged OUTSIDE whatever Φ said (the counts above still report it). These are LIVE
                 // features the wall has just corroborated against the design, placed where they were
-                // SEEN: the very paint the teleological loop wants relocalization to use. Tagging
-                // them INSIDE/BAND, as their position under the artwork would, put them where the
-                // reloc filter refuses to look, so self-grow only used up slots.
+                // SEEN: the very paint the teleological loop wants relocalization to use. Tagged
+                // INSIDE/BAND, as their position under the artwork would have it, the covered-mark
+                // rule would drop them once their cell reads painted -- which it already does.
                 mWallRegions.push_back(kRegionOutside);
             }
         }
@@ -2888,6 +2971,7 @@ void MobileGS::invalidateRelocResultLocked() {
     mPnpMatchCount.store(0, std::memory_order_relaxed);
     mPnpPaintInliers.store(0, std::memory_order_relaxed);
     mPnpInlierSpread = -1.0f;
+    mPnpPublishTime = {};   // the latched result is gone: nothing about it is "fresh"
     mLastRelocReject.store(kRelocNoDoodle, std::memory_order_relaxed);
     mHasEdgesWorldFrame = false;   // edges-only input; a doodle (re)load or clear ends it
     mEdgeFixVotes = 0;   // a fix measured beside the old doodle is stale (the seq only ever climbs)
@@ -2991,6 +3075,7 @@ void MobileGS::restoreWallDoodleMetric(const cv::Mat& d, const std::vector<cv::P
         d.cols == mWallDescriptors.cols && d.type() == mWallDescriptors.type() &&
         (d.empty() || cv::norm(d, mWallDescriptors, cv::NORM_INF) == 0.0));
     if (!sameDoodle) mWallPatch.release();
+    if (!sameDoodle && mGrid.cols > 0) mGridPredatesDoodle = true;
     // A re-push of the identical point set (repartition) keeps the standing result: the pose is still
     // in this doodle's frame. Any other content is a different wall -- or a different anchor and
     // view over the same points -- and the result and any in-flight solve belong to the old one.
@@ -3058,7 +3143,6 @@ void MobileGS::clearWallDoodle() {
     // progress readout AND PoseFusion's correction strength — and, with self-grow enabled, promoting
     // this project's features into its map on the strength of a different project's target.
     mArtworkDescriptors.release();
-    mArtworkKeypoints3D.clear();
     mArtworkKeypoints2D.clear();
     mArtworkCorroborated.clear();
     mArtworkPromoted.clear();
@@ -3066,6 +3150,7 @@ void MobileGS::clearWallDoodle() {
     mPaintDescriptors.release();
     mPaintPoints3D.clear();
     mGrid = PaintGrid();
+    mGridPredatesDoodle = false;
     for (auto& st : mPassStats) st = passes::Stats();
     mPendingGridRestore.clear();
     mPendingCorrob = PendingCorrob();
@@ -3087,6 +3172,7 @@ void MobileGS::clearWallDoodle() {
     mDesignHalfH = 0.0f;
     mWallPatch.release();
     mPaintingProgress.store(0.0f, std::memory_order_relaxed);
+    mFeatureProgress.store(-1.0f, std::memory_order_relaxed);   // -1 = not measured
     // Back to "never measured", not to zero — the next project has not been looked at yet, and
     // reporting a confident 0 would be a measurement it never made.
     mCorroborationConfidence.store(kCorroborationUnmeasured, std::memory_order_relaxed);
@@ -3258,6 +3344,9 @@ void MobileGS::alignToDoodle(const uint8_t* data, size_t size) {
     int channels = CV_MAT_CN(descType);
     if (depth < 0 || depth > CV_64F || channels < 1 || channels > 4) return;
     if (descRows == 0 || descCols == 0 || descRows > 100000 || descCols > 100000) return;
+    // Only the two formats this engine produces. Any other width or type cannot be matched against a
+    // live frame, and installing it would replace a working doodle with a dead one.
+    if (!isDoodleDescriptorFormat(static_cast<int>(descType), static_cast<int>(descCols))) return;
 
     // Row i of the descriptors IS point i's descriptor; every other restore path refuses a set whose
     // point and descriptor counts differ (the reloc thread indexes one by the other). A peer that
@@ -3718,7 +3807,8 @@ void MobileGS::setArtworkDoodle(const cv::Mat& composite, const uint8_t* depthDa
 
     const int artworkType = keepDescs.type();
 
-    int storedRows = 0; size_t storedPts = 0;
+    int storedRows = 0;
+    const size_t with3d = pts3d.size();
     {
         std::lock_guard<std::mutex> lock(mMutex);
         mArtworkDescriptors = keepDescs.clone();
@@ -3729,7 +3819,6 @@ void MobileGS::setArtworkDoodle(const cv::Mat& composite, const uint8_t* depthDa
             mPaintDescriptors.release();
             mPaintPoints3D.clear();
         }
-        mArtworkKeypoints3D = std::move(pts3d);
         mArtworkKeypoints2D = std::move(keepPts2d);
         mArtworkImageW = gray.cols;
         mArtworkGray = gray.clone();
@@ -3749,15 +3838,14 @@ void MobileGS::setArtworkDoodle(const cv::Mat& composite, const uint8_t* depthDa
         mPaintingProgress.store(0.0f, std::memory_order_relaxed);
         // A new design means every prior corroboration reading was against a different target.
         mCorroborationConfidence.store(kCorroborationUnmeasured, std::memory_order_relaxed);
-        // Snapshot under the lock — the reloc thread reads both of these, so logging them after the
-        // guard releases is a race on a cv::Mat header and a vector.
+        // Snapshot under the lock — the reloc thread reads this, so logging it after the guard
+        // releases is a race on a cv::Mat header.
         storedRows = mArtworkDescriptors.rows;
-        storedPts = mArtworkKeypoints3D.size();
     }
     long generation;
     { std::lock_guard<std::mutex> lock(mMutex); generation = mArtworkGeneration; }
     startFilterBuild(composite.clone(), gray.clone(), artworkType, generation);
-    LOGI("setArtworkDoodle: stored %d validator features (%zu with 3D)", storedRows, storedPts);
+    LOGI("setArtworkDoodle: stored %d validator features (%zu with 3D)", storedRows, with3d);
 }
 
 void MobileGS::setWallPatch(const cv::Mat& img) {
@@ -4057,6 +4145,34 @@ constexpr float kGridMatch  = 12.0f;   // two colours are "the same paint"
 constexpr int   kGridConfirm = 2;      // consecutive agreeing ticks before a cell latches painted
 }
 
+bool MobileGS::sameDesign(const PaintGrid& a, const PaintGrid& b) {
+    const size_t n = b.weight.size();
+    if (a.weight.size() != n || a.designRgb.size() != n || b.designRgb.size() != n) return false;
+    auto luma = [](const cv::Vec3f& c) { return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+    int either = 0, reshaped = 0, both = 0;
+    double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, rgbDiff = 0;
+    for (size_t i = 0; i < n; ++i) {
+        const bool inA = a.weight[i] > 0, inB = b.weight[i] > 0;
+        if (!inA && !inB) continue;
+        ++either;
+        if (inA != inB || std::abs(a.weight[i] - b.weight[i]) > 0.25f) ++reshaped;
+        if (!inA || !inB) continue;
+        ++both;
+        const double x = luma(a.designRgb[i]), y = luma(b.designRgb[i]);
+        sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+        rgbDiff += cv::norm(a.designRgb[i] - b.designRgb[i]);
+    }
+    // The opaque outline must be the same (within 5% of its cells) ...
+    if (both == 0 || reshaped * 20 > either) return false;
+    const double vx = sxx / both - (sx / both) * (sx / both), vy = syy / both - (sy / both) * (sy / both);
+    constexpr double kFlatVar = 25.0;   // 5 grey levels of spread
+    // ... and so must the picture: the pattern of light and dark, which a tone edit keeps. A flat
+    // design has no pattern, so its colour has to do.
+    if (vx < kFlatVar && vy < kFlatVar) return rgbDiff / both < 40.0;
+    if (vx < kFlatVar || vy < kFlatVar) return false;
+    return (sxy / both - (sx / both) * (sy / both)) / std::sqrt(vx * vy) >= 0.8;
+}
+
 void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<cv::Point2f>& featurePts) {
     PaintGrid g;
     const int W = composite.cols, Hh = composite.rows;
@@ -4067,6 +4183,7 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
     g.weight.assign(n, 0.0f); g.cluster.assign(n, -1); g.features.assign(n, {});
     g.painted.assign(n, 0); g.pending.assign(n, 0); g.paper.assign(n, 0);
     g.expect.assign(n, 0.0f); g.gone.assign(n, 0);
+    g.designRgb.assign(n, cv::Vec3f());
 
     cv::Mat rgba;
     if (composite.channels() == 4) rgba = composite;
@@ -4088,6 +4205,7 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
         if (on == 0) continue;
         const cv::Scalar m = cv::mean(cell, opaque);
         cellRgb[idx] = cv::Vec3f((float)m[0], (float)m[1], (float)m[2]);
+        g.designRgb[idx] = cellRgb[idx];
         used.push_back(idx);
     }
     // Paper: cells where the design is as light as the bare wall it goes on. They are not "unpainted",
@@ -4167,13 +4285,29 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
     g.paintSum.assign(g.k, cv::Vec3f()); g.paintN.assign(g.k, 0);
 
     // Re-registration of the same design (a tone edit, a reload) keeps what has been painted: the
-    // wall didn't change because the composite did.
-    if (mGrid.cols == g.cols && mGrid.rows == g.rows && mGrid.k == g.k) {
-        g.painted = mGrid.painted; g.paintSum = mGrid.paintSum; g.paintN = mGrid.paintN;
+    // wall didn't change because the composite did. A different design of the same shape does not:
+    // its cells are different work.
+    if (mGrid.cols == g.cols && mGrid.rows == g.rows && sameDesign(mGrid, g)) {
+        g.painted = mGrid.painted;
+        // k-means labels are arbitrary from one run to the next: each new cluster takes the paint of
+        // the old cluster most of its cells were in.
+        for (int k = 0; k < g.k; ++k) {
+            std::vector<int> votes((size_t)mGrid.k, 0);
+            for (int i = 0; i < n; ++i)
+                if (g.cluster[i] == k && mGrid.cluster[i] >= 0 && mGrid.cluster[i] < mGrid.k) ++votes[(size_t)mGrid.cluster[i]];
+            const auto best = std::max_element(votes.begin(), votes.end());
+            if (best == votes.end() || *best == 0) continue;
+            const size_t old = (size_t)(best - votes.begin());
+            g.paintSum[k] = mGrid.paintSum[old];
+            g.paintN[k] = mGrid.paintN[old];
+        }
+        // Every bare-wall array together: updatePaintGrid sizes them all off base alone.
         g.base = mGrid.base; g.hasBase = mGrid.hasBase; g.baseGroup = mGrid.baseGroup;
+        g.baseClean = mGrid.baseClean; g.hasBaseClean = mGrid.hasBaseClean; g.baseLuma = mGrid.baseLuma;
         g.baseGroupsBuilt = mGrid.baseGroupsBuilt;
+        mPendingGridRestore.clear();
     } else if (!mPendingGridRestore.empty()) {
-    // A saved state for this same grid shape (restorePaintGrid ran before the design registered).
+        // A saved state for this same grid shape (restorePaintGrid ran before the design registered).
         const uint8_t* p = mPendingGridRestore.data();
         int32_t hdr[3]; memcpy(hdr, p, sizeof(hdr));
         const size_t need = sizeof(hdr) + (size_t)hdr[0] * hdr[1] + (size_t)hdr[2] * 4 * sizeof(float);
@@ -4184,8 +4318,10 @@ void MobileGS::buildPaintGridLocked(const cv::Mat& composite, const std::vector<
                 g.paintSum[k] = cv::Vec3f(f[4*k], f[4*k+1], f[4*k+2]);
                 g.paintN[k] = (int)f[4*k+3];
             }
+            mPendingGridRestore.clear();   // used once: a later design must not receive it too
         }
     }
+    mGridPredatesDoodle = false;
     mGrid = std::move(g);
 }
 
@@ -4967,6 +5103,9 @@ void MobileGS::restorePaintGrid(const std::vector<uint8_t>& blob) {
             mGrid.paintSum[k] = cv::Vec3f(f[4*k], f[4*k+1], f[4*k+2]);
             mGrid.paintN[k] = (int)f[4*k+3];
         }
+        // Applied. It stays pending only when this grid was built beside a previous doodle, so the
+        // design about to be registered may be another one that still needs it.
+        if (!mGridPredatesDoodle) mPendingGridRestore.clear();
     }
     // The tail sits after the grid section of the SAVED shape. Absent in older saves.
     mPendingCorrob = PendingCorrob();

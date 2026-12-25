@@ -617,8 +617,6 @@
     <string name="export_failed">Falha na exportação: não foi possível salvar a imagem na galeria.</string>
     <string name="export_failed_permission">Não foi possível salvar na galeria. Permita que o GraffitiXR acesse o armazenamento e tente novamente.</string>
     <string name="export_ar_unavailable">A exportação não está pronta: a visualização da câmera AR não está em execução. Abra a visualização AR e tente novamente.</string>
-    <string name="export_standalone_ar_unavailable">A exportação ainda não está disponível no AR independente.</string>
-    <string name="rail_checking_ar_backend">Verificando o mecanismo AR…</string>
 
     <string name="settings_use_arcore">Usar o ARCore</string>
     <string name="settings_arcore_depth">Profundidade do ARCore</string>
@@ -706,6 +704,7 @@
     <string name="guidance_open_via_design_ar">Toque em «Design» na barra e depois em «Abrir» para adicionar seu design: ele é projetado na parede usando a âncora que você acabou de definir.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Essa alteração não pode ser compartilhada com o anfitrião — ela fica só neste dispositivo</string>
+    <string name="ar_feedback_host_edit_too_large">Essa alteração era grande demais para compartilhar; a visão do seu convidado está desatualizada</string>
     <string name="ar_feedback_backend_resolving">O backend de AR ainda está sendo definido — tente hospedar de novo em instantes</string>
     <string name="ar_feedback_open_project_first">Abra um projeto antes de compartilhar — ainda não há nada para enviar a um convidado</string>
     <string name="ar_feedback_host_need_doodle_arcore">Capture e trave um Rabisco atual antes de hospedar</string>

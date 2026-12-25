@@ -33,7 +33,8 @@ internal object Frame {
      * Read one frame. Returns null on clean EOF (peer closed before the next frame).
      * Throws IOException on truncated frame, bad type code, or a declared payload above
      * [maxPayloadBytes] (checked before the buffer is allocated, so a pre-auth peer cannot make the
-     * reader allocate [MAX_PAYLOAD_BYTES] by declaring it).
+     * reader allocate [MAX_PAYLOAD_BYTES] by declaring it). This bounds the frame only; lengths
+     * declared inside the payload are checked by [OpCodec.decode].
      */
     @Throws(IOException::class)
     fun read(input: InputStream, maxPayloadBytes: Int = MAX_PAYLOAD_BYTES): FrameRead? {

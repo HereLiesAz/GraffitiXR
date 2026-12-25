@@ -1,13 +1,14 @@
 # Authentication & Security
 
 ## 1. No User Accounts
-GraffitiXR is a **local-only** utility.
+GraffitiXR has no accounts.
 * There is no Login screen.
 * There is no Sign Up.
 * There are no User IDs.
 
 ## 2. No Remote Servers
-The application does not communicate with any backend for authentication.
+The project runs no backend, and nothing is authenticated against one. The app still uses the network (ARCore Cloud
+Anchors, the launch update check, LAN co-op); see [`en/PRIVACY_POLICY.md`](en/PRIVACY_POLICY.md).
 
 ## 3. Local Encryption
 * **Current State:** Project files (`.gxr`) are standard ZIP archives. They are not encrypted.

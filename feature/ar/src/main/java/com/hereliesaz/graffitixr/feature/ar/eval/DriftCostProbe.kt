@@ -21,6 +21,7 @@ class DriftCostProbe(
     private var totalFrames = 0
     private var lossMs: Long? = null
     private var relockMs: Long? = null
+    private var sawLoss = false
     private var logFile: File? = null
 
     /**
@@ -56,7 +57,7 @@ class DriftCostProbe(
             File(dir, identity.sidecarNameFor(f.name)).writeText(identity.toJson())
         }
         logFile = f
-        usableFrames = 0; totalFrames = 0; lossMs = null; relockMs = null
+        usableFrames = 0; totalFrames = 0; lossMs = null; relockMs = null; sawLoss = false
         // Reset with the rest of the run state, or the first tick of run two would be stamped with
         // the last frame of run one.
         lastFrameMs = -1L
@@ -76,7 +77,7 @@ class DriftCostProbe(
      * ends on the wall clock would leave recovery time measuring scheduling — the same defect the
      * item describes, one field over, in a number `EVALUATION.md` reports per mechanism.
      */
-    fun markTrackingLoss() { lossMs = evalClockMs(); relockMs = null }
+    fun markTrackingLoss() { lossMs = evalClockMs(); relockMs = null; sawLoss = false }
 
     /**
      * The frame clock when one has been seen, the wall clock otherwise. See [EvalClock.stampMs] for
@@ -133,9 +134,12 @@ class DriftCostProbe(
         totalFrames++
         if (isTracking) usableFrames++
 
-        // Recovery: first re-lock after an induced loss. On the frame clock, matching
-        // markTrackingLoss — a recovery measured with one end on each clock is not a duration.
-        if (lossMs != null && relockMs == null && isTracking) relockMs = stampMs
+        // Recovery: first re-lock after an induced loss has actually been seen (the button is pressed
+        // before the loss takes effect). On the frame clock, matching markTrackingLoss — a recovery
+        // measured with one end on each clock is not a duration.
+        if (lossMs != null && relockMs == null) {
+            if (!isTracking) sawLoss = true else if (sawLoss) relockMs = stampMs
+        }
 
         // Jitter window (translation column of the candidate pose).
         val t = floatArrayOf(candidatePose[12], candidatePose[13], candidatePose[14])
@@ -209,12 +213,10 @@ class DriftCostProbe(
 
     private fun sampleBatteryMa(): Float {
         // CURRENT_NOW is µA on most devices; convert to mA. Sign convention is device-dependent.
-        // Int.MIN_VALUE is the framework's "property not supported on this device" sentinel — the
-        // same convention this file uses for tempC: -1f means "not sampled", since a legitimate
-        // reading (0 mA, no net current draw) is a real value a consumer must not confuse with
-        // absence. batteryMa never legitimately goes negative, so -1f is unambiguous here too.
+        // Int.MIN_VALUE is the framework's "property not supported on this device" sentinel. Both
+        // signs are real readings here, so "not sampled" is NaN rather than the -1 used elsewhere.
         val micro = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-        return if (micro == Int.MIN_VALUE) -1f else micro / 1000f
+        return if (micro == Int.MIN_VALUE) Float.NaN else micro / 1000f
     }
 
     fun recoveryMs(): Long? = lossMs?.let { EvalMetrics.recoveryMs(it, relockMs) }

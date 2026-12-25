@@ -32,13 +32,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
@@ -48,22 +48,6 @@ import java.util.UUID
 import javax.inject.Inject
 import androidx.core.net.toUri
 
-/**
- * Owns the overlay document and its placement.
- *
- * This app's job is getting an image into place for tracing — by lightbox (Trace / Overlay /
- * Mockup) or by projection (AR). Authoring the image belongs to the companion design app, so the
- * painting, stencil and text-authoring pipelines that used to live here have been removed; images
- * arrive already finished, via the picker or an inbound ACTION_SEND share, and leave via
- * [exportImage].
- *
- * What remains is placement (transform, lock) and legibility — opacity, brightness, contrast,
- * saturation, colour balance, invert, plus the two effects that change what the image IS rather
- * than how it is toned: Outline ([onToggleOutline]) and subject isolation
- * ([onToggleSubjectIsolation]). Those two are here rather than in the design app because they serve
- * tracing specifically: an outline is the form you trace, and isolation removes a background that
- * would otherwise be projected onto the wall.
- */
 internal fun ModeAdjustment.withoutSpatialPlacement(): ModeAdjustment = copy(
     offsetX = 0f,
     offsetY = 0f,
@@ -90,6 +74,22 @@ internal fun standaloneArAdjustmentForProject(project: GraffitiProject): ModeAdj
     }
 }
 
+/**
+ * Owns the overlay document and its placement.
+ *
+ * This app's job is getting an image into place for tracing — by lightbox (Trace / Overlay /
+ * Mockup) or by projection (AR). Authoring the image belongs to the companion design app, so the
+ * painting, stencil and text-authoring pipelines that used to live here have been removed; images
+ * arrive already finished, via the picker or an inbound ACTION_SEND share, and leave via
+ * [exportImage].
+ *
+ * What remains is placement (transform, lock) and legibility — opacity, brightness, contrast,
+ * saturation, colour balance, invert, plus the two effects that change what the image IS rather
+ * than how it is toned: Outline ([onToggleOutline]) and subject isolation
+ * ([onToggleSubjectIsolation]). Those two are here rather than in the design app because they serve
+ * tracing specifically: an outline is the form you trace, and isolation removes a background that
+ * would otherwise be projected onto the wall.
+ */
 @HiltViewModel
 class EditorViewModel @Inject constructor(
     private val projectRepository: ProjectRepository,
@@ -104,68 +104,6 @@ class EditorViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(EditorUiState())
     val uiState = _uiState.asStateFlow()
-
-    /**
-     * Per-host AzNavRail expansion state (host id -> expanded), surfaced from the current project so the
-     * rail can restore exactly as the user left it on reopen.
-     */
-    val railExpansion: StateFlow<Map<String, Boolean>> =
-        projectRepository.currentProject
-            .map { it?.railExpansion ?: emptyMap() }
-            // Seed synchronously from the loaded project: initiallyExpanded is one-shot, so if the first
-            // composition saw an empty map the restored state would be ignored when it arrived a frame later.
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
-                projectRepository.currentProject.value?.railExpansion ?: emptyMap()
-            )
-
-    private var railExpansionJob: kotlinx.coroutines.Job? = null
-    private val pendingRailExpansion = mutableMapOf<String, Boolean>()
-
-    /**
-     * Persist a host item's expanded/collapsed state into the project record so it survives reopen.
-     *
-     * Debounced: every write goes through [ProjectRepository.updateProject], which unconditionally
-     * saves the whole manifest AND rescans the entire project library — appropriate for an actual
-     * edit, wasteful for what's purely a UI preference. Undebounced, tapping through the rail's four
-     * host folders was a full save-and-rescan burst, one per tap. Called only from the UI thread, so
-     * [pendingRailExpansion] needs no synchronization.
-     */
-    fun onRailHostExpansionChanged(hostId: String, expanded: Boolean) {
-        val projectId = _uiState.value.projectId ?: return
-        pendingRailExpansion[hostId] = expanded
-        railExpansionJob?.cancel()
-        railExpansionJob = viewModelScope.launch(dispatchers.main) {
-            kotlinx.coroutines.delay(500)
-            val toWrite = pendingRailExpansion.toMap()
-            if (toWrite.isEmpty()) return@launch
-            // pendingRailExpansion is only cleared AFTER the write succeeds (see below) — not here,
-            // before it. Cleared here, a cancellation landing mid-write (a new tap arriving inside
-            // this delay/write window, or a project switch) would have already wiped the record of
-            // what still needed writing, with nothing left to retry it from. Left populated, the next
-            // debounced write (whether triggered by this same batch resuming or a subsequent tap)
-            // still has these entries to merge in and persist.
-            try {
-                withContext(dispatchers.io) {
-                    projectRepository.updateProject {
-                        if (it.id == projectId) it.copy(railExpansion = it.railExpansion + toWrite) else it
-                    }
-                }
-                // Only drop the entries we just wrote, and only if nothing newer queued behind them
-                // while the write was in flight (a tap during the IO call keeps its own re-queued
-                // entry).
-                toWrite.forEach { (key, value) ->
-                    if (pendingRailExpansion[key] == value) pendingRailExpansion.remove(key)
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                // Left in pendingRailExpansion (not cleared above) — the next debounced write
-                // retries it. This is a UI preference, not project data, so no user-facing failure.
-                android.util.Log.e("EditorViewModel", "Failed to persist rail expansion state", e)
-            }
-        }
-    }
 
     private val history = EditHistory()
     /** Sequence of peer design ops; a peer bitmap decode applies only if still the newest. */
@@ -194,9 +132,16 @@ class EditorViewModel @Inject constructor(
         importJob?.cancel()
         designEffectJob?.cancel()
         thumbnailJob?.cancel()
-        railExpansionJob?.cancel()
-        pendingRailExpansion.clear()
         designSourceBitmap = null
+        clearRenderCaches()
+    }
+
+    /** Drops every bitmap cached for the current project, so a closed project's pixels can be freed. */
+    private fun clearRenderCaches() {
+        sheetCache.clear()
+        isolatedFor = null
+        isolatedResult = null
+        sheetMask = null
     }
 
     // Debounced project-preview thumbnail generation. saveProject() fires on nearly every edit,
@@ -226,7 +171,50 @@ class EditorViewModel @Inject constructor(
     /** Cancels a superseded effect recompute, so rapid toggling doesn't pile up full-image work. */
     private var designEffectJob: kotlinx.coroutines.Job? = null
 
+    // Render caches. Declared above the init block, whose project collector clears them.
+    private val effectMutex = Mutex()
+    private val sheetCache = SheetCache(Runtime.getRuntime().maxMemory() / 4)
+
+    // Subject isolation of one source bitmap, kept so toggling Isolate or cycling the Stencil view does
+    // not repeat the slow segmentation for the same image. Only a success is kept: a failure is tried
+    // again next time, and says whether the image or the segmenter was the problem.
+    private var isolatedFor: Bitmap? = null
+    private var isolatedResult: Bitmap? = null
+    private var isolationFailureMessage: String = NO_SUBJECT_MESSAGE
+
+    /** The subject mask of one set of visible sheets; [confidence] is null when they hold no subject. */
+    private class SheetMask(
+        val source: Bitmap,
+        val uris: List<String>,
+        val confidence: FloatArray?,
+        val width: Int,
+        val height: Int,
+    )
+
+    private var sheetMask: SheetMask? = null
+
+    /**
+     * Outgoing co-op work, run off the main thread one item at a time: emitting an op CBOR-encodes it
+     * (and a design's pixels are PNG-encoded first), which is far too slow for the UI thread. One
+     * consumer keeps the send order equal to the order the edits were applied.
+     */
+    private val outgoing = Channel<() -> Unit>(Channel.UNLIMITED)
+
+    private fun emitOp(op: Op) {
+        outgoing.trySend { opEmitter.emit(op) }
+    }
+
     init {
+        viewModelScope.launch(dispatchers.default) {
+            for (send in outgoing) {
+                try {
+                    send()
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    android.util.Log.e("EditorViewModel", "co-op send failed", e)
+                }
+            }
+        }
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
                 dispatch(EditorIntent.SetCanvasBackground(Color(argb.toLong() and 0xFFFFFFFFL)))
@@ -496,9 +484,59 @@ class EditorViewModel @Inject constructor(
     private fun currentModeAdjustmentSnapshot(): ModeAdjustment? =
         currentSnapshotMode()?.let { _uiState.value.modeAdjustments[it] ?: ModeAdjustment() }
 
-    override fun onUndoClicked() = applyHistory(history.popUndo { counterCommand(it) })
+    override fun onUndoClicked() = stepHistory(history::popUndo)
 
-    override fun onRedoClicked() = applyHistory(history.popRedo { counterCommand(it) })
+    override fun onRedoClicked() = stepHistory(history::popRedo)
+
+    /** Pops until a command still does something (see [keepingPinned]), and applies that one. */
+    private fun stepHistory(pop: ((EditCommand) -> EditCommand?) -> EditCommand?) {
+        while (true) {
+            var resolved: EditCommand? = null
+            pop { command ->
+                resolved = keepingPinned(command)
+                resolved?.let { counterCommand(it) }
+            } ?: break
+            resolved?.let {
+                applyHistory(it)
+                return
+            }
+        }
+        updateHistoryCounts()
+    }
+
+    /**
+     * What [command] may restore. The transform lock is not an edit, so history never changes it. While
+     * the command's mode is locked the artwork is pinned to the wall: only tone and the like come back,
+     * never the placement, and the picture itself is not removed. Null when that leaves nothing to do.
+     */
+    private fun keepingPinned(command: EditCommand): EditCommand? {
+        val mode = command.oldMode ?: return command
+        val old = command.oldModeAdjustment ?: return command
+        val current = _uiState.value.modeAdjustments[mode] ?: ModeAdjustment()
+        if (!current.isTransformLocked) return command.copy(oldModeAdjustment = old.copy(isTransformLocked = false))
+        val design = currentDesignSnapshot()
+        if (design != null && command.oldDesign == null) return null
+        val restored = command.oldDesign?.let { snapshot ->
+            if (design == null) snapshot else snapshot.copy(
+                scale = design.scale,
+                offset = design.offset,
+                rotationX = design.rotationX,
+                rotationY = design.rotationY,
+                rotationZ = design.rotationZ,
+            )
+        }
+        val adjustment = old.copy(
+            offsetX = current.offsetX,
+            offsetY = current.offsetY,
+            scale = current.scale,
+            rotation = current.rotation,
+            rotationX = current.rotationX,
+            rotationY = current.rotationY,
+            isTransformLocked = true,
+        )
+        if (restored == design && adjustment == current) return null
+        return command.copy(oldDesign = restored, oldModeAdjustment = adjustment)
+    }
 
     /**
      * The entry that reverses [command]: the current state of the SAME mode [command] touches, not
@@ -515,8 +553,7 @@ class EditorViewModel @Inject constructor(
         )
     }
 
-    private fun applyHistory(command: EditCommand?) {
-        command ?: return
+    private fun applyHistory(command: EditCommand) {
         // The bitmap is transient and identical across a property-only change, so carry the live one
         // over rather than reloading it from disk.
         val imageChanged = command.oldDesign?.uri != _uiState.value.design?.uri
@@ -536,7 +573,7 @@ class EditorViewModel @Inject constructor(
             dispatch(EditorIntent.SetModeAdjustment(command.oldMode, command.oldModeAdjustment))
             // Co-op: the restored placement must reach the peer too. emitDesignResync below covers
             // only the design's own props/transform.
-            opEmitter.emit(Op.ModeTransform(command.oldMode.name, command.oldModeAdjustment))
+            emitOp(Op.ModeTransform(command.oldMode.name, command.oldModeAdjustment))
         }
         saveProject()
         emitDesignResync(restored)
@@ -556,7 +593,7 @@ class EditorViewModel @Inject constructor(
                         if (isCurrentProject(projectId) && _uiState.value.design?.id == restored.id) {
                             designSourceBitmap = source
                             updateDesign { it.copy(bitmap = shown) }
-                            _uiState.value.design?.let { opEmitter.emit(Op.DesignReplace(it)) }
+                            _uiState.value.design?.let { emitOp(Op.DesignReplace(it)) }
                             // Layer.bitmap is @Transient and never serializes, so DesignReplace alone
                             // leaves a guest with metadata pointing at a URI on the HOST's local
                             // filesystem and no pixels. Ship the actual bytes too, the same way
@@ -595,8 +632,6 @@ class EditorViewModel @Inject constructor(
 
     private fun applyNewDesign(uri: Uri) {
         val projectId = _uiState.value.projectId ?: return
-        projectLoadJob?.cancel()
-        designEffectJob?.cancel()
         importJob?.cancel()
         importJob = viewModelScope.launch(dispatchers.io) {
             try {
@@ -630,10 +665,14 @@ class EditorViewModel @Inject constructor(
                 val adopted = withContext(dispatchers.main) {
                     if (!isCurrentProject(projectId)) return@withContext false
                     pushHistory()
+                    // Only now that the new image is in hand is the old one's work abandoned: a failed
+                    // import must leave the current design loading and rendering.
+                    projectLoadJob?.cancel()
+                    designEffectJob?.cancel()
                     // A new import starts with no effects, so it is its own source.
                     designSourceBitmap = bitmap
                     dispatch(EditorIntent.SetDesign(design))
-                    opEmitter.emit(Op.DesignReplace(design))
+                    emitOp(Op.DesignReplace(design))
                     // Layer.bitmap is @Transient and never serializes, so DesignReplace alone leaves
                     // a guest with metadata pointing at a URI on the HOST's local filesystem and no
                     // pixels — nothing renders until some later, unrelated op happens to also carry
@@ -649,7 +688,7 @@ class EditorViewModel @Inject constructor(
                 if (!adopted) runCatching { File(path).delete() }
             } else {
                 withContext(dispatchers.main) {
-                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_image_invalid), long = false)
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_image_invalid), long = false, error = true)
                 }
             }
             } catch (e: Exception) {
@@ -666,45 +705,61 @@ class EditorViewModel @Inject constructor(
     /**
      * Renders [source] through whichever effects [design] has enabled.
      *
-     * Isolation runs first and Outline second, because that is the order the results compose: cut
-     * the subject out, then draw the lines of what is left. Reversing it would sketch the
-     * background and then throw away the very edges that made it worth sketching.
+     * Imported stencil sheets are composited first. Isolation runs next and Outline after it, because
+     * that is the order the results compose: cut the subject out, then draw the lines of what is left.
+     * Reversing it would sketch the background and then throw away the very edges that made it worth
+     * sketching.
      *
      * Each stage falls back to its input on failure, so a segmenter that can't find a subject or an
      * OpenCV pass that throws costs the user that one effect, not their image.
-     */
-    /** @return the resulting bitmap, plus a user-facing message if a REQUESTED stage fell back to
+     *
+     * One render at a time: a superseded job waiting here is cancelled before it starts, and the one
+     * running stops at its next stage.
+     *
+     * @return the resulting bitmap, plus a user-facing message if a REQUESTED stage fell back to
      * its input rather than actually applying (null if every requested stage succeeded, or none
-     * were requested). */
-    private suspend fun applyDesignEffects(source: Bitmap, design: Layer): EffectsResult {
+     * were requested).
+     */
+    private suspend fun applyDesignEffects(source: Bitmap, design: Layer): EffectsResult =
+        effectMutex.withLock { renderDesignEffects(source, design) }
+
+    private suspend fun renderDesignEffects(source: Bitmap, design: Layer): EffectsResult {
         var out = source
         var failure: String? = null
         var stencilDark: Boolean? = null
+        val sheets = mutableListOf<Pair<StencilSheetSource, Bitmap>>()
         if (design.stencilSheets.isNotEmpty()) {
-            val composite = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(composite)
+            sheetCache.retainOnly(design.stencilSheets.map { it.uri })
+            var missing = false
+            // No sheet needs more pixels than the composite it is drawn into.
+            val maxDimension = maxOf(source.width, source.height).coerceIn(1, MAX_SHEET_DIMENSION)
             for (sheet in design.stencilSheets.filter { it.visible }) {
+                currentCoroutineContext().ensureActive()
                 // Sheets are decoded once: an adjustment slider re-composites on every move.
-                val bitmap = sheetBitmaps[sheet.uri] ?: ImageUtils.loadBitmapAsync(context, sheet.uri.toUri())?.also {
-                    if (sheetBitmaps.size > 32) sheetBitmaps.clear()
-                    sheetBitmaps[sheet.uri] = it
-                }
+                val bitmap = sheetCache[sheet.uri]
+                    ?: ImageUtils.loadBitmapAsync(context, sheet.uri.toUri(), maxDimension = maxDimension)?.also {
+                        currentCoroutineContext().ensureActive()
+                        sheetCache.put(sheet.uri, it)
+                    }
                 if (bitmap == null) {
                     failure = "A saved stencil sheet could not be loaded."
+                    missing = true
                     continue
                 }
-                canvas.drawBitmap(
-                    bitmap, null, Rect(0, 0, source.width, source.height),
-                    sheetPaint(sheet),
-                )
+                sheets += sheet to bitmap
             }
-            out = composite
+            // With no sheet loadable at all the picture stays; with every sheet hidden it is empty.
+            if (sheets.isNotEmpty() || !missing) {
+                out = compositeSheets(source, sheets) { sheetPaint(it) }
+            }
         }
+        currentCoroutineContext().ensureActive()
         if (design.isSubjectIsolated) {
-            val isolated = isolateCached(out)
+            val isolated = if (sheets.isEmpty()) isolateCached(out) else isolateSheets(source, sheets, out)
             if (isolated != null) out = isolated
             else failure = isolationFailureMessage
         }
+        currentCoroutineContext().ensureActive()
         if (design.isSketch) {
             val sketched = SketchProcessor.sketchEffect(out)
             if (sketched != null) out = sketched
@@ -719,6 +774,7 @@ class EditorViewModel @Inject constructor(
             // and choose its base sheet. Segmentation is the slow part and cycling the view repeats
             // this, so the result for a given source is kept.
             val forStencil = if (design.isSubjectIsolated) out else (isolateCached(out) ?: out)
+            currentCoroutineContext().ensureActive()
             val result = StencilProcessor.stencil(forStencil, design.stencilView, design.stencilVisibleLayers)
             if (result != null) {
                 out = result.bitmap
@@ -728,36 +784,77 @@ class EditorViewModel @Inject constructor(
         return EffectsResult(out, failure, stencilDark)
     }
 
-    /** What [applyDesignEffects] produced: the bitmap to show, a failure to report, the stencil's call. */
-    private class EffectsResult(val bitmap: Bitmap, val failure: String?, val stencilDark: Boolean?) {
-        operator fun component1() = bitmap
-        operator fun component2() = failure
+    private fun compositeSheets(
+        source: Bitmap,
+        sheets: List<Pair<StencilSheetSource, Bitmap>>,
+        paint: (StencilSheetSource) -> Paint?,
+    ): Bitmap {
+        val composite = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(composite)
+        for ((sheet, bitmap) in sheets) {
+            canvas.drawBitmap(bitmap, null, Rect(0, 0, source.width, source.height), paint(sheet))
+        }
+        return composite
     }
 
-    private val sheetBitmaps = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
-
-    // Subject isolation of one source bitmap, kept so toggling Isolate or cycling the Stencil view does
-    // not repeat the slow segmentation for the same image. Only a success is kept: a failure is tried
-    // again next time, and says whether the image or the segmenter was the problem.
-    private var isolatedFor: Bitmap? = null
-    private var isolatedResult: Bitmap? = null
-    private var isolationFailureMessage: String = NO_SUBJECT_MESSAGE
+    /** What [applyDesignEffects] produced: the bitmap to show, a failure to report, the stencil's call. */
+    private class EffectsResult(val bitmap: Bitmap, val failure: String?, val stencilDark: Boolean?)
 
     private suspend fun isolateCached(source: Bitmap): Bitmap? {
         if (isolatedFor === source) isolatedResult?.let { return it }
         val result = subjectIsolator.isolate(source)
+        currentCoroutineContext().ensureActive()
         val isolated = result.getOrNull()?.isolatedBitmap
         if (isolated != null) {
             isolatedFor = source
             isolatedResult = isolated
         } else {
-            isolationFailureMessage = if (result.exceptionOrNull() is SegmenterUnavailableException) {
-                "Subject isolation isn't available right now. The image is fine; try again."
-            } else {
-                NO_SUBJECT_MESSAGE
-            }
+            noteIsolationFailure(result.exceptionOrNull())
         }
         return isolated
+    }
+
+    private fun noteIsolationFailure(cause: Throwable?) {
+        isolationFailureMessage = if (cause is SegmenterUnavailableException) {
+            "Subject isolation isn't available right now. The image is fine; try again."
+        } else {
+            NO_SUBJECT_MESSAGE
+        }
+    }
+
+    /**
+     * Isolation of a sheet composite. The composite is a new bitmap on every slider step, so the mask is
+     * taken once from the untoned sheets and re-applied to [toned] until another sheet is shown or hidden.
+     */
+    private suspend fun isolateSheets(
+        source: Bitmap,
+        sheets: List<Pair<StencilSheetSource, Bitmap>>,
+        toned: Bitmap,
+    ): Bitmap? {
+        val uris = sheets.map { it.first.uri }
+        var mask = sheetMask?.takeIf { it.source === source && it.uris == uris }
+        if (mask == null) {
+            val result = subjectIsolator.isolate(compositeSheets(source, sheets) { null })
+            currentCoroutineContext().ensureActive()
+            val isolation = result.getOrNull()
+            if (isolation == null) {
+                noteIsolationFailure(result.exceptionOrNull())
+                if (result.exceptionOrNull() is SubjectNotFoundException) {
+                    sheetMask = SheetMask(source, uris, null, 0, 0)
+                }
+                return null
+            }
+            val confidence = isolation.confidence ?: return isolateCached(toned)
+            mask = SheetMask(source, uris, confidence, isolation.isolatedBitmap.width, isolation.isolatedBitmap.height)
+            sheetMask = mask
+        }
+        val confidence = mask.confidence ?: run {
+            isolationFailureMessage = NO_SUBJECT_MESSAGE
+            return null
+        }
+        val sized = if (toned.width == mask.width && toned.height == mask.height) toned
+        else Bitmap.createScaledBitmap(toned, mask.width, mask.height, true)
+        return subjectIsolator.applyConfidenceThreshold(sized, confidence, SubjectIsolator.THRESHOLD)
     }
 
     /**
@@ -1025,7 +1122,7 @@ class EditorViewModel @Inject constructor(
                     "Couldn't save the project — storage may be full"
                 }
                 withContext(dispatchers.main) {
-                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(message, long = true)
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(message, long = true, error = true)
                     onComplete(false)
                 }
             }
@@ -1161,7 +1258,7 @@ class EditorViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 withContext(dispatchers.main) {
-                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_share_failed), long = true)
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_share_failed), long = true, error = true)
                 }
             }
         }
@@ -1221,13 +1318,13 @@ class EditorViewModel @Inject constructor(
                             GallerySaveResult.PERMISSION_DENIED ->
                                 context.getString(DesignR.string.export_failed_permission)
                             GallerySaveResult.FAILED -> context.getString(DesignR.string.export_failed)
-                        }, long = true)
+                        }, long = true, error = result != GallerySaveResult.SAVED)
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 withContext(dispatchers.main) {
                     dispatch(EditorIntent.SetLoading(false))
-                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_export_failed), long = true)
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_export_failed), long = true, error = true)
                 }
             }
         }
@@ -1331,12 +1428,17 @@ class EditorViewModel @Inject constructor(
      */
     override fun onResetClicked() {
         if (_uiState.value.editorMode == EditorMode.AR) prepareArPlacementEdit()
+        if (isModeLocked()) {
+            // The reducer refuses and raises the locked notice; history and redo stay as they are.
+            dispatch(EditorIntent.ToggleTransformReset)
+            return
+        }
         pushHistory()
         dispatch(EditorIntent.ToggleTransformReset)
         saveProject()
         // The reset flattens (or restores) the design transform AND the active mode's placement;
         // a guest needs both, or its copy keeps the old per-mode pan/scale/rotation.
-        _uiState.value.design?.let { opEmitter.emit(Op.DesignTransform(it.encodeTransform())) }
+        _uiState.value.design?.let { emitOp(Op.DesignTransform(it.encodeTransform())) }
         emitModeTransform(_uiState.value.editorMode)
     }
 
@@ -1351,8 +1453,6 @@ class EditorViewModel @Inject constructor(
             val rx = if (axis == RotationAxis.X) layer.rotationX + rotationDelta else layer.rotationX
             val ry = if (axis == RotationAxis.Y) layer.rotationY + rotationDelta else layer.rotationY
             val rz = if (axis == RotationAxis.Z) layer.rotationZ + rotationDelta else layer.rotationZ
-            // Clamped to the same [0.1, 10] range ApplyModeTransformGesture already enforces for
-            // every non-Design mode's pinch — the same gesture source had two different contracts.
             layer.copy(scale = (layer.scale * zoom).takeIf { it.isFinite() && it > 0f } ?: layer.scale, offset = layer.offset + pan, rotationX = rx, rotationY = ry, rotationZ = rz)
         }
     }
@@ -1372,9 +1472,14 @@ class EditorViewModel @Inject constructor(
 
     override fun onGestureStart() {
         if (_uiState.value.editorMode == EditorMode.AR) prepareArPlacementEdit()
-        pushHistory()
+        // A gesture on a locked mode moves nothing, so it must not cost an undo step or the redo stack.
+        if (!isModeLocked()) pushHistory()
         dispatch(EditorIntent.BeginGesture)
     }
+
+    /** Whether the placement of the mode on screen is pinned. DESIGN has no mode adjustment to pin. */
+    private fun isModeLocked() =
+        _uiState.value.modeAdjustments[_uiState.value.editorMode]?.isTransformLocked == true
 
     override fun onGestureEnd() {
         saveProject()
@@ -1385,14 +1490,14 @@ class EditorViewModel @Inject constructor(
             // encode them in the first 6 slots of a 16-float list (slots 6-15 are zeros).
             // applySpectatorOp must decode using the same convention.
             val layer = _uiState.value.design ?: return
-            opEmitter.emit(Op.DesignTransform(layer.encodeTransform()))
+            emitOp(Op.DesignTransform(layer.encodeTransform()))
         } else {
             // Outside DESIGN, a transform gesture writes to modeAdjustments, not the design layer —
             // the design's own transform is untouched, so emitting DesignTransform here always sent
             // an unchanging identity and the guest's copy of the artwork never moved. Send what
             // actually changed instead.
             val adjustment = _uiState.value.modeAdjustments[mode] ?: return
-            opEmitter.emit(Op.ModeTransform(mode.name, adjustment))
+            emitOp(Op.ModeTransform(mode.name, adjustment))
         }
     }
 
@@ -1404,7 +1509,11 @@ class EditorViewModel @Inject constructor(
     }
 
     override fun onToggleInvert() {
-        if (adjustSelectedSheet { it.copy(inverted = !it.inverted) }) return
+        if (selectedSheetIndex() != null) {
+            pushHistory()
+            adjustSelectedSheet { it.copy(inverted = !it.inverted) }
+            return
+        }
         pushHistory()
         dispatch(EditorIntent.ToggleInvert)
         saveProject()
@@ -1493,6 +1602,14 @@ class EditorViewModel @Inject constructor(
 
     override fun onOpacityChanged(v: Float) {
         if (adjustSelectedSheet { it.copy(opacity = v) }) return
+        onPlacementOpacityChanged(v)
+    }
+
+    /**
+     * Opacity from a gesture on the picture itself (Paint drag, frozen two-finger drag, the fade back
+     * in): always the placement's, even while the tray is pointed at one stencil sheet.
+     */
+    fun onPlacementOpacityChanged(v: Float) {
         if (!dispatchModeAdjustIfInMode { it.copy(opacity = v) }) dispatch(EditorIntent.SetOpacity(v))
     }
 
@@ -1535,9 +1652,7 @@ class EditorViewModel @Inject constructor(
      * adjusts the whole design as before. Only adjustments are per sheet: transforms stay on the design.
      */
     private fun adjustSelectedSheet(change: (StencilSheetSource) -> StencilSheetSource): Boolean {
-        val index = _uiState.value.selectedStencilSheet ?: return false
-        val design = _uiState.value.design ?: return false
-        if (index !in design.stencilSheets.indices || designSourceBitmap == null) return false
+        val index = selectedSheetIndex() ?: return false
         updateDesign {
             it.copy(stencilSheets = it.stencilSheets.mapIndexed { i, sheet -> if (i == index) change(sheet) else sheet })
         }
@@ -1545,26 +1660,27 @@ class EditorViewModel @Inject constructor(
         return true
     }
 
+    /** The sheet adjustments go to, or null when they belong to the whole design. */
+    private fun selectedSheetIndex(): Int? {
+        val index = _uiState.value.selectedStencilSheet ?: return null
+        val design = _uiState.value.design ?: return null
+        return index.takeIf { it in design.stencilSheets.indices && designSourceBitmap != null }
+    }
+
     /** A sheet's brush for compositing: its own opacity, brightness, contrast, saturation, colour balance and invert. */
     private fun sheetPaint(sheet: StencilSheetSource): Paint {
-        val matrix = android.graphics.ColorMatrix()
-        matrix.setSaturation(sheet.saturation)
-        val contrast = sheet.contrast
-        val shift = 255f * (0.5f * (1f - contrast) + sheet.brightness)
-        matrix.postConcat(android.graphics.ColorMatrix(floatArrayOf(
-            contrast * sheet.colorBalanceR, 0f, 0f, 0f, shift,
-            0f, contrast * sheet.colorBalanceG, 0f, 0f, shift,
-            0f, 0f, contrast * sheet.colorBalanceB, 0f, shift,
-            0f, 0f, 0f, 1f, 0f,
-        )))
-        if (sheet.inverted) {
-            matrix.postConcat(android.graphics.ColorMatrix(floatArrayOf(
-                -1f, 0f, 0f, 0f, 255f,
-                0f, -1f, 0f, 0f, 255f,
-                0f, 0f, -1f, 0f, 255f,
-                0f, 0f, 0f, 1f, 0f,
-            )))
-        }
+        // The same matrix the whole design is toned with, so both apply the adjustments in one order.
+        val matrix = android.graphics.ColorMatrix(
+            createColorMatrix(
+                saturation = sheet.saturation,
+                contrast = sheet.contrast,
+                brightness = sheet.brightness,
+                colorBalanceR = sheet.colorBalanceR,
+                colorBalanceG = sheet.colorBalanceG,
+                colorBalanceB = sheet.colorBalanceB,
+                isInverted = sheet.inverted,
+            ).values
+        )
         return Paint(Paint.FILTER_BITMAP_FLAG).apply {
             colorFilter = android.graphics.ColorMatrixColorFilter(matrix)
             alpha = (sheet.opacity.coerceIn(0f, 1f) * 255f).toInt()
@@ -1577,12 +1693,18 @@ class EditorViewModel @Inject constructor(
      */
     fun autoTuneActiveLayer(wall: com.hereliesaz.graffitixr.common.util.ImageStats?) {
         if (wall == null) return
-        val bitmap = _uiState.value.design?.bitmap ?: return
+        val projectId = _uiState.value.projectId ?: return
+        val design = _uiState.value.design ?: return
+        val bitmap = design.bitmap ?: return
         viewModelScope.launch(dispatchers.default) {
             val t = computeAutoTune(wall, bitmap.imageStats())
             withContext(dispatchers.main) {
-                // One undoable step, persisted and sent to co-op peers like any knob edit — the
-                // knob setters below only dispatch; the knob UI's start/end hooks are what normally
+                // The stats took a while: tune only the picture they were taken from.
+                if (!isCurrentProject(projectId) || _uiState.value.design?.id != design.id ||
+                    _uiState.value.design?.uri != design.uri
+                ) return@withContext
+                // One undoable step, persisted and sent to co-op peers like any tone edit — the
+                // setters below only dispatch; the controls' start/end hooks are what normally
                 // record, save and emit, and they never run for this programmatic tune.
                 pushHistory()
                 onOpacityChanged(t.opacity)
@@ -1607,20 +1729,20 @@ class EditorViewModel @Inject constructor(
     /** Re-pushes the design's props and transform to guests after an undo/redo. */
     private fun emitDesignResync(design: Layer?) {
         design ?: return
-        opEmitter.emit(Op.DesignProps(design.toLayerProps()))
-        opEmitter.emit(Op.DesignTransform(design.encodeTransform()))
+        emitOp(Op.DesignProps(design.toLayerProps()))
+        emitOp(Op.DesignTransform(design.encodeTransform()))
     }
 
     /** Emits [mode]'s whole-design adjustment to co-op peers; a no-op for DESIGN, which has none. */
     private fun emitModeTransform(mode: EditorMode) {
         if (mode == EditorMode.DESIGN) return
         val adjustment = _uiState.value.modeAdjustments[mode] ?: ModeAdjustment()
-        opEmitter.emit(Op.ModeTransform(mode.name, adjustment))
+        emitOp(Op.ModeTransform(mode.name, adjustment))
     }
 
     /** Emits a co-op props change for the design, if there is one. */
     private fun emitActiveLayerProps() {
-        _uiState.value.design?.let { opEmitter.emit(Op.DesignProps(it.toLayerProps())) }
+        _uiState.value.design?.let { emitOp(Op.DesignProps(it.toLayerProps())) }
     }
 
     private fun Layer.encodeTransform() = listOf(
@@ -1642,26 +1764,6 @@ class EditorViewModel @Inject constructor(
         blendMode = blendMode
     )
 
-    /**
-     * Host side of co-op v4: apply an edit a guest made, as if it were a local edit — undoable,
-     * persisted, and emitted HERE, on the main thread, in the same stream as the host's own edits.
-     * Emitting at apply time (not when the frame arrived on the session thread) is what makes the
-     * host's send order equal its apply order, so host and guest converge when both edit at once.
-     *
-     * Undo snapshots the mode the op touches, not the host's active mode. A DesignBitmapReplace is
-     * applied but not made undoable: history snapshots strip the bitmap and compare URIs, so an undo
-     * entry for it would restore nothing.
-     *
-     * [hostedArStandalone]: whether the session was hosted on standalone SphereSLAM. A guest's AR
-     * placement is in that backend's frame, so it belongs in that backend's persisted slot. When the
-     * slot the editor currently exposes is the OTHER one (the host is in another mode, so the
-     * standalone slot is not swapped in), the placement is written straight to the hosted slot
-     * instead — not undoable from here, since undo only covers the exposed slot.
-     *
-     * A guest's [Op.WallWidth] (its Measure Save) is project data, not an editor edit: it is
-     * persisted to the authoritative project and rebroadcast once written, with no undo entry
-     * (Measure's own Save is not undoable either).
-     */
     // Freeze (the touch lock) holds every incoming Link op: the artist is tracing or painting from a
     // design that must not move under them. Held in arrival order and applied on unlock.
     private val heldOps = ArrayDeque<() -> Unit>()
@@ -1687,22 +1789,42 @@ class EditorViewModel @Inject constructor(
     /** A host op for this guest, held while frozen. */
     fun receiveSpectatorOp(op: Op) = unlessFrozen { applySpectatorOp(op) }
 
+    /**
+     * Host side of co-op v4: apply an edit a guest made, as if it were a local edit — undoable,
+     * persisted, and emitted HERE, on the main thread, in the same stream as the host's own edits.
+     * Emitting at apply time (not when the frame arrived on the session thread) is what makes the
+     * host's send order equal its apply order, so host and guest converge when both edit at once.
+     *
+     * Undo snapshots the mode the op touches, not the host's active mode. A DesignBitmapReplace is
+     * applied but not made undoable: history snapshots strip the bitmap and compare URIs, so an undo
+     * entry for it would restore nothing.
+     *
+     * [hostedArStandalone]: whether the session was hosted on standalone SphereSLAM. A guest's AR
+     * placement is in that backend's frame, so it belongs in that backend's persisted slot. When the
+     * slot the editor currently exposes is the OTHER one (the host is in another mode, so the
+     * standalone slot is not swapped in), the placement is written straight to the hosted slot
+     * instead — not undoable from here, since undo only covers the exposed slot.
+     *
+     * A guest's [Op.WallWidth] (its Measure Save) is project data, not an editor edit: it is
+     * persisted to the authoritative project and rebroadcast once written, with no undo entry
+     * (Measure's own Save is not undoable either).
+     */
     fun applyGuestOp(op: Op, hostedArStandalone: Boolean = standaloneArBackendActive) {
         if (synchronized(heldOps) { frozen }) {
             unlessFrozen { applyGuestOp(op, hostedArStandalone) }
             return
         }
         if (op is Op.WallWidth) {
-            persistWallWidth(op.meters) { opEmitter.emit(op) }
+            persistWallWidth(op.meters) { emitOp(op) }
             return
         }
         if (op is Op.SurfaceOutline) {
-            persistSurfaceOutline(op.points) { opEmitter.emit(op) }
+            persistSurfaceOutline(op.points) { emitOp(op) }
             return
         }
         if (op is Op.ModeTransform && op.mode == EditorMode.AR.name && hostedArStandalone != standaloneArBackendActive) {
             persistHiddenArSlot(op.adjustment, standalone = hostedArStandalone)
-            opEmitter.emit(op)
+            emitOp(op)
             return
         }
         when (op) {
@@ -1717,7 +1839,7 @@ class EditorViewModel @Inject constructor(
         }
         applySpectatorOp(op) {
             saveProject()
-            opEmitter.emit(op)
+            emitOp(op)
         }
     }
 
@@ -1816,6 +1938,13 @@ class EditorViewModel @Inject constructor(
         when (op) {
             is Op.DesignReplace -> {
                 peerDesignSeq.incrementAndGet() // a pending peer decode must not land over this
+                val shown = _uiState.value.design
+                if (shown?.id != op.design.id || shown.uri != op.design.uri) {
+                    // Another picture: the old one's source must not be what effects render from.
+                    projectLoadJob?.cancel()
+                    designEffectJob?.cancel()
+                    designSourceBitmap = null
+                }
                 dispatch(EditorIntent.RestoreDesign(op.design))
             }
             is Op.DesignTransform -> {
@@ -1883,10 +2012,19 @@ class EditorViewModel @Inject constructor(
                             return@withContext
                         }
                         val persisted = localUri != null && isCurrentProject(projectId!!)
-                        _uiState.update { s ->
-                            s.copy(design = s.design?.let { d ->
-                                if (persisted) d.copy(bitmap = decoded, uri = localUri) else d.copy(bitmap = decoded)
-                            })
+                        // The peer ships rendered pixels, so they are the new effect source and the
+                        // effects that produced them must not be applied to them a second time.
+                        projectLoadJob?.cancel()
+                        designEffectJob?.cancel()
+                        designSourceBitmap = decoded
+                        updateDesign { d ->
+                            d.copy(
+                                bitmap = decoded,
+                                uri = if (persisted) localUri else d.uri,
+                                isSketch = false,
+                                isSubjectIsolated = false,
+                                isStencil = d.isStencil && d.stencilSheets.isNotEmpty(),
+                            )
                         }
                         onApplied()
                         if (persisted) {
@@ -1932,7 +2070,7 @@ class EditorViewModel @Inject constructor(
     /** Ships the design's pixels to the co-op session, encoding them only when one exists. */
     private fun emitDesignPixels(bitmap: Bitmap) {
         if (!opEmitter.hasSession()) return
-        opEmitter.emit(Op.DesignBitmapReplace(ImageUtils.bitmapToByteArray(bitmap)))
+        outgoing.trySend { opEmitter.emit(Op.DesignBitmapReplace(ImageUtils.bitmapToByteArray(bitmap))) }
     }
 
     private fun updateDesign(transform: (Layer) -> Layer) {
@@ -1975,8 +2113,6 @@ class EditorViewModel @Inject constructor(
 
 }
 
-/** Magic's AR fit makes the design span this fraction of the captured anchor region. */
-
 /** Blend modes offered by [EditorViewModel.onCycleBlendMode], Normal first. */
 private val BLEND_CYCLE = listOf(
     androidx.compose.ui.graphics.BlendMode.SrcOver,
@@ -1986,6 +2122,9 @@ private val BLEND_CYCLE = listOf(
     androidx.compose.ui.graphics.BlendMode.Darken,
     androidx.compose.ui.graphics.BlendMode.Lighten,
 )
+
+/** The longest side an imported stencil sheet is ever decoded at. */
+private const val MAX_SHEET_DIMENSION = 2048
 
 /** Subject isolation found nothing to cut out. */
 private const val NO_SUBJECT_MESSAGE = "Couldn't isolate a subject in this image."

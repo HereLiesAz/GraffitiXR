@@ -75,6 +75,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
+/** Which tracker-specific controls can do anything; the others are not shown. */
+internal data class BackendControls(val standaloneOnly: Boolean, val arCoreDepth: Boolean)
+
+internal fun backendControls(arCoreEnabled: Boolean, arCoreBackendActive: Boolean?) = BackendControls(
+    standaloneOnly = !arCoreEnabled || arCoreBackendActive != true,
+    arCoreDepth = arCoreEnabled && arCoreBackendActive != false,
+)
+
 @Composable
 fun SettingsScreen(
     currentVersion: String,
@@ -104,6 +112,9 @@ fun SettingsScreen(
     arCoreEnabled: Boolean,
     onArCoreEnabledChanged: (Boolean) -> Unit,
     arCoreDepthEnabled: Boolean,
+    // Whether tracking is running on ARCore (false: the standalone tracker). Null when the caller
+    // doesn't say, which hides only what the "Use ARCore" switch alone rules out.
+    arCoreBackendActive: Boolean? = null,
     onArCoreDepthEnabledChanged: (Boolean) -> Unit,
     monocularDepthEnabled: Boolean,
     onMonocularDepthEnabledChanged: (Boolean) -> Unit,
@@ -136,6 +147,7 @@ fun SettingsScreen(
     strings: AppStrings
 ) {
     val context = LocalContext.current
+    val backendControls = backendControls(arCoreEnabled, arCoreBackendActive)
 
     // Permissions State — recomputed on ON_RESUME so returning from App Settings (where the user may
     // have just granted a permission via [openAppSettings]) reflects the new grant, instead of the
@@ -337,7 +349,8 @@ fun SettingsScreen(
                             SettingsSwitch(strings.settings.useArCore, arCoreEnabled, onArCoreEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_arcore))
                         }
 
-                        item {
+                        // The glow is drawn only by the standalone tracker.
+                        if (backendControls.standaloneOnly) item {
                             SettingsSectionTitle(strings.settings.glowSection)
                             CoverageGlowSettings(
                                 appearance = coverageGlow,
@@ -397,9 +410,8 @@ fun SettingsScreen(
                                 label = strings.settings.version,
                                 value = currentVersion
                             )
-                            // The app never contacts a server to look for updates
-                            // (docs/en/PRIVACY_POLICY.md); this only opens the public releases page
-                            // in the browser, on tap.
+                            // Only opens the public releases page in the browser, on tap. The update
+                            // check itself runs at launch (the app module's UpdateChecker).
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -437,13 +449,13 @@ fun SettingsScreen(
                                 // Engine-level tuning lives here, out of an artist's way: depth and
                                 // scan passes, camera rate, and what the anticipation and Doodle
                                 // feature builders produce.
-                                SettingsSwitch(strings.settings.arCoreDepth, arCoreDepthEnabled, onArCoreDepthEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_arcore_depth))
+                                if (backendControls.arCoreDepth) SettingsSwitch(strings.settings.arCoreDepth, arCoreDepthEnabled, onArCoreDepthEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_arcore_depth))
                                 // Monocular depth (MiDaS Small) — standalone (non-ARCore) backend only:
                                 // calibrates the sphere map's point radii while the feature map builds.
                                 // Default on; never loaded on the ARCore backend (MiDaS depth is relative,
                                 // so it can't stand in for ARCore depth). A self-test runs when it loads;
                                 // its result shows in the diag overlay.
-                                SettingsSwitch(strings.settings.monocularDepth, monocularDepthEnabled, onMonocularDepthEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_mono))
+                                if (backendControls.standaloneOnly) SettingsSwitch(strings.settings.monocularDepth, monocularDepthEnabled, onMonocularDepthEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_mono))
                                 SettingsSwitch(strings.settings.ambientScan, ambientScanEnabled, onAmbientScanEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_ambient))
                                 // Pass B: also judge progress by what has changed since the clean-wall photo. Off
                                 // by default, never switched on for the user; it needs that photo to do anything.

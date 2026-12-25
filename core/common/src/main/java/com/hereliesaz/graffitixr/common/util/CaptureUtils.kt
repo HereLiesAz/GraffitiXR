@@ -1,67 +1,15 @@
 package com.hereliesaz.graffitixr.common.util
 
 import android.Manifest
-import android.app.Activity
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
-import android.util.Log
-import android.view.PixelCopy
-import android.view.Window
 import timber.log.Timber
-
-/**
- * Captures the current window content as a Bitmap.
- *
- * Explicitly validates that the decorView dimensions are positive before attempting to create a Bitmap,
- * preventing IllegalArgumentException on devices where the view layout might not be complete or valid.
- *
- * @param activity The target activity to capture.
- * @param callback invoked with the captured Bitmap, or null if capture failed or dimensions were invalid.
- */
-fun captureWindow(activity: Activity, callback: (Bitmap?) -> Unit) {
-    val window: Window = activity.window ?: return callback(null)
-    val view = window.decorView
-
-    val width = view.width
-    val height = view.height
-
-    // Prevent crash: Bitmap.createBitmap throws IllegalArgumentException if width or height are <= 0
-    if (width <= 0 || height <= 0) {
-        Log.w("Capture", "Invalid window dimensions: ${width}x${height}")
-        callback(null)
-        return
-    }
-
-    try {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        PixelCopy.request(
-            window,
-            Rect(0, 0, width, height),
-            bitmap,
-            { copyResult ->
-                if (copyResult == PixelCopy.SUCCESS) {
-                    callback(bitmap)
-                } else {
-                    Log.e("Capture", "PixelCopy failed with result: $copyResult")
-                    callback(null)
-                }
-            },
-            Handler(Looper.getMainLooper())
-        )
-    } catch (e: Exception) {
-        Log.e("Capture", "Exception during captureWindow", e)
-        callback(null)
-    }
-}
 
 /** Outcome of [saveBitmapToGallery]; lets the caller say WHY an export failed. */
 enum class GallerySaveResult {

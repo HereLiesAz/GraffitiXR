@@ -68,13 +68,20 @@ internal sealed interface TextureUpdateCommand {
 /** Single-slot, last-command-wins mailbox between UI and GL threads. */
 internal class TextureUpdateMailbox {
     private val pending = AtomicReference<TextureUpdateCommand?>(null)
+    @Volatile private var last: TextureUpdateCommand? = null
 
-    fun replace(bitmap: Bitmap) {
-        pending.set(TextureUpdateCommand.Replace(bitmap))
+    fun replace(bitmap: Bitmap) = post(TextureUpdateCommand.Replace(bitmap))
+
+    fun clear() = post(TextureUpdateCommand.Clear)
+
+    private fun post(command: TextureUpdateCommand) {
+        last = command
+        pending.set(command)
     }
 
-    fun clear() {
-        pending.set(TextureUpdateCommand.Clear)
+    /** A new GL context holds no texture: queue the latest command again, unless a newer one waits. */
+    fun requeue() {
+        pending.compareAndSet(null, last)
     }
 
     fun take(): TextureUpdateCommand? = pending.getAndSet(null)
@@ -314,6 +321,7 @@ class HomographyOverlayRenderer(
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES30.glClearColor(0f, 0f, 0f, 0f) // fully transparent — the CameraX preview shows through.
         overlayRenderer.createOnGlThread()
+        textureUpdates.requeue()
         coverageGlow?.createGlResources()
     }
 
@@ -343,7 +351,8 @@ class HomographyOverlayRenderer(
             extentDirty = false
         }
         when (val textureUpdate = textureUpdates.take()) {
-            is TextureUpdateCommand.Replace -> overlayRenderer.updateTexture(textureUpdate.bitmap)
+            is TextureUpdateCommand.Replace ->
+                if (!textureUpdate.bitmap.isRecycled) overlayRenderer.updateTexture(textureUpdate.bitmap)
             TextureUpdateCommand.Clear -> overlayRenderer.clearTexture()
             null -> Unit
         }

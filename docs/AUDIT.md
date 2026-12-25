@@ -14,7 +14,7 @@ the code and, where possible, pinned by a unit test.
 - [x] **AR overlay teleports to world origin on tracking loss.** `feature/ar/anchor/AnchorOrchestrator.kt:72` — `getConsensusMatrix()` returned IDENTITY when no anchor is TRACKING → jumps to origin on any brief tracking loss. ✅ holds the last-good matrix; also synchronized all shared state (GL vs main thread) per PR review.
 - [x] **Main-thread native map-save → ANR.** `app/MainActivity.kt:1191`. ✅ `withContext(Dispatchers.IO)`.
 - [x] **Save-race: wall-feature-map vs editor save (data-loss).** ✅ both now funnel through the repository's atomic `updateProject { transform }`.
-- [x] **Zip-bomb OOM (import + spectator).** ✅ bounded `readEntryBounded()` streaming, aborts mid-stream.
+- [x] **Zip-bomb OOM (import + spectator).** ✅ bounded `readEntryBounded()` streaming, aborts mid-stream. **2026-12-25:** that bounded only the total size. A manifest cap (`MAX_MANIFEST_BYTES`), an entry-count cap (`MAX_ARCHIVE_ENTRIES`) and an `OutOfMemoryError` catch were missing until now.
 - [x] **Zip-bomb OOM (.azp install).** ✅ streams with a 64 MB cumulative cap (`MAX_PACKAGE_BYTES`).
 - [x] **Fast-stroke data-loss.** ✅ the fallback rasterises the collected points before committing.
 - [x] **Concurrent-mutation crash mid-stroke.** ✅ all access routes through `synchronized(strokeCollectedPointsLock)`.

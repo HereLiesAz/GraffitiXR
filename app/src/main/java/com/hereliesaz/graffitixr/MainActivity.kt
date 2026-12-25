@@ -77,6 +77,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import androidx.core.content.FileProvider
 import java.io.File
@@ -185,6 +186,7 @@ private const val PROXIMITY_NEAR_CM = 3f
 
 /** Saved-state key for a shared-in image still waiting for a project to land in. */
 private const val STATE_PENDING_SHARED_IMAGE = "pending_shared_image"
+private const val STATE_PENDING_SHARED_FUX = "pending_shared_fux"
 private const val STATE_PENDING_GALLERY_EXPORT = "pending_gallery_export"
 
 /**
@@ -247,14 +249,17 @@ class MainActivity : AppCompatActivity() {
     var isExporting by mutableStateOf(false)
     // Crash report captured on the previous run (native SIGSEGV and/or JVM), shown on launch.
     var pendingCrashReport by mutableStateOf<String?>(null)
-    // Newer build for this install source (Play or GitHub), checked once per launch.
-    var pendingUpdate by mutableStateOf<UpdateOffer?>(null)
-
     // Interop: an image handed in via ACTION_SEND (e.g. an edited overlay returning from Graffux),
     // consumed once by the editor as the project's design. Set from the launch intent / onNewIntent.
     private var incomingSharedImage by mutableStateOf<Uri?>(null)
     // A Graffux .fux project handed in by ACTION_SEND: imported as a new project, then opened.
     private var incomingSharedFux by mutableStateOf<Uri?>(null)
+
+    /** The user answered the crash dialog: only now are the dumps deleted. */
+    private fun dismissCrashReport() {
+        CrashReportFiles.discard(cacheDir)
+        pendingCrashReport = null
+    }
 
     /**
      * Copies the diagnostic report to the clipboard and offers the whole bundle to a share sheet.
@@ -380,6 +385,7 @@ class MainActivity : AppCompatActivity() {
         // A share still waiting for a project survives recreation (locale switch, process death)
         // through saved state — the launch intent is NOT re-read on restore (see onCreate).
         incomingSharedImage?.let { outState.putParcelable(STATE_PENDING_SHARED_IMAGE, it) }
+        incomingSharedFux?.let { outState.putParcelable(STATE_PENDING_SHARED_FUX, it) }
         // An export waiting on the storage-permission dialog survives recreation as a plain value.
         pendingGalleryExport?.let { outState.putString(STATE_PENDING_GALLERY_EXPORT, it.name) }
     }
@@ -396,7 +402,7 @@ class MainActivity : AppCompatActivity() {
         val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return null
         return uri.takeIf {
             it.scheme == android.content.ContentResolver.SCHEME_CONTENT &&
-                it.authority != "$packageName.fileprovider"
+                !SharedImageIntentPolicy.isOwnProvider(it.authority, packageName)
         }
     }
 
@@ -407,7 +413,7 @@ class MainActivity : AppCompatActivity() {
         // This activity is exported: only content:// from another app's provider. A file:// path or
         // a uri on our own FileProvider would have us load our own private files on a stranger's say.
         if (uri.scheme != android.content.ContentResolver.SCHEME_CONTENT) return null
-        if (uri.authority == "$packageName.fileprovider") return null
+        if (SharedImageIntentPolicy.isOwnProvider(uri.authority, packageName)) return null
         return uri
     }
 
@@ -474,8 +480,14 @@ class MainActivity : AppCompatActivity() {
                 androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_IMAGE, Uri::class.java)
             }
         }
-        if (SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)) {
-            incomingFuxUri(intent)?.let { incomingSharedFux = it }
+        incomingSharedFux = if (
+            SharedImageIntentPolicy.shouldConsume(savedInstanceState != null, intent?.flags ?: 0)
+        ) {
+            incomingFuxUri(intent)
+        } else {
+            savedInstanceState?.let {
+                androidx.core.os.BundleCompat.getParcelable(it, STATE_PENDING_SHARED_FUX, Uri::class.java)
+            }
         }
         markShareHandled(intent)
         pendingGalleryExport = GalleryExportRequest.fromSavedName(
@@ -487,26 +499,8 @@ class MainActivity : AppCompatActivity() {
         ) == PackageManager.PERMISSION_GRANTED
 
         // Surface any crash captured on the previous run: native backtrace (signal handler) and/or
-        // the JVM CrashReporter dump. Read + delete so it shows exactly once.
-        run {
-            val parts = mutableListOf<String>()
-            listOf(
-                "last_native_crash.txt" to "native crash",
-                // The hardware-stereo/depth probe runs in the isolated ":probe" process; a native crash
-                // there is expected on devices with a broken depth graph and is benign (the probe times
-                // out and AR falls back to mono). Surface it for debugging, but framed so it is not
-                // mistaken for an app crash.
-                "last_native_crash_probe.txt" to "probe-process native crash — ISOLATED, not an app crash (AR fell back to mono)",
-                "last_crash.txt" to "JVM crash"
-            ).forEach { (name, label) ->
-                val f = java.io.File(cacheDir, name)
-                if (f.exists()) {
-                    runCatching { parts.add("=== $label ($name) ===\n" + f.readText()) }
-                    runCatching { f.delete() }
-                }
-            }
-            if (parts.isNotEmpty()) pendingCrashReport = parts.joinToString("\n\n")
-        }
+        // the JVM CrashReporter dump. Kept until the dialog is answered (CrashReportFiles).
+        pendingCrashReport = CrashReportFiles.load(cacheDir)
 
         securityProviderManager.installAsync(this)
         slamManager.ensureInitialized()
@@ -519,12 +513,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        lifecycleScope.launch { pendingUpdate = UpdateChecker.check(applicationContext) }
+        // Newer build for this install source (Play or GitHub), checked once per launch.
+        val appContext = applicationContext
+        mainViewModel.checkForUpdateOnce { UpdateChecker.check(appContext) }
 
         setContent {
             GraffitiXRTheme {
                 // Transient messages (formerly platform Toasts), drawn in the brand's HUD style.
                 com.hereliesaz.graffitixr.design.feedback.HudMessageHost()
+                val pendingUpdate by mainViewModel.pendingUpdate.collectAsState()
                 pendingUpdate?.let { offer ->
                     com.hereliesaz.graffitixr.design.components.GxrDialog(
                         title = stringResource(DesignR.string.update_title),
@@ -533,10 +530,10 @@ class MainActivity : AppCompatActivity() {
                         ),
                         onConfirm = {
                             UpdateChecker.open(this@MainActivity, offer)
-                            pendingUpdate = null
+                            mainViewModel.dismissUpdate()
                         },
                         dismissLabel = stringResource(DesignR.string.update_later),
-                        onDismiss = { pendingUpdate = null },
+                        onDismiss = { mainViewModel.dismissUpdate() },
                     ) {
                         com.hereliesaz.graffitixr.design.components.GxrDialogText(
                             when (offer) {
@@ -562,11 +559,11 @@ class MainActivity : AppCompatActivity() {
                                     .putExtra(Intent.EXTRA_SUBJECT, "GraffitiXR crash report")
                                     .putExtra(Intent.EXTRA_TEXT, report)
                                 runCatching { startActivity(Intent.createChooser(send, null)) }
-                                pendingCrashReport = null
+                                dismissCrashReport()
                             }
                         },
                         dismissLabel = stringResource(DesignR.string.crash_dismiss),
-                        onDismiss = { pendingCrashReport = null },
+                        onDismiss = { dismissCrashReport() },
                     ) {
                         if (BuildConfig.DEBUG) {
                             // Developers get the raw report; release users a sentence and a choice.
@@ -628,24 +625,12 @@ class MainActivity : AppCompatActivity() {
                         ProjectRestorePolicy.Decision.RESTORE -> {
                             projectRestoreDecided = true
                             if (!editorViewModel.restoreLastOpenProject()) {
-                                navController.navigate(LIBRARY_ROUTE) {
-                                    currentRoute?.let { popUpTo(it) { inclusive = true } }
-                                    launchSingleTop = true
-                                }
+                                navController.replaceWith(LIBRARY_ROUTE)
                             }
                         }
                     }
                 }
-                val railExpansion by editorViewModel.railExpansion.collectAsState()
                 val mainUiState by mainViewModel.uiState.collectAsState()
-                // Own the whole AzNavRail drawer state so Trace -> Freeze can collapse it
-                // deterministically and, just as importantly, unfreezing cannot resurrect whatever
-                // expanded state the uncontrolled rail happened to hold beforehand.
-                // AzNavRail COMPLETE_GUIDE: isFoldedUp only controls the stationary rail when
-                // noMenu=true. Keep this policy specific to Trace -> Freeze rather than coupling
-                // unrelated touch-lock states to navigation behavior.
-                val traceFrozen =
-                    editorUiState.editorMode == EditorMode.TRACE && mainUiState.isTouchLocked
                 val arUiState by arViewModel.uiState.collectAsState()
                 val crashReportingConsent by settingsViewModel.crashReportingConsent.collectAsState()
                 val crashReportToken by settingsViewModel.crashReportToken.collectAsState()
@@ -705,10 +690,11 @@ class MainActivity : AppCompatActivity() {
                 // them on the library screen wondering whether the share worked. (`context` proper is
                 // declared further down this composable, so capture the local here.)
                 val shareToastContext = LocalContext.current
-                // A .fux needs no open project: it is one, so it is imported and opened.
+                // A .fux needs no open project: it is one, so it is imported and opened. Held while frozen
+                // too: opening it would swap the traced artwork out from under the artist.
                 val sharedFux = incomingSharedFux
-                LaunchedEffect(sharedFux) {
-                    if (sharedFux != null) {
+                LaunchedEffect(sharedFux, shareFrozen) {
+                    if (sharedFux != null && !shareFrozen) {
                         dashboardViewModel.importProject(sharedFux, openAfter = true)
                         incomingSharedFux = null
                     }
@@ -779,19 +765,14 @@ class MainActivity : AppCompatActivity() {
                     navController.currentBackStackEntryFlow.first()
                     dashboardViewModel.navigationEvents.collect { destination ->
                         when (destination) {
-                            "project_library" -> navController.navigate(LIBRARY_ROUTE) {
-                                launchSingleTop = true
-                            }
+                            "project_library" -> navController.replaceWith(LIBRARY_ROUTE)
                             "settings" -> showSettings = true
                             // Fired only after openProject's load actually succeeds — see the comment
                             // at the ProjectLibraryScreen call site. A failed load never reaches here,
                             // so the editor is never entered without a real loaded project.
                             DashboardViewModel.DESTINATION_EDITOR -> {
                                 showSettings = false
-                                navController.navigate(EditorMode.DESIGN.name) {
-                                    popUpTo(LIBRARY_ROUTE) { inclusive = true }
-                                    launchSingleTop = true
-                                }
+                                navController.replaceWith(EditorMode.DESIGN.name)
                             }
                         }
                     }
@@ -871,24 +852,15 @@ class MainActivity : AppCompatActivity() {
                 // reopen the same failure mode from a different input path. This handler only exists
                 // to consume the event so it can't do that; deliberate unlock stays volume-key only.
                 BackHandler(enabled = mainUiState.isTouchLocked) {}
-                // Editor modes are reached via popUpTo(LIBRARY_ROUTE) { inclusive = true } (see
-                // DashboardViewModel.DESTINATION_EDITOR and the AR/Design nav calls below), so the
-                // Library is never on the back stack under an editor mode — System Back had nothing
-                // to pop to and fell through to finishing the Activity, quitting the app with no
-                // confirmation. Route back to the Library instead, matching "proj.load"'s handler.
+                // Every navigation replaces the current destination (replaceWith), so the Library is never
+                // under an editor mode and System Back would finish the Activity from the editor. Route
+                // back to the Library instead. The one-deep stack also keeps NavHost's own Back handler,
+                // which registers after these and would win over them, switched off.
                 BackHandler(
                     enabled = !showLibrary && !showSettings &&
                         !mainUiState.isCapturingDoodle && !mainUiState.isTouchLocked
                 ) {
-                    // Pop the editor route being left, not just push Library on top of it — a plain
-                    // navigate() here left [Editor, Library] on the stack, so the NEXT Back press
-                    // popped Library and reopened the same editor instead of leaving the app: an
-                    // editor -> library -> editor loop instead of Library (the app's home) actually
-                    // being reachable as a place Back can exit from.
-                    navController.navigate(LIBRARY_ROUTE) {
-                        currentRoute?.let { popUpTo(it) { inclusive = true } }
-                        launchSingleTop = true
-                    }
+                    navController.replaceWith(LIBRARY_ROUTE)
                 }
 
                 var permissionRequestedAtLeastOnce by remember { mutableStateOf(hasCameraPermission) }
@@ -1040,7 +1012,8 @@ class MainActivity : AppCompatActivity() {
                         title = stringResource(DesignR.string.wall_photo_clean_title),
                         confirmLabel = stringResource(DesignR.string.wall_photo_clean_yes),
                         onConfirm = {
-                            editorUiState.backgroundBitmap?.let { mainViewModel.saveCleanWallPhoto(it) }
+                            // From the photo's file: the editor may still be decoding it into the background.
+                            cameraUri?.let { mainViewModel.saveCleanWallPhoto(it.toUri()) }
                             askWallPhotoAsCleanWall = false
                         },
                         dismissLabel = stringResource(DesignR.string.wall_photo_clean_no),
@@ -1108,10 +1081,7 @@ class MainActivity : AppCompatActivity() {
                 LaunchedEffect(firstRunArNavigationPending, navController) {
                     if (firstRunArNavigationPending) {
                         navController.currentBackStackEntryFlow.first()
-                        navController.navigate(EditorMode.AR.name) {
-                            popUpTo(LIBRARY_ROUTE) { inclusive = true }
-                            launchSingleTop = true
-                        }
+                        navController.replaceWith(EditorMode.AR.name)
                         firstRunArNavigationPending = false
                     }
                 }
@@ -1305,7 +1275,7 @@ class MainActivity : AppCompatActivity() {
                     // not a state the user is stuck in.
                     val tools = buildTools { ConfigureRailItems(
                         mainViewModel, editorViewModel, arViewModel, dashboardViewModel, context,
-                        overlayImagePicker, backgroundImagePicker, editorUiState, railExpansion, arUiState, strings,
+                        overlayImagePicker, backgroundImagePicker, editorUiState, arUiState, strings,
                         navItemColor = navItemColor,
                         showLibrary = showLibrary,
                         coopState = coopState,
@@ -1326,7 +1296,7 @@ class MainActivity : AppCompatActivity() {
                                 permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
                             }
                         },
-                        onLoadRequested = { navController.navigate(LIBRARY_ROUTE) { launchSingleTop = true } },
+                        onLoadRequested = { navController.replaceWith(LIBRARY_ROUTE) },
                         onExportRequested = {
                             withGalleryWritePermission(GalleryExportRequest.RAIL_EXPORT, performRailExport)
                         },
@@ -1605,7 +1575,8 @@ class MainActivity : AppCompatActivity() {
                                         fadeJob = lockScope.launch {
                                             val fade = androidx.compose.animation.core.Animatable(1f)
                                             fade.animateTo(target, androidx.compose.animation.core.tween(600)) {
-                                                editorViewModel.onOpacityChanged(value)
+                                                // Restoring what the user had: no undo step.
+                                                editorViewModel.onPlacementOpacityChanged(value)
                                             }
                                             fadeTarget = null
                                         }
@@ -1627,8 +1598,10 @@ class MainActivity : AppCompatActivity() {
                                     onCurtain = { editorViewModel.onPaintCurtainChanged(it) },
                                     onOpacity = {
                                         fadeJob?.cancel(); fadeJob = null; fadeTarget = null
-                                        editorViewModel.onOpacityChanged(it)
+                                        editorViewModel.onPlacementOpacityChanged(it)
                                     },
+                                    onOpacityStart = { editorViewModel.onAdjustmentStart() },
+                                    onOpacityEnd = { editorViewModel.onAdjustmentEnd() },
                                     onTouchDown = {
                                     val now = android.os.SystemClock.uptimeMillis()
                                     touchTimes = (touchTimes + now).filter { now - it <= 1500 }
@@ -1773,7 +1746,7 @@ class MainActivity : AppCompatActivity() {
                             val showDistance = inAr && hudVisible && arUiState.isAnchorEstablished && distanceM > 0f
                             val showCvLegend = inAr && hudVisible && arUiState.cvPreviewOn &&
                                 arUiState.cvPassLegend.isNotEmpty()
-                            val showDiag = inAr && editorUiState.showDiagOverlay && !arUiState.isAnchorEstablished
+                            val showDiag = inAr && hudVisible && editorUiState.showDiagOverlay && !arUiState.isAnchorEstablished
 
                             // The stack's own height, so the outline's readout chip (a full-screen overlay
                             // with its own crosshair canvas) can start below it.
@@ -2000,7 +1973,7 @@ class MainActivity : AppCompatActivity() {
                                 strings = strings
                             )
 
-                            OffscreenIndicators(
+                            if (hudVisible) OffscreenIndicators(
                                 uiState = editorUiState,
                                 arUiState = arUiState,
                                 screenSize = fullSize,
@@ -2327,6 +2300,8 @@ class MainActivity : AppCompatActivity() {
                                     cameraTargetFps = arUiState.cameraTargetFps,
                                     onCameraTargetFpsChanged = { arViewModel.setCameraTargetFps(it) },
                                     arCoreEnabled = arUiState.arCoreEnabled,
+                                    arCoreBackendActive = arUiState.isArCoreAvailable
+                                        .takeIf { arUiState.isArCoreAvailabilityResolved },
                                     onArCoreEnabledChanged = { arViewModel.setArCoreEnabled(it) },
                                     arCoreDepthEnabled = arUiState.arCoreDepthEnabled,
                                     onArCoreDepthEnabledChanged = { arViewModel.setArCoreDepthEnabled(it) },
@@ -2474,6 +2449,9 @@ class MainActivity : AppCompatActivity() {
                     )
                     val doodleAvailable = chromePolicy.doodleRailEnabled &&
                         !(chromePolicy.standalone && arUiState.coopRole == CoopRole.GUEST)
+                    val savedDoodle = backendHasDoodle(
+                        arUiState, mainUiState.hasArCoreDoodle, mainUiState.hasSphereSlamTarget,
+                    )
                     if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
                         // A confirmation sheet is a full-screen layer of its own: the chrome would draw over its
                         // buttons (the first-run photo sheet showed no way to choose a photo).
@@ -2488,13 +2466,13 @@ class MainActivity : AppCompatActivity() {
                         currentRoute = currentRoute,
                         toolsOpen = toolsOpen,
                         onToolsOpen = { toolsOpen = it },
-                        onRoute = { r -> navController.navigate(r) { launchSingleTop = true } },
+                        onRoute = { r -> navController.replaceWith(r) },
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
                         onCaptureHintShown = { chromeCaptureHint = it },
                         frozen = mainUiState.isTouchLocked,
                         onUnlockHint = { unlockHintTick++ },
-                        existingDoodle = mainUiState.hasExistingDoodle == true,
+                        existingDoodle = savedDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
                         onModeUsed = { area ->
@@ -2502,7 +2480,7 @@ class MainActivity : AppCompatActivity() {
                             getSharedPreferences("graffitixr_ui", MODE_PRIVATE).edit().putBoolean("place_area_mode", area).apply()
                         },
                         autoDoodle = doodleAvailable && hasCameraPermission && !mainUiState.isWaitingForTap &&
-                            mainUiState.hasExistingDoodle != true && arUiState.surfaceOutline.size < 6 && !arUiState.outline.active,
+                            savedDoodle == false && arUiState.surfaceOutline.size < 6 && !arUiState.outline.active,
                         onDoodleMode = {
                             if (!mainUiState.isWaitingForTap) {
                                 if (hasCameraPermission) {
@@ -2623,33 +2601,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Mode folders (AR, Overlay, Mockup, Trace): exactly one is open — the active mode's. Entering a
-     * mode opens its folder and leaving it closes it (AzNavRail's expandWhen edges). AzNavRail also
-     * toggles a host on every tap, so tapping the active mode would fold it; that collapse is answered
-     * by pulsing the host's flag false→true, whose rising edge re-expands it.
-     * The mode is read live from the view model: AzNavRail keeps the first expandWhen lambda it sees,
-     * so one closing over a composition's editorUiState would go stale.
-     */
-    private val modeHostOpenPulse = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
-
-    private fun modeHostExpandWhen(hostId: String, mode: EditorMode, current: () -> EditorMode): () -> Boolean =
-        { current() == mode && modeHostOpenPulse[hostId] != false }
-
-    private fun modeHostOnExpandedChange(
-        hostId: String,
-        mode: EditorMode,
-        current: () -> EditorMode,
-    ): (Boolean) -> Unit = { expanded ->
-        if (!expanded && current() == mode) {
-            modeHostOpenPulse[hostId] = false
-            lifecycleScope.launch {
-                kotlinx.coroutines.delay(50)
-                modeHostOpenPulse[hostId] = true
-            }
-        }
-    }
-
     private fun ToolsScope.ConfigureRailItems(
         mainViewModel: MainViewModel,
         editorViewModel: EditorViewModel,
@@ -2659,7 +2610,6 @@ class MainActivity : AppCompatActivity() {
         overlayPicker: androidx.activity.compose.ManagedActivityResultLauncher<PickVisualMediaRequest, android.net.Uri?>,
         backgroundPicker: androidx.activity.compose.ManagedActivityResultLauncher<PickVisualMediaRequest, android.net.Uri?>,
         editorUiState: EditorUiState,
-        railExpansion: Map<String, Boolean>,
         arUiState: ArUiState,
         strings: AppStrings,
         navItemColor: Color = Color.White,
@@ -2688,17 +2638,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         val isDesignMode = editorUiState.editorMode == EditorMode.DESIGN
-        // Design tools (stencil, invert, blend, outline, isolate) rewrite the design, so they work only
-        // in Design. The adjustment knobs (Adjust, Balance) stay available in every mode.
-        val designToolsDisabled = showLibrary || !isDesignMode
-        // railExpansion (param) is the per-host expansion restored from the project so the rail reopens
-        // as the user left it. Seeded into initiallyExpanded below; captured by onExpandedChange (manual
-        // toggles only). Each mode folder's expandWhen opens it while that mode is active.
-        //
-        // Items are always registered with AzNavRail, but disabled on the library screen so they're
-        // non-interactive there. The former if (!showLibrary) gate that removed items from the rail
-        // prevented proj.save (and all other editor items) from being tappable, making the save dialog
-        // unreachable even when a project was open.
+        // The Edit tools all act on the picture, so without one there is nothing for them to do.
+        val noPicture = editorUiState.design == null
+
+        // Items are always registered, and disabled on the library screen so the Tools menu leaves
+        // them out there.
 
         // 1. DESIGN (TOP) — the layer workspace itself, promoted to the top slot Open used to
         // occupy. Tapping it routes straight into DESIGN mode (opacity/brightness/contrast/
@@ -2757,26 +2701,32 @@ class MainActivity : AppCompatActivity() {
             )
             azRailSubItem(
                 id = "design.adjust", hostId = railHostOf("design.adjust"), text = navStrings.adjust,
+                disabled = noPicture,
                 onClick = { editorViewModel.onAdjustClicked() },
             )
             azRailSubItem(
                 id = "design.balance", hostId = railHostOf("design.balance"), text = navStrings.balance,
+                disabled = noPicture,
                 onClick = { editorViewModel.onBalanceClicked() },
             )
             azRailSubItem(
                 id = "design.invert", hostId = railHostOf("design.invert"), text = navStrings.invert,
+                disabled = noPicture,
                 onClick = { editorViewModel.onToggleInvert() },
             )
             azRailSubItem(
                 id = "design.blend", hostId = railHostOf("design.blend"), text = navStrings.blend,
+                disabled = noPicture,
                 onClick = { editorViewModel.onCycleBlendMode() },
             )
             azRailSubItem(
                 id = "design.outline", hostId = railHostOf("design.outline"), text = navStrings.outline,
+                disabled = noPicture,
                 onClick = { editorViewModel.onToggleOutline() },
             )
             azRailSubItem(
                 id = "design.isolate", hostId = railHostOf("design.isolate"), text = navStrings.isolate,
+                disabled = noPicture,
                 onClick = { editorViewModel.onToggleSubjectIsolation() },
             )
             // Layer.isImageLocked gates whether taps/gestures reach the design image at all (see
@@ -2785,6 +2735,7 @@ class MainActivity : AppCompatActivity() {
             // rail entry, so it could never actually be reached from the UI.
             azRailSubItem(
                 id = "design.lock", hostId = railHostOf("design.lock"), text = strings.editor.lock,
+                disabled = noPicture,
                 onClick = { editorViewModel.toggleImageLock() },
             )
 
@@ -2794,7 +2745,6 @@ class MainActivity : AppCompatActivity() {
             // container folder has been removed; the modes were lifted out of it). Tapping a mode
             // navigates into it via `route`; the mode's TOOLS are registered only while it is active,
             // and expandWhen opens the folder on entry so those tools are reachable. Each mode's
-            // expansion is persisted per-host via onExpandedChange, matching the Design folder above.
             // ARCore is no longer the reachability gate: unsupported devices use the standalone
             // CameraX + SphereSLAM wall tracker.
             val showArModeEntry = true
@@ -3121,32 +3071,18 @@ class MainActivity : AppCompatActivity() {
                 disabled = showLibrary,
                 onClick = { showSettings = false; showSaveDialog = true },
             )
-            // Why Export can't act, when it can't (standalone AR has no mode-preview export, and the
-            // backend may still be resolving). The item stays on the rail and tapping it says why,
-            // rather than vanishing or exporting something other than the mode's screenshot.
-            val exportBlockedReason: Int? =
-                if (editorUiState.editorMode == EditorMode.AR && !arRailPolicy.modePreviewExportAvailable) {
-                    arRailPolicy.exportDisabledReason
-                } else {
-                    null
-                }
+            // Export is left out where it cannot work: AR without a mode-preview export (standalone, or
+            // the backend still resolving) or without the camera, which leaves no frame to read back.
+            val exportUnavailable = editorUiState.editorMode == EditorMode.AR &&
+                (!arRailPolicy.modePreviewExportAvailable || !hasCameraPermission)
             azRailSubItem(
                 id = "proj.export",
                 hostId = railHostOf("proj.export"),
                 text = navStrings.export,
-                disabled = showLibrary,
-                onClick = {
-                    // Export is mode-dispatched by the caller so it has access to the CameraX
-                    // controller (Overlay stills) and a coroutine scope (AR/Overlay both suspend on
-                    // asynchronous captures). Standalone AR is blocked here until CameraX + GL can
-                    // be composited; silently exporting "layers only" would violate the rail action's
-                    // documented mode-screenshot contract.
-                    if (exportBlockedReason != null) {
-                        com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(exportBlockedReason), long = true)
-                    } else {
-                        onExportRequested()
-                    }
-                },
+                disabled = showLibrary || exportUnavailable,
+                // Mode-dispatched by the caller, which has the CameraX controller (Overlay stills)
+                // and a coroutine scope (AR and Overlay capture asynchronously).
+                onClick = onExportRequested,
             )
             azRailSubItem(
                 id = "proj.load",
@@ -3215,6 +3151,19 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+
+/**
+ * Navigates to [route] in place of the current destination. The back stack stays one deep: the modes
+ * are not a history to walk back through, and a deeper stack turns on NavHost's own Back handler,
+ * which takes Back away from the freeze lock, the capture cancel and the return to the Library.
+ */
+private fun NavController.replaceWith(route: String) {
+    val current = currentDestination?.route
+    navigate(route) {
+        if (current != route) current?.let { popUpTo(it) { inclusive = true } }
+        launchSingleTop = true
+    }
+}
 
 @Composable
 private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {
@@ -3989,7 +3938,10 @@ private fun EvalOverlay(
             androidx.compose.ui.graphics.Color.Yellow,
         )
         DiagnosticRow("FP pts", metrics.wallCount.toString(), androidx.compose.ui.graphics.Color.Green)
-        DiagnosticRow("Batt", "%.0fmA".format(metrics.batteryMa), androidx.compose.ui.graphics.Color.White)
+        // NaN is the device not reporting a current: there is no reading to show.
+        if (!metrics.batteryMa.isNaN()) {
+            DiagnosticRow("Batt", "%.0fmA".format(metrics.batteryMa), androidx.compose.ui.graphics.Color.White)
+        }
         androidx.compose.foundation.layout.Row {
             com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_log_start), onClick = onStartLog)
             com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_log_stop), onClick = onStopLog)

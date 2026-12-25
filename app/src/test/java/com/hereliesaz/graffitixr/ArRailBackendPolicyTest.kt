@@ -1,6 +1,6 @@
 package com.hereliesaz.graffitixr
 
-import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.common.model.ArUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,7 +21,6 @@ class ArRailBackendPolicyTest {
         assertFalse(p.doodleRailEnabled)
         assertFalse(p.coopCalibrationAvailable)
         assertFalse(p.modePreviewExportAvailable)
-        assertEquals(DesignR.string.rail_checking_ar_backend, p.exportDisabledReason)
     }
 
     @Test
@@ -37,7 +36,6 @@ class ArRailBackendPolicyTest {
         assertTrue(p.doodleRailEnabled)
         assertTrue(p.coopCalibrationAvailable)
         assertTrue(p.modePreviewExportAvailable)
-        assertNull(p.exportDisabledReason)
     }
 
     @Test
@@ -54,7 +52,6 @@ class ArRailBackendPolicyTest {
         assertTrue(p.doodleRailEnabled)
         assertTrue(p.coopCalibrationAvailable)
         assertFalse(p.modePreviewExportAvailable)
-        assertEquals(DesignR.string.export_standalone_ar_unavailable, p.exportDisabledReason)
     }
 
     @Test
@@ -119,4 +116,16 @@ class ArRailBackendPolicyTest {
         assertFalse(coopHostReady(p, false, 100, true))
     }
 
+    @Test
+    fun `the saved Doodle is read from the backend that owns AR`() {
+        val arCore = ArUiState(isArCoreAvailabilityResolved = true, isArCoreAvailable = true)
+        assertEquals(false, backendHasDoodle(arCore, hasArCoreDoodle = false, hasSphereSlamTarget = true))
+        val standalone = ArUiState(
+            isArCoreAvailabilityResolved = true, isArCoreAvailable = false,
+            isSphereSlamAvailabilityResolved = true, isSphereSlamAvailable = true,
+        )
+        assertEquals(true, backendHasDoodle(standalone, hasArCoreDoodle = false, hasSphereSlamTarget = true))
+        // Unresolved: neither saved nor missing, so nothing is armed yet.
+        assertNull(backendHasDoodle(ArUiState(), hasArCoreDoodle = false, hasSphereSlamTarget = false))
+    }
 }

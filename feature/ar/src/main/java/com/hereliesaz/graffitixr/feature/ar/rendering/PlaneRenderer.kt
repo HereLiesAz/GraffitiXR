@@ -149,7 +149,12 @@ class PlaneRenderer : GlReleasable {
         GLES20.glUseProgram(planeProgram)
         GLES20.glDepthMask(false)
         GLES20.glEnable(GLES20.GL_BLEND)
-        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        // Alpha is accumulated separately so that drawing into PerceptionFbo's transparent buffer
+        // leaves premultiplied colour there, not colour blended twice.
+        GLES20.glBlendFuncSeparate(
+            GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+            GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+        )
 
         GLES20.glUniform1f(gridControlUniform, 1.0f)
         GLES20.glUniform1i(gridModeUniform, if (gridMode) 1 else 0)

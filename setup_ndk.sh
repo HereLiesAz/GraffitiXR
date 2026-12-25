@@ -35,24 +35,23 @@ if [ ! -x "$SDKMANAGER" ]; then
     chmod +x "$SDKMANAGER"
 fi
 
-# Default version, but can be overridden or ignored if user has something close
-NDK_VERSION="25.2.9519653"
+# The NDK releases are built with (AGP's default; no module sets ndkVersion). Keep .agents/environment.json in step.
+NDK_VERSION="28.2.13676358"
 CMAKE_VERSION="3.22.1"
 
 echo "Checking for NDK..."
-# `ls` on an existing-but-empty directory still exits 0, so check for actual contents rather
-# than mere existence of the directory.
-if [ -n "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null)" ]; then
-    echo "NDK detected. Skipping forced install to prevent version conflicts."
-    echo "Ensure your local.properties or build.gradle points to a valid NDK."
+# Feed sdkmanager's prompts from a process substitution, not `yes |`: when sdkmanager stops reading,
+# `yes` dies of SIGPIPE and pipefail would report 141 for an install that succeeded.
+if [ -f "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties" ]; then
+    echo "NDK $NDK_VERSION already installed."
 else
     echo "Installing NDK (version $NDK_VERSION)..."
-    yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;$NDK_VERSION"
+    "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;$NDK_VERSION" < <(yes)
 fi
 
 # CMake is an independent concern from the NDK: install it regardless of whether an NDK was
 # already present, since CMakeLists.txt requires it either way.
 echo "Installing CMake (version $CMAKE_VERSION)..."
-yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "cmake;$CMAKE_VERSION"
+"$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "cmake;$CMAKE_VERSION" < <(yes)
 
 exit 0

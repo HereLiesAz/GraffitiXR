@@ -444,10 +444,8 @@ data class GraffitiProject(
     val sphereSlamPaintGrid: String? = null,
     val sphereSlamGrownDoodle: WallFeatureMap? = null,
 
-    // Per-host AzNavRail expansion state (host id -> expanded), so the rail restores exactly as the
-    // user left it on reopen. Defaulted for back-compat with projects saved before this field
-    // existed. Populated live via onRailHostExpansionChanged (EditorViewModel, wired from
-    // MainActivity) whenever the rail's expansion state changes.
+    // Per-host expansion of the removed navigation rail (host id -> expanded). Nothing reads or writes
+    // it now; kept so projects saved by older builds round-trip.
     val railExpansion: Map<String, Boolean> = emptyMap()
 )
 

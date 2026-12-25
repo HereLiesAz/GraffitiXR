@@ -28,6 +28,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // The non-Robolectric socket tests reach android.util.Log.
+            isReturnDefaultValues = true
         }
     }
 }
@@ -39,6 +41,11 @@ dependencies {
     implementation(libs.kotlinx.serialization.cbor)
     implementation("javax.inject:javax.inject:1")
     testImplementation(libs.junit)
+    // Tests construct Layer/LayerProps, whose BlendMode and Offset parameters are Compose value
+    // classes. Without them on this classpath the tests compile against constructor signatures
+    // that do not exist and fail with NoSuchMethodError.
+    testImplementation(libs.androidx.compose.ui.graphics)
+    testImplementation(libs.androidx.compose.ui.geometry)
     testImplementation(libs.robolectric)
 }
 

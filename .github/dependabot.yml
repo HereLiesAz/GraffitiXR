@@ -42,6 +42,10 @@ updates:
       netty:
         patterns:
           - "io.netty*"
+      # bcprov/bcpkix/bcutil are pinned together in the root build.gradle.kts and must move together.
+      bouncycastle:
+        patterns:
+          - "org.bouncycastle*"
       kotlin:
         patterns:
           - "org.jetbrains.kotlin*"

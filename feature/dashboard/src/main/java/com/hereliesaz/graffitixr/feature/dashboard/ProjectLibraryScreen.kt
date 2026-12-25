@@ -73,10 +73,9 @@ fun ProjectLibraryScreen(
     // language or handedness before creating a project had no way to change either. Defaults to a
     // no-op so existing previews/tests that don't care about Settings don't need to supply it.
     onOpenSettings: () -> Unit = {},
-    // Set when a just-attempted import failed (corrupt file, wrong type, etc). Surfaced once as a
-    // Toast, matching this codebase's existing pattern for reporting async failures to the user
-    // (see EditorViewModel's Toast usage), then cleared via onDismissImportError so it doesn't
-    // re-fire on the next recomposition.
+    // Set when a just-attempted import failed (corrupt file, wrong type, etc). Surfaced once as an
+    // error HUD message, then cleared via onDismissImportError so it doesn't re-fire on the next
+    // recomposition.
     importErrorMessage: String? = null,
     onDismissImportError: () -> Unit = {}
 ) {
@@ -89,7 +88,7 @@ fun ProjectLibraryScreen(
     val context = LocalContext.current
     LaunchedEffect(importErrorMessage) {
         if (importErrorMessage != null) {
-            com.hereliesaz.graffitixr.design.feedback.HudMessages.show(importErrorMessage, long = true)
+            com.hereliesaz.graffitixr.design.feedback.HudMessages.show(importErrorMessage, long = true, error = true)
             onDismissImportError()
         }
     }

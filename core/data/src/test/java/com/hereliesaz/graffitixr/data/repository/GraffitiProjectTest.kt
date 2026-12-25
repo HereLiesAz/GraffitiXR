@@ -21,6 +21,7 @@ class GraffitiProjectTest {
         prettyPrint = true 
         ignoreUnknownKeys = true 
         encodeDefaults = true
+        allowSpecialFloatingPointValues = true
     }
 
     @Before
@@ -50,19 +51,31 @@ class GraffitiProjectTest {
                     isImageLocked = true
                 )
             ),
-            doodleDataPath = "/path/to/doodle"
+            doodleDataPath = "/path/to/doodle",
+            backgroundImageUri = mockUri,
+            thumbnailUri = mockUri,
+            doodleImageUris = listOf(mockUri),
+            cleanWallUri = mockUri,
+            drawingPaths = listOf(listOf(1f to 2f)),
+            progressPercentage = 0.5f,
+            evolutionImageUris = listOf(mockUri),
+            gpsData = com.hereliesaz.graffitixr.common.model.GpsData(1.0, 2.0, 3.0, Float.NaN, 4L),
+            modeAdjustments = mapOf("AR" to com.hereliesaz.graffitixr.common.model.ModeAdjustment(scale = 2f)),
+            doodleIntrinsics = listOf(500f, 500f, 320f, 240f),
+            doodleCaptureRotationDeg = 90,
+            arDesignHalfWidthM = 1.5f,
+            wallWidthMeters = 3f,
+            surfaceOutline = listOf(0f, 0f, 1f, 0f, 1f, 1f),
+            paintGrid = "grid",
+            cloudAnchorId = "anchor",
         )
 
         assertEquals("test-id", project.id)
         assertEquals("Test Project", project.name)
         assertEquals(true, project.layers[0].isImageLocked)
 
-        // Full round-trip equality — the test name promised "preserves all fields" but only ever
-        // checked 4 of the class's ~30, so a regression in any OTHER field (there is no shortage:
-        // drawingPaths, gpsData, doodleIntrinsics, railExpansion, ...) went uncaught. GraffitiProject
-        // is a data class, so assertEquals against the whole object exercises every field at once;
-        // WallFeatureMap/Doodle (left at their null defaults here) have their own dedicated
-        // array-aware equals() overrides, covered separately by the tests below.
+        // Full round-trip equality against a project with a spread of non-default fields, encoded
+        // the way production encodes it. The nested array types are covered separately.
         val decoded = json.decodeFromString<GraffitiProject>(json.encodeToString(project))
         assertEquals(project, decoded)
     }

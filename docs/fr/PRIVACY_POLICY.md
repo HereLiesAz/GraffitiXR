@@ -1,6 +1,6 @@
 # Politique de Confidentialité de GraffitiXR
 
-**Dernière Mise à Jour :** 2026-10-19
+**Dernière Mise à Jour :** 2026-12-25
 
 HereLiesAZ a conçu l'application GraffitiXR comme une application à code source disponible (source-available) — voir le fichier LICENSE et docs/LICENSING.md du dépôt pour les conditions exactes. Ce SERVICE est fourni par HereLiesAZ gratuitement et est destiné à être utilisé tel quel.
 
@@ -12,15 +12,15 @@ Si vous choisissez d'utiliser notre Service, vous acceptez la collecte et l'util
 
 Pour une meilleure expérience lors de l'utilisation de notre Service, nous pouvons vous demander de nous fournir certaines informations personnellement identifiables, y compris, mais sans s'y limiter :
 
-*   **Données de la Caméra :** L'application nécessite l'accès à la caméra de votre appareil pour afficher la vue de Réalité Augmentée (AR), le mode Superposition, et pour capturer des images pour les cibles de projet. Les données de la caméra sont traitées localement sur votre appareil et ne sont pas transmises à nos serveurs, sauf si vous choisissez explicitement de partager un fichier de projet.
+*   **Données de la Caméra :** L'application nécessite l'accès à la caméra de votre appareil pour afficher la vue de Réalité Augmentée (AR), le mode Superposition, et pour capturer des images pour les cibles de projet. Les données de la caméra sont traitées localement sur votre appareil et ne sont pas transmises à nos serveurs, sauf si vous choisissez explicitement de partager un fichier de projet. En mode RA, Google intervient dans deux cas : ARCore traite les données de la caméra pour suivre l'appareil, et les Cloud Anchors envoient à Google des données de caractéristiques visuelles de votre mur (voir « Cloud Anchors » ci-dessous).
 *   **Stockage / Photos :** L'application ne demande aucune autorisation de stockage. Les images que vous ajoutez passent par le sélecteur de photos ou de fichiers du système Android, qui ne donne à l'application accès qu'au fichier que vous choisissez. Les projets sont enregistrés dans le stockage privé de l'application, et les images exportées dans la galerie photo de votre appareil.
 *   **Données de Localisation (Optionnel) :** L'application ne demande l'autorisation de localisation que lorsque vous commencez à capturer une cible AR. Si vous l'accordez, l'enregistrement de capture de cette cible conserve l'endroit où elle a été prise (latitude, longitude, altitude et précision). Il est enregistré localement dans le fichier du projet et ne quitte votre appareil que si vous partagez ou exportez vous-même ce fichier de projet. Link (partager une session avec un second appareil) ne l'envoie jamais : l'autre appareil reçoit le projet sans aucune localisation.
 
-## Rapports de Plantage (Opt-In)
+## Rapports de Plantage
 
-Par défaut, rien concernant un plantage ne quitte votre appareil. Si l'application plante ou se remet d'une erreur interne, un rapport est écrit dans un fichier local et temporaire sur votre appareil, afin que l'application puisse vous afficher un avis « la dernière session a planté » la prochaine fois que vous l'ouvrez — ce fichier ne quitte jamais l'appareil de lui-même.
+L'application publiée n'envoie jamais de rapport de plantage. Si elle plante ou se remet d'une erreur interne, un rapport est écrit dans un fichier temporaire sur votre appareil et, à l'ouverture suivante, une boîte de dialogue propose **Partager le rapport**. Rien n'est envoyé si vous ne l'utilisez pas, et vous choisissez la destination (e-mail, messagerie, etc.).
 
-L'envoi de ce rapport est désactivé à moins que vous ne l'activiez vous-même, dans **Paramètres > Rapports de plantage**. Si — et seulement si — vous avez activé cette option, l'application télécharge le rapport au prochain démarrage, en tant qu'**issue publique** sur le suivi des issues GitHub de ce projet (github.com/HereLiesAZ/GraffitiXR). Le rapport contient uniquement :
+Le rapport contient :
 
 *   si le plantage était fatal (l'application a été arrêtée) ou récupéré (intercepté, l'application a continué à fonctionner) ;
 *   la date et l'heure du plantage ;
@@ -29,7 +29,7 @@ L'envoi de ce rapport est désactivé à moins que vous ne l'activiez vous-même
 *   la pile d'appels (stack trace) de l'exception ; et
 *   jusqu'aux 1 000 dernières lignes de la sortie logcat propre à l'application (limitée au processus de cette application — pas les journaux système entiers).
 
-Comme le rapport est déposé en tant qu'issue publique GitHub, son contenu (y compris les informations sur l'appareil et les journaux ci-dessus) est visible par quiconque peut consulter le suivi des issues de ce projet. N'activez les rapports de plantage que si vous êtes à l'aise avec cela. Vous pouvez désactiver ce paramètre à tout moment, sans que cela n'affecte les plantages déjà survenus.
+Seules les versions de développement (debug) disposent en plus d'un envoi facultatif dans **Paramètres > Rapports de plantage** (désactivé par défaut, et nécessitant un jeton GitHub que vous saisissez vous-même). S'il est activé, le rapport est déposé comme **issue publique** sur github.com/HereLiesAz/GraffitiXR, visible par tous.
 
 ## Fournisseurs de Services
 
@@ -44,9 +44,17 @@ L'isolement du sujet (suppression de l'arrière-plan) utilise **U²-Net**, un mo
 
 Sur les appareils compatibles, le mode RA fonctionne avec **Services Google Play pour la RA (ARCore)**, fournis par Google LLC et régis par les [Règles de confidentialité de Google](https://policies.google.com/privacy). ARCore traite les images de la caméra et les données des capteurs de mouvement pour suivre l'appareil ; consultez les [exigences de confidentialité d'ARCore](https://developers.google.com/ar/develop/privacy-requirements) de Google pour savoir ce qu'il collecte. Sur les appareils sans ARCore, l'application utilise son propre suivi et ARCore n'intervient jamais.
 
+## Cloud Anchors
+
+Sur les appareils dont ARCore prend en charge les Cloud Anchors, une fois que vous avez marqué les bords de votre mur (**Contour de surface**) et que la RA dispose d'un ancrage fiable, l'application héberge un **Cloud Anchor** ARCore afin qu'une visite ultérieure replace les bords au même endroit. L'hébergement envoie à Google des données de caractéristiques visuelles de ce mur, tirées de l'image de la caméra. Quand vous rouvrez un projet ayant un ancrage hébergé, l'application demande à ARCore de le résoudre, ce qui envoie de nouveau des données visuelles de la caméra à Google.
+
+Cela se fait automatiquement : aucune demande de confirmation et aucun réglage. L'application demande que l'ancrage soit conservé 1 jour, ou 365 jours dans les versions dotées d'une clé d'API ARCore, et enregistre l'identifiant de l'ancrage dans le fichier du projet. Pour l'éviter, ne marquez pas les bords du mur. Voir les [exigences de confidentialité d'ARCore](https://developers.google.com/ar/develop/privacy-requirements) et les [Règles de confidentialité](https://policies.google.com/privacy) de Google.
+
 ## Mises à Jour
 
-L'application ne contacte jamais un serveur pour rechercher des mises à jour. L'écran Paramètres comporte une entrée « Ouvrir la page des versions » ; la toucher ouvre dans votre navigateur la page des versions GitHub de ce projet (github.com/HereLiesAz/GraffitiXR/releases), exactement comme si vous aviez suivi le lien vous-même. L'application elle-même n'envoie rien.
+L'application recherche une version plus récente à son démarrage, et aucun réglage ne permet de le désactiver. Une installation depuis Google Play interroge Google Play via son API de mise à jour intégrée. Toute autre installation demande à GitHub (api.github.com) la liste publique des versions de ce projet. La requête ne contient rien sur vos projets ; comme pour toute requête web, le serveur voit votre adresse IP. S'il existe une version plus récente, l'application affiche une boîte de dialogue, et rien n'est téléchargé ni installé sans que vous choisissiez d'y aller.
+
+L'écran Paramètres comporte aussi l'entrée **Ouvrir la page des versions**, qui ouvre github.com/HereLiesAz/GraffitiXR/releases dans votre navigateur.
 
 ## Sécurité
 
@@ -75,3 +83,5 @@ Si vous avez des questions ou des suggestions concernant notre Politique de Conf
 *Documentation mise à jour le 2026-09-04 : correction de « Open Source » en « à code source disponible » (voir LICENSE / docs/LICENSING.md). Mise à jour précédente : 2026-03-17.*
 
 *Documentation mise à jour le 2026-09-22 : correction de la section « Données de Journal », qui décrivait les données de plantage comme collectées automatiquement et sans consentement — en réalité, l'application nécessite une activation explicite (Paramètres > Rapports de plantage, désactivée par défaut) avant qu'un rapport de plantage ne quitte l'appareil, et le rapport est déposé en tant qu'issue publique GitHub, et non envoyé à « nos serveurs ». Une section dédiée a été ajoutée pour la vérification des mises à jour via l'API GitHub, précisant qu'elle est déclenchée par l'utilisateur (bouton « Vérifier les mises à jour » dans les Paramètres), et non automatique.*
+
+*Documentation mise à jour le 2026-12-25 : ajout de l'hébergement et de la résolution des Cloud Anchors ARCore ; correction des sections sur les mises à jour (l'application vérifie au démarrage) et les rapports de plantage (les versions publiées n'envoient jamais rien).*
