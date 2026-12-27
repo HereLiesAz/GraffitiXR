@@ -1257,7 +1257,7 @@ class ArRenderer(
     @Volatile
     private var lastCaptureRotationNeededDeg =
         com.hereliesaz.graffitixr.feature.ar.eval.EvalSampleLog.NOT_SAMPLED
-    private var isSurfaceCreated = false
+    @Volatile private var isSurfaceCreated = false
 
     private var lastPoseX = 0f
     private var lastPoseY = 0f
@@ -4703,6 +4703,25 @@ class ArRenderer(
      * session" in the result — callers care about that distinction here, but not for recording start/
      * stop, which is the only other [withLockedSession] caller.
      */
+    /**
+     * Binds the camera texture to [target] once this renderer holds it and the GL surface exists,
+     * waiting up to [timeoutMs]. The shared camera needs the texture before it is opened. Never call
+     * on the main or GL thread.
+     */
+    fun awaitCameraTexture(target: Session, timeoutMs: Long): Boolean {
+        val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs
+        while (true) {
+            val bound = sessionLock.withLock {
+                (isSurfaceCreated && session === target).also {
+                    if (it) target.setCameraTextureName(backgroundRenderer.textureId)
+                }
+            }
+            if (bound) return true
+            if (android.os.SystemClock.elapsedRealtime() >= deadline) return false
+            Thread.sleep(50)
+        }
+    }
+
     fun requestResume(timeoutMs: Long = 1500L): SessionLifecycleOutcome {
         val locked = try {
             sessionLock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)
