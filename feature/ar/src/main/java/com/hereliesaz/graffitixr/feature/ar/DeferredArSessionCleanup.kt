@@ -18,7 +18,6 @@ internal fun closeDetachedArSession(session: Session, wasResumed: Boolean) {
         }
     }
     try {
-        SharedCameraHost.release(session)
         session.close()
     } catch (e: Exception) {
         Timber.w(e, "AR session close during cleanup failed")
