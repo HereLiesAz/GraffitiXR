@@ -370,9 +370,3 @@ Fix every audit finding, each with a regression test where testable. Three agent
 ## Review
 
 All audit findings addressed except the owner decisions in the PR. `testDebugUnitTest`, `:app:assembleRelease` and the native host tests pass. Nothing run on a device.
-
-# Shared camera: settle auto exposure before ARCore (2026-12-27)
-- [x] `SharedCameraHost`: open camera, AE on, wait for convergence, then resume ARCore
-- [x] Off when dual-lens depth is on, in camera safe mode, or after a failure (plain ARCore)
-- [x] Release on pause and teardown; policy test; docs
-- [ ] Device check: exposure, torch, focus, fps change, background/return
