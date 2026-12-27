@@ -2601,6 +2601,9 @@ class ArViewModel @Inject constructor(
     // that may not work either.
     @Volatile private var forceSafeCameraConfig: Boolean = false
 
+    /** The shared camera would not open once: ARCore's own camera for the rest of this run. */
+    @Volatile private var sharedCameraFailed: Boolean = false
+
     // One-time dual-lens probe result: null = no verdict yet, true = the forced stereo config is in
     // force, tracks and yields depth (adopt it), false = no stereo config, or tracks without usable
     // depth (stay mono). A verdict is persisted via SettingsRepository.stereoCapability.
@@ -3150,7 +3153,16 @@ class ArViewModel @Inject constructor(
         Timber.i("ARDIAG initArSessionLocked: creating session")
         var created: Session? = null
         try {
-            val s = Session(context).also { created = it }
+            // Snapshot of the camera decision inputs; see the camera config selection below.
+            val safeConfigForced = forceSafeCameraConfig
+            val stereoUnstable = forcedStereoUnstable
+            val isStereoCapable = stereoCapable
+            val useStereo = isStereoCapable == true && !stereoUnstable && !safeConfigForced
+            // Shared camera: auto exposure settles before ARCore takes over (SharedCameraHost).
+            val useShared = SharedCameraHost.wanted(useStereo, safeConfigForced, sharedCameraFailed)
+            val s = (if (useShared) Session(context, EnumSet.of(Session.Feature.SHARED_CAMERA)) else Session(context))
+                .also { created = it }
+            if (useShared) SharedCameraHost.attach(context, s)
             val config = Config(s)
             // AUTO, except in safe mode. FIXED parks the lens at infinity, which is right for a
             // room-scale tracking app but wrong for this one: an artist works a wall at arm's length,
@@ -3221,10 +3233,6 @@ class ArViewModel @Inject constructor(
             // settings collectors and the dead-camera watchdog flip these flags on the main thread, so
             // reading each member at multiple points could see them change mid-init. One snapshot keeps
             // the whole session-build decision self-consistent (it's a per-session decision anyway).
-            val safeConfigForced = forceSafeCameraConfig
-            val stereoUnstable = forcedStereoUnstable
-            val isStereoCapable = stereoCapable
-            val useStereo = isStereoCapable == true && !stereoUnstable && !safeConfigForced
             var stereoActive = false
             var appliedFps: Int? = null
             if (useStereo) {
@@ -3300,7 +3308,12 @@ class ArViewModel @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "ARDIAG Failed to create ARCore session -> camera black")
             // A Session that was built but never adopted would leak, one per retry.
-            created?.takeIf { it !== session }?.let { runCatching { it.close() } }
+            created?.takeIf { it !== session }?.let {
+                // If this was a shared-camera session, the next attempt goes without it.
+                if (SharedCameraHost.of(it) != null) sharedCameraFailed = true
+                SharedCameraHost.release(it)
+                runCatching { it.close() }
+            }
             // Surface the failure instead of leaving the user on a frozen black AR screen.
             _isCameraInUseByAr.value = false
             _feedback.tryEmit(
@@ -3977,7 +3990,19 @@ class ArViewModel @Inject constructor(
      * `isSessionResumed` false with nothing visible and nothing retrying).
      */
     private fun resumeArSessionInternal() {
-        val s = session ?: return
+        var s = session ?: return
+        // A shared session needs its camera open before resume(). If it will not open, rebuild the
+        // session on ARCore's own camera for the rest of this run.
+        val shared = SharedCameraHost.of(s)
+        if (shared != null && !shared.open()) {
+            sharedCameraFailed = true
+            appendDiag("camera: shared camera unavailable — using ARCore's own")
+            if (renderer?.detachSessionBounded(1500L) == false) return
+            closeDetachedArSession(s, wasResumed = false)
+            session = null
+            initArSessionLocked(appContext)
+            s = session ?: return
+        }
         val r = renderer
         try {
             val outcome = r?.let { renderer -> retryOnLockTimeout { renderer.requestResume() } }
@@ -4013,6 +4038,7 @@ class ArViewModel @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Failed to resume ARCore session")
+            if (SharedCameraHost.of(s) != null) sharedCameraFailed = true
         }
     }
 
@@ -4032,9 +4058,11 @@ class ArViewModel @Inject constructor(
                 null, is SessionLifecycleOutcome.NoSession -> {
                     s.pause()
                     isSessionResumed = false
+                    SharedCameraHost.release(s)
                 }
                 is SessionLifecycleOutcome.Applied -> {
                     isSessionResumed = false
+                    SharedCameraHost.release(s)
                 }
                 is SessionLifecycleOutcome.LockTimeout -> {
                     Timber.e(
