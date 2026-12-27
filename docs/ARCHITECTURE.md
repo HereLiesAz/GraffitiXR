@@ -258,3 +258,7 @@ results are shared both ways; v6 added the shared `Layer` fields `isStencil`, `s
 `stencilDark`, because an older peer drops them and would show the artwork unstencilled while the host
 shows the stencil; v7 added the tripod stream (`VIDEO` host→guest, `VIDEO_WANT` guest→host); v8 writes the wall feature map's arrays as Base64; v9 added `Op.SurfaceOutline` (the artist's surface outline, metric and plane-local, so it crosses backends unconverted); v10 derives a separate HMAC key for each handshake proof, splits a large host edit (up to 64 MB) into `DELTA_CHUNK` frames, and has the host send `PING`s while it builds the bulk snapshot (the guest installs a snapshot off its socket read loop). See
 `docs/FEATURE_REFERENCE.md` §8.
+
+## AR camera ownership
+
+ARCore runs on the shared camera (`SharedCameraHost`): the app opens the camera, waits for auto exposure to settle, then `Session.resume()` takes over. No UI. The call order (texture, open, repeating request, `onActive`, resume, capture callback) follows Google's shared camera sample. ARCore's own camera is used instead when dual-lens depth is on, in camera safe mode, or after the shared camera fails to open. In shared mode ARCore cannot use a hardware depth sensor.
