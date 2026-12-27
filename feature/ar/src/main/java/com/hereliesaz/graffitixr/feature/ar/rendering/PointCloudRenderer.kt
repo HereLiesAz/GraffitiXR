@@ -186,7 +186,7 @@ class PointCloudRenderer : GlReleasable {
         Matrix.multiplyMM(mvpMatrix, 0, viewProj, 0, anchorModel, 0)
 
         GLES20.glUniformMatrix4fv(mvpMatrixHandle, 1, false, mvpMatrix, 0)
-        GLES20.glUniform1f(pointSizeHandle, 15.0f)
+        GLES20.glUniform1f(pointSizeHandle, POINT_SIZE_PX)
 
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vboId)
         GLES20.glVertexAttribPointer(positionHandle, 4, GLES20.GL_FLOAT, false, 16, 0)
@@ -212,5 +212,10 @@ class PointCloudRenderer : GlReleasable {
         if (program != 0) { GLES20.glDeleteProgram(program); program = 0 }
         if (vboId != 0) { GLES20.glDeleteBuffers(1, intArrayOf(vboId), 0); vboId = 0 }
         clear()
+    }
+
+    companion object {
+        /** Side of each drawn point, in screen pixels. Kept small so the cloud does not cover the wall. */
+        internal const val POINT_SIZE_PX = 3f
     }
 }

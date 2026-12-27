@@ -123,7 +123,7 @@ class ArDebugRenderer : GlReleasable {
         Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
 
         GLES20.glUniformMatrix4fv(mvpMatrixHandle, 1, false, mvpMatrix, 0)
-        GLES20.glUniform1f(pointSizeHandle, 9.0f)
+        GLES20.glUniform1f(pointSizeHandle, POINT_SIZE_PX)
 
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vboId)
         GLES20.glVertexAttribPointer(positionHandle, 4, GLES20.GL_FLOAT, false, 16, 0)
@@ -148,5 +148,10 @@ class ArDebugRenderer : GlReleasable {
         }
         pointCount = 0
         lastCloudTimestampNs = 0L
+    }
+
+    companion object {
+        /** Side of each drawn point, in screen pixels. Kept small so the cloud does not cover the wall. */
+        internal const val POINT_SIZE_PX = 2f
     }
 }
