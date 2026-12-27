@@ -587,4 +587,6 @@
     <string name="tray_invert">Baligtarin</string>
     <string name="tray_lines">Mga linya</string>
     <string name="tray_grid">Grid</string>
+    <string name="stencil_layer_all">Lahat</string>
+    <string name="stencil_sheet_position">Sheet %1$d ng %2$d</string>
 </resources>

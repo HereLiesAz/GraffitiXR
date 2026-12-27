@@ -609,4 +609,6 @@
     <string name="tray_invert">Inverser</string>
     <string name="tray_lines">Lignes</string>
     <string name="tray_grid">Grille</string>
+    <string name="stencil_layer_all">Toutes</string>
+    <string name="stencil_sheet_position">Calque %1$d sur %2$d</string>
 </resources>

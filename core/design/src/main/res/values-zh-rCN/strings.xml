@@ -877,4 +877,6 @@
     <string name="tray_invert">反相</string>
     <string name="tray_lines">线条</string>
     <string name="tray_grid">网格</string>
+    <string name="stencil_layer_all">全部</string>
+    <string name="stencil_sheet_position">第 %1$d 层，共 %2$d 层</string>
 </resources>

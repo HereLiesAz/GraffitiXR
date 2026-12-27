@@ -878,4 +878,6 @@
     <string name="tray_invert">Инверсия</string>
     <string name="tray_lines">Линии</string>
     <string name="tray_grid">Сетка</string>
+    <string name="stencil_layer_all">Все</string>
+    <string name="stencil_sheet_position">Слой %1$d из %2$d</string>
 </resources>

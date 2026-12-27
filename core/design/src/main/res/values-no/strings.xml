@@ -873,4 +873,6 @@
     <string name="tray_invert">Inverter</string>
     <string name="tray_lines">Linjer</string>
     <string name="tray_grid">Rutenett</string>
+    <string name="stencil_layer_all">Alle</string>
+    <string name="stencil_sheet_position">Ark %1$d av %2$d</string>
 </resources>

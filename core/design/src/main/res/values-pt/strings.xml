@@ -873,4 +873,6 @@
     <string name="tray_invert">Inverter</string>
     <string name="tray_lines">Linhas</string>
     <string name="tray_grid">Grelha</string>
+    <string name="stencil_layer_all">Todas</string>
+    <string name="stencil_sheet_position">Camada %1$d de %2$d</string>
 </resources>

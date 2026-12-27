@@ -1153,6 +1153,38 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `viewing one sheet draws it alone and leaves saved visibility alone`() = runTest {
+        val base = mockk<Bitmap>(relaxed = true)
+        val mid = mockk<Bitmap>(relaxed = true)
+        val basePng = mockk<Uri>(relaxed = true)
+        val midPng = mockk<Uri>(relaxed = true)
+        every { Uri.parse("file://base.png") } returns basePng
+        every { Uri.parse("file://mid.png") } returns midPng
+        coEvery { ImageUtils.loadBitmapAsync(any(), basePng, any()) } returns base
+        coEvery { ImageUtils.loadBitmapAsync(any(), midPng, any()) } returns mid
+        io.mockk.mockkConstructor(android.graphics.Canvas::class)
+        val drawn = mutableListOf<Bitmap>()
+        every {
+            anyConstructed<android.graphics.Canvas>().drawBitmap(capture(drawn), any(), any<android.graphics.Rect>(), any())
+        } returns Unit
+        try {
+            openStencilProject()
+            drawn.clear()
+            viewModel.onSelectStencilSheet(1)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf(mid), drawn)
+            assertEquals(listOf(true, true), sheets().map { it.visible })
+
+            drawn.clear()
+            viewModel.onSelectStencilSheet(null)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf(base, mid), drawn)
+        } finally {
+            io.mockk.unmockkConstructor(android.graphics.Canvas::class)
+        }
+    }
+
+    @Test
     fun `placement opacity goes to the mode even with a sheet selected`() = runTest {
         openStencilProject()
         viewModel.setEditorMode(EditorMode.AR)
