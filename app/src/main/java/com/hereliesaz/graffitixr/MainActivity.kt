@@ -1406,11 +1406,22 @@ class MainActivity : AppCompatActivity() {
                         // Standalone (no-ARCore) tracking status and its actions — Copy Diagnostics,
                         // Recapture / New Target, the sweep hint — published by the overlay. Hidden
                         // while a confirmed target is still saving, so no second capture can start.
+                        // An imported stencil's layer row is the top row of the screen; what else sits at
+                        // the top starts below it.
+                        val layerSheets = editorUiState.design?.stencilSheets.orEmpty()
+                        var layerBarHeightPx by remember { mutableStateOf(0) }
+                        val showLayerBar = layerSheets.isNotEmpty() && !showLibrary && !showSettings &&
+                            !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
+                        val layerBarHeight =
+                            if (showLayerBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
+
                         if (
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
                             !mainUiState.isConfirmingDoodle
                         ) {
-                            com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUi(standaloneUiHost)
+                            Box(Modifier.fillMaxSize().padding(top = layerBarHeight)) {
+                                com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUi(standaloneUiHost)
+                            }
                         }
 
                         // The reactive guidance overlay (statuses, edges, per-mode goals declared in
@@ -1648,7 +1659,7 @@ class MainActivity : AppCompatActivity() {
                                 CameraPermissionDeniedBanner(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .padding(top = 16.dp)
+                                        .padding(top = 16.dp + layerBarHeight)
                                 )
                             }
 
@@ -1757,7 +1768,7 @@ class MainActivity : AppCompatActivity() {
                                     .align(Alignment.TopCenter)
                                     .fillMaxWidth()
                                     .onSizeChanged { hudStackHeightPx = it.height }
-                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp + layerBarHeight),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -1857,6 +1868,18 @@ class MainActivity : AppCompatActivity() {
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .padding(top = hudStackHeight + 8.dp),
+                                )
+                            }
+
+                            if (showLayerBar) {
+                                com.hereliesaz.graffitixr.design.convey.StencilLayerBar(
+                                    colors = layerSheets.map { it.color },
+                                    selected = editorUiState.selectedStencilSheet,
+                                    onSelect = { editorViewModel.onSelectStencilSheet(it) },
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 8.dp)
+                                        .onSizeChanged { layerBarHeightPx = it.height },
                                 )
                             }
 

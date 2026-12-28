@@ -1,6 +1,7 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainScreen.kt
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.common.model.shown
 import com.hereliesaz.graffitixr.design.components.checkerboard
 import androidx.compose.ui.graphics.drawscope.clipRect
 import android.graphics.Canvas
@@ -314,6 +315,8 @@ fun MainScreen(
                         // texture, while pan/scale/rotation stay geometric in the renderer.
                         LaunchedEffect(
                             standaloneDesign,
+                            uiState.soloSheetBitmap,
+                            uiState.selectedStencilSheet,
                             standaloneAdj?.brightness,
                             standaloneAdj?.contrast,
                             standaloneAdj?.saturation,
@@ -324,7 +327,7 @@ fun MainScreen(
                                 null
                             } else {
                                 withContext(Dispatchers.Default) {
-                                    compositeDesignForAr(standaloneDesign, standaloneAdj)
+                                    compositeDesignForAr(uiState.shown(standaloneDesign), standaloneAdj)
                                 }
                             }
                         }
@@ -639,14 +642,17 @@ fun MainScreen(
                                 listOf(it.brightness, it.contrast, it.saturation, it.opacity, it.isInverted)
                             }
                         }
-                        LaunchedEffect(visibleDesign, arUiState.isAnchorEstablished, arToneKey) {
+                        LaunchedEffect(
+                            visibleDesign, arUiState.isAnchorEstablished, arToneKey,
+                            uiState.soloSheetBitmap, uiState.selectedStencilSheet,
+                        ) {
                             if (!arUiState.isAnchorEstablished || visibleDesign == null) {
                                 rendererRef.value?.updateOverlayBitmap(null)
                                 return@LaunchedEffect
                             }
     
                             val composite = withContext(Dispatchers.Default) {
-                                compositeDesignForAr(visibleDesign, arOverlayAdj)
+                                compositeDesignForAr(uiState.shown(visibleDesign), arOverlayAdj)
                             }
                             rendererRef.value?.updateOverlayBitmap(composite)
                         }
@@ -963,7 +969,7 @@ fun MainScreen(
                             androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     }
             ) {
-                uiState.design?.takeIf { it.isVisible }?.let { layer ->
+                uiState.design?.takeIf { it.isVisible }?.let { uiState.shown(it) }?.let { layer ->
                     androidx.compose.runtime.key(layer.id) {
                         layer.bitmap?.let { displayBmp ->
                             val imageBitmap = remember(displayBmp) { displayBmp.asImageBitmap() }

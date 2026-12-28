@@ -873,4 +873,6 @@
     <string name="tray_invert">Invertieren</string>
     <string name="tray_lines">Linien</string>
     <string name="tray_grid">Raster</string>
+    <string name="stencil_layer_all">Alle</string>
+    <string name="stencil_sheet_position">Ebene %1$d von %2$d</string>
 </resources>

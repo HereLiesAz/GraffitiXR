@@ -1153,6 +1153,47 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `viewing one sheet draws it alone and leaves saved visibility alone`() = runTest {
+        val base = mockk<Bitmap>(relaxed = true)
+        val mid = mockk<Bitmap>(relaxed = true)
+        val basePng = mockk<Uri>(relaxed = true)
+        val midPng = mockk<Uri>(relaxed = true)
+        every { Uri.parse("file://base.png") } returns basePng
+        every { Uri.parse("file://mid.png") } returns midPng
+        coEvery { ImageUtils.loadBitmapAsync(any(), basePng, any()) } returns base
+        coEvery { ImageUtils.loadBitmapAsync(any(), midPng, any()) } returns mid
+        io.mockk.mockkConstructor(android.graphics.Canvas::class)
+        val drawn = mutableListOf<Bitmap>()
+        every {
+            anyConstructed<android.graphics.Canvas>().drawBitmap(capture(drawn), any(), any<android.graphics.Rect>(), any())
+        } returns Unit
+        try {
+            openStencilProject()
+            val full = viewModel.uiState.value.design?.bitmap
+            io.mockk.clearMocks(projectRepository, opEmitter, answers = false)
+            drawn.clear()
+            viewModel.onSelectStencilSheet(1)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf(mid), drawn)
+            assertEquals(listOf(true, true), sheets().map { it.visible })
+            // Looking is not editing: the design's own picture is untouched, nothing saved or sent.
+            assertTrue(viewModel.uiState.value.design?.bitmap === full)
+            assertNotNull(viewModel.uiState.value.soloSheetBitmap)
+            coVerify(exactly = 0) { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) }
+            coVerify(exactly = 0) { opEmitter.emit(any()) }
+
+            drawn.clear()
+            // All is the design's own picture again: nothing to redraw.
+            viewModel.onSelectStencilSheet(null)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(emptyList<Bitmap>(), drawn)
+            assertEquals(null, viewModel.uiState.value.soloSheetBitmap)
+        } finally {
+            io.mockk.unmockkConstructor(android.graphics.Canvas::class)
+        }
+    }
+
+    @Test
     fun `placement opacity goes to the mode even with a sheet selected`() = runTest {
         openStencilProject()
         viewModel.setEditorMode(EditorMode.AR)

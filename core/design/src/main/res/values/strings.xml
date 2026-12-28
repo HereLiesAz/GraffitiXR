@@ -953,4 +953,6 @@
     <string name="place_existing_redo">Capture again</string>
     <string name="place_progress">%1$s set. Your placement is kept.</string>
     <string name="delete_hold_hint">Hold \u2715 to delete</string>
+    <string name="stencil_layer_all">All</string>
+    <string name="stencil_sheet_position">Sheet %1$d of %2$d</string>
 </resources>

@@ -878,4 +878,6 @@
     <string name="tray_invert">Invertálás</string>
     <string name="tray_lines">Vonalak</string>
     <string name="tray_grid">Rács</string>
+    <string name="stencil_layer_all">Mind</string>
+    <string name="stencil_sheet_position">%1$d. réteg, összesen %2$d</string>
 </resources>

@@ -392,6 +392,7 @@ class EditorViewModel @Inject constructor(
                     if (isCurrentProject(project.id) && _uiState.value.design?.id == loaded.id) {
                         designSourceBitmap = source
                         updateDesign { it.copy(bitmap = shown) }
+                        renderSoloSheet()
                     }
                 }
             }
@@ -581,6 +582,8 @@ class EditorViewModel @Inject constructor(
         // The carried-over bitmap is only valid while the effect flags are unchanged; undoing an
         // effect toggle has to re-render from the source or the pixels contradict the flags.
         if (imageChanged) {
+            // The chosen sheet belonged to the picture being left.
+            onSelectStencilSheet(null)
             designEffectJob?.cancel()
             projectLoadJob?.cancel()
             designSourceBitmap = null
@@ -720,20 +723,28 @@ class EditorViewModel @Inject constructor(
      * its input rather than actually applying (null if every requested stage succeeded, or none
      * were requested).
      */
-    private suspend fun applyDesignEffects(source: Bitmap, design: Layer): EffectsResult =
-        effectMutex.withLock { renderDesignEffects(source, design) }
+    private suspend fun applyDesignEffects(source: Bitmap, design: Layer, only: Int? = null): EffectsResult =
+        effectMutex.withLock { renderDesignEffects(source, design, only) }
 
-    private suspend fun renderDesignEffects(source: Bitmap, design: Layer): EffectsResult {
+    /** [only] is the imported sheet being viewed alone, or null for every visible sheet. */
+    private suspend fun renderDesignEffects(source: Bitmap, design: Layer, only: Int?): EffectsResult {
         var out = source
         var failure: String? = null
         var stencilDark: Boolean? = null
         val sheets = mutableListOf<Pair<StencilSheetSource, Bitmap>>()
+        // What subject isolation reads: the visible sheets, so viewing one alone keeps the same cut-out.
+        var maskSheets: List<Pair<StencilSheetSource, Bitmap>> = emptyList()
         if (design.stencilSheets.isNotEmpty()) {
             sheetCache.retainOnly(design.stencilSheets.map { it.uri })
             var missing = false
             // No sheet needs more pixels than the composite it is drawn into.
             val maxDimension = maxOf(source.width, source.height).coerceIn(1, MAX_SHEET_DIMENSION)
-            for (sheet in design.stencilSheets.filter { it.visible }) {
+            val shown = design.stencilSheets.sheetsToShow(only)
+            val needed = if (design.isSubjectIsolated) {
+                design.stencilSheets.filter { it.visible || it in shown }
+            } else shown
+            val loaded = mutableListOf<Pair<StencilSheetSource, Bitmap>>()
+            for (sheet in needed) {
                 currentCoroutineContext().ensureActive()
                 // Sheets are decoded once: an adjustment slider re-composites on every move.
                 val bitmap = sheetCache[sheet.uri]
@@ -746,8 +757,10 @@ class EditorViewModel @Inject constructor(
                     missing = true
                     continue
                 }
-                sheets += sheet to bitmap
+                loaded += sheet to bitmap
             }
+            sheets += loaded.filter { it.first in shown }
+            maskSheets = loaded.filter { it.first.visible }.ifEmpty { sheets }
             // With no sheet loadable at all the picture stays; with every sheet hidden it is empty.
             if (sheets.isNotEmpty() || !missing) {
                 out = compositeSheets(source, sheets) { sheetPaint(it) }
@@ -755,7 +768,7 @@ class EditorViewModel @Inject constructor(
         }
         currentCoroutineContext().ensureActive()
         if (design.isSubjectIsolated) {
-            val isolated = if (sheets.isEmpty()) isolateCached(out) else isolateSheets(source, sheets, out)
+            val isolated = if (sheets.isEmpty()) isolateCached(out) else isolateSheets(source, maskSheets, out)
             if (isolated != null) out = isolated
             else failure = isolationFailureMessage
         }
@@ -879,6 +892,24 @@ class EditorViewModel @Inject constructor(
                 saveProject()
                 // Guests are shown pixels, not a pipeline, so ship the result rather than the flag.
                 emitDesignPixels(rendered)
+                renderSoloSheet()
+            }
+        }
+    }
+
+    private var soloSheetJob: kotlinx.coroutines.Job? = null
+
+    /** Draws the selected sheet alone into the view-only bitmap. Saves and sends nothing. */
+    private fun renderSoloSheet() {
+        soloSheetJob?.cancel()
+        val only = _uiState.value.selectedStencilSheet ?: return
+        val source = designSourceBitmap ?: return
+        val design = _uiState.value.design ?: return
+        soloSheetJob = viewModelScope.launch(dispatchers.default) {
+            val alone = applyDesignEffects(source, design, only).bitmap
+            withContext(dispatchers.main) {
+                if (_uiState.value.design?.id != design.id || _uiState.value.selectedStencilSheet != only) return@withContext
+                _uiState.update { it.copy(soloSheetBitmap = alone) }
             }
         }
     }
@@ -1640,11 +1671,20 @@ class EditorViewModel @Inject constructor(
 
     // ── Per-sheet adjustments (a .fux's layers) ───────────────────────────────
 
-    /** Points the adjustments panel at one imported stencil sheet, or (null) back at the whole design. */
+    /**
+     * Shows one imported stencil sheet alone and points the adjustments panel at it, or (null) goes back
+     * to every visible sheet and the whole design. Nothing saved changes.
+     */
     fun onSelectStencilSheet(index: Int?) {
         val sheets = _uiState.value.design?.stencilSheets.orEmpty()
         val next = index?.takeIf { it in sheets.indices }
-        _uiState.update { if (it.selectedStencilSheet == next) it else it.copy(selectedStencilSheet = next) }
+        if (next == _uiState.value.selectedStencilSheet) return
+        _uiState.update {
+            // Coming from All, whatever an earlier selection left behind is stale.
+            val keep = it.selectedStencilSheet != null && next != null
+            it.copy(selectedStencilSheet = next, soloSheetBitmap = it.soloSheetBitmap.takeIf { keep })
+        }
+        renderSoloSheet()
     }
 
     /**
@@ -2017,6 +2057,7 @@ class EditorViewModel @Inject constructor(
                         projectLoadJob?.cancel()
                         designEffectJob?.cancel()
                         designSourceBitmap = decoded
+                        onSelectStencilSheet(null)
                         updateDesign { d ->
                             d.copy(
                                 bitmap = decoded,

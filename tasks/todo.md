@@ -376,3 +376,7 @@ All audit findings addressed except the owner decisions in the PR. `testDebugUni
 - [x] Off when dual-lens depth is on, in camera safe mode, or after a failure (plain ARCore)
 - [x] Release on pause and teardown; policy test; docs
 - [ ] Device check: exposure, torch, focus, fps change, background/return
+
+# Stencil layer selector (2026-12-27)
+- [x] Square swatch row (All + numbered layers), view-only isolation, tests, docs, 15 locales
+- [ ] Device check: row placement against rail/readout, scrolling, co-op guest sees all layers
