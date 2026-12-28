@@ -41,9 +41,9 @@ data class Scribble(val glyphs: List<ScribbleGlyph>, val aspect: Float = 1f, val
  */
 object ScribbleGenerator {
 
-    /** Complexity cap — the marks want to be big, so fewer of them fit before it turns to mush. */
-    const val MAX_GLYPHS = 6
-    const val MIN_GLYPHS = 4
+    /** A jumble: many overlapping characters, so there are plenty of crossings and corners to hold on to. */
+    const val MAX_GLYPHS = 12
+    const val MIN_GLYPHS = 9
 
     /**
      * The characters worth drawing, best first. Not every character gives the tracker the same amount
@@ -64,6 +64,7 @@ object ScribbleGenerator {
      * drawn at random angles: an `M` turned over is a `W`, a `+` turned a little is an `x`, and the
      * round `O`/`o`, the bars `I`/`l`/`!` and the two cases of a letter are near enough alike. The
      * pool holds at most one of each group, so a scribble never asks for two of one shape.
+     * It must hold at least [MAX_GLYPHS] characters.
      */
     val LOOKALIKES: List<String> = listOf(
         "MWmwE3", "69", "nuU", "NZz2", "Ss5", "OoQ", "Il!", "Ppqdb", "Xx+", "Cc", "Vv", "Kk", "8B",
@@ -89,6 +90,9 @@ object ScribbleGenerator {
      * break up the grid so it doesn't read as a table, not enough to re-cluster.
      */
     private const val JITTER = 0.45f
+
+    /** How large a glyph may be, as a multiple of its grid cell; above 1, neighbours overlap. */
+    private const val OVERLAP = 1.6f
 
     /** Smallest and largest canvas aspect (width / height) the layout is asked to fit; outside it is clamped. */
     const val MIN_ASPECT = 0.25f
@@ -126,9 +130,8 @@ object ScribbleGenerator {
         val cellW = usableW / cols
         val cellH = usableH / rows
 
-        // A glyph may exceed its cell a little (marks touching still reads as one scribble, which is
-        // fine) but not so much that neighbours bury each other.
-        val maxSize = minOf(MAX_SIZE, minOf(cellW, cellH) * 1.15f)
+        // Glyphs spill well past their cells so neighbours cross: a jumble, not a table.
+        val maxSize = minOf(MAX_SIZE, minOf(cellW, cellH) * OVERLAP)
         val minSize = minOf(MIN_SIZE, maxSize * 0.75f)
 
         // Shuffle which cells get used so a count that doesn't fill the grid leaves its gaps in a random
@@ -162,8 +165,8 @@ object ScribbleGenerator {
     /** Radius of the biggest glyph footprint the silhouette layout starts from: half [MAX_SIZE]. */
     private const val START_RADIUS = MAX_SIZE / 2f
 
-    /** Glyph footprints are kept this far apart, as a multiple of their diameter, while there is room to. */
-    private const val SPACING = 0.8f
+    /** Glyph centres are kept this far apart, as a multiple of their diameter, while there is room to. */
+    private const val SPACING = 0.5f
 
     /** A glyph's footprint radius, as a share of the room it has: no more than this, so it stays clear of the edge. */
     private const val FILL_LOW = 0.75f

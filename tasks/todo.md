@@ -389,3 +389,14 @@ All audit findings addressed except the owner decisions in the PR. `testDebugUni
 - [ ] Side-by-side with other AR apps: waiting on screen recordings
 
 Review: report and six audits delivered in chat, not committed. No code changed.
+
+# ARCore image tracking fed by the teleological SLAM (2026-12-28, plan, not started)
+
+ARCore Augmented Images tracks frame to frame; the SLAM rewrites its target as paint goes on.
+
+- [ ] Gate first: only a trusted lock may grow the map or write a target (audit: a wrong lock teaches itself)
+- [ ] Target: the Doodle region rectified onto the wall plane from the trusted pose, with physical width
+- [ ] Database: original capture, latest, previous; all in the same wall coordinates
+- [ ] Refresh when paint progress has changed enough, built off the GL thread; low-quality images keep the old one
+- [ ] Feed the image pose into PoseFusion; SLAM keeps relocalization when the image is lost
+- [ ] Measure on device: time to lock vs today, and whether swapping the database hiccups tracking

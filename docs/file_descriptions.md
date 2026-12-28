@@ -29,7 +29,7 @@ This document lists key files in the repository and their purposes.
     (`ScribbleFit.subjectOf`: the opaque part of a cut-out, or what differs from a plain backdrop; specks dropped,
     small holes filled, sampled to a 24-cell-per-edge `SubjectMask`; none when the subject fills its box). With a
     mask, `ScribbleGenerator` keeps every glyph's whole footprint circle inside it: the biggest size at which
-    four to six fit apart, shrinking by a tenth until they do, and when even the smallest does not (a sliver,
+    nine to twelve overlapping glyphs fit, shrinking by a tenth until they do, and when even the smallest does not (a sliver,
     a speck) a pile on the deepest part of the subject, each as big as its spot allows. There is no layout
     outside the subject; small glyphs (`Scribble.thin`) are drawn in a thin typeface so they stay legible. Without
     a mask (no artwork, or a subject that fills its box) the old grid at the subject's aspect is used.
