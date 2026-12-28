@@ -392,7 +392,7 @@ class EditorViewModel @Inject constructor(
                     if (isCurrentProject(project.id) && _uiState.value.design?.id == loaded.id) {
                         designSourceBitmap = source
                         updateDesign { it.copy(bitmap = shown) }
-                        if (_uiState.value.selectedStencilSheet != null) recomputeDesignEffects()
+                        renderSoloSheet()
                     }
                 }
             }
@@ -582,6 +582,8 @@ class EditorViewModel @Inject constructor(
         // The carried-over bitmap is only valid while the effect flags are unchanged; undoing an
         // effect toggle has to re-render from the source or the pixels contradict the flags.
         if (imageChanged) {
+            // The chosen sheet belonged to the picture being left.
+            onSelectStencilSheet(null)
             designEffectJob?.cancel()
             projectLoadJob?.cancel()
             designSourceBitmap = null
@@ -877,14 +879,9 @@ class EditorViewModel @Inject constructor(
         val projectId = _uiState.value.projectId ?: return
         val design = _uiState.value.design ?: return
         designEffectJob?.cancel()
-        val only = _uiState.value.selectedStencilSheet
         designEffectJob = viewModelScope.launch(dispatchers.default) {
-            val effects = applyDesignEffects(source, design, only)
+            val effects = applyDesignEffects(source, design)
             val rendered = effects.bitmap
-            // Viewing one sheet is this device's business: peers still get every visible sheet.
-            val shared = if (only != null && design.stencilSheets.isNotEmpty() && opEmitter.hasSession()) {
-                applyDesignEffects(source, design).bitmap
-            } else rendered
             val failureMessage = effects.failure
             withContext(dispatchers.main) {
                 if (!isCurrentProject(projectId) || _uiState.value.design?.id != design.id) return@withContext
@@ -894,7 +891,25 @@ class EditorViewModel @Inject constructor(
                 }
                 saveProject()
                 // Guests are shown pixels, not a pipeline, so ship the result rather than the flag.
-                emitDesignPixels(shared)
+                emitDesignPixels(rendered)
+                renderSoloSheet()
+            }
+        }
+    }
+
+    private var soloSheetJob: kotlinx.coroutines.Job? = null
+
+    /** Draws the selected sheet alone into the view-only bitmap. Saves and sends nothing. */
+    private fun renderSoloSheet() {
+        soloSheetJob?.cancel()
+        val only = _uiState.value.selectedStencilSheet ?: return
+        val source = designSourceBitmap ?: return
+        val design = _uiState.value.design ?: return
+        soloSheetJob = viewModelScope.launch(dispatchers.default) {
+            val alone = applyDesignEffects(source, design, only).bitmap
+            withContext(dispatchers.main) {
+                if (_uiState.value.design?.id != design.id || _uiState.value.selectedStencilSheet != only) return@withContext
+                _uiState.update { it.copy(soloSheetBitmap = alone) }
             }
         }
     }
@@ -1664,8 +1679,12 @@ class EditorViewModel @Inject constructor(
         val sheets = _uiState.value.design?.stencilSheets.orEmpty()
         val next = index?.takeIf { it in sheets.indices }
         if (next == _uiState.value.selectedStencilSheet) return
-        _uiState.update { it.copy(selectedStencilSheet = next) }
-        recomputeDesignEffects()
+        _uiState.update {
+            // Coming from All, whatever an earlier selection left behind is stale.
+            val keep = it.selectedStencilSheet != null && next != null
+            it.copy(selectedStencilSheet = next, soloSheetBitmap = it.soloSheetBitmap.takeIf { keep })
+        }
+        renderSoloSheet()
     }
 
     /**
@@ -2038,6 +2057,7 @@ class EditorViewModel @Inject constructor(
                         projectLoadJob?.cancel()
                         designEffectJob?.cancel()
                         designSourceBitmap = decoded
+                        onSelectStencilSheet(null)
                         updateDesign { d ->
                             d.copy(
                                 bitmap = decoded,

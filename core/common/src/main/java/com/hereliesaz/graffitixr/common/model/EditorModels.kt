@@ -250,6 +250,11 @@ data class EditorUiState(
      * design has imported sheets; moving, scaling and rotating always apply to every sheet.
      */
     val selectedStencilSheet: Int? = null,
+    /**
+     * The selected sheet drawn alone, for this screen only. The design's own bitmap stays the full
+     * composite: the AR guide, saving, the thumbnail, export and co-op read that, never this.
+     */
+    val soloSheetBitmap: Bitmap? = null,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
     val paintTrayRequested: Boolean = false,
     /** Bumped on every touch in Paint so the tray's idle timer restarts. */

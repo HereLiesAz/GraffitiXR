@@ -24,4 +24,10 @@ class StencilSheetViewTest {
     fun `a sheet that is not there falls back to all`() {
         assertEquals(listOf("a", "c"), sheets.sheetsToShow(7).map { it.name })
     }
+
+    @Test
+    fun `the screen shows the whole design when All is chosen`() {
+        val design = Layer(id = "d", name = "d")
+        assertEquals(design, EditorUiState(design = design).shown(design))
+    }
 }

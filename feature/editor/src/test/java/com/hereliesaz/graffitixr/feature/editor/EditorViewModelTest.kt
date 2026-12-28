@@ -1169,16 +1169,25 @@ class EditorViewModelTest {
         } returns Unit
         try {
             openStencilProject()
+            val full = viewModel.uiState.value.design?.bitmap
+            io.mockk.clearMocks(projectRepository, opEmitter, answers = false)
             drawn.clear()
             viewModel.onSelectStencilSheet(1)
             testDispatcher.scheduler.advanceUntilIdle()
             assertEquals(listOf(mid), drawn)
             assertEquals(listOf(true, true), sheets().map { it.visible })
+            // Looking is not editing: the design's own picture is untouched, nothing saved or sent.
+            assertTrue(viewModel.uiState.value.design?.bitmap === full)
+            assertNotNull(viewModel.uiState.value.soloSheetBitmap)
+            coVerify(exactly = 0) { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) }
+            coVerify(exactly = 0) { opEmitter.emit(any()) }
 
             drawn.clear()
+            // All is the design's own picture again: nothing to redraw.
             viewModel.onSelectStencilSheet(null)
             testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals(listOf(base, mid), drawn)
+            assertEquals(emptyList<Bitmap>(), drawn)
+            assertEquals(null, viewModel.uiState.value.soloSheetBitmap)
         } finally {
             io.mockk.unmockkConstructor(android.graphics.Canvas::class)
         }
