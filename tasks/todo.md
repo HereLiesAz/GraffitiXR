@@ -380,3 +380,29 @@ All audit findings addressed except the owner decisions in the PR. `testDebugUni
 # Stencil layer selector (2026-12-27)
 - [x] Square swatch row (All + numbered layers), view-only isolation, tests, docs, 15 locales
 - [ ] Device check: row placement against rail/readout, scrolling, co-op guest sees all layers
+
+# Full audit (2026-12-28)
+- [x] Wave 1: Glee on AR paths; Glee on teleological SLAM; research on AR projection apps
+- [x] Wave 2: Glee on artist needs vs promises; Glee on editor/data/co-op; Glee on security/release/tests/docs
+- [x] Verify the severe findings myself
+- [x] Report; no fixes until asked
+- [ ] Side-by-side with other AR apps: waiting on screen recordings
+
+Review: report and six audits delivered in chat, not committed. No code changed.
+
+# ARCore image tracking fed by the teleological SLAM (2026-12-28, approved)
+
+The engine keeps no changing image: the map is 3D points + descriptors (Doodle, grown rows, paint marks),
+corroboration counts and the paint grid. So the target is composed from pixels:
+
+- Base: the capture photo, flattened onto the wall plane (doodle frame), known physical width.
+- Update: only the paint-grid cells that read painted take pixels from the live frame, warped by the
+  SLAM's own PnP pose, and only on a lock that passes `growTrusted`. Never register from ARCore's image
+  pose (feedback loop, drift). Unpainted cells, hands and ladders never overwrite the base.
+- Capture-camera doodle frame only (not the standalone page frame).
+
+- [ ] Native target composer + host tests
+- [ ] Engine state, revision number, JNI export
+- [ ] ARCore Augmented Images database (original + latest), built off the GL thread; low quality keeps the old one
+- [ ] Image pose into PoseFusion as a second source; SLAM relocalizes when the image is lost
+- [ ] Device measurement: time to lock, hiccup on database swap

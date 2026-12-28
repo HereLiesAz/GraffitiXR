@@ -17,3 +17,6 @@
 - A scripted edit must search for its end marker AFTER its start index (`s.index(end, start)`). A marker that also appears earlier in the file made the slice run backwards and copied about 250 lines of `MainActivity.kt` twice ("Conflicting declarations", main build red). After any scripted edit, diff against the last good version and check the diff is the size you expect.
 - Emulator runs (any emulator-based CI job or test) are not approved: never run, trigger, read the logs of, debug or offer to fix them. Judge builds by compile, lint, unit-test and release workflows only.
 - Camera ownership changes (ARCore shared camera, session start) do not go on a mergeable PR until run on a phone; unit tests and a release build prove nothing about them. PR 2208 broke AR and was reverted.
+
+- 2026-12-28: When comparing another app's tracker with the teleological SLAM, say plainly whose limit is whose. The SLAM is built to survive paint over the Doodle; never imply otherwise by leaving the subject of "it will break" unclear.
+- The suggested Doodle is meant to be a dense, overlapping jumble of many characters.
