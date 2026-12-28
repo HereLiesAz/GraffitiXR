@@ -100,7 +100,7 @@ class ScribbleGeneratorTest {
     fun `the scribble is a jumble of many crossing characters`() {
         seeds.forEach { seed ->
             val g = ScribbleGenerator.generate(Random(seed)).glyphs
-            assertTrue("seed=$seed count=${g.size}", g.size >= 9)
+            assertTrue("seed=$seed count=${g.size}", g.size >= 10)
             val crossings = g.indices.sumOf { i -> (i + 1 until g.size).count { j -> ScribbleGenerator.overlaps(g[i], g[j]) } }
             assertTrue("seed=$seed only $crossings overlapping pairs", crossings >= g.size / 2)
         }
@@ -282,7 +282,7 @@ class ScribbleGeneratorTest {
     }
 
     @Test
-    fun `there is always a scribble of nine to twelve distinct glyphs, sized and spun`() {
+    fun `there is always a scribble of ten to twelve distinct glyphs, sized and spun`() {
         for (shape in shapes) for (seed in 0L until 100L) {
             val s = ScribbleGenerator.generate(Random(seed), aspect = shape.aspect, subject = shape.mask)
             assertTrue("${shape.name} count ${s.glyphs.size}", s.glyphs.size in ScribbleGenerator.MIN_GLYPHS..ScribbleGenerator.MAX_GLYPHS)

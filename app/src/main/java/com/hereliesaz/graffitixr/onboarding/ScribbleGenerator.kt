@@ -43,7 +43,7 @@ object ScribbleGenerator {
 
     /** A jumble: many overlapping characters, so there are plenty of crossings and corners to hold on to. */
     const val MAX_GLYPHS = 12
-    const val MIN_GLYPHS = 9
+    const val MIN_GLYPHS = 10
 
     /**
      * The characters worth drawing, best first. Not every character gives the tracker the same amount
@@ -132,7 +132,7 @@ object ScribbleGenerator {
 
         // Glyphs spill well past their cells so neighbours cross: a jumble, not a table.
         val maxSize = minOf(MAX_SIZE, minOf(cellW, cellH) * OVERLAP)
-        val minSize = minOf(MIN_SIZE, maxSize * 0.75f)
+        val minSize = maxSize * 0.85f
 
         // Shuffle which cells get used so a count that doesn't fill the grid leaves its gaps in a random
         // place rather than always the last row.
@@ -235,7 +235,9 @@ object ScribbleGenerator {
         val chars = GLYPH_POOL.shuffled(random)
         val glyphs = (0 until n).map { k ->
             val i = picks[k]
-            val rad = maxOf(radii[k] * (FILL_LOW + random.nextFloat() * (FILL_HIGH - FILL_LOW)), 0.3f * cell)
+            // Never below the usual smallest size where its spot has room for that.
+            val wanted = maxOf(radii[k] * (FILL_LOW + random.nextFloat() * (FILL_HIGH - FILL_LOW)), MIN_SIZE / 2f)
+            val rad = maxOf(minOf(wanted, depth[i]), 0.3f * cell)
             ScribbleGlyph(
                 char = chars[k],
                 cx = ix[i] / canvasW,
