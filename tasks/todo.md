@@ -390,13 +390,19 @@ All audit findings addressed except the owner decisions in the PR. `testDebugUni
 
 Review: report and six audits delivered in chat, not committed. No code changed.
 
-# ARCore image tracking fed by the teleological SLAM (2026-12-28, plan, not started)
+# ARCore image tracking fed by the teleological SLAM (2026-12-28, approved)
 
-ARCore Augmented Images tracks frame to frame; the SLAM rewrites its target as paint goes on.
+The engine keeps no changing image: the map is 3D points + descriptors (Doodle, grown rows, paint marks),
+corroboration counts and the paint grid. So the target is composed from pixels:
 
-- [ ] Gate first: only a trusted lock may grow the map or write a target (audit: a wrong lock teaches itself)
-- [ ] Target: the Doodle region rectified onto the wall plane from the trusted pose, with physical width
-- [ ] Database: original capture, latest, previous; all in the same wall coordinates
-- [ ] Refresh when paint progress has changed enough, built off the GL thread; low-quality images keep the old one
-- [ ] Feed the image pose into PoseFusion; SLAM keeps relocalization when the image is lost
-- [ ] Measure on device: time to lock vs today, and whether swapping the database hiccups tracking
+- Base: the capture photo, flattened onto the wall plane (doodle frame), known physical width.
+- Update: only the paint-grid cells that read painted take pixels from the live frame, warped by the
+  SLAM's own PnP pose, and only on a lock that passes `growTrusted`. Never register from ARCore's image
+  pose (feedback loop, drift). Unpainted cells, hands and ladders never overwrite the base.
+- Capture-camera doodle frame only (not the standalone page frame).
+
+- [ ] Native target composer + host tests
+- [ ] Engine state, revision number, JNI export
+- [ ] ARCore Augmented Images database (original + latest), built off the GL thread; low quality keeps the old one
+- [ ] Image pose into PoseFusion as a second source; SLAM relocalizes when the image is lost
+- [ ] Device measurement: time to lock, hiccup on database swap
