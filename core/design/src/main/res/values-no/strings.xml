@@ -936,4 +936,13 @@
     <string name="timelapse_no_space">Ikke nok lagringsplass til en intervallfilm</string>
     <string name="timelapse_failed">Kunne ikke lagre intervallfilmen</string>
     <string name="timelapse_empty">Ingen bilder ble tatt</string>
+    <string name="coach_turn">Snu deg sakte helt rundt.</string>
+    <string name="coach_build">Sveip til siden, gå så sakte i bue.</string>
+    <string name="coach_closer">Gå nærmere.</string>
+    <string name="coach_rise">Hev og senk telefonen.</string>
+    <string name="coach_aim">Pek tilbake på merkene dine.</string>
+    <string name="coach_match">Pek på de samme merkene som verten.</string>
+    <string name="coach_show">Vis skjermen til den andre telefonen.</string>
+    <string name="coach_approach">Gå nærmere den andre telefonen igjen.</string>
+    <string name="coach_scan">Pek kameraet mot koden på den andre telefonen.</string>
 </resources>

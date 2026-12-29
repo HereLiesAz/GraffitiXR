@@ -936,4 +936,13 @@
     <string name="timelapse_no_space">Armazenamento insuficiente para um time-lapse</string>
     <string name="timelapse_failed">Não foi possível salvar o time-lapse</string>
     <string name="timelapse_empty">Nenhum quadro gravado</string>
+    <string name="coach_turn">Gire devagar uma volta completa.</string>
+    <string name="coach_build">Varra de um lado ao outro e depois contorne.</string>
+    <string name="coach_closer">Chegue mais perto.</string>
+    <string name="coach_rise">Suba e desça o telefone.</string>
+    <string name="coach_aim">Aponte de novo para as suas marcas.</string>
+    <string name="coach_match">Aponte para as mesmas marcas do anfitrião.</string>
+    <string name="coach_show">Mostre sua tela ao outro telefone.</string>
+    <string name="coach_approach">Volte para perto do outro telefone.</string>
+    <string name="coach_scan">Aponte a câmera para o código no outro telefone.</string>
 </resources>

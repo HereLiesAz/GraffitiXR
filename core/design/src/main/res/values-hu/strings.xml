@@ -941,4 +941,13 @@
     <string name="timelapse_no_space">Nincs elég tárhely időzített videóhoz</string>
     <string name="timelapse_failed">Nem sikerült menteni az időzített videót</string>
     <string name="timelapse_empty">Nem rögzült képkocka</string>
+    <string name="coach_turn">Fordulj lassan teljesen körbe.</string>
+    <string name="coach_build">Söpörj oldalra, majd kerüld meg lassan.</string>
+    <string name="coach_closer">Menj közelebb.</string>
+    <string name="coach_rise">Emeld és engedd a telefont.</string>
+    <string name="coach_aim">Irányítsd vissza a jeleidre.</string>
+    <string name="coach_match">Célozd ugyanazokat a jeleket, mint a gazda.</string>
+    <string name="coach_show">Fordítsd a képernyőt a másik telefon felé.</string>
+    <string name="coach_approach">Menj vissza a másik telefon közelébe.</string>
+    <string name="coach_scan">Irányítsd a kamerát a másik telefon kódjára.</string>
 </resources>

@@ -940,4 +940,13 @@
     <string name="timelapse_no_space">存储空间不足，无法进行延时摄影</string>
     <string name="timelapse_failed">无法保存延时摄影</string>
     <string name="timelapse_empty">未录到任何画面</string>
+    <string name="coach_turn">慢慢转一整圈。</string>
+    <string name="coach_build">左右扫动，然后缓缓环绕。</string>
+    <string name="coach_closer">靠近一些。</string>
+    <string name="coach_rise">上下移动手机。</string>
+    <string name="coach_aim">重新对准你的标记。</string>
+    <string name="coach_match">对准与主机相同的标记。</string>
+    <string name="coach_show">把屏幕朝向另一部手机。</string>
+    <string name="coach_approach">回到另一部手机附近。</string>
+    <string name="coach_scan">将相机对准另一部手机上的二维码。</string>
 </resources>

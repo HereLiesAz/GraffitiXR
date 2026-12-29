@@ -1,6 +1,8 @@
 package com.hereliesaz.graffitixr.ui.coop
 
 import androidx.compose.foundation.Image
+import com.hereliesaz.graffitixr.CoachMotion
+import com.hereliesaz.graffitixr.MotionCoach
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import com.hereliesaz.graffitixr.design.components.GxrButton
@@ -41,6 +43,8 @@ fun CoopHostQrOverlay(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_scan_to_join), color = Color.White)
+            // Turn the screen to the other phone (MotionCoach.kt).
+            MotionCoach(CoachMotion.SHOW, figure = 96.dp)
             bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "link QR") }
             GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
         }

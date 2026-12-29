@@ -15,9 +15,11 @@ fun CoopJoinQrScannerOverlay(
         if (result.contents == null) onCancelled()
         else onScanned(result.contents)
     }
+    // The scanner is its own screen, so its instruction is the only tutorial it can carry.
+    val prompt = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coach_scan)
     LaunchedEffect(Unit) {
         val opts = ScanOptions().apply {
-            setPrompt("Scan host QR")
+            setPrompt(prompt)
             setBeepEnabled(false)
             setOrientationLocked(false)
         }

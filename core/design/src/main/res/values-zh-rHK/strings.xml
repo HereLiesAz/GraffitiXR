@@ -940,4 +940,13 @@
     <string name="timelapse_no_space">儲存空間不足，無法進行縮時攝影</string>
     <string name="timelapse_failed">無法儲存縮時影片</string>
     <string name="timelapse_empty">未有錄到任何畫面</string>
+    <string name="coach_turn">慢慢轉一整圈。</string>
+    <string name="coach_build">左右掃動，然後緩緩環繞。</string>
+    <string name="coach_closer">靠近一些。</string>
+    <string name="coach_rise">上下移動手機。</string>
+    <string name="coach_aim">重新對準你的標記。</string>
+    <string name="coach_match">對準與主機相同的標記。</string>
+    <string name="coach_show">將螢幕朝向另一部手機。</string>
+    <string name="coach_approach">回到另一部手機附近。</string>
+    <string name="coach_scan">將相機對準另一部手機上的二維碼。</string>
 </resources>

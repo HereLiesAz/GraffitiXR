@@ -941,4 +941,13 @@
     <string name="timelapse_no_space">Недостаточно места для таймлапса</string>
     <string name="timelapse_failed">Не удалось сохранить таймлапс</string>
     <string name="timelapse_empty">Кадры не записаны</string>
+    <string name="coach_turn">Медленно повернитесь на полный круг.</string>
+    <string name="coach_build">Проведите из стороны в сторону, затем обойдите по дуге.</string>
+    <string name="coach_closer">Подойдите ближе.</string>
+    <string name="coach_rise">Поднимайте и опускайте телефон.</string>
+    <string name="coach_aim">Снова наведите на свои метки.</string>
+    <string name="coach_match">Наведите на те же метки, что и ведущий.</string>
+    <string name="coach_show">Покажите экран другому телефону.</string>
+    <string name="coach_approach">Вернитесь ближе к другому телефону.</string>
+    <string name="coach_scan">Наведите камеру на код на другом телефоне.</string>
 </resources>

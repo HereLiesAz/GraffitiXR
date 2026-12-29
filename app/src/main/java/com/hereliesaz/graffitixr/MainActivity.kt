@@ -1945,19 +1945,17 @@ class MainActivity : AppCompatActivity() {
                                 coachMotion(
                                     busy = !hudVisible || closeUpProgress != null || arUiState.outline.active ||
                                         mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
-                                        mainUiState.isConfirmingDoodle,
+                                        mainUiState.isConfirmingDoodle || hostQr != null,
                                     arReady = arUiState.isArReady,
                                     tracking = arUiState.isScanning,
                                     searching = showDoodleSearch,
                                     anchored = arUiState.isAnchorEstablished,
                                     scanPhase = arUiState.scanPhase,
                                     splatCount = arUiState.splatCount,
+                                    guest = arUiState.coopRole == CoopRole.GUEST,
+                                    reconnecting = coopState is CoopSessionState.Reconnecting,
                                 )?.let { motion ->
-                                    MotionCoach(
-                                        motion = motion,
-                                        description = arUiState.scanHint ?: stringResource(DesignR.string.scan_hint_recover),
-                                        modifier = Modifier.align(Alignment.Center),
-                                    )
+                                    MotionCoach(motion, Modifier.align(Alignment.Center))
                                 }
                             }
 

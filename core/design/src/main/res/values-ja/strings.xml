@@ -941,4 +941,13 @@
     <string name="timelapse_no_space">タイムラプスに必要な空き容量がありません</string>
     <string name="timelapse_failed">タイムラプスを保存できませんでした</string>
     <string name="timelapse_empty">フレームは記録されませんでした</string>
+    <string name="coach_turn">ゆっくり一回りしてください。</string>
+    <string name="coach_build">左右に振ってから、ゆっくり回り込みます。</string>
+    <string name="coach_closer">近づいてください。</string>
+    <string name="coach_rise">端末を上下に動かします。</string>
+    <string name="coach_aim">目印にもう一度向けてください。</string>
+    <string name="coach_match">ホストと同じ目印に向けてください。</string>
+    <string name="coach_show">相手の端末に画面を向けてください。</string>
+    <string name="coach_approach">相手の端末の近くに戻ってください。</string>
+    <string name="coach_scan">相手の端末のコードにカメラを向けてください。</string>
 </resources>

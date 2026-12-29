@@ -940,4 +940,13 @@
     <string name="timelapse_no_space">Inte tillräckligt med utrymme för en intervallfilm</string>
     <string name="timelapse_failed">Det gick inte att spara intervallfilmen</string>
     <string name="timelapse_empty">Inga bildrutor spelades in</string>
+    <string name="coach_turn">Snurra sakta ett helt varv.</string>
+    <string name="coach_build">Svep i sidled, cirkla sedan sakta.</string>
+    <string name="coach_closer">Gå närmare.</string>
+    <string name="coach_rise">Höj och sänk telefonen.</string>
+    <string name="coach_aim">Rikta mot dina märken igen.</string>
+    <string name="coach_match">Rikta mot samma märken som värden.</string>
+    <string name="coach_show">Visa skärmen för den andra telefonen.</string>
+    <string name="coach_approach">Gå närmare den andra telefonen igen.</string>
+    <string name="coach_scan">Rikta kameran mot koden på den andra telefonen.</string>
 </resources>

@@ -936,4 +936,13 @@
     <string name="timelapse_no_space">Nicht genug Speicher für einen Zeitraffer</string>
     <string name="timelapse_failed">Zeitraffer konnte nicht gespeichert werden</string>
     <string name="timelapse_empty">Keine Bilder aufgenommen</string>
+    <string name="coach_turn">Dreh dich langsam ganz herum.</string>
+    <string name="coach_build">Schwenke seitwärts, dann langsam kreisen.</string>
+    <string name="coach_closer">Geh näher heran.</string>
+    <string name="coach_rise">Heb und senk das Handy.</string>
+    <string name="coach_aim">Richte es wieder auf deine Markierungen.</string>
+    <string name="coach_match">Ziele auf dieselben Markierungen wie der Host.</string>
+    <string name="coach_show">Zeig dem anderen Handy deinen Bildschirm.</string>
+    <string name="coach_approach">Geh wieder näher zum anderen Handy.</string>
+    <string name="coach_scan">Richte die Kamera auf den Code am anderen Handy.</string>
 </resources>

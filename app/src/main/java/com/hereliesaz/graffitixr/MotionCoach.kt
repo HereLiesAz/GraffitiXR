@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,35 +8,55 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.ScanPhase
+import com.hereliesaz.graffitixr.design.R as DesignR
+import com.hereliesaz.graffitixr.design.theme.HudPillShape
+import com.hereliesaz.graffitixr.design.theme.HudScrim
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** A way the artist should move the phone. */
-internal enum class CoachMotion(val millis: Int) {
+/** A way the artist should move the phone, with the one line that says so. */
+internal enum class CoachMotion(val millis: Int, @StringRes val instruction: Int) {
     /** Turn all the way round (the ambient scan). */
-    TURN(5000),
+    TURN(5000, DesignR.string.coach_turn),
 
     /** Two side-to-side arcs, then one wide slow orbit with a tilt, which gives depth something to measure. */
-    BUILD(10000),
-    CLOSER(2600),
-    RISE(3600),
+    BUILD(10000, DesignR.string.coach_build),
+    CLOSER(2600, DesignR.string.coach_closer),
+    RISE(3600, DesignR.string.coach_rise),
 
     /** Point back at the saved target. */
-    AIM(2600),
+    AIM(2600, DesignR.string.coach_aim),
+
+    /** Co-op guest: find the marks the host captured. */
+    MATCH(2600, DesignR.string.coach_match),
+
+    /** Co-op host: turn the code to the other phone. */
+    SHOW(3000, DesignR.string.coach_show),
+
+    /** Co-op, link lost: come back to the other phone, drawn standing still. */
+    APPROACH(2800, DesignR.string.coach_approach),
 }
 
 /**
@@ -50,8 +71,14 @@ internal fun coachMotion(
     anchored: Boolean,
     scanPhase: ScanPhase,
     splatCount: Int,
+    guest: Boolean = false,
+    reconnecting: Boolean = false,
 ): CoachMotion? = when {
-    busy || !arReady -> null
+    busy -> null
+    reconnecting -> CoachMotion.APPROACH
+    !arReady -> null
+    // A guest uses the host's map: the only thing to do is find the host's marks.
+    guest -> if (anchored && tracking && !searching) null else CoachMotion.MATCH
     searching || !tracking -> CoachMotion.AIM
     anchored -> null
     scanPhase == ScanPhase.AMBIENT -> CoachMotion.TURN
@@ -93,13 +120,15 @@ internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
         }
         CoachMotion.CLOSER -> PhonePose(z = 1.4f - 2.2f * arrive)
         CoachMotion.RISE -> PhonePose(y = -0.8f * wave, pitch = 25f * wave)
-        CoachMotion.AIM -> PhonePose(x = 0.9f * (1 - arrive), yaw = 70f * (1 - arrive))
+        CoachMotion.AIM, CoachMotion.MATCH -> PhonePose(x = 0.9f * (1 - arrive), yaw = 70f * (1 - arrive))
+        CoachMotion.SHOW -> PhonePose(yaw = 180f * arrive)
+        CoachMotion.APPROACH -> PhonePose(x = -1.4f + arrive, z = 0.8f * (1 - arrive))
     }
 }
 
-/** A line drawing of the phone, and only the phone, making [motion]. Takes no touches. */
+/** A line drawing of the phone, and only the phone, making [motion], over its instruction. Takes no touches. */
 @Composable
-internal fun MotionCoach(motion: CoachMotion, description: String, modifier: Modifier = Modifier) {
+internal fun MotionCoach(motion: CoachMotion, modifier: Modifier = Modifier, figure: Dp = 180.dp) {
     key(motion) {
         val t by rememberInfiniteTransition(label = "coach").animateFloat(
             initialValue = 0f,
@@ -107,11 +136,24 @@ internal fun MotionCoach(motion: CoachMotion, description: String, modifier: Mod
             animationSpec = infiniteRepeatable(tween(motion.millis, easing = LinearEasing), RepeatMode.Restart),
             label = "coach",
         )
-        Canvas(modifier.size(180.dp).semantics { contentDescription = description }) {
-            // Two fading echoes show which way it is going.
-            drawPhone(phonePose(motion, (t - 0.08f).coerceAtLeast(0f)), 0.12f)
-            drawPhone(phonePose(motion, (t - 0.04f).coerceAtLeast(0f)), 0.25f)
-            drawPhone(phonePose(motion, t), 1f)
+        Column(modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(Modifier.size(figure)) {
+                // The other phone, standing still.
+                if (motion == CoachMotion.APPROACH) drawPhone(PhonePose(x = 0.9f), 0.6f)
+                // Two fading echoes show which way it is going.
+                drawPhone(phonePose(motion, (t - 0.08f).coerceAtLeast(0f)), 0.12f)
+                drawPhone(phonePose(motion, (t - 0.04f).coerceAtLeast(0f)), 0.25f)
+                drawPhone(phonePose(motion, t), 1f)
+            }
+            Text(
+                text = stringResource(motion.instruction),
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .background(HudScrim, HudPillShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
         }
     }
 }

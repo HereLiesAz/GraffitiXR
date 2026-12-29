@@ -936,4 +936,13 @@
     <string name="timelapse_no_space">No hay espacio suficiente para un time-lapse</string>
     <string name="timelapse_failed">No se pudo guardar el time-lapse</string>
     <string name="timelapse_empty">No se grabaron fotogramas</string>
+    <string name="coach_turn">Gira despacio una vuelta completa.</string>
+    <string name="coach_build">Barre de lado a lado y luego rodea despacio.</string>
+    <string name="coach_closer">Acércate.</string>
+    <string name="coach_rise">Sube y baja el teléfono.</string>
+    <string name="coach_aim">Vuelve a apuntar a tus marcas.</string>
+    <string name="coach_match">Apunta a las mismas marcas que el anfitrión.</string>
+    <string name="coach_show">Muestra tu pantalla al otro teléfono.</string>
+    <string name="coach_approach">Vuelve a acercarte al otro teléfono.</string>
+    <string name="coach_scan">Apunta la cámara al código del otro teléfono.</string>
 </resources>

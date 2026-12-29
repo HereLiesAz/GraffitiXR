@@ -28,6 +28,16 @@ class MotionCoachTest {
     }
 
     @Test
+    fun `co-op guests look for the host's marks, and a dropped link calls them back`() {
+        fun guest(anchored: Boolean, reconnecting: Boolean = false) = coachMotion(
+            false, true, true, false, anchored, ScanPhase.WALL, 0, guest = true, reconnecting = reconnecting,
+        )
+        assertEquals(CoachMotion.MATCH, guest(anchored = false))
+        assertNull(guest(anchored = true))
+        assertEquals(CoachMotion.APPROACH, guest(anchored = true, reconnecting = true))
+    }
+
+    @Test
     fun `nothing moves when busy, locked or mapped`() {
         assertNull(motion(busy = true, searching = true))
         assertNull(motion(anchored = true))
