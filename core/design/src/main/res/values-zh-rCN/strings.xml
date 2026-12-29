@@ -932,4 +932,12 @@
     <string name="settings_shared_camera">共享相机（实验性）</string>
     <string name="settings_help_shared_camera">可在 AR 中调节曝光和手电筒亮度。会关闭深度传感器。切换后应用会重启。</string>
     <string name="camera_exposure">曝光</string>
+    <string name="timelapse">延时摄影</string>
+    <string name="timelapse_stop">停止延时摄影</string>
+    <string name="timelapse_indicator">延时摄影 %1$d</string>
+    <string name="timelapse_saved">延时摄影已保存到“Movies”</string>
+    <string name="timelapse_saved_low_storage">存储空间不足。延时摄影已保存到“Movies”</string>
+    <string name="timelapse_no_space">存储空间不足，无法进行延时摄影</string>
+    <string name="timelapse_failed">无法保存延时摄影</string>
+    <string name="timelapse_empty">未录到任何画面</string>
 </resources>

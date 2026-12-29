@@ -928,4 +928,12 @@
     <string name="settings_shared_camera">Fotocamera condivisa (sperimentale)</string>
     <string name="settings_help_shared_camera">Consente di regolare in AR esposizione e luminosità della torcia. Disattiva il sensore di profondità. Il cambio riavvia l’app.</string>
     <string name="camera_exposure">Esposizione</string>
+    <string name="timelapse">Time-lapse</string>
+    <string name="timelapse_stop">Ferma time-lapse</string>
+    <string name="timelapse_indicator">Time-lapse %1$d</string>
+    <string name="timelapse_saved">Time-lapse salvato in Film</string>
+    <string name="timelapse_saved_low_storage">Spazio in esaurimento. Time-lapse salvato in Film</string>
+    <string name="timelapse_no_space">Spazio insufficiente per un time-lapse</string>
+    <string name="timelapse_failed">Impossibile salvare il time-lapse</string>
+    <string name="timelapse_empty">Nessun fotogramma registrato</string>
 </resources>

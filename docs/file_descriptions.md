@@ -16,6 +16,10 @@ This document lists key files in the repository and their purposes.
 *   `MainActivity.kt`: Entry point. Holds `ArViewModel by viewModels()` for the `onResume`/`onPause` ARCore lifecycle and registers the Tools actions (`ConfigureRailItems`). Passes `arViewModel` and `onRendererCreated` into `MainScreen`.
 *   `StageChrome.kt`: The bottom chrome: the Picture · Place · Paint stage switch and the Tools sheet. See `UI_UX.md`.
 *   `ToolsScope.kt`: Collects the actions `ConfigureRailItems` registers, for `StageChrome` to render.
+*   `TimelapsePolicy.kt`: where Tools ▸ Time-lapse is offered (AR with ARCore, Overlay), when a
+    running session must end, and which message its result gets.
+*   `TimelapseUi.kt`: the recording indicator, and Overlay's frame source (the preview's bitmap, drawn
+    with the design layer into a Compose `GraphicsLayer`).
 *   `CloudAnchorConsent.kt` / `CloudAnchorGate.kt` / `CloudAnchorPrompt.kt`: ARCore Cloud Anchors are off
     until the artist allows them. The gate wraps the GL renderer and keeps the session's Cloud Anchor mode
     disabled; the prompt shows Google's disclosure once edges are marked; Settings > Privacy has the switch.
@@ -49,6 +53,11 @@ This document lists key files in the repository and their purposes.
 
 ### `:core:common`
 *   `common/model/UiState.kt`: Shared state data classes (`ArUiState`, `EditorUiState`, `GpsData`, `SensorData`).
+*   `common/timelapse/`: the time-lapse recorder. `TimelapseSession.kt` paces frames (one every 2 s)
+    and finalises on any stop; `TimelapseRecorder.kt` builds the app's instance;
+    `Mp4TimelapseSink.kt` encodes with the hardware H.264 encoder into a 30 fps MP4 under
+    Movies/GraffitiXR; `TimelapseMath.kt` (sizes, letterbox, timestamps, covered-camera test) and
+    `Yuv420.kt` (ARGB to encoder planes) are pure.
 *   `common/model/AnticipationSettings.kt`: Settings → Anticipation — the half-sphere resolution
     (distance, latitude, longitude, roll), aims per half-sphere, the view count, and the battery /
     heat / compute throttle weights.
@@ -248,6 +257,9 @@ the real (non-stub) tracker is packaged.
     intensity → edge-glow alpha / density → edge width mapping.
 *   `rendering/BackgroundRenderer.kt`: OpenGL ES shader that renders ARCore's `EXTERNAL_OES`
     camera texture full-screen.
+*   `rendering/TimelapseCapture.kt`: AR's time-lapse readback. Copies the framebuffer after the
+    camera and design are drawn, before the anchor border and debug layers, into a pixel buffer
+    object that is mapped on a later frame, so the GL thread does not wait on the GPU.
 *   `CameraPreview.kt`: shared CameraX preview for Overlay and standalone SphereSLAM AR, full
     screen (`FILL_CENTER`). CameraController hands that viewport to ImageAnalysis as a cropRect; the
     tracking analyzers ignore it and solve on the full frame, applying the crop only where the frame

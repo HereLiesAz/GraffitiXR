@@ -664,4 +664,12 @@
     <string name="settings_shared_camera">Caméra partagée (expérimental)</string>
     <string name="settings_help_shared_camera">Permet de régler en AR l’exposition et l’intensité de la lampe. Désactive le capteur de profondeur. Le changement redémarre l’application.</string>
     <string name="camera_exposure">Exposition</string>
+    <string name="timelapse">Accéléré</string>
+    <string name="timelapse_stop">Arrêter l\'accéléré</string>
+    <string name="timelapse_indicator">Accéléré %1$d</string>
+    <string name="timelapse_saved">Accéléré enregistré dans Films</string>
+    <string name="timelapse_saved_low_storage">Stockage faible. Accéléré enregistré dans Films</string>
+    <string name="timelapse_no_space">Espace insuffisant pour un accéléré</string>
+    <string name="timelapse_failed">Impossible d\'enregistrer l\'accéléré</string>
+    <string name="timelapse_empty">Aucune image enregistrée</string>
 </resources>

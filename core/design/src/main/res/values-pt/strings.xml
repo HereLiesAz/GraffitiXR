@@ -928,4 +928,12 @@
     <string name="settings_shared_camera">Câmera compartilhada (experimental)</string>
     <string name="settings_help_shared_camera">Permite ajustar no AR a exposição e o brilho da lanterna. Desativa o sensor de profundidade. Ao alternar, o app reinicia.</string>
     <string name="camera_exposure">Exposição</string>
+    <string name="timelapse">Time-lapse</string>
+    <string name="timelapse_stop">Parar time-lapse</string>
+    <string name="timelapse_indicator">Time-lapse %1$d</string>
+    <string name="timelapse_saved">Time-lapse salvo em Filmes</string>
+    <string name="timelapse_saved_low_storage">Pouco armazenamento. Time-lapse salvo em Filmes</string>
+    <string name="timelapse_no_space">Armazenamento insuficiente para um time-lapse</string>
+    <string name="timelapse_failed">Não foi possível salvar o time-lapse</string>
+    <string name="timelapse_empty">Nenhum quadro gravado</string>
 </resources>

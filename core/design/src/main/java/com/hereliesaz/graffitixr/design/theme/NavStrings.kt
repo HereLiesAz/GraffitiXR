@@ -113,6 +113,8 @@ fun rememberNavStrings(): NavStrings {
         outlineArea = stringResource(R.string.outline_area),
         outlinePlaceCd = stringResource(R.string.outline_place_cd),
         gyro = stringResource(R.string.nav_gyro),
+        timelapse = stringResource(R.string.timelapse),
+        timelapseStop = stringResource(R.string.timelapse_stop),
         gyroInfo = stringResource(R.string.nav_gyro_info),
     )
 }
@@ -227,5 +229,7 @@ data class NavStrings(
     val outlinePlaceCd: String,
     // Overlay ▸ Gyro (tripod stabilisation).
     val gyro: String,
+    val timelapse: String,
+    val timelapseStop: String,
     val gyroInfo: String,
 )

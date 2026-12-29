@@ -103,7 +103,9 @@ suspend fun LifecycleCameraController.takePictureAsBitmap(context: Context): Bit
 @Composable
 fun CameraPreview(
     controller: LifecycleCameraController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The view showing the camera while it is mounted, null when it is released. */
+    onPreviewView: (PreviewView?) -> Unit = {},
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -120,13 +122,14 @@ fun CameraPreview(
                 // and the tracking analyzers deliberately ignore it to keep solving against the
                 // full frame (see SphereSlamStandaloneTrackingAnalyzer.analyze).
                 scaleType = PreviewView.ScaleType.FILL_CENTER
-            }
+            }.also(onPreviewView)
         },
         update = { view ->
             controller.bindToLifecycle(lifecycleOwner)
         },
         modifier = modifier,
         onRelease = {
+            onPreviewView(null)
             controller.unbind()
         }
     )

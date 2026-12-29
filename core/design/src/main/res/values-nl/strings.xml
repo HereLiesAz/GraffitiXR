@@ -933,4 +933,12 @@
     <string name="settings_shared_camera">Gedeelde camera (experimenteel)</string>
     <string name="settings_help_shared_camera">Laat AR belichting en zaklampsterkte instellen. Schakelt de dieptesensor uit. Omschakelen herstart de app.</string>
     <string name="camera_exposure">Belichting</string>
+    <string name="timelapse">Timelapse</string>
+    <string name="timelapse_stop">Timelapse stoppen</string>
+    <string name="timelapse_indicator">Timelapse %1$d</string>
+    <string name="timelapse_saved">Timelapse opgeslagen in Films</string>
+    <string name="timelapse_saved_low_storage">Opslag bijna vol. Timelapse opgeslagen in Films</string>
+    <string name="timelapse_no_space">Niet genoeg opslag voor een timelapse</string>
+    <string name="timelapse_failed">Timelapse kon niet worden opgeslagen</string>
+    <string name="timelapse_empty">Geen beelden opgenomen</string>
 </resources>

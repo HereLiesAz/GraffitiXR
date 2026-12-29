@@ -933,4 +933,12 @@
     <string name="settings_shared_camera">共有カメラ（試験的）</string>
     <string name="settings_help_shared_camera">ARで露出とライトの明るさを調整できます。深度センサーは無効になります。切り替えるとアプリが再起動します。</string>
     <string name="camera_exposure">露出</string>
+    <string name="timelapse">タイムラプス</string>
+    <string name="timelapse_stop">タイムラプスを停止</string>
+    <string name="timelapse_indicator">タイムラプス %1$d</string>
+    <string name="timelapse_saved">タイムラプスを「Movies」に保存しました</string>
+    <string name="timelapse_saved_low_storage">空き容量が少なくなっています。タイムラプスを「Movies」に保存しました</string>
+    <string name="timelapse_no_space">タイムラプスに必要な空き容量がありません</string>
+    <string name="timelapse_failed">タイムラプスを保存できませんでした</string>
+    <string name="timelapse_empty">フレームは記録されませんでした</string>
 </resources>

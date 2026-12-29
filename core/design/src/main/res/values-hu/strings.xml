@@ -933,4 +933,12 @@
     <string name="settings_shared_camera">Megosztott kamera (kísérleti)</string>
     <string name="settings_help_shared_camera">AR-ben állítható lesz az expozíció és a zseblámpa fényereje. Kikapcsolja a mélységérzékelőt. Átkapcsoláskor az alkalmazás újraindul.</string>
     <string name="camera_exposure">Expozíció</string>
+    <string name="timelapse">Időzített videó</string>
+    <string name="timelapse_stop">Időzített videó leállítása</string>
+    <string name="timelapse_indicator">Időzített videó %1$d</string>
+    <string name="timelapse_saved">Az időzített videó a Filmek mappába került</string>
+    <string name="timelapse_saved_low_storage">Kevés a tárhely. Az időzített videó a Filmek mappába került</string>
+    <string name="timelapse_no_space">Nincs elég tárhely időzített videóhoz</string>
+    <string name="timelapse_failed">Nem sikerült menteni az időzített videót</string>
+    <string name="timelapse_empty">Nem rögzült képkocka</string>
 </resources>

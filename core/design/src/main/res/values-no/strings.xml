@@ -928,4 +928,12 @@
     <string name="settings_shared_camera">Delt kamera (eksperimentelt)</string>
     <string name="settings_help_shared_camera">Lar AR stille eksponering og lommelyktstyrke. Slår av dybdesensoren. Appen starter på nytt ved endring.</string>
     <string name="camera_exposure">Eksponering</string>
+    <string name="timelapse">Intervallfilm</string>
+    <string name="timelapse_stop">Stopp intervallfilm</string>
+    <string name="timelapse_indicator">Intervallfilm %1$d</string>
+    <string name="timelapse_saved">Intervallfilmen er lagret i Filmer</string>
+    <string name="timelapse_saved_low_storage">Lite lagringsplass. Intervallfilmen er lagret i Filmer</string>
+    <string name="timelapse_no_space">Ikke nok lagringsplass til en intervallfilm</string>
+    <string name="timelapse_failed">Kunne ikke lagre intervallfilmen</string>
+    <string name="timelapse_empty">Ingen bilder ble tatt</string>
 </resources>

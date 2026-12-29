@@ -928,4 +928,12 @@
     <string name="settings_shared_camera">Gemeinsame Kamera (experimentell)</string>
     <string name="settings_help_shared_camera">Lässt AR Belichtung und Taschenlampenhelligkeit einstellen. Schaltet den Tiefensensor ab. Beim Umschalten startet die App neu.</string>
     <string name="camera_exposure">Belichtung</string>
+    <string name="timelapse">Zeitraffer</string>
+    <string name="timelapse_stop">Zeitraffer stoppen</string>
+    <string name="timelapse_indicator">Zeitraffer %1$d</string>
+    <string name="timelapse_saved">Zeitraffer in Filme gespeichert</string>
+    <string name="timelapse_saved_low_storage">Wenig Speicher. Zeitraffer in Filme gespeichert</string>
+    <string name="timelapse_no_space">Nicht genug Speicher für einen Zeitraffer</string>
+    <string name="timelapse_failed">Zeitraffer konnte nicht gespeichert werden</string>
+    <string name="timelapse_empty">Keine Bilder aufgenommen</string>
 </resources>

@@ -95,6 +95,10 @@ class ArRenderer(
      */
     @Volatile var isDestroying: Boolean = false
 
+    /** The time-lapse this renderer records into while one is running. Set from the UI. */
+    @Volatile var timelapse: com.hereliesaz.graffitixr.common.timelapse.TimelapseRecorder? = null
+    private val timelapseCapture = TimelapseCapture()
+
     private val backgroundScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val sessionLock = ReentrantLock()
 
@@ -2090,6 +2094,7 @@ class ArRenderer(
         // The GL surface is (re)born here, so recompute the camera UV transform once the follow-up
         // onSurfaceChanged has pushed the viewport, rather than reusing UVs cached before the pause.
         backgroundRenderer.invalidateDisplayGeometry()
+        timelapseCapture.forget()
         onDiag("surface: bg prog=${backgroundRenderer.isProgramReady} shader=${backgroundRenderer.shaderLog} tex=${backgroundRenderer.textureId}")
 
         // onSurfaceCreated runs on every NEW EGL context — first creation and again after
@@ -2482,6 +2487,9 @@ class ArRenderer(
             // Always draw the camera in full colour (the B&W path is retired); the dimming + reveal
             // for voxel scanning is done by the perception composite (reveal mask), not the camera shader.
             backgroundRenderer.draw(frame)
+            timelapseCapture.beginFrame(
+                timelapse, frame.timestamp, android.os.SystemClock.elapsedRealtime(), surfaceWidth, surfaceHeight,
+            )
             // Coverage mask is now drawn with the throttled perception layers (see "debugView").
             if (frameCount <= 10 || frameCount % 60 == 0) {
                 Timber.i("ARDIAG drawFrame f=$frameCount tracking=${frame.camera.trackingState} anchor=$anchorEstablished ambientScan=$ambientScanEnabled scanActive=$scanActive")
@@ -4322,6 +4330,8 @@ class ArRenderer(
                 if (hasMeshData) meshWeightsBuffer else null,
                 contentRot
             )
+            // Camera and design are all that is on the framebuffer: the time-lapse is copied here.
+            timelapseCapture.copy(surfaceWidth, surfaceHeight)
             // What the passes are looking for, over the design, through the same placement and warp.
             if (cvPreviewVisible && cvPreviewRenderer.hasTexture) {
                 cvPreviewRenderer.setExtent(overlayRenderer.extentHalfW, overlayRenderer.extentHalfH)
@@ -4344,6 +4354,8 @@ class ArRenderer(
             //  - whatever representation the SLAM engine is actually building right now:
             //    CLOUD_POINTS mode -> the accumulated point cloud; MURAL mode -> the native
             //    engine's own draw (voxel splats or surface mesh per muralMethod).
+            // With no design drawn above, this is the camera alone. A no-op once already copied.
+            timelapseCapture.copy(surfaceWidth, surfaceHeight)
             lastStep = "debugView"
             // Throttled perception: refresh the world-locked layers (coverage, scan grids, feature
             // points, plane grids, point cloud, voxel splats, mesh) into the FBO only when the pose
@@ -4734,6 +4746,7 @@ class ArRenderer(
         arDebugRenderer.release()
         perceptionFbo.release()
         streamReadback.release()
+        timelapseCapture.release()
     }
 
     /**

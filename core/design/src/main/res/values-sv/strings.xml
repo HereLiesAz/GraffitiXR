@@ -932,4 +932,12 @@
     <string name="settings_shared_camera">Delad kamera (experimentell)</string>
     <string name="settings_help_shared_camera">Låter AR ställa in exponering och ficklampans styrka. Stänger av djupsensorn. Appen startar om när du växlar.</string>
     <string name="camera_exposure">Exponering</string>
+    <string name="timelapse">Intervallfilm</string>
+    <string name="timelapse_stop">Stoppa intervallfilm</string>
+    <string name="timelapse_indicator">Intervallfilm %1$d</string>
+    <string name="timelapse_saved">Intervallfilmen sparades i Filmer</string>
+    <string name="timelapse_saved_low_storage">Lite lagringsutrymme. Intervallfilmen sparades i Filmer</string>
+    <string name="timelapse_no_space">Inte tillräckligt med utrymme för en intervallfilm</string>
+    <string name="timelapse_failed">Det gick inte att spara intervallfilmen</string>
+    <string name="timelapse_empty">Inga bildrutor spelades in</string>
 </resources>
