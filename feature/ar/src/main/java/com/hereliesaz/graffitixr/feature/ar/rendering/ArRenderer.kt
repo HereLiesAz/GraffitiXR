@@ -1331,6 +1331,7 @@ class ArRenderer(
     // taken as the wall's pose and handed to the normal establishment path via [pendingRelocAnchor].
     // Requiring agreement guards against a single bad solve.
     private var relocAnchorCandidate: FloatArray? = null
+    private val turnVeto = com.hereliesaz.graffitixr.feature.ar.TurnVetoOverride()
     private var relocAnchorLastSeq = 0f
     @Volatile private var pendingRelocAnchor: FloatArray? = null
     // World-space surface normal captured at anchor establishment, always oriented to point toward the
@@ -1355,6 +1356,8 @@ class ArRenderer(
     // AnchorOrchestrator's no-tracking-anchor fallback (identity: setInitialAnchor clears the last
     // good matrix) rather than this anchor's own pose — see the validation where this flag is consumed.
     private var overlayRotationCorrectionPending: Boolean = false
+    // The correction was given up only because the anchor was not tracking: try again when it is.
+    private var overlayCorrectionAwaitsTracking = false
     // Measure gates (set at anchor establishment / correction outcome). The overlay base frame's
     // local z is the real surface normal (a wall, or a table under a canvas) only when the anchor's
     // normal came from a surface (a plane hit, or a confirmed reloc pose) AND the one-time rotation
@@ -1785,6 +1788,10 @@ class ArRenderer(
 
     fun attachSession(session: Session?) {
         sessionLock.withLock {
+            if (session != null && attachedSession != null && attachedSession !== session) {
+                forgetReplacedSessionLocked()
+            }
+            if (session != null) attachedSession = session
             this.session = session
             // A database is configured into one session; another has none.
             if (imageTarget?.session !== session) imageTarget = null
@@ -1834,6 +1841,137 @@ class ArRenderer(
                 displayRotationHelper.onPause()
             }
         }
+    }
+
+    /**
+     * The last session attached, kept across detach: a different one is a different tracking world.
+     * Guarded by [sessionLock].
+     */
+    private var attachedSession: Session? = null
+
+    /**
+     * Drops everything that names the replaced session's anchors or its world coordinates. That
+     * session is closed, so its anchors are forgotten without a native call. Call with [sessionLock]
+     * held.
+     */
+    private fun forgetReplacedSessionLocked() {
+        preCaptureAnchor = null
+        restorePreCaptureAnchorRequested = false
+        anchorEstablished = false // also clears the orchestrator, which never detaches on clear
+        pendingAnchorEstablishment = false
+        pendingRelocAnchor = null
+        pendingCapturedWallPlane = null
+        anchorRequestSinceMs = 0L
+        relocAnchorCandidate = null
+        turnVeto.reset()
+        anchorSurfaceNormal.fill(0f)
+        anchorNormalIsWall = false
+        relocWallUnconfirmed = false
+        wallMeasureAvailable = false
+        overlayRotationCorrectionPending = false
+        overlayRotationCorrectionApplied = false
+        overlayCorrectionAwaitsTracking = false
+        android.opengl.Matrix.setIdentityM(overlayRotationCorrection, 0)
+        cloudAnchor = null
+        pointCloudRenderer.clear()
+        cloudResolveResult = null
+        cloudHostLocal = null
+        resetEdgeCloud()
+        resetEdgeCoop()
+        hybridPageAnchor = null
+        resetHybridReference(detachPageAnchor = false)
+        doodleCaptureStarted = false // the persisted page may be offered again
+        poseFusion.reset(slamManager.getRelocResultInto(relocBuf)[18])
+        correctionArbiter.reset()
+        backboneWasHolding = false; heldBackbone = null; correctionAtHold = null
+        anchorGeneration++
+    }
+
+    /** The anchor a capture replaced, until the capture succeeds or is abandoned. GL thread. */
+    internal class PreCaptureAnchor(
+        val established: Boolean,
+        val anchorTransform: FloatArray?,
+        val surfaceNormal: FloatArray,
+        val rotationCorrection: FloatArray,
+        val rotationPending: Boolean,
+        val rotationApplied: Boolean,
+        val normalIsWall: Boolean,
+        val wallUnconfirmed: Boolean,
+        val pathTag: String,
+        val fusionCorrection: FloatArray?,
+    ) {
+        lateinit var anchors: com.hereliesaz.graffitixr.feature.ar.anchor.AnchorOrchestrator.Held
+    }
+
+    private var preCaptureAnchor: PreCaptureAnchor? = null
+    @Volatile private var restorePreCaptureAnchorRequested = false
+
+    /** A failed recapture put the anchor back (GL thread); false: there was none, and is none. */
+    @Volatile var onAnchorRestored: ((anchored: Boolean) -> Unit)? = null
+
+    /** The capture that asked for a new anchor failed: put the old one back. Safe from any thread. */
+    fun restorePreCaptureAnchor() {
+        restorePreCaptureAnchorRequested = true
+    }
+
+    /** The anchor state as it stands. Call before establishment writes anything. */
+    internal fun snapshotPreCaptureAnchor() = PreCaptureAnchor(
+        anchorEstablished, slamManager.getAnchorTransform(),
+        anchorSurfaceNormal.copyOf(), overlayRotationCorrection.copyOf(),
+        overlayRotationCorrectionPending, overlayRotationCorrectionApplied,
+        anchorNormalIsWall, relocWallUnconfirmed, anchorPathTag, poseFusion.snapshotCorrection(),
+    )
+
+    /** Sets the old anchors aside, just before the capture's anchor replaces them. */
+    internal fun holdPreCaptureAnchor(before: PreCaptureAnchor) {
+        restorePreCaptureAnchorRequested = false
+        if (preCaptureAnchor != null) return // still unresolved: the older one is the one to return to
+        before.anchors = anchorOrchestrator.hold()
+        preCaptureAnchor = before
+    }
+
+    /**
+     * Once a frame, under [sessionLock]: keeps or undoes a capture's anchor. The gate is read first,
+     * because an abandoned capture asks for the restore before it lowers the gate.
+     */
+    internal fun settlePreCaptureAnchor() {
+        val awaiting = slamManager.awaitingNewDoodle
+        val restore = restorePreCaptureAnchorRequested
+        val held = preCaptureAnchor
+        if (held == null) {
+            if (restore && !awaiting) restorePreCaptureAnchorRequested = false
+            return
+        }
+        if (!restore) {
+            if (!awaiting) {
+                anchorOrchestrator.discard(held.anchors)
+                preCaptureAnchor = null
+            }
+            return
+        }
+        restorePreCaptureAnchorRequested = false
+        preCaptureAnchor = null
+        // With no anchor before, a saved Doodle must stay free to find its own wall; with no saved
+        // Doodle either, the new anchor is the only placement there is, so it stands.
+        if (!held.established && slamManager.captureAnchorCam == null) return
+        anchorOrchestrator.restore(held.anchors)
+        System.arraycopy(held.surfaceNormal, 0, anchorSurfaceNormal, 0, 3)
+        System.arraycopy(held.rotationCorrection, 0, overlayRotationCorrection, 0, 16)
+        overlayRotationCorrectionPending = held.rotationPending
+        overlayRotationCorrectionApplied = held.rotationApplied
+        anchorNormalIsWall = held.normalIsWall
+        relocWallUnconfirmed = held.wallUnconfirmed
+        anchorPathTag = held.pathTag
+        if (held.established) held.anchorTransform?.let { slamManager.updateAnchorTransform(it) }
+        anchorEstablished = held.established
+        poseFusion.reset(slamManager.getRelocResultInto(relocBuf)[18])
+        poseFusion.restoreCorrection(held.fusionCorrection)
+        correctionArbiter.reset()
+        backboneWasHolding = false; heldBackbone = null; correctionAtHold = null
+        anchorGeneration++
+        hybridPoseHistory.clear()
+        doodleCaptureStarted = false
+        onAnchorRestored?.invoke(held.established)
     }
 
     /** The latest CV preview composite, or null to drop it. Safe from any thread. */
@@ -2360,6 +2498,7 @@ class ArRenderer(
             observeEdgeCloud(frame)
             observeEdgeCoop(frame)
             lastStep = "anchorEstablish"
+            settlePreCaptureAnchor()
             // First-run doodle demo: once a surface exists and we're tracking, auto-establish the
             // wall anchor (same path as a capture confirm, minus the doodle) so the scribble has
             // somewhere to stick. One-shot per doodle session.
@@ -2392,7 +2531,7 @@ class ArRenderer(
                             val pose = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion
                                 .composeCorrected(v, r.copyOf(16), cac)
                             val prev = relocAnchorCandidate
-                            if (wallOrientationRejects(frame, pose)) {
+                            if (wallOrientationRejects(frame, pose, turnVeto)) {
                                 // Right marks, wrong wall: not the saved wall's orientation.
                                 relocAnchorCandidate = null
                             } else if (prev != null &&
@@ -2431,6 +2570,9 @@ class ArRenderer(
                 pendingRelocAnchor = null
                 val capturedPlane = pendingCapturedWallPlane
                 pendingCapturedWallPlane = null
+                // A capture's anchor is provisional until its Doodle is installed.
+                val beforeCapture =
+                    if (relocPose == null && slamManager.awaitingNewDoodle) snapshotPreCaptureAnchor() else null
                 try {
                     val camera = frame.camera
                     val viewMat = FloatArray(16)
@@ -2624,6 +2766,7 @@ class ArRenderer(
                     // consensus/fused pose), which isn't built until later this same frame. Defer.
                     overlayRotationCorrectionPending = true
                     overlayRotationCorrectionApplied = false
+                    overlayCorrectionAwaitsTracking = false
                     overlayRotationCorrectionRetryFrames = 0
                     lastOverlayDiagMs = 0L // log the new anchor's basis on the next frame
                     slamManager.updateAnchorTransform(anchorModelMatrix)
@@ -2653,6 +2796,7 @@ class ArRenderer(
                             null
                         }
                     }
+                    if (beforeCapture != null) holdPreCaptureAnchor(beforeCapture)
                     setPrimaryAnchor(checkNotNull(anchor)) // the fallback branch always creates one
                     // A new anchor/doodle reference point exists now. PoseFusion's standing
                     // `correction` was solved against the OLD anchor's drift (if this is a re-capture
@@ -3227,25 +3371,17 @@ class ArRenderer(
                                 "$overlayRotationCorrectionRetryFrames retries " +
                                 "(anchorTracking=$anchorTracking reproducesNormal=$reproducesNormal)"
                         )
-                        // A timeout is not validation. Keep the existing live correction unchanged and
-                        // stop retrying until the next anchor establishment explicitly arms a new capture.
-                        //
-                        // NOTE (audit): this retry budget is effectively ONE-SHOT per anchor
-                        // establishment. Nothing re-arms `overlayRotationCorrectionPending` after a
-                        // DISCARD here except a fresh establishment pass (see wherever
-                        // `pendingAnchorEstablishment` is set), so a discard early in a session leaves
-                        // `overlayRotationCorrection` at whatever it last held (identity, on the very
-                        // first attempt) for the rest of that anchor's lifetime — it is not retried
-                        // later even if the conditions that caused the DISCARD (anchor not yet
-                        // tracking, normal not reproducible) clear up on their own. A fix would need to
-                        // identify a safe point in the anchor lifecycle to re-arm
-                        // `overlayRotationCorrectionPending` without a fresh establishment pass; that
-                        // is anchor-lifecycle state-machine surgery this pass is not confident enough
-                        // to make unverified.
+                        // A timeout is not validation: keep the existing correction. An anchor that
+                        // was not yet tracking is tried again when it is (below); a normal that
+                        // could not be reproduced stays given up until the next establishment.
                         overlayRotationCorrectionPending = false
                         overlayRotationCorrectionRetryFrames = 0
+                        overlayCorrectionAwaitsTracking = !anchorTracking
                     }
                 }
+            } else if (overlayCorrectionAwaitsTracking && activeAnchorCount() > 0) {
+                overlayCorrectionAwaitsTracking = false
+                overlayRotationCorrectionPending = true // solved against the next frame's anchorMatrix
             }
 
             // First-run doodle demo: feed the anchor's world translation to the lock tracker while the
@@ -4373,7 +4509,11 @@ class ArRenderer(
      * the wrong orientation for the saved target: see [WallOrientationCheck]. False when nothing can
      * be compared (no saved normal, or an anchor whose +Y is not a usable normal).
      */
-    private fun wallOrientationRejects(frame: com.google.ar.core.Frame, anchorPose: FloatArray): Boolean {
+    private fun wallOrientationRejects(
+        frame: com.google.ar.core.Frame,
+        anchorPose: FloatArray,
+        turnVeto: com.hereliesaz.graffitixr.feature.ar.TurnVetoOverride? = null,
+    ): Boolean {
         val saved = slamManager.getWallNormalEnu() ?: return false
         val cam = frame.camera.pose
         val toCam = floatArrayOf(cam.tx() - anchorPose[12], cam.ty() - anchorPose[13], cam.tz() - anchorPose[14])
@@ -4386,7 +4526,10 @@ class ArRenderer(
         var worldFromEarth: FloatArray? = null
         val att = relocAttitude?.invoke()
             ?.takeIf { it.ageNs(android.os.SystemClock.elapsedRealtimeNanos()) <= com.hereliesaz.graffitixr.feature.ar.RelocAttitude.MAX_AGE_NS }
-        if (att != null) {
+        // A magnetometer that says it is unreliable gets no say on the turn; gravity still judges tilt.
+        val headingTrusted = com.hereliesaz.graffitixr.feature.ar.DoodleSearchHintMath
+            .isHeadingTrusted(attitudeSampler?.invoke()?.magneticAccuracy ?: -1)
+        if (att != null && headingTrusted) {
             val earthFromCv = com.hereliesaz.graffitixr.feature.ar.RelocAttitude.earthFromCvCamera(
                 att.quaternion,
                 com.hereliesaz.sphereslam.attitude.DeviceCameraRotation.cameraFromDeviceForDisplayFrame(displayRotationHelper.getRotation() * 90),
@@ -4397,8 +4540,10 @@ class ArRenderer(
             worldFromEarth = com.hereliesaz.graffitixr.feature.ar.WallOrientationCheck.worldFromEarth(glRot, earthFromCv)
         }
         val verdict = com.hereliesaz.graffitixr.feature.ar.WallOrientationCheck.check(saved, normal, worldFromEarth)
+        val turnMismatch = verdict == com.hereliesaz.graffitixr.feature.ar.WallOrientationCheck.Verdict.TURN_MISMATCH
+        if (turnMismatch && turnVeto?.overrules(anchorPose) == true) return false
         val rejected = verdict == com.hereliesaz.graffitixr.feature.ar.WallOrientationCheck.Verdict.TILT_MISMATCH ||
-            verdict == com.hereliesaz.graffitixr.feature.ar.WallOrientationCheck.Verdict.TURN_MISMATCH
+            turnMismatch
         if (rejected) Timber.w("ARDIAG return-visit anchor refused: wall orientation $verdict")
         return rejected
     }
@@ -4750,14 +4895,6 @@ class ArRenderer(
     }
 
     /**
-     * Resume the ARCore session, serialized against [onDrawFrame] with the same bounded-lock
-     * discipline as [withLockedSession] (see its doc for why this can't use the
-     * flag-consumed-in-onDrawFrame pattern [updateFlashlight] uses). Implemented separately from
-     * [withLockedSession] rather than in terms of it so a lock timeout is distinguishable from "no
-     * session" in the result — callers care about that distinction here, but not for recording start/
-     * stop, which is the only other [withLockedSession] caller.
-     */
-    /**
      * Binds the camera texture to [target] once this renderer holds it and the GL surface exists,
      * waiting up to [timeoutMs]. The shared camera needs the texture before it is opened. Never call
      * on the main or GL thread.
@@ -4776,6 +4913,14 @@ class ArRenderer(
         }
     }
 
+    /**
+     * Resume the ARCore session, serialized against [onDrawFrame] with the same bounded-lock
+     * discipline as [withLockedSession] (see its doc for why this can't use the
+     * flag-consumed-in-onDrawFrame pattern [updateFlashlight] uses). Implemented separately from
+     * [withLockedSession] rather than in terms of it so a lock timeout is distinguishable from "no
+     * session" in the result — callers care about that distinction here, but not for recording start/
+     * stop, which is the only other [withLockedSession] caller.
+     */
     fun requestResume(timeoutMs: Long = 1500L): SessionLifecycleOutcome {
         val locked = try {
             sessionLock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)

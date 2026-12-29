@@ -129,6 +129,7 @@ import com.hereliesaz.graffitixr.common.model.RelocState
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHint
 import com.hereliesaz.graffitixr.feature.ar.LowLightWarningPolicy
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHintMath
+import com.hereliesaz.graffitixr.feature.ar.showsDoodleSearch
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhase
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhaseTracker
 import dagger.hilt.android.AndroidEntryPoint
@@ -1779,9 +1780,19 @@ class MainActivity : AppCompatActivity() {
                             // they go, so it can't match yet): the 20 s timer otherwise offered
                             // "Recapture Doodle" mid-build. Shown with the bottom rail-side controls below
                             // (it carries Recapture) instead of the badge.
-                            val showDoodleSearch = anchoredHud &&
-                                (mainUiState.hasArCoreDoodle == true || arUiState.surfaceOutline.size >= 6) &&
-                                !relocLocked && closeUpProgress == null
+                            // A return visit has no anchor until the target is found, so this does
+                            // not wait for one.
+                            val showDoodleSearch = inAr && hudVisible && closeUpProgress == null &&
+                                showsDoodleSearch(
+                                    hasSavedTarget = mainUiState.hasArCoreDoodle == true ||
+                                        arUiState.surfaceOutline.size >= 6,
+                                    standalone = arUiState.sphereSlamRuntimeStatus.mode ==
+                                        com.hereliesaz.graffitixr.common.model.SphereSlamRuntimeMode.STANDALONE,
+                                    anchored = arUiState.isAnchorEstablished,
+                                    locked = relocLocked,
+                                    capturing = mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
+                                        mainUiState.isConfirmingDoodle,
+                                )
                             val showRelocBadge = anchoredHud && !showDoodleSearch
 
                             // Low-light warning: darkness starves tracking (device session 2026-12-07: loss
@@ -3002,7 +3013,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             // Overlay is a fallback, not a stage: offered only when AR cannot track or Overlay is already on.
-            if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.trackingFailed) {
+            if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.offersOverlay) {
             azRailHostItem(
                 id = "mode.overlay",
                 text = navStrings.overlay,

@@ -124,6 +124,18 @@ object DoodleSearchHintMath {
         ((d / ROUND_TO_DEG).roundToInt() * ROUND_TO_DEG).let { if (it == -0) 0 else it }
 }
 
+/**
+ * Whether to say a saved ARCore target is still being looked for: from project load until it is
+ * matched, with or without an anchor. The standalone tracker reports its own search.
+ */
+fun showsDoodleSearch(
+    hasSavedTarget: Boolean,
+    standalone: Boolean,
+    anchored: Boolean,
+    locked: Boolean,
+    capturing: Boolean,
+): Boolean = hasSavedTarget && !standalone && !capturing && (!anchored || !locked)
+
 /** How the "looking for your target" status escalates with time spent unmatched. */
 enum class DoodleSearchPhase { LOOKING, HINT, OFFER_RECAPTURE }
 

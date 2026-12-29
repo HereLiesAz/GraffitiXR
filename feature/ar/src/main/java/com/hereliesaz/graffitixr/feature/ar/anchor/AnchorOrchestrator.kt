@@ -28,6 +28,11 @@ import timber.log.Timber
  */
 class AnchorOrchestrator {
 
+    /** Anchors set aside by [hold]: still attached, and no longer voting. */
+    class Held internal constructor(internal val anchors: List<Any>) {
+        val isEmpty: Boolean get() = anchors.isEmpty()
+    }
+
     private data class ConsensusAnchor(
         val anchor: Anchor,
         // The Pose of the artwork relative to this anchor.
@@ -151,6 +156,34 @@ class AnchorOrchestrator {
 
             consensusAnchors.add(ConsensusAnchor(anchor, offset))
             Timber.d("Support anchor added. Total consensus anchors: ${consensusAnchors.size}")
+        }
+    }
+
+    /**
+     * Takes every anchor out of service without detaching it, so a replacement can still be undone.
+     * Follow with [setInitialAnchor], then [restore] or [discard]. GL/session-serialized path.
+     */
+    fun hold(): Held = synchronized(this) {
+        Held(consensusAnchors.toList()).also { clearStateLocked() }
+    }
+
+    /** Detaches what is in service and puts [held] back. GL/session-serialized path. */
+    fun restore(held: Held) {
+        synchronized(this) {
+            detachAnchorsLocked()
+            clearStateLocked()
+            consensusAnchors.addAll(held.anchors.filterIsInstance<ConsensusAnchor>())
+        }
+    }
+
+    /** Detaches [held]: the replacement stands. GL/session-serialized path. */
+    fun discard(held: Held) {
+        held.anchors.filterIsInstance<ConsensusAnchor>().forEach {
+            try {
+                it.anchor.detach()
+            } catch (_: Exception) {
+                // Session teardown can race this.
+            }
         }
     }
 
