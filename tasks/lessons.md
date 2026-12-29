@@ -23,4 +23,4 @@
 - 2026-12-29: Do not build or run tests here before merging; GitHub runs the tests (user rule). "Merge" means merge.
 
 - Coaching animations show only the phone moving. No drawn wall or scenery.
-- Link: both phones contribute to tracking, and the hand phone swipes between views. It is a design requirement; missing code is a gap, not a new feature.
+- Link: by default both phones contribute to tracking and the hand phone swipes between views; a Settings mode makes the hand phone view-only. It is a design requirement, so missing code is a gap, not a new feature.
