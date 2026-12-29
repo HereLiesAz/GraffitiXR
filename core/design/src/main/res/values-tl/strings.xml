@@ -522,7 +522,7 @@
     <string name="update_go_github">Buksan ang GitHub</string>
     <string name="update_later">Mamaya</string>
     <string name="crash_title">Biglang nagsara ang GraffitiXR</string>
-    <string name="crash_body">May nagkaproblema noong huli. Makakatulong sa pag-ayos ang pag-share ng report; laman nito ang model ng phone mo at ang kamakailang log ng app, walang galing sa iyong mga project.</string>
+    <string name="crash_body">May nangyaring mali noong huli. Nakakatulong sa pag-aayos ang pagbabahagi ng ulat. Laman nito ang modelo ng telepono mo at ang kamakailang log ng app, na maaaring may mga pangalan ng file at detalye ng proyekto; ikaw ang pipili kung saan ito mapupunta.</string>
     <string name="crash_share">I-share ang report</string>
     <string name="crash_copy">Kopyahin</string>
     <string name="crash_dismiss">Isara</string>
@@ -589,4 +589,20 @@
     <string name="tray_grid">Grid</string>
     <string name="stencil_layer_all">Lahat</string>
     <string name="stencil_sheet_position">Sheet %1$d ng %2$d</string>
+    <string name="msg_image_reduced">Mas malaki sa %1$d px ang larawang ito kaya pinaliit.</string>
+    <string name="lib_project_shared">Nakabahaging kopya: papalitan kapag sumali ulit</string>
+    <string name="lib_project_kept">Ang kopya mo ng nakabahaging mural</string>
+    <string name="lib_save_damaged_files">I-save ang mga file</string>
+    <string name="lib_save_damaged_done">Na-save ang mga file</string>
+    <string name="lib_save_damaged_failed">Hindi ma-save ang mga file</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Tandaan ang pader na ito sa tulong ng Google?</string>
+    <string name="cloud_anchors_disclosure">Ibinabalik ang mga gilid ng pader mo sa susunod mong pagbisita. Para mapagana ang session na ito, ipoproseso ng Google ang data ng sensor (hal. camera at lokasyon).</string>
+    <string name="cloud_anchors_allow">Payagan</string>
+    <string name="cloud_anchors_deny">Huwag payagan</string>
+    <string name="cloud_anchors_learn_more">Matuto pa</string>
+    <string name="arcore_disclosure">Tumatakbo ang app na ito sa Google Play Services para sa AR (ARCore), na ibinibigay ng Google LLC at saklaw ng Patakaran sa Privacy ng Google.</string>
+    <string name="google_privacy_policy">Patakaran sa Privacy ng Google</string>
+    <string name="app_privacy_policy">Patakaran sa privacy ng GraffitiXR</string>
+    <string name="shared_project_imported">Na-import ang proyekto. Buksan ito mula sa Library.</string>
 </resources>

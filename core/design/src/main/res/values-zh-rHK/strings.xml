@@ -812,7 +812,7 @@
     <string name="update_go_github">開啟 GitHub</string>
     <string name="update_later">稍後</string>
     <string name="crash_title">GraffitiXR 意外關閉</string>
-    <string name="crash_body">上次出了問題。分享報告有助修正；報告只包含你的手機型號和應用程式最近的記錄，不含任何專案內容。</string>
+    <string name="crash_body">上次出現問題。分享報告有助修正。報告包含手機型號及應用程式的近期記錄，當中可能有檔案名稱及專案詳情；傳送到哪裏由你決定。</string>
     <string name="crash_share">分享報告</string>
     <string name="crash_copy">複製</string>
     <string name="crash_dismiss">關閉</string>
@@ -879,4 +879,20 @@
     <string name="tray_grid">網格</string>
     <string name="stencil_layer_all">全部</string>
     <string name="stencil_sheet_position">第 %1$d 層，共 %2$d 層</string>
+    <string name="msg_image_reduced">此圖片超過 %1$d px，已縮小。</string>
+    <string name="lib_project_shared">共享副本：再次加入時會被取代</string>
+    <string name="lib_project_kept">你保留的共享壁畫副本</string>
+    <string name="lib_save_damaged_files">儲存檔案</string>
+    <string name="lib_save_damaged_done">檔案已儲存</string>
+    <string name="lib_save_damaged_failed">無法儲存檔案</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">借助 Google 記住這面牆？</string>
+    <string name="cloud_anchors_disclosure">下次到訪時將牆面邊緣放回原位。為支援本次工作階段，Google 會處理感應器資料（例如相機及位置資料）。</string>
+    <string name="cloud_anchors_allow">允許</string>
+    <string name="cloud_anchors_deny">不允許</string>
+    <string name="cloud_anchors_learn_more">瞭解詳情</string>
+    <string name="arcore_disclosure">本應用程式使用由 Google LLC 提供的 Google Play Services for AR (ARCore) 執行，並受《Google 私隱權政策》約束。</string>
+    <string name="google_privacy_policy">Google 私隱權政策</string>
+    <string name="app_privacy_policy">GraffitiXR 私隱政策</string>
+    <string name="shared_project_imported">專案已匯入。請從作品庫開啟。</string>
 </resources>

@@ -2,6 +2,7 @@ package com.hereliesaz.graffitixr.feature.editor
 
 import android.content.ContentResolver
 import com.hereliesaz.graffitixr.common.model.OverlayLayer
+import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.util.ImageUtils
 import android.content.Context
 import android.graphics.Bitmap
@@ -547,6 +548,8 @@ class EditorViewModelTest {
 
     @Test
     fun `Link edits wait while frozen and land in order on unlock`() = runTest {
+        // A spectator op lands only on a shared copy.
+        every { projectManager.isSpectatorProject(any()) } returns true
         viewModel.setEditorMode(EditorMode.TRACE)
         addDesign()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1322,4 +1325,199 @@ class EditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         io.mockk.verify(exactly = 0) { opEmitter.emit(ofType<com.hereliesaz.graffitixr.common.model.Op.ModeTransform>()) }
     }
+
+    // ── Regressions from the editor / data / Link audit ──────────────────────────────────────
+
+    private fun u(value: String): Uri = mockk<Uri>(relaxed = true).also {
+        every { it.toString() } returns value
+        every { it.path } returns value.substringAfter("://")
+    }
+
+    /** Makes the mock repository behave like a store: transforms land, per project. */
+    private fun liveRepo(): MutableMap<String, GraffitiProject> {
+        val stored = mutableMapOf<String, GraffitiProject>()
+        coEvery { projectRepository.updateProject(any<(GraffitiProject) -> GraffitiProject>()) } coAnswers {
+            val transform = firstArg<(GraffitiProject) -> GraffitiProject>()
+            currentProjectFlow.value?.let { current ->
+                val updated = transform(current)
+                stored[updated.id] = updated
+                currentProjectFlow.value = updated
+            }
+        }
+        coEvery { projectRepository.updateStoredProject(any(), any()) } coAnswers {
+            val id = firstArg<String>()
+            val transform = secondArg<(GraffitiProject) -> GraffitiProject>()
+            stored[id] = transform(stored[id] ?: GraffitiProject(id = id))
+        }
+        coEvery { projectRepository.saveArtifact(any(), any(), any()) } coAnswers {
+            "/files/projects/${firstArg<String>()}/${secondArg<String>()}"
+        }
+        return stored
+    }
+
+    private fun design(id: String, scale: Float = 1f) =
+        com.hereliesaz.graffitixr.common.model.OverlayLayer(id = id, uri = u("file:///$id.png"), scale = scale)
+
+    private fun open(project: GraffitiProject) {
+        currentProjectFlow.value = project
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun arScale() = viewModel.uiState.value.design?.scale
+
+    private fun sharedCopy() = every { projectManager.isSpectatorProject(any()) } answers {
+        firstArg<String>().startsWith("coop_")
+    }
+
+    @Test
+    fun `rejoining the same host shows the new snapshot and never saves the old one back`() = runTest {
+        sharedCopy()
+        liveRepo()
+        open(GraffitiProject(id = "coop_h", design = design("old"), snapshotId = "1"))
+
+        open(GraffitiProject(id = "coop_h", design = design("new", scale = 2f), snapshotId = "2"))
+
+        assertEquals("new", viewModel.uiState.value.design?.id)
+        viewModel.saveProject()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("new", currentProjectFlow.value?.design?.id)
+    }
+
+    @Test
+    fun `a host op never lands on a project of the guest's own`() = runTest {
+        sharedCopy()
+        liveRepo()
+        open(GraffitiProject(id = "coop_h", design = design("hosts")))
+        val replace = com.hereliesaz.graffitixr.common.model.Op.DesignReplace(Layer(id = "theirs", name = "d"))
+
+        // Queued for the shared copy, then the guest imports a project before it runs.
+        viewModel.receiveSpectatorOp(replace)
+        currentProjectFlow.value = GraffitiProject(id = "mine", design = design("mine"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("mine", viewModel.uiState.value.design?.id)
+
+        // And one arriving afterwards.
+        viewModel.receiveSpectatorOp(replace)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("mine", viewModel.uiState.value.design?.id)
+    }
+
+    @Test
+    fun `an edit made just before switching project is saved to the project it was made in`() = runTest {
+        val stored = liveRepo()
+        open(GraffitiProject(id = "a", design = design("a1")))
+
+        viewModel.onPlacementOpacityChanged(0.25f)
+        viewModel.setEditorMode(EditorMode.DESIGN)
+        viewModel.saveProject()
+        currentProjectFlow.value = GraffitiProject(id = "b")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("a1", stored["a"]?.design?.id)
+        assertEquals(null, stored["b"]?.design)
+    }
+
+    @Test
+    fun `a peer image still being written does not repaint the project opened meanwhile`() = runTest {
+        sharedCopy()
+        liveRepo()
+        val gate = kotlinx.coroutines.CompletableDeferred<String>()
+        coEvery { projectRepository.saveArtifact(any(), any(), any()) } coAnswers { gate.await() }
+        mockkStatic("com.hereliesaz.graffitixr.common.util.BitmapDecodeKt")
+        every { com.hereliesaz.graffitixr.common.util.decodeBoundedBitmap(any(), any()) } returns mockk(relaxed = true)
+        open(GraffitiProject(id = "coop_h", design = design("hosts")))
+        viewModel.receiveSpectatorOp(com.hereliesaz.graffitixr.common.model.Op.DesignBitmapReplace(ByteArray(1)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        open(GraffitiProject(id = "mine", design = design("mine")))
+        val shown = viewModel.uiState.value.design
+        gate.complete("/files/projects/coop_h/design_x.png")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(shown, viewModel.uiState.value.design)
+    }
+
+    @Test
+    fun `a guest undo takes back its own edit and keeps the host's newer move`() = runTest {
+        sharedCopy()
+        liveRepo()
+        open(GraffitiProject(id = "coop_h", design = design("hosts")))
+        viewModel.setEditorMode(EditorMode.TRACE)
+        fun adjustment() = viewModel.uiState.value.modeAdjustments[EditorMode.TRACE] ?: ModeAdjustment()
+        viewModel.onAdjustmentStart()
+        viewModel.onPlacementOpacityChanged(0.5f)
+        viewModel.onAdjustmentEnd()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.receiveSpectatorOp(
+            com.hereliesaz.graffitixr.common.model.Op.ModeTransform("TRACE", adjustment().copy(offsetX = 7f)),
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1f, adjustment().opacity, 0.001f)
+        assertEquals(7f, adjustment().offsetX, 0.001f)
+    }
+
+    @Test
+    fun `undoing the first import tells the guest the design is gone`() = runTest {
+        val sent = mutableListOf<com.hereliesaz.graffitixr.common.model.Op>()
+        every { opEmitter.emit(capture(sent)) } returns Unit
+        liveRepo()
+        open(GraffitiProject(id = "a"))
+        viewModel.onAddLayer(u("content://picture"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(com.hereliesaz.graffitixr.common.model.Op.DesignCleared, sent.last())
+    }
+
+    @Test
+    fun `a guest edit held by freeze is stored before the unlock`() = runTest {
+        val stored = liveRepo()
+        open(GraffitiProject(id = "a", design = design("a1")))
+        viewModel.setFrozen(true)
+
+        viewModel.applyGuestOp(com.hereliesaz.graffitixr.common.model.Op.ModeTransform("TRACE", ModeAdjustment(scale = 2f)))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2f, stored["a"]!!.modeAdjustments.getValue("TRACE").scale, 0.001f)
+
+        // A save made while still frozen (the opacity drag) must not put the old value back.
+        viewModel.saveProject()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2f, stored["a"]!!.modeAdjustments.getValue("TRACE").scale, 0.001f)
+    }
+
+    @Test
+    fun `changing AR backend keeps the undo history of the image`() = runTest {
+        liveRepo()
+        open(GraffitiProject(id = "a"))
+        viewModel.onAddLayer(u("content://picture"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        val before = viewModel.uiState.value.undoCount
+
+        viewModel.setStandaloneArBackendActive(true)
+        viewModel.setStandaloneArBackendActive(false)
+
+        assertEquals(before, viewModel.uiState.value.undoCount)
+    }
+
+    @Test
+    fun `export while one sheet is shown alone still exports every visible sheet`() = runTest {
+        openStencilProject()
+        viewModel.onSelectStencilSheet(1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val passed = io.mockk.slot<com.hereliesaz.graffitixr.common.model.Layer>()
+        every { exportManager.composite(capture(passed), any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
+
+        viewModel.exportImage()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(passed.captured.bitmap === viewModel.uiState.value.design?.bitmap)
+    }
+
 }

@@ -58,6 +58,7 @@ import com.hereliesaz.graffitixr.design.theme.AppStrings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun ProjectLibraryScreen(
@@ -77,8 +78,19 @@ fun ProjectLibraryScreen(
     // error HUD message, then cleared via onDismissImportError so it doesn't re-fire on the next
     // recomposition.
     importErrorMessage: String? = null,
-    onDismissImportError: () -> Unit = {}
+    onDismissImportError: () -> Unit = {},
+    // Offered only on a damaged project's card: the one way left to get its images out.
+    onExportDamaged: (String, Uri) -> Unit = { _, _ -> },
 ) {
+    var exportingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        val id = exportingId
+        exportingId = null
+        if (uri != null && id != null) onExportDamaged(id, uri)
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -233,17 +245,38 @@ fun ProjectLibraryScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Spacer(Modifier.height(4.dp))
+                                        val date = lastModifiedFormat.format(Date(project.lastModified))
+                                        val note = when {
+                                            project.isDamaged ->
+                                                com.hereliesaz.graffitixr.design.R.string.lib_project_damaged
+                                            // Said here because joining that mural again replaces this copy.
+                                            project.id.startsWith("coop_") ->
+                                                com.hereliesaz.graffitixr.design.R.string.lib_project_shared
+                                            project.keptSharedCopy ->
+                                                com.hereliesaz.graffitixr.design.R.string.lib_project_kept
+                                            else -> null
+                                        }?.let { androidx.compose.ui.res.stringResource(it) }
                                         Text(
-                                            text = if (project.isDamaged) {
-                                                androidx.compose.ui.res.stringResource(
-                                                    com.hereliesaz.graffitixr.design.R.string.lib_project_damaged
-                                                )
-                                            } else {
-                                                lastModifiedFormat.format(Date(project.lastModified))
+                                            text = when {
+                                                note == null -> date
+                                                project.isDamaged -> note
+                                                else -> "$note · $date"
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = BrandColors.Mute
                                         )
+                                        if (project.isDamaged) {
+                                            Spacer(Modifier.height(8.dp))
+                                            GxrButton(
+                                                text = androidx.compose.ui.res.stringResource(
+                                                    com.hereliesaz.graffitixr.design.R.string.lib_save_damaged_files
+                                                ),
+                                                onClick = {
+                                                    exportingId = project.id
+                                                    exportLauncher.launch("${project.name}.zip")
+                                                },
+                                            )
+                                        }
                                     }
 
                                     // Delete is a hold on the control itself: no confirmation popup.

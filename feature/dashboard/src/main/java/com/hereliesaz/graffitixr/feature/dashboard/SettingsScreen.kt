@@ -47,6 +47,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
+import com.hereliesaz.graffitixr.design.R as DesignR
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -97,6 +101,9 @@ fun SettingsScreen(
     onCrashReportTokenChanged: (String) -> Unit,
     // Debug builds only: the developer's crash upload (public issue tracker, developer token).
     developerCrashUpload: Boolean = false,
+    // ARCore Cloud Anchors send visual data of the wall to Google, so only on the artist's say-so.
+    cloudAnchorsAllowed: Boolean,
+    onCloudAnchorsChanged: (Boolean) -> Unit,
     // A clean-wall photo exists for this project: Change detection is shown only then (it is unusable without one).
     hasCleanWall: Boolean = false,
     showDiagOverlay: Boolean,
@@ -380,8 +387,25 @@ fun SettingsScreen(
                             SettingsSwitch(strings.settings.adaptiveRate, adaptiveRateEnabled, onAdaptiveRateEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_adaptive))
                         }
 
-                        if (developerCrashUpload) item {
+                        item {
                             SettingsSectionTitle(strings.settings.privacy)
+                            // Shown only where Cloud Anchors can run: ARCore is the tracker.
+                            if (arCoreEnabled && arCoreBackendActive != false) {
+                                SettingsSwitch(
+                                    label = stringResource(DesignR.string.cloud_anchors_label),
+                                    checked = cloudAnchorsAllowed,
+                                    onCheckedChange = onCloudAnchorsChanged,
+                                    description = stringResource(DesignR.string.cloud_anchors_disclosure),
+                                )
+                                SettingsLink(stringResource(DesignR.string.cloud_anchors_learn_more), ARCORE_DATA_URL)
+                            }
+                            // Google's required ARCore notice and the two policies.
+                            SettingNote(stringResource(DesignR.string.arcore_disclosure))
+                            SettingsLink(stringResource(DesignR.string.google_privacy_policy), GOOGLE_PRIVACY_URL)
+                            SettingsLink(stringResource(DesignR.string.app_privacy_policy), APP_PRIVACY_URL)
+                        }
+
+                        if (developerCrashUpload) item {
                             // Debug builds only. Off by default and must ask, not assume. On a crash,
                             // the report (device model + recent logcat) goes to this project's PUBLIC
                             // GitHub issue tracker with the developer's token. Release builds never
@@ -824,6 +848,25 @@ private fun SettingsSwitch(
             minTouchTarget = compose.conveyance.tokens.ConveySize.Component.MinTouchTarget,
         )
     }
+}
+
+private const val ARCORE_DATA_URL = "https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data"
+private const val GOOGLE_PRIVACY_URL = "https://policies.google.com/privacy"
+private const val APP_PRIVACY_URL = "https://github.com/HereLiesAz/GraffitiXR/blob/main/docs/en/PRIVACY_POLICY.md"
+
+/** A row that opens a web page in the browser. */
+@Composable
+private fun SettingsLink(label: String, url: String) {
+    val uriHandler = LocalUriHandler.current
+    Text(
+        text = label,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+            .padding(vertical = 12.dp),
+    )
 }
 
 /** The Developer section's title, doubling as its expand/collapse control. */

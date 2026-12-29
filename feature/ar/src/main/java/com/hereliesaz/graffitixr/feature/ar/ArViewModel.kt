@@ -1101,7 +1101,7 @@ class ArViewModel @Inject constructor(
             // does not silently change the focus mode.
             _evalAutoFocusEnabled.value = settingsRepository.autoFocusEnabled.firstOrNull() ?: true
             effectiveAutoFocus = _evalAutoFocusEnabled.value
-            renderer?.updateAutoFocus(effectiveAutoFocus)
+            pushAutoFocus()
         }
     }
 
@@ -1527,7 +1527,7 @@ class ArViewModel @Inject constructor(
         val auto = !anchorEstablished || anchorIsClose
         if (effectiveAutoFocus == auto) return
         effectiveAutoFocus = auto
-        renderer?.updateAutoFocus(auto)
+        pushAutoFocus()
         appendDiag("focus: ${if (auto) "AUTO (acquiring)" else "FIXED (locked on anchor)"}")
     }
 
@@ -1596,7 +1596,7 @@ class ArViewModel @Inject constructor(
     fun evalSetAutoFocusEnabled(on: Boolean) {
         focusManuallyOverridden = true
         effectiveAutoFocus = on
-        renderer?.updateAutoFocus(on)
+        pushAutoFocus()
         _evalAutoFocusEnabled.value = on
         viewModelScope.launch { settingsRepository.setAutoFocusEnabled(on) }
     }
@@ -1935,11 +1935,14 @@ class ArViewModel @Inject constructor(
     /** ARCore has tracked at least once since this AR entry: whatever comes after is a loss, not a broken start. */
     @Volatile private var trackedSinceArEntry: Boolean = false
     private val trackingFailureGraceMs: Long = 10_000L
+    /** When the current tracking loss with an anchor standing began; 0 when there is none. */
+    @Volatile private var anchoredLossSinceMs: Long = 0L
     // Forced-stereo "stuck" detection must beat the 5s input-timeout ANR, so it's much shorter
     // than the general tracking-failure grace.
     private val STEREO_STUCK_GRACE_MS: Long = 3_000L
 
     private val isSaving = AtomicBoolean(false)
+    private val saveQueued = AtomicBoolean(false)
     // Point count of the MobileGS wall feature map (slamManager.getMapPointCount) as of the last
     // successful save — the map saveMapBlocking actually persists. The autosave compares the SAME
     // counter against this, so it only rewrites when that map has grown. (It once held the deleted
@@ -2103,8 +2106,8 @@ class ArViewModel @Inject constructor(
             if (result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate) _arCoreInstallNeeded.value = true
             // Only a fully INSTALLED ARCore routes into the ARCore Session path. A device that is
             // ARCore-capable but has no Google Play Services for AR installed (or too old an APK) reports
-            // NeedsInstallOrUpdate — and nothing in this app ever calls ArCoreApk.requestInstall, so
-            // treating that as "available" opened an ARCore Session on a device with no ARCore runtime.
+            // NeedsInstallOrUpdate. Treating that as "available" opened an ARCore Session on a device
+            // with no ARCore runtime (MainActivity now offers the install, via requestInstall).
             // That session never received a camera frame and surfaced "Camera isn't delivering frames".
             // Those devices take the CameraX + SphereSLAM standalone path instead, which needs no ARCore
             // APK — the app's documented fallback ("unsupported devices remain in AR mode and take the
@@ -2251,8 +2254,10 @@ class ArViewModel @Inject constructor(
         }
         viewModelScope.launch {
             // Camera target fps. Stored in state for the session-config selection; a change while an
-            // ARCore session is live swaps its camera config in place (reconcileLiveSessionSettings).
-            settingsRepository.cameraTargetFps.collect { fps ->
+            // ARCore session is live pauses it, swaps its camera config and resumes it
+            // (reconcileLiveSessionSettings).
+            // DataStore re-emits on any settings write.
+            settingsRepository.cameraTargetFps.distinctUntilChanged().collect { fps ->
                 _uiState.update { it.copy(cameraTargetFps = fps) }
                 reconcileLiveSessionSettings(checkCameraFps = true)
             }
@@ -2309,7 +2314,7 @@ class ArViewModel @Inject constructor(
         }
         viewModelScope.launch {
             // Master adaptive-rate toggle; the renderer reads it to enable/disable idle gating.
-            settingsRepository.adaptiveRateEnabled.collect { on ->
+            settingsRepository.adaptiveRateEnabled.distinctUntilChanged().collect { on ->
                 _uiState.update { it.copy(adaptiveRateEnabled = on) }
                 // It also caps the camera to 30fps under battery pressure, so a toggle can change the
                 // live session's camera config too.
@@ -2604,6 +2609,9 @@ class ArViewModel @Inject constructor(
 
     /** The shared camera would not open once: ARCore's own camera for the rest of this run. */
     @Volatile private var sharedCameraFailed: Boolean = false
+
+    /** A shared-camera resume found no renderer; the next attach resumes. */
+    @Volatile private var resumeAwaitingRenderer: Boolean = false
 
     // One-time dual-lens probe result: null = no verdict yet, true = the forced stereo config is in
     // force, tracks and yields depth (adopt it), false = no stereo config, or tracks without usable
@@ -3295,6 +3303,7 @@ class ArViewModel @Inject constructor(
 
             appliedDepthRequested = depthRequested
             appliedCameraFps = appliedFps
+            appliedFpsSetting = fpsSetting()
             sessionDefaultCameraConfig = defaultCameraConfig
             session = s
             _isCameraInUseByAr.value = true
@@ -3312,7 +3321,7 @@ class ArViewModel @Inject constructor(
             created?.takeIf { it !== session }?.let {
                 // If this was a shared-camera session, the next attempt goes without it.
                 if (SharedCameraHost.of(it) != null) sharedCameraFailed = true
-                SharedCameraHost.release(it)
+                SharedCameraHost.discard(it)
                 runCatching { it.close() }
             }
             // Surface the failure instead of leaving the user on a frozen black AR screen.
@@ -3407,6 +3416,7 @@ class ArViewModel @Inject constructor(
     // build, cleared at teardown. appliedCameraFps is null when no fps selection is in force
     // (hardware stereo or camera safe mode), and sessionDefaultCameraConfig is ARCore's own pick.
     private var appliedDepthRequested: Boolean? = null
+    private var appliedFpsSetting: Pair<Int, Boolean>? = null
     private var appliedCameraFps: Int? = null
     private var sessionDefaultCameraConfig: CameraConfig? = null
 
@@ -3423,6 +3433,10 @@ class ArViewModel @Inject constructor(
      * the two cases that override the setting by design: hardware stereo (fps is the stereo config's)
      * and camera safe mode after a dead-camera stall (default config, no depth, until next launch).
      */
+    /** The artist's two settings the camera fps is chosen from, without the battery cap. */
+    private fun fpsSetting(): Pair<Int, Boolean> =
+        _uiState.value.cameraTargetFps to _uiState.value.adaptiveRateEnabled
+
     private fun reconcileLiveSessionSettings(
         checkDepth: Boolean = false,
         checkCameraFps: Boolean = false,
@@ -3448,7 +3462,12 @@ class ArViewModel @Inject constructor(
                     appendDiag("settings: ARCore depth held off by camera safe mode (stream stalled earlier)")
                 }
                 val depthChanged = checkDepth && wantDepth != appliedDepthRequested
-                val fpsChanged = checkCameraFps && wantFps != null && wantFps != appliedCameraFps
+                // Only the artist's own change swaps a live session's camera: a battery cap that
+                // has moved since the session was built must not (the swap resets tracking).
+                val setting = fpsSetting()
+                val fpsChanged = checkCameraFps && wantFps != null && setting != appliedFpsSetting &&
+                    wantFps != appliedCameraFps
+                if (checkCameraFps && !fpsChanged) appliedFpsSetting = setting
                 if (!depthChanged && !fpsChanged) return@withLock
 
                 val handoffSucceeded = renderer?.detachSessionBounded(1500L) ?: true
@@ -3475,6 +3494,7 @@ class ArViewModel @Inject constructor(
                             restoreDefaultWhenUnmatched = true,
                         )
                         appliedCameraFps = wantFps
+                        appliedFpsSetting = setting
                     }
                     // Depth is re-asserted after any camera-config change too: support is per config.
                     val config = s.config
@@ -3995,16 +4015,19 @@ class ArViewModel @Inject constructor(
         // A shared session needs its camera open before resume(). If it will not open, rebuild the
         // session on ARCore's own camera for the rest of this run.
         val shared = SharedCameraHost.of(s)
-        if (shared != null &&
-            !(renderer?.awaitCameraTexture(s, CAMERA_TEXTURE_TIMEOUT_MS) == true && shared.open())
-        ) {
-            sharedCameraFailed = true
-            appendDiag("camera: shared camera unavailable — using ARCore's own")
-            if (renderer?.detachSessionBounded(1500L) == false) return
-            closeDetachedArSession(s, wasResumed = false)
-            session = null
-            initArSessionLocked(appContext)
-            s = session ?: return
+        if (shared != null) {
+            // The camera texture lives in the renderer, so with none yet this is a wait, not a
+            // failure: attachSessionToRenderer resumes. The flag goes up before the renderer is
+            // read, so an attach on the main thread cannot slip between the two.
+            resumeAwaitingRenderer = true
+            val owner = renderer?.takeUnless { it.isDestroying } ?: return
+            resumeAwaitingRenderer = false
+            // A live reconfigure detaches the renderer to get the GL thread off the session, and
+            // the texture wait below needs it back.
+            if (owner.session !== s) owner.attachSession(s)
+            if (!(owner.awaitCameraTexture(s, CAMERA_TEXTURE_TIMEOUT_MS) && shared.open())) {
+                s = replaceSharedCameraSession(s) ?: return
+            }
         }
         val r = renderer
         try {
@@ -4012,41 +4035,72 @@ class ArViewModel @Inject constructor(
             when (outcome) {
                 null, is SessionLifecycleOutcome.NoSession -> {
                     s.resume()
-                    SharedCameraHost.of(s)?.onResumed()
-                    isSessionResumed = true
-                    startAutoSave()
-                    startImageTargetFeed()
+                    onSessionResumed(s)
                 }
-                is SessionLifecycleOutcome.Applied -> {
-                    SharedCameraHost.of(s)?.onResumed()
-                    isSessionResumed = true
-                    startAutoSave()
-                    startImageTargetFeed()
-                }
+                is SessionLifecycleOutcome.Applied -> onSessionResumed(s)
                 is SessionLifecycleOutcome.LockTimeout -> {
                     Timber.e(
                         "Failed to resume ARCore session: GL thread did not release its session " +
                             "lock after ${LOCK_TIMEOUT_MAX_RETRIES} retries"
                     )
-                    _feedback.tryEmit(
-                        com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(
-                            appContext.getString(DesignR.string.ar_feedback_camera_not_resumed)
-                        )
-                    )
+                    // Nothing will pause a session that never resumed, so close its camera here.
+                    SharedCameraHost.release(s)
+                    emitCameraNotResumed()
                 }
                 is SessionLifecycleOutcome.Failed -> throw outcome.error
             }
-        } catch (e: CameraNotAvailableException) {
-            Timber.e(e, "Camera not available for ARCore")
-            // Permission revoked at runtime, or the camera is held elsewhere. Tell the user
-            // rather than leaving a frozen preview.
-            _feedback.tryEmit(
-                com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(appContext.getString(DesignR.string.ar_feedback_camera_permission), e)
-            )
         } catch (e: Exception) {
             Timber.e(e, "Failed to resume ARCore session")
-            if (SharedCameraHost.of(s) != null) sharedCameraFailed = true
+            SharedCameraHost.release(s)
+            if (SharedCameraHost.of(s) != null) {
+                // Once more, on ARCore's own camera. That session has no host, so this ends.
+                if (replaceSharedCameraSession(s) != null) resumeArSessionInternal()
+            } else if (e is CameraNotAvailableException) {
+                // Permission revoked at runtime, or the camera is held elsewhere. Tell the user
+                // rather than leaving a frozen preview.
+                _feedback.tryEmit(
+                    com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(appContext.getString(DesignR.string.ar_feedback_camera_permission), e)
+                )
+            } else {
+                emitCameraNotResumed()
+            }
         }
+    }
+
+    private fun onSessionResumed(s: Session) {
+        SharedCameraHost.of(s)?.onResumed()
+        isSessionResumed = true
+        startAutoSave()
+        startImageTargetFeed()
+    }
+
+    private fun emitCameraNotResumed() {
+        _feedback.tryEmit(
+            com.hereliesaz.graffitixr.common.model.FeedbackEvent.Error(
+                appContext.getString(DesignR.string.ar_feedback_camera_not_resumed)
+            )
+        )
+    }
+
+    /**
+     * Closes [old] and builds a session on ARCore's own camera, which is a new tracking world. Null
+     * if the GL thread would not let go of [old] or the new session could not be created.
+     */
+    private fun replaceSharedCameraSession(old: Session): Session? {
+        sharedCameraFailed = true
+        appendDiag("camera: shared camera unavailable — using ARCore's own")
+        if (renderer?.detachSessionBounded(1500L) == false) {
+            emitCameraNotResumed()
+            return null
+        }
+        closeDetachedArSession(old, wasResumed = false)
+        session = null
+        onArSessionReplaced()
+        initArSessionLocked(appContext)
+        val replacement = session ?: return null
+        // The renderer drops its hybrid page with the old session; offer the saved one again.
+        projectRepository.currentProject.value?.let { pushPersistedHybridPage(it) }
+        return replacement
     }
 
     /**
@@ -4060,6 +4114,7 @@ class ArViewModel @Inject constructor(
         val r = renderer
         try {
             stopAutoSave()
+            anchoredLossSinceMs = 0L // time spent paused is not time spent lost
             val outcome = r?.let { renderer -> retryOnLockTimeout { renderer.requestPause() } }
             when (outcome) {
                 null, is SessionLifecycleOutcome.NoSession -> {
@@ -4137,6 +4192,7 @@ class ArViewModel @Inject constructor(
             isSessionResumed = false
             appliedDepthRequested = null
             appliedCameraFps = null
+            appliedFpsSetting = null
             sessionDefaultCameraConfig = null
             _isCameraInUseByAr.value = false
             isDestroying = false
@@ -4221,21 +4277,28 @@ class ArViewModel @Inject constructor(
         Timber.d("Atomic persistence complete: saved the wall feature map for $projectId")
     }
 
+    /** A request while a save is running queues one more, for what was learned since it began. */
     fun saveMapNow() {
         loadedProjectId ?: return
-        if (isSaving.get()) return
+        saveQueued.set(true)
+        if (!isSaving.compareAndSet(false, true)) return
 
         viewModelScope.launch(Dispatchers.IO) {
-            isSaving.set(true)
             try {
-                saveMapBlocking()
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Background map save failed")
+                while (saveQueued.getAndSet(false)) {
+                    try {
+                        saveMapBlocking()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.e(e, "Background map save failed")
+                    }
+                }
             } finally {
                 isSaving.set(false)
             }
+            // A request that arrived between the last look and the release above.
+            if (saveQueued.get()) saveMapNow()
         }
     }
 
@@ -5303,6 +5366,19 @@ class ArViewModel @Inject constructor(
      * does not absorb -- font scale, locale, density -- which used to close the session yet leave the
      * UI saying an anchor existed).
      */
+    /**
+     * The session was swapped for a new one while AR stays up: every anchor is gone and the world
+     * origin has moved, but the loaded Doodle is not reloaded. So everything [resetSessionAnchorState]
+     * clears goes, except the two anchor-relative values the Doodle relocks with.
+     */
+    private fun onArSessionReplaced() {
+        val captureAnchorCam = slamManager.captureAnchorCam
+        val markCenter = slamManager.overlayMarkCenterLocal
+        resetSessionAnchorState()
+        slamManager.captureAnchorCam = captureAnchorCam
+        slamManager.overlayMarkCenterLocal = markCenter
+    }
+
     private fun resetSessionAnchorState() {
         // Drop the marks-centering override so a later AR re-entry (or a different project) doesn't
         // center the overlay on a stale target's marks before a new one is built/restored.
@@ -5325,8 +5401,10 @@ class ArViewModel @Inject constructor(
         // repository. Left standing it made the NEXT session pause splat mapping on its first
         // tracking frame (updateAutoMapping gates on it) and report scanPhase COMPLETE on a session
         // that never scanned. Sixth field to be cleared in one place and not its sibling.
+        anchoredLossSinceMs = 0L
         _uiState.update {
             it.copy(
+                anchoredTrackingLost = false,
                 isAnchorEstablished = false, backboneTooSmall = false,
                 outline = com.hereliesaz.graffitixr.common.model.OutlineUi(),
             )
@@ -5574,10 +5652,30 @@ class ArViewModel @Inject constructor(
         slamManager.setChangePassEnabled(_uiState.value.changePassEnabled)
         renderer?.cvPreviewVisible = _uiState.value.cvPreviewOn
         applyFeatureMapSwitch(_evalFeatureMapEnabled.value)
-        renderer?.updateAutoFocus(effectiveAutoFocus)
+        pushAutoFocus()
+        renderer?.onAnchorRestored = ::onAnchorRestored
         // A renderer attached while a teardown is in flight must not receive the session being
         // closed; the teardown schedules a fresh session for it once the old one is gone.
         renderer?.attachSession(if (isDestroying) null else session)
+        if (r != null && resumeAwaitingRenderer && !isDestroying) {
+            resumeAwaitingRenderer = false
+            updateSessionStateLocked()
+        }
+    }
+
+    /** The one way focus reaches the renderer: camera safe mode holds it FIXED, as at session build. */
+    private fun pushAutoFocus() {
+        renderer?.updateAutoFocus(effectiveAutoFocus && !forceSafeCameraConfig)
+    }
+
+    /**
+     * A failed recapture put the renderer back to how it was (GL thread). [anchored] false: there was
+     * no anchor before, and there is none now.
+     */
+    private fun onAnchorRestored(anchored: Boolean) {
+        if (!anchored) _uiState.update { it.copy(isAnchorEstablished = false) }
+        // The capture dropped the hybrid page before it was known to fail.
+        projectRepository.currentProject.value?.let { pushPersistedHybridPage(it) }
     }
 
     fun setTrackingState(
@@ -5663,6 +5761,13 @@ class ArViewModel @Inject constructor(
         }
 
         if (isTracking) { lastTrackingTimestampMs = nowMs; trackedSinceArEntry = true }
+        anchoredLossSinceMs = when {
+            isTracking || !_uiState.value.isAnchorEstablished -> 0L
+            anchoredLossSinceMs == 0L -> nowMs
+            else -> anchoredLossSinceMs
+        }
+        val anchoredTrackingLost =
+            anchoredLossSinceMs != 0L && nowMs - anchoredLossSinceMs >= ANCHORED_LOSS_OVERLAY_MS
         // "Tracking failed" is for an AR start that never got going. Once the wall is anchored, a
         // long loss is the phone in a pocket, which the Doodle relocks from; it is not a failure.
         val trackingFailed = isInArMode &&
@@ -5724,6 +5829,7 @@ class ArViewModel @Inject constructor(
                 isHardwareStereoActive = isHardwareStereo,
                 currentCenterDepth = centerDepth,
                 trackingFailed = trackingFailed,
+                anchoredTrackingLost = anchoredTrackingLost,
                 evalLiveMetrics = if (evalLogging)
                     evalProbe.lastMetrics.copy(wallCount = slamManager.getWallKeypointCount())
                 else state.evalLiveMetrics
@@ -7138,7 +7244,8 @@ class ArViewModel @Inject constructor(
         // it was built for. Left in place it would pair the NEW anchor with the OLD capture pose from
         // the moment the renderer resets fusion until the builder publishes the new one (it awaits
         // this anchor first, so the new value always lands after this clear). If the build then fails,
-        // fusion reports NO_CAPTURE_POSE instead of correcting in the wrong frame.
+        // abortDoodleReplacement restores the previous pose and the renderer the previous anchor
+        // (see cancelInitialAnchorFromCapture).
         //
         // Beyond the pose, native still holds the PREVIOUS wall's doodle and keeps solving against
         // it, so its results (seq advancing) are in the old wall's frame too. The replacement gate
@@ -7157,6 +7264,8 @@ class ArViewModel @Inject constructor(
     fun cancelInitialAnchorFromCapture() {
         renderer?.pendingAnchorEstablishment = false
         renderer?.pendingCapturedWallPlane = null
+        // Before the gate comes down: the renderer reads a lowered gate as "the capture succeeded".
+        renderer?.restorePreCaptureAnchor()
         slamManager.abortDoodleReplacement()
     }
 
@@ -7253,6 +7362,8 @@ class ArViewModel @Inject constructor(
     internal companion object {
         /** An anchor nearer than this is a close target (canvas, paper): focus stays AUTO. */
         const val CLOSE_TARGET_ENTER_M = 1.0f
+        /** How long an anchored session may go untracked before Overlay is offered. Unmeasured. */
+        const val ANCHORED_LOSS_OVERLAY_MS = 20_000L
         /** A close target becomes far again only beyond this, so focus doesn't flip at the edge. */
         const val CLOSE_TARGET_EXIT_M = 1.3f
 

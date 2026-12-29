@@ -102,8 +102,11 @@ class MainViewModelDoodleSaveTest {
             intrinsics = floatArrayOf(100f, 100f, 32f, 32f),
             viewMatrix = FloatArray(16),
             wallPlane = null,
+            onAbandoned = { abandoned++ },
         )
     }
+
+    private var abandoned = 0
 
     private fun awaitSaveFinished() {
         val deadline = System.currentTimeMillis() + 5_000
@@ -187,5 +190,26 @@ class MainViewModelDoodleSaveTest {
         viewModel.checkForUpdateOnce { checks++; offer }
         assertEquals(1, checks)
         assertEquals(null, viewModel.pendingUpdate.value)
+    }
+
+    @Test
+    fun `a build that installed no Doodle abandons what was armed for it`() {
+        every { slamManager.awaitingNewDoodle } returns true
+        every { slamManager.setWallDoodle(any(), any(), any(), any(), any(), any(), any(), any()) } returns null
+
+        confirmDepthCapture()
+        awaitSaveFinished()
+
+        assertEquals(1, abandoned)
+    }
+
+    @Test
+    fun `a build that installed its Doodle keeps the new anchor`() {
+        every { slamManager.awaitingNewDoodle } returns false
+
+        confirmDepthCapture()
+        awaitSaveFinished()
+
+        assertEquals(0, abandoned)
     }
 }

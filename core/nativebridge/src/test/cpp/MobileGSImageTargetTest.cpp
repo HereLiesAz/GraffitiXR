@@ -7,6 +7,7 @@
 #include "MobileGS.h"
 #include "MobileGSTestPeer.h"
 #include "TargetComposer.h"
+#include "PixelCheck.h"
 
 extern JavaVM* gJvm;
 
@@ -196,6 +197,52 @@ TEST(ImageTarget, ReplanningKeepsTheRefreshedPaint) {
 
     ASSERT_TRUE(f.composer.build(moved, f.wall, kK));
     EXPECT_FALSE(f.composer.hasLatest());
+}
+
+// Measures the pixel check: the right pose against wrong ones, other light, another wall, and paint.
+TEST(PixelCheck, TellsARightPoseFromAWrongOne) {
+    Frontal f;
+    const auto& g = f.composer.geometry();
+    auto run = [&](const cv::Mat& live, float dx, const std::vector<imagetarget::Cell>& cells = {}) {
+        float pose[16];
+        std::memcpy(pose, kIdentity, sizeof(pose));
+        pose[12] = dx;   // metres the claimed pose is out by, at 1 m
+        const pixelcheck::Result r = pixelcheck::compare(g, f.composer.original(), live, pose, kK, cells);
+        std::printf("  dx=%.3f tiles=%d score=%.3f\n", dx, r.tiles, r.score);
+        return r;
+    };
+    cv::RNG rng(7);
+    cv::Mat noisy, noise(f.wall.size(), CV_16SC3);
+    rng.fill(noise, cv::RNG::NORMAL, 0, 8);
+    cv::add(f.wall, noise, noisy, cv::noArray(), CV_8U);
+    cv::Mat dim;
+    noisy.convertTo(dim, -1, 0.45, 20);
+    cv::Mat shadowed = dim.clone();
+    cv::Mat half = shadowed(cv::Rect(0, 0, shadowed.cols / 2, shadowed.rows));
+    half *= 0.6;
+
+    for (const cv::Mat& live : {f.wall, noisy, dim, shadowed}) {
+        const auto right = run(live, 0.f);
+        ASSERT_TRUE(right.measured());
+        EXPECT_GT(right.score, 0.8f);
+    }
+    EXPECT_GT(run(f.wall, 0.003f).score, 0.6f);    // a good lock is a few millimetres out
+    EXPECT_LT(run(f.wall, 0.05f).score, 0.3f);
+    EXPECT_LT(run(f.wall, 0.2f).score, 0.3f);
+    EXPECT_LT(run(texturedWall(800, 600, 99), 0.f).score, 0.3f);
+
+    // Paint over the middle: ignored when the grid says so, and the verdict still stands.
+    const cv::Rect r(g.width / 4, g.height / 4, g.width / 2, g.height / 2);
+    imagetarget::Cell cell = cellAt(r.x, r.y, 0, true, true);
+    cell.quad = {{(double)r.x, (double)r.y}, {(double)r.br().x, (double)r.y}, {(double)r.br().x, (double)r.br().y},
+                 {(double)r.x, (double)r.br().y}};
+    EXPECT_GT(run(f.painted(r), 0.f, {cell}).score, 0.8f);
+
+    // Painted everywhere, or a bare flat wall now: no verdict, or a failing one, never a pass.
+    imagetarget::Cell all = cell;
+    all.quad = {{0, 0}, {(double)g.width, 0}, {(double)g.width, (double)g.height}, {0, (double)g.height}};
+    EXPECT_FALSE(run(f.wall, 0.f, {all}).measured());
+    EXPECT_LT(run(cv::Mat(f.wall.size(), CV_8UC3, cv::Scalar(150, 150, 150)), 0.f).score, 0.3f);
 }
 
 TEST(MobileGSImageTarget, ThereIsATargetOnlyWithTheCapturePhotoOfThisDoodle) {

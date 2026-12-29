@@ -48,7 +48,7 @@ Sur les appareils compatibles, le mode RA fonctionne avec **Services Google Play
 
 Sur les appareils dont ARCore prend en charge les Cloud Anchors, une fois que vous avez marqué les bords de votre mur (**Contour de surface**) et que la RA dispose d'un ancrage fiable, l'application héberge un **Cloud Anchor** ARCore afin qu'une visite ultérieure replace les bords au même endroit. L'hébergement envoie à Google des données de caractéristiques visuelles de ce mur, tirées de l'image de la caméra. Quand vous rouvrez un projet ayant un ancrage hébergé, l'application demande à ARCore de le résoudre, ce qui envoie de nouveau des données visuelles de la caméra à Google.
 
-Cela se fait automatiquement : aucune demande de confirmation et aucun réglage. L'application demande que l'ancrage soit conservé 1 jour, ou 365 jours dans les versions dotées d'une clé d'API ARCore, et enregistre l'identifiant de l'ancrage dans le fichier du projet. Pour l'éviter, ne marquez pas les bords du mur. Voir les [exigences de confidentialité d'ARCore](https://developers.google.com/ar/develop/privacy-requirements) et les [Règles de confidentialité](https://policies.google.com/privacy) de Google.
+Rien de cela n'a lieu tant que vous ne l'avez pas autorisé. L'application le demande la première fois que vous marquez les bords d'un mur, et **Réglages → Confidentialité → Cloud Anchors** permet de le désactiver à tout moment. L'application demande que l'ancrage soit conservé 1 jour, ou 365 jours dans les versions dotées d'une clé d'API ARCore, et enregistre l'identifiant de l'ancrage dans le fichier du projet. Voir les [exigences de confidentialité d'ARCore](https://developers.google.com/ar/develop/privacy-requirements) et les [Règles de confidentialité](https://policies.google.com/privacy) de Google.
 
 ## Mises à Jour
 
@@ -85,3 +85,5 @@ Si vous avez des questions ou des suggestions concernant notre Politique de Conf
 *Documentation mise à jour le 2026-09-22 : correction de la section « Données de Journal », qui décrivait les données de plantage comme collectées automatiquement et sans consentement — en réalité, l'application nécessite une activation explicite (Paramètres > Rapports de plantage, désactivée par défaut) avant qu'un rapport de plantage ne quitte l'appareil, et le rapport est déposé en tant qu'issue publique GitHub, et non envoyé à « nos serveurs ». Une section dédiée a été ajoutée pour la vérification des mises à jour via l'API GitHub, précisant qu'elle est déclenchée par l'utilisateur (bouton « Vérifier les mises à jour » dans les Paramètres), et non automatique.*
 
 *Documentation mise à jour le 2026-12-25 : ajout de l'hébergement et de la résolution des Cloud Anchors ARCore ; correction des sections sur les mises à jour (l'application vérifie au démarrage) et les rapports de plantage (les versions publiées n'envoient jamais rien).*
+
+*Mise à jour le 2026-12-29 : les Cloud Anchors sont désactivés tant que vous ne les autorisez pas.*

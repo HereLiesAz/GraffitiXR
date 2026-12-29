@@ -107,6 +107,15 @@ class PoseFusion {
      *   cold-snapped the NEW anchor onto the old wall's pose. Pass `getRelocResultInto(buf)[18]`.
      *   Zero (the default) is correct only when no result has ever been published.
      */
+    /** The standing correction, to undo a [reset] made for an anchor that is then put back. */
+    fun snapshotCorrection(): FloatArray? = correction?.copyOf()
+
+    /** Puts back a correction taken by [snapshotCorrection]. Call after [reset]. */
+    fun restoreCorrection(saved: FloatArray?) {
+        correction = saved?.copyOf()
+        coldStart = saved == null
+    }
+
     fun reset(consumedRelocSeq: Float = 0f) {
         correction = null
         coldStart = true

@@ -167,9 +167,12 @@ internal class SharedCameraHost private constructor(
         private const val SETTLE_TIMEOUT_MS = 1_500L
         private val hosts = WeakHashMap<Session, SharedCameraHost>()
 
+        /** Off until the shared-camera paths have been checked on a phone. */
+        const val ENABLED = false
+
         /** Whether a new session should use the shared camera. */
-        fun wanted(dualLensDepth: Boolean, safeMode: Boolean, failedBefore: Boolean): Boolean =
-            !dualLensDepth && !safeMode && !failedBefore
+        fun wanted(dualLensDepth: Boolean, safeMode: Boolean, failedBefore: Boolean, enabled: Boolean = ENABLED): Boolean =
+            enabled && !dualLensDepth && !safeMode && !failedBefore
 
         /** `CONTROL_AE_STATE` values after which exposure is as good as it will get. */
         fun isExposureSettled(aeState: Int?): Boolean =
@@ -186,9 +189,20 @@ internal class SharedCameraHost private constructor(
         /** The session's host, or null for a session on ARCore's own camera. */
         fun of(session: Session): SharedCameraHost? = synchronized(hosts) { hosts[session] }
 
-        /** Closes the camera behind [session], if it is shared. Safe to call for any session. */
+        /**
+         * Closes the camera behind [session], if it is shared, and keeps the host for the next
+         * resume. Safe to call for any session.
+         */
         fun release(session: Session) {
             of(session)?.closeCamera()
+        }
+
+        /**
+         * [release], and forget the host: for a session about to be closed. The entry has to be
+         * removed by hand, because the host holds its session and the weak key is never collected.
+         */
+        fun discard(session: Session) {
+            synchronized(hosts) { hosts.remove(session) }?.closeCamera()
         }
     }
 }

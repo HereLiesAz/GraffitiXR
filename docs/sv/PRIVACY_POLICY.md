@@ -39,7 +39,7 @@ På enheter som stöder det körs AR-läget på **Google Play-tjänster för AR 
 
 På enheter där ARCore stöder Cloud Anchors lagrar appen ett ARCore-**Cloud Anchor** i molnet när du har markerat väggens kanter (**Ytkontur**) och AR har ett tillförlitligt ankare, så att kanterna hamnar på samma plats vid ett senare besök. Lagringen skickar visuella kännetecken från väggen, hämtade från kamerabilden, till Google. När du öppnar ett projekt med ett lagrat ankare igen ber appen ARCore att lösa upp det, vilket åter skickar visuella kameradata till Google.
 
-Detta sker automatiskt: det finns ingen fråga och ingen omkopplare i Inställningar. Appen begär att ankaret sparas i 1 dag, eller 365 dagar i byggen med en ARCore API-nyckel, och sparar ankarets ID i projektfilen. Vill du undvika det, markera inte väggkanter. Se Googles [integritetskrav för ARCore](https://developers.google.com/ar/develop/privacy-requirements) och [integritetspolicy](https://policies.google.com/privacy).
+Inget av detta sker förrän du tillåter det. Appen frågar första gången du markerar väggkanter, och under **Inställningar → Integritet → Cloud Anchors** kan du stänga av det när som helst. Appen begär att ankaret sparas i 1 dag, eller 365 dagar i byggen med en ARCore API-nyckel, och sparar ankarets ID i projektfilen. Se Googles [integritetskrav för ARCore](https://developers.google.com/ar/develop/privacy-requirements) och [integritetspolicy](https://policies.google.com/privacy).
 
 ## Uppdateringar
 
@@ -68,3 +68,5 @@ Om du har några frågor eller förslag om vår integritetspolicy, tveka inte at
 *Dokumentationen uppdaterades 2026-09-04: rättade avsnittet om kraschrapporter, som tidigare beskrev automatisk insamling utan samtycke — appen kräver i själva verket ett explicit opt-in (Inställningar > Kraschrapporter, avstängt som standard) innan någon kraschrapport lämnar enheten, och rapporten skickas in som ett offentligt GitHub-ärende, inte till "våra servrar". Gav den befintliga GitHub API-uppdateringskontrollen ett eget avsnitt och förtydligade att den är användarinitierad (knappen "Sök efter uppdateringar" i Inställningar), inte automatisk. Fyllde i kontaktplatshållaren. Tidigare uppdatering: 2026-03-17, under webbsidans omdesign och integrationsfasen för stencilläge.*
 
 *Dokumentationen uppdaterades 2026-12-25: lagring och upplösning av ARCore Cloud Anchors redovisas; avsnitten om uppdateringar (appen söker vid start) och kraschrapporter (publicerade versioner laddar aldrig upp) har rättats.*
+
+*Uppdaterad 2026-12-29: Cloud Anchors är avstängt tills du tillåter det.*

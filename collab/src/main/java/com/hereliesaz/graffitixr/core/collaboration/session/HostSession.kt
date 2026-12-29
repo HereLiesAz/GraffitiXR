@@ -62,7 +62,7 @@ internal class HostSession(
     // applies it to the authoritative project and THEN emits it like a local edit (enqueueOp), so
     // the host's DELTA order is its apply order — see EditorViewModel.applyGuestOp.
     private val onGuestOp: (Op) -> Unit = {},
-    // How long a dropped guest has to complete a reconnect before the session ends NetworkLost.
+    // How long a dropped guest has to complete a reconnect before the host waits for a new guest.
     // Injectable so tests can use a short window instead of the production 30s.
     private val reconnectWindowMs: Long = 30_000L,
     // A local edit too large to send even in chunks (see [enqueueOp]): the guest will not see it.
@@ -813,11 +813,12 @@ internal class HostSession(
                         }
                     }
                     FrameType.BYE -> {
-                        // The guest is closing voluntarily; report the reason it actually sent
-                        // (typically UserLeft) rather than the host's own HostClosed, which this
-                        // guest-initiated BYE never is.
+                        // A guest leaving does not stop the sharing: that is the artist's call, so
+                        // keep listening on the same token. Any other reason ends the session with
+                        // the reason the guest sent.
                         val bye = OpCodec.decode<ByePayload>(frame.payload)
-                        close(bye.reason)
+                        if (bye.reason == CoopSessionState.EndReason.UserLeft) releaseGuest(crypto)
+                        else close(bye.reason)
                         return
                     }
                     else -> {
@@ -876,7 +877,8 @@ internal class HostSession(
     }
 
     /**
-     * Drop the live connection and open the reconnect window. [from] is the crypto of the
+     * Drop the live connection and open the reconnect window, after which the host goes back to
+     * waiting for a guest. [from] is the crypto of the
      * connection whose loop is reporting the failure: a report from a connection that is no longer
      * the active one (its loops were cancelled by a replacement HELLO, but a blocked read only
      * fails once its socket closes) is ignored, so it can't knock the new connection offline.
@@ -909,10 +911,33 @@ internal class HostSession(
                 while (liveGeneration == generationAtDrop && isActive) delay(200)
                 true
             } ?: false
-            if (!reconnected && phase != Phase.Ended) {
-                close(CoopSessionState.EndReason.NetworkLost)
+            if (!reconnected) {
+                synchronized(phaseLock) {
+                    if (phase == Phase.Reconnecting && liveGeneration == generationAtDrop) waitForGuest()
+                }
             }
         }
+    }
+
+    /** The guest on [from] said goodbye: drop that connection and wait for the next. */
+    private fun releaseGuest(from: SessionCrypto) {
+        synchronized(phaseLock) {
+            if (phase == Phase.Ended || from !== activeCrypto) return
+            val old = clientSocket
+            clientSocket = null
+            activeCrypto = null
+            waitForGuest()
+            try { old?.close() } catch (_: Exception) {}
+            liveJob?.cancel()
+        }
+    }
+
+    /** No guest: keep listening on the same token until the artist stops sharing. Under [phaseLock]. */
+    private fun waitForGuest() {
+        phase = Phase.Handshake
+        guestBackend = null
+        _videoWanted.value = false
+        _state.value = CoopSessionState.WaitingForGuest
     }
 
     /**

@@ -232,14 +232,38 @@ internal class GuestSession(
      * [inReconnectLoop] is true when called from [attemptReconnect] (whatever [isReconnect] says
      * about resuming), and makes an AlreadyHosting rejection retryable instead of terminal.
      */
+    /**
+     * Opens a socket to the first of the host's addresses that answers (the QR lists each network
+     * the host is on, comma-separated), trying the one that worked last first. Throws when none do.
+     */
+    private fun dial(): Socket {
+        val addresses = host.split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_HOST_ADDRESSES)
+        val ordered = listOfNotNull(lastAddress) + (addresses - setOfNotNull(lastAddress))
+        val timeoutMs = if (ordered.size > 1) MULTI_CONNECT_TIMEOUT_MS else CONNECT_TIMEOUT_MS
+        var failure: Exception? = null
+        for (address in ordered) {
+            val s = Socket()
+            // Published before connecting so a connect() failure (timeout / refused / unreachable)
+            // still has its descriptor closed, and close() can abort it.
+            socket = s
+            try {
+                s.connect(java.net.InetSocketAddress(address, port), timeoutMs)
+                lastAddress = address
+                return s
+            } catch (e: Exception) {
+                failure = e
+                try { s.close() } catch (_: Exception) {}
+                if (phase == Phase.Ended) break
+            }
+        }
+        throw failure ?: java.io.IOException("no host address")
+    }
+
+    @Volatile private var lastAddress: String? = null
+
     private suspend fun connectLoop(isReconnect: Boolean, inReconnectLoop: Boolean = false): Boolean {
         return try {
-            val s = Socket()
-            // Publish the socket to the field before connecting so a connect() failure (timeout /
-            // refused / unreachable) still has its descriptor closed by the catch below — otherwise
-            // the local would leak one FD per failed attempt across the reconnect loop.
-            socket = s
-            s.connect(java.net.InetSocketAddress(host, port), 5000)
+            val s = dial()
             // Bound every read (handshake, bulk, live). The host sends PING every 5s, so 15s of
             // silence means a dead/half-open host — without this, Frame.read blocks forever and
             // the reconnect path never triggers.
@@ -727,6 +751,9 @@ internal class GuestSession(
     }
 
     private companion object {
+        private const val CONNECT_TIMEOUT_MS = 5_000
+        private const val MULTI_CONNECT_TIMEOUT_MS = 2_500
+        private const val MAX_HOST_ADDRESSES = 6
         // The host sends PING every 5s (plus deltas), so 15s of read silence means a dead or
         // half-open host. Mirrors HostSession.READ_TIMEOUT_MS.
         const val READ_TIMEOUT_MS = 15_000

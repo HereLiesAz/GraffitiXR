@@ -48,7 +48,7 @@ En los dispositivos compatibles, el modo AR funciona con **Servicios de Google P
 
 En dispositivos cuyo ARCore admite Cloud Anchors, una vez que has marcado los bordes de tu pared (**Contorno de superficie**) y la RA tiene un anclaje fiable, la app aloja un **Cloud Anchor** de ARCore para que en una visita posterior los bordes vuelvan a su sitio. El alojamiento envía a Google datos de características visuales de esa pared, tomados de la imagen de la cámara. Cuando vuelves a abrir un proyecto con un anclaje alojado, la app pide a ARCore que lo resuelva, lo que vuelve a enviar datos visuales de la cámara a Google.
 
-Esto ocurre automáticamente: no hay ningún aviso ni interruptor en Ajustes. La app pide que el anclaje se conserve 1 día, o 365 días en las compilaciones que incluyen una clave de API de ARCore, y guarda el ID del anclaje en el archivo del proyecto. Para evitarlo, no marques los bordes de la pared. Consulta los [requisitos de privacidad de ARCore](https://developers.google.com/ar/develop/privacy-requirements) y la [Política de Privacidad](https://policies.google.com/privacy) de Google.
+Nada de esto ocurre hasta que lo permitas. La app pregunta la primera vez que marcas los bordes de una pared, y en **Ajustes → Privacidad → Cloud Anchors** puedes desactivarlo en cualquier momento. La app pide que el anclaje se conserve 1 día, o 365 días en las compilaciones que incluyen una clave de API de ARCore, y guarda el ID del anclaje en el archivo del proyecto. Consulta los [requisitos de privacidad de ARCore](https://developers.google.com/ar/develop/privacy-requirements) y la [Política de Privacidad](https://policies.google.com/privacy) de Google.
 
 ## Actualizaciones
 
@@ -83,3 +83,5 @@ Si tienes preguntas o sugerencias sobre nuestra Política de Privacidad, no dude
 *Documentación actualizada el 2026-09-04: esta página era un documento distinto y mucho más breve que la política de privacidad real de la app, sin la estructura ni los apartados legales del documento en inglés — reescrita íntegramente a partir de `docs/en/PRIVACY_POLICY.md`. Se añadió la sección de Informes de fallos, dejando claro que el envío es opcional (opt-in) y está desactivado por defecto (Ajustes > Informes de fallos), y no automático ni sin consentimiento. Se añadió la sección de Comprobaciones de actualizaciones, aclarando que la llamada a la API de GitHub (api.github.com) solo ocurre cuando el usuario pulsa "Buscar actualizaciones" en Ajustes. Se corrigió la descripción de la licencia (código fuente disponible, no de código abierto).*
 
 *Documentación actualizada el 2026-12-25: se informa del alojamiento y la resolución de Cloud Anchors de ARCore; se corrigen las secciones de actualizaciones (la app sí comprueba al arrancar) y de informes de fallos (las versiones publicadas nunca suben informes).*
+
+*Actualizado el 2026-12-29: Cloud Anchors está desactivado hasta que lo permitas.*

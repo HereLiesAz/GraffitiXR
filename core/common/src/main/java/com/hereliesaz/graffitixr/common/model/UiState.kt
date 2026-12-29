@@ -363,6 +363,9 @@ data class ArUiState(
     // pipelines are stuck and the main thread is starved.
     val trackingFailed: Boolean = false,
 
+    /** Anchored, but ARCore has not tracked for a long while: Overlay is worth offering. */
+    val anchoredTrackingLost: Boolean = false,
+
     /**
      * Sticky for the session once a guest edit has been dropped — the co-op protocol is
      * host-broadcast, so a guest's own edits never reach anyone. The one-shot toast
@@ -416,7 +419,10 @@ data class ArUiState(
      * asserted the opposite.
      */
     val wallDoodlePoints: Int = 0,
-)
+) {
+    /** AR cannot do its job here, so Overlay is offered as the fallback. */
+    val offersOverlay: Boolean get() = trackingFailed || anchoredTrackingLost
+}
 
 enum class CoopRole { NONE, HOST, GUEST }
 

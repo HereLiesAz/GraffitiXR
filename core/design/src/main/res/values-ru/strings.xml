@@ -813,7 +813,7 @@
     <string name="update_go_github">Открыть GitHub</string>
     <string name="update_later">Позже</string>
     <string name="crash_title">GraffitiXR неожиданно закрылось</string>
-    <string name="crash_body">В прошлый раз что-то пошло не так. Отправка отчёта поможет это исправить; в нём модель телефона и недавний журнал приложения, ничего из ваших проектов.</string>
+    <string name="crash_body">В прошлый раз что-то пошло не так. Отправка отчёта помогает это исправить. В нём модель телефона и недавний журнал приложения, где могут быть имена файлов и сведения о проекте; куда его отправить, решаете вы.</string>
     <string name="crash_share">Поделиться отчётом</string>
     <string name="crash_copy">Копировать</string>
     <string name="crash_dismiss">Закрыть</string>
@@ -880,4 +880,20 @@
     <string name="tray_grid">Сетка</string>
     <string name="stencil_layer_all">Все</string>
     <string name="stencil_sheet_position">Слой %1$d из %2$d</string>
+    <string name="msg_image_reduced">Изображение больше %1$d пикс. и было уменьшено.</string>
+    <string name="lib_project_shared">Общая копия: при повторном подключении заменяется</string>
+    <string name="lib_project_kept">Ваша копия общей росписи</string>
+    <string name="lib_save_damaged_files">Сохранить файлы</string>
+    <string name="lib_save_damaged_done">Файлы сохранены</string>
+    <string name="lib_save_damaged_failed">Не удалось сохранить файлы</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Запомнить эту стену с помощью Google?</string>
+    <string name="cloud_anchors_disclosure">При следующем визите возвращает контуры стены на место. Для работы этого сеанса Google будет обрабатывать данные датчиков (например, камеры и местоположения).</string>
+    <string name="cloud_anchors_allow">Разрешить</string>
+    <string name="cloud_anchors_deny">Не разрешать</string>
+    <string name="cloud_anchors_learn_more">Подробнее</string>
+    <string name="arcore_disclosure">Это приложение использует Сервисы Google Play для AR (ARCore), которые предоставляются компанией Google LLC и регулируются Политикой конфиденциальности Google.</string>
+    <string name="google_privacy_policy">Политика конфиденциальности Google</string>
+    <string name="app_privacy_policy">Политика конфиденциальности GraffitiXR</string>
+    <string name="shared_project_imported">Проект импортирован. Откройте его из библиотеки.</string>
 </resources>

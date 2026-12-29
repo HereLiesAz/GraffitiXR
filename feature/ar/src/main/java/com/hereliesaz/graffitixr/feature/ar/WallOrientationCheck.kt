@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.ar
 
+import com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.asin
@@ -18,6 +19,7 @@ import kotlin.math.sqrt
  * A missing saved normal, or a solved normal that cannot be trusted, is [Verdict.UNKNOWN]: pass.
  */
 internal object WallOrientationCheck {
+
 
     enum class Verdict { UNKNOWN, OK, TILT_MISMATCH, TURN_MISMATCH }
 
@@ -77,5 +79,35 @@ internal object WallOrientationCheck {
         val len = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
         if (!(len > 1e-4f) || !len.isFinite()) return null
         return floatArrayOf(v[0] / len, v[1] / len, v[2] / len)
+    }
+}
+
+/**
+ * Lets the marks outvote the compass. Steel pushes a heading further off than
+ * [WallOrientationCheck.TURN_TOL_DEG] while the magnetometer still calls itself accurate, and every
+ * correct solve would be refused for as long as the artist stood there. [REQUIRED] confident solves
+ * in a row, refused for their turn alone and agreeing with each other, are believed instead. A tilt
+ * mismatch is gravity's word, not the compass's, and is never outvoted.
+ */
+internal class TurnVetoOverride {
+    private var last: FloatArray? = null
+    private var agreeing = 0
+
+    /** Records a solve refused for its turn; true when it is to be accepted anyway. */
+    fun overrules(anchorPose: FloatArray): Boolean {
+        val previous = last
+        agreeing = if (previous != null && !PoseFusion.diverged(previous, anchorPose)) agreeing + 1 else 1
+        last = anchorPose.copyOf()
+        return agreeing >= REQUIRED
+    }
+
+    fun reset() {
+        last = null
+        agreeing = 0
+    }
+
+    companion object {
+        /** Unmeasured. */
+        const val REQUIRED = 4
     }
 }

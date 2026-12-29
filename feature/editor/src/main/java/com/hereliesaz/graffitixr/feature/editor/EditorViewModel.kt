@@ -118,6 +118,13 @@ class EditorViewModel @Inject constructor(
     // Design files older than this ViewModel were written by a previous session, so if the saved
     // project does not mention them either, nothing here (undo history starts empty) can need them.
     private val sessionStartMs = System.currentTimeMillis()
+    /** [GraffitiProject.snapshotId] of the contents loaded; a different one under the same id reloads. */
+    private var loadedSnapshotId: String? = null
+    /** Ops this device sent from a shared copy, to tell the host's echo of them from the host's own edits. */
+    private val sentOps = ArrayDeque<Op>()
+    /** Guest edits held by Freeze: stored already, shown on unlock. Keyed by the project they belong to. */
+    private val heldGuestEdits = java.util.concurrent.CopyOnWriteArrayList<HeldGuestEdit>()
+    private class HeldGuestEdit(val projectId: String, val op: Op, val standalone: Boolean)
     private var projectLoadJob: Job? = null
     private var backgroundLoadJob: Job? = null
     private var importJob: Job? = null
@@ -125,6 +132,15 @@ class EditorViewModel @Inject constructor(
 
     private fun isCurrentProject(id: String) =
         _uiState.value.projectId == id && projectRepository.currentProject.value?.id == id
+
+    private fun inSharedCopy(): Boolean =
+        _uiState.value.projectId?.let { projectManager.isSpectatorProject(it) } == true
+
+    /** A guest's own edit to a shared copy that no host will keep: rejoining must not overwrite it. */
+    private fun markSharedCopyEdited(projectId: String) {
+        if (!projectManager.isSpectatorProject(projectId)) return
+        launchIoCatching { projectManager.markSharedCopyEdited(context, projectId) }
+    }
 
     private fun cancelProjectWork() {
         projectLoadJob?.cancel()
@@ -201,6 +217,10 @@ class EditorViewModel @Inject constructor(
     private val outgoing = Channel<() -> Unit>(Channel.UNLIMITED)
 
     private fun emitOp(op: Op) {
+        if (inSharedCopy()) {
+            sentOps.addLast(op)
+            if (sentOps.size > MAX_SENT_OPS) sentOps.removeFirst()
+        }
         outgoing.trySend { opEmitter.emit(op) }
     }
 
@@ -265,6 +285,9 @@ class EditorViewModel @Inject constructor(
                     if (_uiState.value.projectId != project.id) {
                         rememberOpenProject(project.id)
                         loadProject(project)
+                    } else if (project.snapshotId != null && project.snapshotId != loadedSnapshotId) {
+                        // The same project, rewritten from outside (a rejoined host's snapshot).
+                        loadProject(project, replaced = true)
                     } else if (
                         observedStandaloneAnchor !=
                             (project.id to project.sphereSlamAnchorGeneration)
@@ -326,8 +349,10 @@ class EditorViewModel @Inject constructor(
         return loaded
     }
 
-    private fun loadProject(project: GraffitiProject) {
+    private fun loadProject(project: GraffitiProject, replaced: Boolean = false) {
         cancelProjectWork()
+        loadedSnapshotId = project.snapshotId
+        sentOps.clear()
         observedStandaloneAnchor = project.id to project.sphereSlamAnchorGeneration
         // This only runs on a genuine project switch (the caller already checked projectId
         // changed) — so anything scoped to the PREVIOUS project must be invalidated here, or it
@@ -354,7 +379,8 @@ class EditorViewModel @Inject constructor(
             }
         }
 
-        val current = _uiState.value.design
+        // Replaced contents are new pixels even where the file name did not change.
+        val current = _uiState.value.design.takeUnless { replaced }
         val loaded = project.design?.toLayer()?.let { design ->
             // This is only reached on a genuine project SWITCH (the caller already filters out
             // reopening the same project id), so `current` here belongs to the project being left,
@@ -383,7 +409,7 @@ class EditorViewModel @Inject constructor(
             projectLoadJob = viewModelScope.launch(dispatchers.io) {
                 // uri is always the untouched import, so this is the effect source; the saved
                 // Outline / isolation flags are then re-derived on top of it.
-                val source = ImageUtils.loadBitmapAsync(context, pendingUri)
+                val source = ImageUtils.loadBitmapAsync(context, pendingUri, maxDimension = MAX_DESIGN_DIMENSION)
                 // Project-load restore, not a fresh user toggle -- don't surface the failure toast
                 // here even if a stage falls back; recomputeDesignEffects handles the live-toggle
                 // case where the user just took an action and needs to see it didn't apply.
@@ -405,7 +431,7 @@ class EditorViewModel @Inject constructor(
 
         project.backgroundImageUri?.let { uri ->
             backgroundLoadJob = viewModelScope.launch(dispatchers.io) {
-                val bitmap = ImageUtils.loadBitmapAsync(context, uri)
+                val bitmap = ImageUtils.loadBitmapAsync(context, uri, maxDimension = MAX_DESIGN_DIMENSION)
                 withContext(dispatchers.main) {
                     if (isCurrentProject(project.id)) dispatch(EditorIntent.SetBackgroundBitmap(bitmap))
                 }
@@ -426,10 +452,9 @@ class EditorViewModel @Inject constructor(
             dispatch(EditorIntent.SetModeAdjustment(EditorMode.AR, current.withoutSpatialPlacement()))
         }
 
-        // Only standalone history is invalidated. ARCore's independent placement remains valid.
+        // Only the AR placement entries are invalid: they describe the frame being left.
         clearTransformStash()
-        history.clear()
-        updateHistoryCounts()
+        forgetArAdjustmentHistory()
     }
 
     /**
@@ -449,7 +474,16 @@ class EditorViewModel @Inject constructor(
         }
         dispatch(EditorIntent.SetModeAdjustment(EditorMode.AR, adjustment))
         clearTransformStash()
-        history.clear()
+        forgetArAdjustmentHistory()
+    }
+
+    /** Drops the AR placement from undo/redo, keeping every other step (the image, other modes). */
+    private fun forgetArAdjustmentHistory() = rewriteHistory {
+        if (it.oldMode == EditorMode.AR) it.copy(oldMode = null, oldModeAdjustment = null) else it
+    }
+
+    private fun rewriteHistory(transform: (EditCommand) -> EditCommand) {
+        history.rewrite(currentDesignSnapshot(), _uiState.value.modeAdjustments, transform)
         updateHistoryCounts()
     }
 
@@ -577,7 +611,7 @@ class EditorViewModel @Inject constructor(
             emitOp(Op.ModeTransform(command.oldMode.name, command.oldModeAdjustment))
         }
         saveProject()
-        emitDesignResync(restored)
+        if (restored == null && imageChanged) emitOp(Op.DesignCleared) else emitDesignResync(restored)
         updateHistoryCounts()
         // The carried-over bitmap is only valid while the effect flags are unchanged; undoing an
         // effect toggle has to re-render from the source or the pixels contradict the flags.
@@ -590,7 +624,7 @@ class EditorViewModel @Inject constructor(
             val projectId = _uiState.value.projectId ?: return
             if (restored != null) {
                 projectLoadJob = viewModelScope.launch(dispatchers.io) {
-                    val source = ImageUtils.loadBitmapAsync(context, restored.uri)
+                    val source = ImageUtils.loadBitmapAsync(context, restored.uri, maxDimension = MAX_DESIGN_DIMENSION)
                     val shown = source?.let { applyDesignEffects(it, restored).bitmap }
                     withContext(dispatchers.main) {
                         if (isCurrentProject(projectId) && _uiState.value.design?.id == restored.id) {
@@ -641,7 +675,10 @@ class EditorViewModel @Inject constructor(
             // Cap the imported image at a screen-reasonable size. A full 12MP+ photo is ~48MB as ARGB;
             // decoding/copying/PNG-encoding it (then rendering it as a texture every frame) is what
             // made the first layer take seconds to appear and the canvas lag. 2048px is ample here.
-            val bitmap = ImageUtils.loadBitmapAsync(context, uri, maxDimension = 2048)
+            val bitmap = ImageUtils.loadBitmapAsync(context, uri, maxDimension = MAX_DESIGN_DIMENSION)
+            val sourceSide = runCatching {
+                ImageUtils.getBitmapDimensions(context, uri).let { maxOf(it.first, it.second) }
+            }.getOrDefault(0)
             if (!isCurrentProject(projectId)) return@launch
             if (bitmap != null) {
                 val filename = "design_${UUID.randomUUID()}.png"
@@ -685,6 +722,16 @@ class EditorViewModel @Inject constructor(
                     // and the undo history have both let go of it (saveProject prunes on success).
                     writtenDesignPaths += path
                     saveProject()
+                    markSharedCopyEdited(projectId)
+                    // Say so rather than let the artist find the lost detail on the wall.
+                    if (sourceSide > MAX_DESIGN_DIMENSION) {
+                        com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                            context.getString(
+                                com.hereliesaz.graffitixr.design.R.string.msg_image_reduced, MAX_DESIGN_DIMENSION,
+                            ),
+                            long = true,
+                        )
+                    }
                     true
                 }
                 // The project changed while the image was being written: nothing references the file.
@@ -1056,79 +1103,86 @@ class EditorViewModel @Inject constructor(
         // is queued. Snapshot them before launching, exactly like the UI state above.
         val snapshotStandaloneActive = standaloneArBackendActive
         val snapshotPlacementGeneration = standaloneArPlacementGeneration
+        val snapshotContents = loadedSnapshotId
+        val held = heldGuestEdits.toList()
+        // With no host attached, an edit to a shared copy exists only here.
+        if (!opEmitter.hasSession()) snapshot.projectId?.let { markSharedCopyEdited(it) }
         viewModelScope.launch(dispatchers.main) {
             try {
                 editorSaveMutex.withLock {
                     withContext(dispatchers.io) {
-                        check(currentProject == null || currentProject.id == snapshot.projectId) { "Project is still loading" }
-                        check(projectRepository.currentProject.value?.id == currentProject?.id) { "Project changed while saving" }
                         val updatedDesign = snapshot.design?.toOverlayLayer()
                         val modeAdjustments = snapshot.modeAdjustments.mapKeys { it.key.name }
                         val placementGeneration = snapshotPlacementGeneration
                         val standaloneActive = snapshotStandaloneActive
                         val standaloneAdjustment = snapshot.modeAdjustments[EditorMode.AR]
 
-                        // Paths derive from the (immutable) project id.
-                        val projectId = currentProject?.id ?: GraffitiProject(name = name ?: "New Project").id
+                        // The edit belongs to the project the editor had open when it was made,
+                        // which is not necessarily the one open by the time this runs.
+                        val projectId = snapshot.projectId
 
-                        if (currentProject == null) {
-                            val manifestToSave = GraffitiProject(
-                                id = projectId,
-                                name = name ?: "New Project",
-                                design = updatedDesign,
-                                modeAdjustments = modeAdjustments,
+                        if (projectId == null) {
+                            check(currentProject == null) { "Project is still loading" }
+                            projectRepository.createProject(
+                                GraffitiProject(
+                                    name = name ?: "New Project",
+                                    design = updatedDesign,
+                                    modeAdjustments = modeAdjustments,
+                                )
                             )
-                            projectRepository.createProject(manifestToSave)
                         } else {
                             // Atomic read-modify-write: a concurrent AR wall-feature-map save merges into the SAME
                             // currentProject, so writing a full stale copy here would drop its wall map (and vice
                             // versa). The transform only touches the editor-owned fields.
-                            //
-                            // Guarded on id, matching scheduleThumbnailUpdate below: this launches on the IO
-                            // dispatcher, so by the time it runs the user may already have switched to a
-                            // different project, in which case `current` is that new project, not the one
-                            // `updatedDesign`/`modeAdjustments` were captured from — writing them anyway would
-                            // clobber the new project with the old one's design.
-                            projectRepository.updateProject { current ->
-                                if (current.id != projectId) current
-                                else {
-                                    val persistedModeAdjustments =
-                                        if (standaloneActive) {
-                                            val withoutAr = modeAdjustments - EditorMode.AR.name
-                                            val arCore = current.modeAdjustments[EditorMode.AR.name]
-                                            if (arCore != null) {
-                                                withoutAr + (EditorMode.AR.name to arCore)
-                                            } else {
-                                                withoutAr
-                                            }
-                                        } else {
-                                            modeAdjustments
-                                        }
-                                    current.copy(
-                                        name = name ?: current.name,
-                                        design = updatedDesign,
-                                        modeAdjustments = persistedModeAdjustments,
-                                        sphereSlamModeAdjustment =
-                                            if (standaloneActive) {
-                                                standaloneAdjustment
-                                            } else {
-                                                current.sphereSlamModeAdjustment
-                                            },
-                                        sphereSlamPlacementAnchorGeneration =
-                                            if (
-                                                standaloneActive &&
-                                                current.sphereSlamReferenceUri != null
-                                            ) {
-                                                placementGeneration
-                                            } else {
-                                                current.sphereSlamPlacementAnchorGeneration
-                                            },
-                                        lastModified = System.currentTimeMillis(),
-                                    )
+                            var applied = false
+                            val transform: (GraffitiProject) -> GraffitiProject = transform@{ current ->
+                                if (current.id != projectId) return@transform current
+                                applied = true
+                                // Rewritten from outside since this state was read: it must not come back.
+                                if (current.snapshotId != null && current.snapshotId != snapshotContents) {
+                                    return@transform current
                                 }
+                                val persistedModeAdjustments =
+                                    if (standaloneActive) {
+                                        val withoutAr = modeAdjustments - EditorMode.AR.name
+                                        val arCore = current.modeAdjustments[EditorMode.AR.name]
+                                        if (arCore != null) {
+                                            withoutAr + (EditorMode.AR.name to arCore)
+                                        } else {
+                                            withoutAr
+                                        }
+                                    } else {
+                                        modeAdjustments
+                                    }
+                                val saved = current.copy(
+                                    name = name ?: current.name,
+                                    design = updatedDesign,
+                                    modeAdjustments = persistedModeAdjustments,
+                                    sphereSlamModeAdjustment =
+                                        if (standaloneActive) {
+                                            standaloneAdjustment
+                                        } else {
+                                            current.sphereSlamModeAdjustment
+                                        },
+                                    sphereSlamPlacementAnchorGeneration =
+                                        if (
+                                            standaloneActive &&
+                                            current.sphereSlamReferenceUri != null
+                                        ) {
+                                            placementGeneration
+                                        } else {
+                                            current.sphereSlamPlacementAnchorGeneration
+                                        },
+                                    lastModified = System.currentTimeMillis(),
+                                )
+                                // Guest edits still held by Freeze are not on screen yet; keep them.
+                                held.filter { it.projectId == projectId }
+                                    .fold(saved) { p, edit -> p.withGuestEdit(edit.op, edit.standalone) }
                             }
-                            check(projectRepository.currentProject.value?.id == projectId) {
-                                "Project changed while saving"
+                            projectRepository.updateProject(transform)
+                            // Switched away before this ran: write the project it was made in.
+                            if (!applied && projectRepository.currentProject.value?.id != projectId) {
+                                projectRepository.updateStoredProject(projectId, transform)
                             }
                         }
 
@@ -1144,7 +1198,7 @@ class EditorViewModel @Inject constructor(
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 // Don't let a failed save die silently — the user believes their work is safe.
                 android.util.Log.e("EditorViewModel", "Failed to save project", e)
-                // The three check() calls above throw IllegalStateException for an in-flight
+                // The check() above throws IllegalStateException for an in-flight
                 // project-switch/lifecycle race, not a storage problem — reporting those as
                 // "storage may be full" is misleading. Keep that message for genuine IO failures.
                 val message = if (e is IllegalStateException) {
@@ -1826,8 +1880,108 @@ class EditorViewModel @Inject constructor(
         if (now) apply()
     }
 
-    /** A host op for this guest, held while frozen. */
-    fun receiveSpectatorOp(op: Op) = unlessFrozen { applySpectatorOp(op) }
+    /**
+     * A host op for this guest, held while frozen. Called on the session thread. The op belongs to
+     * the shared copy open when it arrived: with anything else open it is dropped, so a host's
+     * artwork can never land on one of the guest's own projects.
+     */
+    fun receiveSpectatorOp(op: Op) {
+        val target = projectRepository.currentProject.value ?: return
+        if (!projectManager.isSpectatorProject(target.id)) return
+        viewModelScope.launch(dispatchers.main) {
+            unlessFrozen {
+                val now = projectRepository.currentProject.value
+                if (now?.id == target.id && now.snapshotId == target.snapshotId &&
+                    _uiState.value.projectId == target.id
+                ) {
+                    if (!sentOps.remove(op)) rebaseHistory(op)
+                    applySpectatorOp(op)
+                }
+            }
+        }
+    }
+
+    /**
+     * Carries a host edit into the guest's undo/redo entries, only for the values it changes, so a
+     * later Undo takes back the guest's own edit and not the host's newer one.
+     */
+    private fun rebaseHistory(op: Op) {
+        val design = currentDesignSnapshot()
+        when (op) {
+            is Op.ModeTransform -> {
+                val mode = runCatching { EditorMode.valueOf(op.mode) }.getOrNull() ?: return
+                val before = _uiState.value.modeAdjustments[mode] ?: ModeAdjustment()
+                rewriteHistory { command ->
+                    val old = command.oldModeAdjustment
+                    if (command.oldMode != mode || old == null) command
+                    else command.copy(oldModeAdjustment = rebased(old, before, op.adjustment))
+                }
+            }
+            is Op.DesignTransform -> {
+                if (design == null || op.matrix.size < 6) return
+                val (scale, x, y, rx, ry) = op.matrix
+                val rz = op.matrix[5]
+                rewriteHistory { command ->
+                    command.copy(oldDesign = command.oldDesign?.let {
+                        it.copy(
+                            scale = changed(design.scale, scale, it.scale),
+                            offset = changed(design.offset, Offset(x, y), it.offset),
+                            rotationX = changed(design.rotationX, rx, it.rotationX),
+                            rotationY = changed(design.rotationY, ry, it.rotationY),
+                            rotationZ = changed(design.rotationZ, rz, it.rotationZ),
+                        )
+                    })
+                }
+            }
+            is Op.DesignProps -> {
+                val before = design?.toLayerProps() ?: return
+                val after = op.props
+                rewriteHistory { command ->
+                    command.copy(oldDesign = command.oldDesign?.let {
+                        it.copy(
+                            isVisible = changed(before.isVisible, after.isVisible, it.isVisible),
+                            opacity = changed(before.opacity, after.opacity, it.opacity),
+                            brightness = changed(before.brightness, after.brightness, it.brightness),
+                            contrast = changed(before.contrast, after.contrast, it.contrast),
+                            saturation = changed(before.saturation, after.saturation, it.saturation),
+                            colorBalanceR = changed(before.colorBalanceR, after.colorBalanceR, it.colorBalanceR),
+                            colorBalanceG = changed(before.colorBalanceG, after.colorBalanceG, it.colorBalanceG),
+                            colorBalanceB = changed(before.colorBalanceB, after.colorBalanceB, it.colorBalanceB),
+                            isImageLocked = changed(before.isImageLocked, after.isImageLocked, it.isImageLocked),
+                            isInverted = changed(before.isInverted, after.isInverted, it.isInverted),
+                            blendMode = changed(before.blendMode, after.blendMode, it.blendMode),
+                        )
+                    })
+                }
+            }
+            // Another picture: the old entries describe one the host no longer shows.
+            is Op.DesignReplace -> if (design?.id != op.design.id) forgetHistory()
+            is Op.DesignCleared -> forgetHistory()
+            else -> Unit
+        }
+    }
+
+    private fun forgetHistory() {
+        history.clear()
+        updateHistoryCounts()
+    }
+
+    private fun <T> changed(before: T, after: T, entry: T): T = if (before == after) entry else after
+
+    private fun rebased(entry: ModeAdjustment, before: ModeAdjustment, after: ModeAdjustment) = entry.copy(
+        offsetX = changed(before.offsetX, after.offsetX, entry.offsetX),
+        offsetY = changed(before.offsetY, after.offsetY, entry.offsetY),
+        scale = changed(before.scale, after.scale, entry.scale),
+        rotation = changed(before.rotation, after.rotation, entry.rotation),
+        rotationX = changed(before.rotationX, after.rotationX, entry.rotationX),
+        rotationY = changed(before.rotationY, after.rotationY, entry.rotationY),
+        brightness = changed(before.brightness, after.brightness, entry.brightness),
+        contrast = changed(before.contrast, after.contrast, entry.contrast),
+        saturation = changed(before.saturation, after.saturation, entry.saturation),
+        opacity = changed(before.opacity, after.opacity, entry.opacity),
+        isInverted = changed(before.isInverted, after.isInverted, entry.isInverted),
+        isTransformLocked = changed(before.isTransformLocked, after.isTransformLocked, entry.isTransformLocked),
+    )
 
     /**
      * Host side of co-op v4: apply an edit a guest made, as if it were a local edit — undoable,
@@ -1845,13 +1999,36 @@ class EditorViewModel @Inject constructor(
      * standalone slot is not swapped in), the placement is written straight to the hosted slot
      * instead — not undoable from here, since undo only covers the exposed slot.
      *
+     * While frozen nothing on screen moves, but the edit is stored at once: the guest has already
+     * been told it arrived, so it must survive this device dying before the unlock.
+     *
      * A guest's [Op.WallWidth] (its Measure Save) is project data, not an editor edit: it is
      * persisted to the authoritative project and rebroadcast once written, with no undo entry
      * (Measure's own Save is not undoable either).
      */
     fun applyGuestOp(op: Op, hostedArStandalone: Boolean = standaloneArBackendActive) {
         if (synchronized(heldOps) { frozen }) {
-            unlessFrozen { applyGuestOp(op, hostedArStandalone) }
+            val target = _uiState.value.projectId ?: return
+            val edit = HeldGuestEdit(target, op, hostedArStandalone)
+            heldGuestEdits += edit
+            viewModelScope.launch(dispatchers.main) {
+                editorSaveMutex.withLock {
+                    withContext(dispatchers.io) {
+                        try {
+                            projectRepository.updateStoredProject(target) {
+                                it.withGuestEdit(op, hostedArStandalone)
+                            }
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            android.util.Log.e("EditorViewModel", "held guest edit save failed", e)
+                        }
+                    }
+                }
+            }
+            unlessFrozen {
+                heldGuestEdits -= edit
+                if (_uiState.value.projectId == target) applyGuestOp(op, hostedArStandalone)
+            }
             return
         }
         if (op is Op.WallWidth) {
@@ -1987,6 +2164,14 @@ class EditorViewModel @Inject constructor(
                 }
                 dispatch(EditorIntent.RestoreDesign(op.design))
             }
+            is Op.DesignCleared -> {
+                peerDesignSeq.incrementAndGet()
+                projectLoadJob?.cancel()
+                designEffectJob?.cancel()
+                designSourceBitmap = null
+                onSelectStencilSheet(null)
+                dispatch(EditorIntent.RestoreDesign(null))
+            }
             is Op.DesignTransform -> {
                 // The host encodes transform as [scale, offsetX, offsetY, rotX, rotY, rotZ, 0...0].
                 if (op.matrix.size >= 6) {
@@ -2013,6 +2198,8 @@ class EditorViewModel @Inject constructor(
             }
             is Op.DesignBitmapReplace -> {
                 if (_uiState.value.design == null) return
+                // Bound now: by the time the pixels are decoded another project may be open.
+                val projectId = _uiState.value.projectId ?: return
                 // Decodes run concurrently and finish in any order: only the newest peer design op
                 // may land (an older decode finishing last would otherwise win).
                 val seq = peerDesignSeq.incrementAndGet()
@@ -2029,35 +2216,53 @@ class EditorViewModel @Inject constructor(
                         )
                         return@launch
                     }
+                    if (!isCurrentProject(projectId)) return@launch
                     // Persist like the local import path: bitmap is @Transient, so without a saved
                     // artifact and URI the peer's pixels vanish on the next reload.
-                    val projectId = _uiState.value.projectId
-                    val localUri = projectId?.let { id ->
-                        try {
-                            withContext(dispatchers.io) {
-                                val path = projectRepository.saveArtifact(
-                                    id, "design_${UUID.randomUUID()}.png", op.png,
-                                )
-                                "file://$path".toUri()
-                            }
-                        } catch (e: Exception) {
-                            if (e is kotlinx.coroutines.CancellationException) throw e
-                            android.util.Log.w("EditorViewModel", "DesignBitmapReplace: persist failed", e)
-                            null
+                    var writtenPath: String? = null
+                    val localUri = try {
+                        withContext(dispatchers.io) {
+                            val path = projectRepository.saveArtifact(
+                                projectId, "design_${UUID.randomUUID()}.png", op.png,
+                            )
+                            writtenPath = path
+                            "file://$path".toUri()
                         }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        android.util.Log.w("EditorViewModel", "DesignBitmapReplace: persist failed", e)
+                        null
                     }
                     withContext(dispatchers.main) {
+                        if (!isCurrentProject(projectId)) {
+                            // Nothing references it, and it must not paint what is open now.
+                            writtenPath?.let { runCatching { File(it).delete() } }
+                            return@withContext
+                        }
                         if (seq != peerDesignSeq.get()) {
                             onApplied() // superseded by a newer peer op; the op itself is done
                             return@withContext
                         }
-                        val persisted = localUri != null && isCurrentProject(projectId!!)
+                        val persisted = localUri != null
                         // The peer ships rendered pixels, so they are the new effect source and the
                         // effects that produced them must not be applied to them a second time.
                         projectLoadJob?.cancel()
                         designEffectJob?.cancel()
                         designSourceBitmap = decoded
                         onSelectStencilSheet(null)
+                        val replacedUri = _uiState.value.design?.uri
+                        if (persisted && inSharedCopy()) {
+                            // Older steps on this picture now mean these pixels, or Undo would
+                            // bring back the ones the host replaced.
+                            rewriteHistory { command ->
+                                val old = command.oldDesign
+                                if (old == null || old.uri != replacedUri) command
+                                else command.copy(oldDesign = old.copy(
+                                    uri = localUri, isSketch = false, isSubjectIsolated = false,
+                                    isStencil = old.isStencil && old.stencilSheets.isNotEmpty(),
+                                ))
+                            }
+                        }
                         updateDesign { d ->
                             d.copy(
                                 bitmap = decoded,
@@ -2163,6 +2368,12 @@ private val BLEND_CYCLE = listOf(
     androidx.compose.ui.graphics.BlendMode.Darken,
     androidx.compose.ui.graphics.BlendMode.Lighten,
 )
+
+/** Longest side, in pixels, a design (or wall photo) is decoded to. */
+private const val MAX_DESIGN_DIMENSION = 2048
+
+/** How many of this guest's unechoed ops are remembered. */
+private const val MAX_SENT_OPS = 64
 
 /** The longest side an imported stencil sheet is ever decoded at. */
 private const val MAX_SHEET_DIMENSION = 2048

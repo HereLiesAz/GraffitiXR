@@ -630,8 +630,8 @@ class MainViewModel @Inject constructor(
         if (bitmap == null || intrinsics == null || viewMatrix == null) {
             // Refused before the build's own `finally` exists: lower the replacement gate and drop
             // the pending anchor here, or reloc and fusion stay off for the rest of the session.
+            onAbandoned() // first: it asks the renderer to restore before the gate comes down
             slamManager.abortDoodleReplacement()
-            onAbandoned()
             // Was a bare reset: the artist confirmed a target and the capture simply vanished with no
             // message, indistinguishable from the app ignoring the tap. Name it — these are ARCore
             // frame values that should always be present by confirm time, so if this fires it is a
@@ -828,9 +828,7 @@ class MainViewModel @Inject constructor(
             // gone) used to escape this viewModelScope coroutine and take the whole app down.
             onDoodleSaveFailed(e)
         } finally {
-            // A build that failed or was abandoned leaves the replacement gate up; restore the old pair.
-            slamManager.abortDoodleReplacement()
-            _uiState.update { it.copy(isConfirmingDoodle = false) }
+            settleFailedReplacement(onAbandoned)
         } }
     }
 
@@ -880,8 +878,8 @@ class MainViewModel @Inject constructor(
     ) {
         if (wallPlane == null || wallPlane.size < 6) {
             // As above: refused before the build starts, so nothing else lowers the gate.
+            onAbandoned() // first: it asks the renderer to restore before the gate comes down
             slamManager.abortDoodleReplacement()
-            onAbandoned()
             resetCaptureUi()
             // Recorded into the SAME shared field `buildSingle` writes to below, on the OTHER two
             // preconditions here and in ArViewModel's doodle path — this call never reaches
@@ -900,6 +898,7 @@ class MainViewModel @Inject constructor(
         val planePoint = floatArrayOf(wallPlane[0], wallPlane[1], wallPlane[2])
         val planeNormal = floatArrayOf(wallPlane[3], wallPlane[4], wallPlane[5])
         // Clear any prior marks-centering override; the builder re-publishes it on a successful build.
+        val previousMarkCenter = slamManager.overlayMarkCenterLocal
         slamManager.overlayMarkCenterLocal = null
         viewModelScope.launch(Dispatchers.IO) { try {
             // The anchor is read HERE, not on the caller's thread, and only once one exists.
@@ -1048,10 +1047,22 @@ class MainViewModel @Inject constructor(
             // gone) used to escape this viewModelScope coroutine and take the whole app down.
             onDoodleSaveFailed(e)
         } finally {
-            // A build that failed or was abandoned leaves the replacement gate up; restore the old pair.
-            slamManager.abortDoodleReplacement()
-            _uiState.update { it.copy(isConfirmingDoodle = false) }
+            settleFailedReplacement(onAbandoned) { slamManager.overlayMarkCenterLocal = previousMarkCenter }
         } }
+    }
+
+    /**
+     * The end of a target build. One that left the replacement gate up installed no Doodle, so
+     * everything armed for it is undone: [onAbandoned] puts the old anchor back, and the design stays
+     * where it was.
+     */
+    private fun settleFailedReplacement(onAbandoned: () -> Unit, restore: () -> Unit = {}) {
+        if (slamManager.awaitingNewDoodle) {
+            restore()
+            onAbandoned()
+        }
+        slamManager.abortDoodleReplacement()
+        _uiState.update { it.copy(isConfirmingDoodle = false) }
     }
 
     /** The project was switched between the target tap and the save; nothing was written. */

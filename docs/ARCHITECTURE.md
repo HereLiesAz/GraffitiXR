@@ -251,7 +251,8 @@ would recreate the frame ambiguity v3 exists to remove.
 The feature is called **Link** in the app (one person with two devices is as likely as two people); the
 code, protocol and these docs still say co-op/host/guest.
 
-The current protocol is **v10** (`wire/ProtocolVersion.kt`); v9 and older peers are rejected as
+The current protocol is **v11** (`wire/ProtocolVersion.kt`; it adds `Op.DesignCleared` and a QR that lists
+several host addresses); v10 and older peers are rejected as
 `VersionMismatch`. v4 added guest→host edits (`GUEST_OP`/`GUEST_OP_ACK`: queued until acknowledged,
 deduped and applied by the host as undoable persisted edits); v5 added `Op.WallWidth` so Measure
 results are shared both ways; v6 added the shared `Layer` fields `isStencil`, `stencilView` and
@@ -261,4 +262,4 @@ shows the stencil; v7 added the tripod stream (`VIDEO` host→guest, `VIDEO_WANT
 
 ## AR camera ownership
 
-ARCore runs on the shared camera (`SharedCameraHost`): the app opens the camera, waits for auto exposure to settle, then `Session.resume()` takes over. No UI. The call order (texture, open, repeating request, `onActive`, resume, capture callback) follows Google's shared camera sample. ARCore's own camera is used instead when dual-lens depth is on, in camera safe mode, or after the shared camera fails to open. In shared mode ARCore cannot use a hardware depth sensor.
+**Off** (`SharedCameraHost.ENABLED = false`) until checked on a phone; ARCore uses its own camera. When enabled, ARCore runs on the shared camera (`SharedCameraHost`): the app opens the camera, waits for auto exposure to settle, then `Session.resume()` takes over. No UI. The call order (texture, open, repeating request, `onActive`, resume, capture callback) follows Google's shared camera sample. ARCore's own camera is used instead when dual-lens depth is on, in camera safe mode, or after the shared camera fails to open. In shared mode ARCore cannot use a hardware depth sensor.

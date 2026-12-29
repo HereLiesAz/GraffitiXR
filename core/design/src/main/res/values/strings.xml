@@ -873,7 +873,7 @@
     <string name="update_go_github">Open GitHub</string>
     <string name="update_later">Later</string>
     <string name="crash_title">GraffitiXR closed unexpectedly</string>
-    <string name="crash_body">Something went wrong last time. Sharing the report helps get it fixed; it holds your phone model and the app\'s recent log, nothing from your projects.</string>
+    <string name="crash_body">Something went wrong last time. Sharing the report helps get it fixed. It holds your phone model and the app\'s recent log, which can include file names and project details; you choose where it goes.</string>
     <string name="crash_share">Share report</string>
     <string name="crash_copy">Copy</string>
     <string name="crash_dismiss">Dismiss</string>
@@ -955,4 +955,20 @@
     <string name="delete_hold_hint">Hold \u2715 to delete</string>
     <string name="stencil_layer_all">All</string>
     <string name="stencil_sheet_position">Sheet %1$d of %2$d</string>
+    <string name="msg_image_reduced">This image is larger than %1$d px and was reduced to fit.</string>
+    <string name="lib_project_shared">Shared copy: joining again replaces it</string>
+    <string name="lib_project_kept">Your copy of a shared mural</string>
+    <string name="lib_save_damaged_files">Save files</string>
+    <string name="lib_save_damaged_done">Files saved</string>
+    <string name="lib_save_damaged_failed">Couldn\'t save the files</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Keep this wall with Google\'s help?</string>
+    <string name="cloud_anchors_disclosure">Puts your wall edges back on your next visit. To power this session, Google will process sensor data (e.g., camera and location).</string>
+    <string name="cloud_anchors_allow">Allow</string>
+    <string name="cloud_anchors_deny">Don\'t allow</string>
+    <string name="cloud_anchors_learn_more">Learn more</string>
+    <string name="arcore_disclosure">This application runs on Google Play Services for AR (ARCore), which is provided by Google LLC and governed by the Google Privacy Policy.</string>
+    <string name="google_privacy_policy">Google Privacy Policy</string>
+    <string name="app_privacy_policy">GraffitiXR privacy policy</string>
+    <string name="shared_project_imported">Project imported. Open it from the Library.</string>
 </resources>

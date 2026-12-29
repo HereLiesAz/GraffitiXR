@@ -14,6 +14,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -67,6 +71,29 @@ class ProjectManager @Inject constructor(
 
     companion object {
         private const val SPECTATOR_PREFIX = "coop_"
+
+        /** In a spectator copy: the manifest as the host sent it, to see what the guest changed. */
+        private const val SPECTATOR_BASELINE = "coop_baseline.json"
+        /** In a spectator copy: present once the guest made an edit no host will keep. */
+        private const val SPECTATOR_EDITED = "coop_edited"
+
+        /** The last manifest before the current one, and the original of one that had to be repaired. */
+        private const val MANIFEST_BACKUP = "project.json.bak"
+        private const val MANIFEST_DAMAGED = "project.json.damaged"
+
+        /** Device-local bookkeeping that never goes into an archive. */
+        private val LOCAL_ONLY_FILES =
+            setOf("project.json", MANIFEST_BACKUP, MANIFEST_DAMAGED, SPECTATOR_BASELINE, SPECTATOR_EDITED)
+
+        /** Without these there is no mural, so a repair never drops them. */
+        private val ESSENTIAL_KEYS = setOf("id", "name", "design", "layers")
+
+        /** Guest work a host snapshot would not bring back. */
+        private val GUEST_WORK_KEYS = listOf(
+            "doodle", "doodleImageUris", "evolutionImageUris", "cleanWallUri", "backgroundImageUri",
+            "arCoreCaptureImageUri", "paintMarks", "paintGrid", "sphereSlamReferenceUri",
+            "sphereSlamPaintMarks", "sphereSlamPaintGrid",
+        )
 
         /**
          * Prefixes of the images the editor writes under a new name on every replacement: the design
@@ -124,6 +151,47 @@ class ProjectManager @Inject constructor(
          * tests and direct API use, not production captures.
          */
         private const val MAX_TARGET_IMAGES = 30
+    }
+
+    /**
+     * The manifest in [file]. When it does not decode as written, the optional fields that fail are
+     * dropped (list elements one by one) so one bad tracking value cannot lock the whole mural; the
+     * original is set aside first. Failing that, the previous manifest is used. Throws when neither
+     * can be read.
+     */
+    private fun readManifest(file: File): GraffitiProject {
+        val text = file.readText()
+        val failure = try {
+            return json.decodeFromString<GraffitiProject>(text)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e
+        }
+        val recovered = runCatching { repairManifest(text) }.getOrNull()
+            ?: runCatching {
+                json.decodeFromString<GraffitiProject>(File(file.parentFile, MANIFEST_BACKUP).readText())
+            }.getOrNull()
+            ?: throw failure
+        Log.w("ProjectManager", "Recovered an unreadable manifest in ${file.parentFile?.name}", failure)
+        val original = File(file.parentFile, MANIFEST_DAMAGED)
+        if (!original.exists()) file.copyTo(original)
+        return recovered
+    }
+
+    private fun repairManifest(text: String): GraffitiProject {
+        val manifest = json.parseToJsonElement(text) as JsonObject
+        val id = manifest.getValue("id")
+        fun fits(key: String, value: JsonElement) = runCatching {
+            json.decodeFromJsonElement<GraffitiProject>(JsonObject(mapOf("id" to id, key to value)))
+        }.isSuccess
+        val kept = manifest.mapNotNull { (key, value) ->
+            if (key in ESSENTIAL_KEYS || fits(key, value)) return@mapNotNull key to value
+            val elements = (value as? JsonArray)
+                ?.let { list -> JsonArray(list.filter { fits(key, JsonArray(listOf(it))) }) }
+            elements?.takeIf { fits(key, it) }?.let { key to it }
+        }.toMap()
+        return json.decodeFromJsonElement<GraffitiProject>(JsonObject(kept))
     }
 
     fun getProjectList(context: Context): List<String> {
@@ -235,7 +303,7 @@ class ProjectManager @Inject constructor(
         val mergedCapture = if (preserveExistingCaptureState) {
             val f = File(root, "project.json")
             val existing = if (!f.exists()) null else try {
-                json.decodeFromString<GraffitiProject>(f.readText())
+                readManifest(f)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e // never swallow cancellation
             } catch (e: Exception) {
@@ -438,7 +506,12 @@ class ProjectManager @Inject constructor(
         )
 
         val jsonString = json.encodeToString(updatedGraffitiProject)
-        atomicWriteText(File(root, "project.json"), jsonString)
+        val manifest = File(root, "project.json")
+        // Best-effort: keeping the previous manifest must never be what stops a save.
+        if (manifest.exists()) {
+            runCatching { manifest.copyTo(File(root, MANIFEST_BACKUP), overwrite = true) }
+        }
+        atomicWriteText(manifest, jsonString)
         // Return what was actually persisted (after preserve-merges) so callers publish that.
         return updatedGraffitiProject
     }
@@ -591,7 +664,7 @@ class ProjectManager @Inject constructor(
         if (!preserve || project.hybridKpmPageUri != null) return project
         val existing = try {
             val f = File(root, "project.json")
-            if (f.exists()) json.decodeFromString<GraffitiProject>(f.readText()) else null
+            if (f.exists()) readManifest(f) else null
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -783,7 +856,7 @@ class ProjectManager @Inject constructor(
 
         return@withContext try {
             val jsonString = projectFile.readText()
-            val project = json.decodeFromString<GraffitiProject>(jsonString)
+            val project = readManifest(projectFile)
             // The folder name is the project's identity everywhere else (saves, deletes, the file
             // URIs under it). A manifest whose id differs (a legacy half-finished import that kept
             // the archive's id, a hand-copied folder) would list under one id and then save, delete
@@ -973,7 +1046,7 @@ class ProjectManager @Inject constructor(
                 // Where the wall is stays on this device: a shared .gxr carries project.json with
                 // every location removed, exactly as Link does (serializeCurrentProject).
                 val manifest = File(sourceFolder, "project.json")
-                val project = json.decodeFromString<GraffitiProject>(manifest.readText())
+                val project = readManifest(manifest)
                 val stripped = json.encodeToString(withoutLocation(project)).toByteArray(Charsets.UTF_8)
                 // Throws for a missing required asset, which import would refuse.
                 relocateProjectFiles(project, sourceFolder)
@@ -992,9 +1065,48 @@ class ProjectManager @Inject constructor(
         }
     }
 
+    /**
+     * Zips the files of a project that cannot be read into [uri], so the artist can get the images
+     * out. Not an importable .gxr. The manifest goes in only if it parses, with location removed.
+     */
+    fun exportDamagedProjectToUri(context: Context, projectId: String, uri: Uri): Boolean {
+        val folder = File(context.filesDir, "projects/$projectId")
+        if (!isSafeProjectId(projectId) || !folder.isDirectory) return false
+        return try {
+            synchronized(fileLock) {
+                val manifest = runCatching {
+                    val raw = json.parseToJsonElement(File(folder, "project.json").readText()) as JsonObject
+                    val kept = raw - setOf("gpsData", "captureEnvironment", "calibrationSnapshots")
+                    json.encodeToString(JsonElement.serializer(), JsonObject(kept)).toByteArray()
+                }.getOrNull()
+                val out = context.contentResolver.openOutputStream(uri) ?: return false
+                ZipOutputStream(out).use { zos ->
+                    val files = folder.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }
+                    for (file in files) {
+                        val name = file.relativeTo(folder).invariantSeparatorsPath
+                        if (name in LOCAL_ONLY_FILES) continue
+                        zos.putNextEntry(ZipEntry(name))
+                        FileInputStream(file).use { it.copyTo(zos) }
+                        zos.closeEntry()
+                    }
+                    if (manifest != null) {
+                        zos.putNextEntry(ZipEntry("project.json"))
+                        zos.write(manifest)
+                        zos.closeEntry()
+                    }
+                }
+            }
+            true
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Log.e("ProjectManager", "Saving a damaged project's files failed", e)
+            false
+        }
+    }
+
     /** The files of [folder] that belong in an archive, keyed by entry name; no manifest. */
     private fun archiveFiles(folder: File): List<Pair<String, File>> {
-        val superseded = unreferencedImageFiles(folder) + "project.json"
+        val superseded = unreferencedImageFiles(folder) + LOCAL_ONLY_FILES
         return folder.walkTopDown()
             // A temp file left by an interrupted write is never project content, and a leftover
             // manifest temp still holds the capture location.
@@ -1389,7 +1501,7 @@ class ProjectManager @Inject constructor(
                 // location (the capture's fix, the project's and the calibration snapshots' GPS) removed.
                 val manifest = File(sourceFolder, "project.json")
                 val stripped = json.encodeToString(
-                    withoutLocation(json.decodeFromString<GraffitiProject>(manifest.readText()))
+                    withoutLocation(readManifest(manifest))
                 ).toByteArray(Charsets.UTF_8)
                 check(fitsArchiveLimits(sourceFolder, stripped.size.toLong(), MAX_SPECTATOR_BYTES)) {
                     "Project is too large to send over Link"
@@ -1517,15 +1629,21 @@ class ProjectManager @Inject constructor(
                 // archive no longer carries), pointing every URI at the folder staging becomes.
                 // Relocated against the HOST's id (the archive's paths carry it), then re-keyed.
                 val relocated = relocateProjectFiles(project, staging, finalRoot = destDir).copy(id = localId)
-                val normalized = transform(relocated)
+                // New on every bulk, so whoever holds the previous copy reloads.
+                val normalized = transform(relocated).copy(snapshotId = UUID.randomUUID().toString())
                 require(normalized.id == localId) {
                     "spectator transform must preserve isolated project id"
                 }
                 // The re-keyed manifest goes into staging BEFORE the folder becomes visible: swapping
                 // the archive's own project.json in first listed a folder whose manifest carried the
                 // host's id until the repository save below landed (and for ever, if it never did).
+                File(staging, SPECTATOR_EDITED).delete()
+                atomicWriteText(File(staging, SPECTATOR_BASELINE), json.encodeToString(normalized))
                 atomicWriteText(File(staging, "project.json"), json.encodeToString(normalized))
-                synchronized(fileLock) { replaceDirectory(staging, destDir) }
+                synchronized(fileLock) {
+                    keepGuestWork(destDir)
+                    replaceDirectory(staging, destDir)
+                }
                 // Exact save: createProject's stale-writer merge would read the previous join's
                 // project.json and resurrect fields this snapshot deliberately lacks.
                 withContext(Dispatchers.Main) {
@@ -1545,6 +1663,43 @@ class ProjectManager @Inject constructor(
             stagingDir?.let { if (it.exists()) it.deleteRecursively() }
         }
         loaded
+    }
+
+    /**
+     * Marks the spectator copy [projectId] as holding an edit of the guest's own, so the next join
+     * keeps it (see [keepGuestWork]). A no-op for the user's own projects.
+     */
+    suspend fun markSharedCopyEdited(context: Context, projectId: String) = withContext(Dispatchers.IO) {
+        if (!isSpectatorProject(projectId) || !isSafeProjectId(projectId)) return@withContext
+        synchronized(fileLock) {
+            val root = File(context.filesDir, "projects/$projectId")
+            if (root.isDirectory) File(root, SPECTATOR_EDITED).createNewFile()
+        }
+    }
+
+    /**
+     * Before the spectator copy in [dir] is replaced: if the guest changed it since it was received,
+     * moves it aside as a project of its own instead of letting it be deleted. Throws if it cannot,
+     * which fails the join and leaves the copy where it is. Call under [fileLock].
+     */
+    private fun keepGuestWork(dir: File) {
+        val manifest = File(dir, "project.json")
+        if (!manifest.isFile) return
+        fun parse(file: File) = runCatching { json.parseToJsonElement(file.readText()) as JsonObject }.getOrNull()
+        val edited = File(dir, SPECTATOR_EDITED).exists() || run {
+            val received = parse(File(dir, SPECTATOR_BASELINE))
+            val now = parse(manifest)
+            received != null && now != null && GUEST_WORK_KEYS.any { received[it] != now[it] }
+        }
+        if (!edited) return
+        val old = runCatching { readManifest(manifest) }.getOrNull() ?: return
+        val keptId = UUID.randomUUID().toString()
+        val kept = File(dir.parentFile, keptId)
+        check(dir.renameTo(kept)) { "Could not set the edited shared copy aside" }
+        // The manifest still names the old folder; rekeying points every file reference at the new one.
+        val rekeyed = rekeyProject(old, keptId).copy(keptSharedCopy = true)
+        atomicWriteText(File(kept, "project.json"), json.encodeToString(rekeyed))
+        LOCAL_ONLY_FILES.minus("project.json").forEach { File(kept, it).delete() }
     }
 
     /**

@@ -29,6 +29,8 @@ class ProjectRepositoryImpl @Inject constructor(
 
     // Serializes project writes, switches and deletion; state is published after persistence.
     private val saveMutex = Mutex()
+    // One import at a time, so two cannot claim the same new project folder.
+    private val importMutex = Mutex()
 
     // Backing state for the project list so observers see creates/deletes/imports, as the
     // ProjectRepository contract promises ("Updated whenever a project is created or deleted"). A hot
@@ -152,6 +154,23 @@ class ProjectRepositoryImpl @Inject constructor(
         refreshProjects()
     }
 
+    override suspend fun updateStoredProject(id: String, transform: (GraffitiProject) -> GraffitiProject) =
+        saveMutex.withLock {
+            val open = _currentProject.value?.takeIf { it.id == id }
+            // Deleted or unreadable since the edit was made: never write it back.
+            val base = open ?: withContext(Dispatchers.IO) { projectManager.loadProjectMetadata(context, id) }
+            if (base == null || base.isDamaged) return@withLock
+            val updated = transform(base)
+            if (updated == base) return@withLock
+            val saved = projectManager.saveProjectExact(context, updated)
+            if (open != null) _currentProject.value = saved
+            refreshProjects()
+        }
+
+    override suspend fun exportDamagedProject(id: String, uri: String): Boolean = withContext(Dispatchers.IO) {
+        projectManager.exportDamagedProjectToUri(context, id, android.net.Uri.parse(uri))
+    }
+
     override suspend fun deleteProject(id: String) = saveMutex.withLock {
         try {
             withContext(Dispatchers.IO) { projectManager.deleteProject(context, id) }
@@ -202,11 +221,15 @@ class ProjectRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun importProject(uri: String): Result<GraffitiProject> = saveMutex.withLock {
+    override suspend fun importProject(uri: String): Result<GraffitiProject> = importMutex.withLock {
+        // Extraction can take a long time and only writes a new folder, so it runs outside
+        // [saveMutex]: the open project's saves must not wait behind it.
         val project = projectManager.importProjectFromUri(context, android.net.Uri.parse(uri))
             ?: return@withLock Result.failure(Exception("Failed to import project from $uri"))
-        _currentProject.value = project
-        refreshProjects()
+        saveMutex.withLock {
+            _currentProject.value = project
+            refreshProjects()
+        }
         Result.success(project)
     }
 }

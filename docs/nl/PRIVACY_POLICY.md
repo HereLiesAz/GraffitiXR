@@ -48,7 +48,7 @@ Op apparaten die het ondersteunen, draait de AR-modus op **Google Play-services 
 
 Op apparaten waarvan ARCore Cloud Anchors ondersteunt, host de app een ARCore-**Cloud Anchor** zodra u de randen van uw muur hebt gemarkeerd (**Oppervlakteomtrek**) en AR een betrouwbaar anker heeft, zodat de randen bij een later bezoek weer op hun plaats komen. Bij het hosten worden visuele kenmerkgegevens van die muur, uit het camerabeeld, naar Google gestuurd. Als u een project met een gehost anker opnieuw opent, vraagt de app ARCore het op te lossen, waarbij opnieuw visuele cameragegevens naar Google gaan.
 
-Dit gebeurt automatisch: er is geen bevestigingsvraag en geen schakelaar in Instellingen. De app vraagt om het anker 1 dag te bewaren, of 365 dagen in builds met een ARCore-API-sleutel, en slaat de anker-ID op in het projectbestand. Wilt u dit niet, markeer dan geen muurranden. Zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) en [privacybeleid](https://policies.google.com/privacy).
+Niets hiervan gebeurt totdat u het toestaat. De app vraagt het de eerste keer dat u muurranden markeert, en via **Instellingen → Privacy → Cloud Anchors** zet u het op elk moment weer uit. De app vraagt om het anker 1 dag te bewaren, of 365 dagen in builds met een ARCore-API-sleutel, en slaat de anker-ID op in het projectbestand. Zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) en [privacybeleid](https://policies.google.com/privacy).
 
 ## Updates
 
@@ -83,3 +83,5 @@ Als u vragen of suggesties heeft over ons privacybeleid, aarzel dan niet om cont
 *Documentatie bijgewerkt op 2026-09-04: het onderdeel Loggegevens, dat crashgegevens beschreef als automatisch en zonder toestemming verzameld, is gecorrigeerd — de app vereist in werkelijkheid een expliciete opt-in (Instellingen > Crashrapporten, standaard uit) voordat er een crashrapport het apparaat verlaat, en het rapport wordt ingediend als een openbaar GitHub-issue, niet verzonden naar "onze servers". De bestaande melding over de GitHub-API-updatecontrole heeft nu een eigen sectie gekregen en is verduidelijkt als door de gebruiker geïnitieerd (de knop "Controleren op updates" in Instellingen), niet automatisch. Vorige update: 17-03-2026, tijdens het herontwerp van de website en de integratiefase van de stencilmodus.*
 
 *Documentatie bijgewerkt op 2026-12-25: het hosten en oplossen van ARCore Cloud Anchors is vermeld; de onderdelen over updates (de app controleert bij het opstarten) en crashrapporten (uitgebrachte versies uploaden nooit) zijn gecorrigeerd.*
+
+*Bijgewerkt op 2026-12-29: Cloud Anchors staan uit totdat u ze toestaat.*

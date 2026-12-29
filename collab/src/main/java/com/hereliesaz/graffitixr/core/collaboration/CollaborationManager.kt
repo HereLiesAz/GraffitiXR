@@ -62,8 +62,8 @@ class NoLanAddressException : IllegalStateException("no local network address: j
 @Singleton
 class CollaborationManager @Inject constructor() {
 
-    // The address a guest dials, or null with no local network. Replaceable for tests.
-    internal var lanAddress: () -> String? = { LocalIp.discover() }
+    // The addresses a guest may dial, comma-separated, or null with no local network. Replaceable for tests.
+    internal var lanAddress: () -> String? = { LocalIp.discover().takeIf { it.isNotEmpty() }?.joinToString(",") }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 

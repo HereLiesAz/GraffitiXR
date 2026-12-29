@@ -813,7 +813,7 @@
     <string name="update_go_github">GitHub megnyitása</string>
     <string name="update_later">Később</string>
     <string name="crash_title">A GraffitiXR váratlanul bezárult</string>
-    <string name="crash_body">Legutóbb valami hiba történt. A jelentés megosztása segít a javításban; a telefonod típusát és az app friss naplóját tartalmazza, semmit a projektjeidből.</string>
+    <string name="crash_body">Legutóbb hiba történt. A jelentés megosztása segít kijavítani. A telefonod típusát és az alkalmazás legutóbbi naplóját tartalmazza, amelyben fájlnevek és projektadatok is lehetnek; te döntöd el, hova kerüljön.</string>
     <string name="crash_share">Jelentés megosztása</string>
     <string name="crash_copy">Másolás</string>
     <string name="crash_dismiss">Elvetés</string>
@@ -880,4 +880,20 @@
     <string name="tray_grid">Rács</string>
     <string name="stencil_layer_all">Mind</string>
     <string name="stencil_sheet_position">%1$d. réteg, összesen %2$d</string>
+    <string name="msg_image_reduced">Ez a kép nagyobb %1$d px-nél, ezért le lett kicsinyítve.</string>
+    <string name="lib_project_shared">Megosztott másolat: újracsatlakozáskor lecserélődik</string>
+    <string name="lib_project_kept">Egy megosztott falfestmény saját másolata</string>
+    <string name="lib_save_damaged_files">Fájlok mentése</string>
+    <string name="lib_save_damaged_done">Fájlok mentve</string>
+    <string name="lib_save_damaged_failed">Nem sikerült menteni a fájlokat</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Megjegyezze a falat a Google segítségével?</string>
+    <string name="cloud_anchors_disclosure">A következő látogatáskor visszahelyezi a fal éleit. A munkamenet működtetéséhez a Google érzékelőadatokat dolgoz fel (pl. kamera és helyadatok).</string>
+    <string name="cloud_anchors_allow">Engedélyezés</string>
+    <string name="cloud_anchors_deny">Tiltás</string>
+    <string name="cloud_anchors_learn_more">További információ</string>
+    <string name="arcore_disclosure">Ez az alkalmazás a Google Play-szolgáltatások AR-hoz (ARCore) szolgáltatással működik, amelyet a Google LLC nyújt, és a Google Adatvédelmi irányelvei vonatkoznak rá.</string>
+    <string name="google_privacy_policy">Google Adatvédelmi irányelvek</string>
+    <string name="app_privacy_policy">A GraffitiXR adatvédelmi szabályzata</string>
+    <string name="shared_project_imported">A projekt importálva. Nyisd meg a könyvtárból.</string>
 </resources>

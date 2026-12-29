@@ -49,6 +49,7 @@ import com.hereliesaz.graffitixr.feature.editor.createColorMatrix
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.model.EditorMode
@@ -105,6 +106,9 @@ fun MainScreen(
     // Last isCaptureRequested pushed to the renderer (edge detection; see the AndroidView update).
     val captureRequestApplied = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val rendererRef = remember { mutableStateOf<ArRenderer?>(null) }
+    val cloudConsent = remember { CloudAnchorConsent.of(context.applicationContext) }
+    val cloudGateRef = remember { mutableStateOf<CloudAnchorGate?>(null) }
+    CloudAnchorPrompt(cloudConsent, cloudGateRef.value)
     // Overlay's curtain: an edge drag pulls it, and while one is under the finger the design's own drag,
     // pinch and twist must not also move the artwork.
     val isOverlayMode = uiState.editorMode == EditorMode.OVERLAY
@@ -250,9 +254,7 @@ fun MainScreen(
                     } else if (!arUiState.isArCoreAvailable) {
                         // ARCore is optional. Keep the user in AR mode and let CameraX +
                         // SphereSLAM/KPM own wall tracking instead of redirecting to Overlay mode.
-                        LaunchedEffect(arUiState.isFlashlightOn) {
-                            cameraController.enableTorch(arUiState.isFlashlightOn)
-                        }
+                        KeepTorch(cameraController, arUiState.isFlashlightOn)
                         // Camera attitude sampling starts with CameraX + the photosphere
                         // (SPHERESLAM_SPHERE_MAP.md §5.1). The analyzer records no photosphere
                         // keyframe without it, so a target capture could never bind to the map.
@@ -743,6 +745,9 @@ fun MainScreen(
                                 renderer.hideVisualization = isExporting
                                 rendererRef.value = renderer
                                 arViewModel.attachSessionToRenderer(renderer)
+                                // Nothing goes to ARCore Cloud Anchors until the artist has allowed it.
+                                val cloudGate = CloudAnchorGate(renderer, cloudConsent)
+                                cloudGateRef.value = cloudGate
                                 val view = GLSurfaceView(ctx).apply {
                                     setEGLContextClientVersion(3)
                                     // Keep the artwork/perception GL objects across background →
@@ -752,7 +757,7 @@ fun MainScreen(
                                     preserveEGLContextOnPause = true
                                     setZOrderMediaOverlay(true)
                                     holder.setFormat(PixelFormat.TRANSLUCENT)
-                                    setRenderer(renderer)
+                                    setRenderer(cloudGate)
                                     renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
                                 }
                                 glView = view
@@ -800,6 +805,7 @@ fun MainScreen(
                                     r.destroy()
                                 }
                                 rendererRef.value = null
+                                cloudGateRef.value = null
                             },
                             modifier = Modifier.fillMaxSize()
                         )
@@ -807,9 +813,7 @@ fun MainScreen(
                 }
 
                 EditorMode.OVERLAY -> {
-                    LaunchedEffect(arUiState.isFlashlightOn) {
-                        cameraController.enableTorch(arUiState.isFlashlightOn)
-                    }
+                    KeepTorch(cameraController, arUiState.isFlashlightOn)
 
                     CameraPreview(
                         controller = cameraController,
@@ -1372,3 +1376,25 @@ internal fun compositeDesignForAr(design: Layer?, modeAdj: ModeAdjustment? = nul
     }
     return result
 }
+
+/**
+ * The CameraX flashlight, re-asserted on every return to the screen. CameraX drops the torch when the
+ * camera closes and refuses a request until the camera has reopened, so it is asked again for a few
+ * seconds.
+ */
+@Composable
+private fun KeepTorch(controller: androidx.camera.view.LifecycleCameraController, on: Boolean) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(controller, on, owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            controller.enableTorch(on)
+            if (on) repeat(TORCH_RETRIES) {
+                kotlinx.coroutines.delay(TORCH_RETRY_MS)
+                if (controller.torchState.value != androidx.camera.core.TorchState.ON) controller.enableTorch(true)
+            }
+        }
+    }
+}
+
+private const val TORCH_RETRIES = 10
+private const val TORCH_RETRY_MS = 300L

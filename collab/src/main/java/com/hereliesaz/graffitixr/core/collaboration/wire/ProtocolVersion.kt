@@ -37,7 +37,10 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  * v10 derives a separate HMAC key for each handshake proof (under v9's shared key a sniffed HELLO_OK
  * could be replayed as a valid HELLO), splits large DELTAs into DELTA_CHUNK frames, and has the host
  * send PINGs while it builds a bulk snapshot. None of these is readable by a v9 peer.
+ *
+ * v11 adds [com.hereliesaz.graffitixr.common.model.Op.DesignCleared], which a v10 peer cannot
+ * decode, and lets the QR's `h` list several host addresses, which a v10 guest would dial as one name.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 10
+    const val CURRENT: Int = 11
 }

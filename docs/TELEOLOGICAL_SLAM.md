@@ -20,29 +20,11 @@ on top of the OpenCV relocalizer:
 1. **Baseline doodle.** When the artist registers the wall, the engine
    stores ORB/feature descriptors of the clean surface (the relocalization
    doodle used by `relocThreadFunc` for snap-back).
-2. **Progress measurement.** Two producers exist, and only one runs in a
-   shipped build:
-   - `core/nativebridge/src/main/assets/distortion_head.onnx` is bundled and
-     `ArViewModel` loads it unconditionally on every AR session
-     (`slamManager.loadDistortionHead`). When it is loaded — which is the
-     default, out-of-the-box state — `MobileGS::runRelocPass` (the block
-     guarded by `mDistortionHead.isLoaded()`) crops the live frame around the
-     coarse match centroid, runs it against the wall's canonical patch, and
-     reads `matchability` (`dist[11]`) off the model's output as the
-     corroboration confidence, gated at `matchability > 0.5f`. Its `coverage`
-     output is discarded (`(void)clampedCoverage`): it is the visible fraction
-     of the ORIGINAL marks, which falls as they are painted over, so it is not
-     progress. Progress always comes from `tryUpdateDoodle`. Because
-     matchability is measured against those same original marks, it too falls
-     as they are covered; `tryUpdateDoodle` therefore also computes the
-     design-based descriptor ratio (matched / predicted-visible) on a gated
-     attempt, and the published confidence is the stronger of the two. See
-     `docs/DISTORTION_HEAD.md`.
-   - `MobileGS::tryUpdateDoodle`'s descriptor-similarity test (below,
-     "What matching the image does and does not mean") is the fallback: it
-     only runs — and only then, via the `!mDistortionHead.isLoaded()` guard
-     around the whole publication block — in a build with the ONNX asset
-     stripped or missing. It is not what a normal install runs.
+2. **Progress measurement.** `MobileGS::tryUpdateDoodle`'s descriptor-similarity test (below,
+   "What matching the image does and does not mean") is what a shipped build runs. The optional
+   distortion head (`docs/DISTORTION_HEAD.md`) is not shipped: its weights were non-commercial
+   (`docs/MODELS.md`). The native code still loads it if the asset is present, and otherwise leaves it
+   inert.
 3. **Confidence weighting.** As `mPaintingProgress` rises, the corroborated
    marks contribute more to the pose solution, so global drift correction
    becomes more aggressive — the overlay "snaps" more tightly the more of the

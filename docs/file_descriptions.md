@@ -16,6 +16,13 @@ This document lists key files in the repository and their purposes.
 *   `MainActivity.kt`: Entry point. Holds `ArViewModel by viewModels()` for the `onResume`/`onPause` ARCore lifecycle and registers the Tools actions (`ConfigureRailItems`). Passes `arViewModel` and `onRendererCreated` into `MainScreen`.
 *   `StageChrome.kt`: The bottom chrome: the Picture · Place · Paint stage switch and the Tools sheet. See `UI_UX.md`.
 *   `ToolsScope.kt`: Collects the actions `ConfigureRailItems` registers, for `StageChrome` to render.
+*   `CloudAnchorConsent.kt` / `CloudAnchorGate.kt` / `CloudAnchorPrompt.kt`: ARCore Cloud Anchors are off
+    until the artist allows them. The gate wraps the GL renderer and keeps the session's Cloud Anchor mode
+    disabled; the prompt shows Google's disclosure once edges are marked; Settings > Privacy has the switch.
+*   `SharedProjectPolicy.kt`: a `.fux` shared in by another app is imported, and opened only when no project is open.
+*   `NavReplace.kt`: navigation that replaces the current destination.
+*   `CrashReportFiles.kt`: the previous run's dumps for the launch dialog; release builds skip probe-process
+    and recovered (non-fatal) reports.
 *   `MainScreen.kt`: `ArViewport` composable. Selects the AR backend after ARCore capability
     resolves: supported devices keep the existing ARCore `ArRenderer`; unsupported devices keep AR
     mode and layer `SphereSlamStandaloneOverlay` over CameraX. Overlay mode remains CameraX and can
@@ -80,8 +87,8 @@ This document lists key files in the repository and their purposes.
 *   `src/main/cpp/MobileGS.cpp` / `MobileGS.h`: The relocalization engine. Runs the background
     relocalization thread (`relocThreadFunc` / `runRelocPass`): ORB/SuperPoint detection, Lowe-ratio
     matching against the stored wall doodle, `solvePnPRansac`, plane-guided rectification, and
-    (when `distortion_head.onnx` is bundled — the shipped default) the distortion-head crop that
-    produces painting-progress and corroboration confidence. No voxel/spatial-hash map — see
+    (only if a `distortion_head.onnx` asset is present; none is shipped, see `MODELS.md`) the
+    distortion-head crop that produces corroboration confidence. No voxel/spatial-hash map — see
     `NATIVE_ENGINE.md`.
 *   `src/main/cpp/include/DepthScaleFit.h`: Header-only transliteration of SphereSLAM's robust
     `DepthScaleFit` (least-median seed + trimmed least squares). `growMapFromReloc` uses it to
@@ -276,7 +283,7 @@ the real (non-stub) tracker is packaged.
 *   `DashboardViewModel.kt`: Project library, settings navigation, new/open/delete project.
 *   `ProjectLibraryScreen.kt`: Full-screen project list UI.
 
-*   `feature/dashboard/.../SuperPointBench.kt`: Developer-only measurement behind Settings > Developer > "SuperPoint speed test" (English only). Times one 640 x 480 SuperPoint pass for three model files (the shipped fp32, `assets/superpoint_bench/superpoint.fp16.onnx`, `superpoint.int8.onnx`) on ONNX Runtime CPU, XNNPACK and NNAPI; lines go to the screen and to logcat (`SPBench`). Does not touch the app's OpenCV-DNN SuperPoint.
+*   `feature/dashboard/src/debug/.../SuperPointBench.kt` (release builds carry an empty stand-in and no ONNX Runtime): Developer-only measurement behind Settings > Developer > "SuperPoint speed test" (English only). Times one 640 x 480 SuperPoint pass for three model files (the shipped fp32, `src/debug/assets/superpoint_bench/superpoint.fp16.onnx`, `superpoint.int8.onnx`) on ONNX Runtime CPU, XNNPACK and NNAPI; lines go to the screen and to logcat (`SPBench`). Does not touch the app's OpenCV-DNN SuperPoint.
 ---
 *Documentation updated on 2026-10-11: SphereSLAM 0.24.3 — display-rate full-rotation glow (two new
 outline styles), display-rate artwork pose prediction, one rotation-vector attitude sensor, pooled

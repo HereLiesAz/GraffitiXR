@@ -48,7 +48,7 @@ On devices that support it, AR mode runs on **Google Play Services for AR (ARCor
 
 On devices with ARCore Cloud Anchor support, once you have marked your wall's edges (**Edges**) and AR has a trusted anchor, the app hosts an ARCore **Cloud Anchor** so that a later visit can put the edges back where they were. Hosting sends visual feature data of that wall, taken from the camera view, to Google. When you reopen a project that has a hosted anchor, the app asks ARCore to resolve it, which again sends visual data from the camera to Google.
 
-This happens automatically: there is no prompt and no Settings switch. The app asks for the anchor to be kept for 1 day, or for 365 days in builds that carry an ARCore API key, and stores the anchor's ID in the project file. To avoid it, do not mark wall edges. See Google's [ARCore privacy requirements](https://developers.google.com/ar/develop/privacy-requirements) and [Privacy Policy](https://policies.google.com/privacy).
+None of this happens until you allow it. The app asks the first time you mark wall edges, and **Settings → Privacy → Cloud Anchors** turns it off again at any time. The app asks for the anchor to be kept for 1 day, or for 365 days in builds that carry an ARCore API key, and stores the anchor's ID in the project file. See Google's [ARCore privacy requirements](https://developers.google.com/ar/develop/privacy-requirements) and [Privacy Policy](https://policies.google.com/privacy).
 
 ## Updates
 
@@ -83,3 +83,5 @@ If you have any questions or suggestions about our Privacy Policy, do not hesita
 *Documentation updated on 2026-10-19: disclosed Google Play Services for AR (ARCore); subject isolation now runs a model bundled in the app (U²-Net) instead of Google ML Kit; Link sends no location. Earlier: 2026-09-04: corrected the Log Data section, which described crash data as collected automatically and without consent — the app actually requires an explicit opt-in (Settings > Crash reports, off by default) before any crash report leaves the device, and the report is filed as a public GitHub issue, not sent to "our servers." Gave the existing GitHub-API update-check disclosure its own section and clarified it is user-initiated (the Settings "Check for updates" button), not automatic. Prior update: 2026-03-17, during website redesign and Stencil generation integration phase.*
 
 *Documentation updated on 2026-12-25: disclosed ARCore Cloud Anchor hosting and resolving; corrected the Updates section (the app does check at launch) and the Crash Reports section (release builds never upload).*
+
+*Updated 2026-12-29: Cloud Anchors are now off until you allow them.*

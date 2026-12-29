@@ -808,7 +808,7 @@
     <string name="update_go_github">Abrir GitHub</string>
     <string name="update_later">Mais tarde</string>
     <string name="crash_title">O GraffitiXR fechou inesperadamente</string>
-    <string name="crash_body">Algo deu errado da última vez. Compartilhar o relatório ajuda a corrigir; ele contém o modelo do seu celular e o registro recente do app, nada dos seus projetos.</string>
+    <string name="crash_body">Algo deu errado da última vez. Compartilhar o relatório ajuda a corrigir. Ele contém o modelo do celular e o registro recente do app, que pode incluir nomes de arquivos e detalhes do projeto; você escolhe para onde enviar.</string>
     <string name="crash_share">Compartilhar relatório</string>
     <string name="crash_copy">Copiar</string>
     <string name="crash_dismiss">Dispensar</string>
@@ -875,4 +875,20 @@
     <string name="tray_grid">Grelha</string>
     <string name="stencil_layer_all">Todas</string>
     <string name="stencil_sheet_position">Camada %1$d de %2$d</string>
+    <string name="msg_image_reduced">Esta imagem tem mais de %1$d px e foi reduzida.</string>
+    <string name="lib_project_shared">Cópia partilhada: entrar novamente substitui-a</string>
+    <string name="lib_project_kept">A sua cópia de um mural partilhado</string>
+    <string name="lib_save_damaged_files">Guardar ficheiros</string>
+    <string name="lib_save_damaged_done">Ficheiros guardados</string>
+    <string name="lib_save_damaged_failed">Não foi possível guardar os ficheiros</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Lembrar esta parede com a ajuda do Google?</string>
+    <string name="cloud_anchors_disclosure">Recoloca as bordas da sua parede na próxima visita. Para viabilizar esta sessão, o Google processará dados de sensores (por exemplo, câmera e localização).</string>
+    <string name="cloud_anchors_allow">Permitir</string>
+    <string name="cloud_anchors_deny">Não permitir</string>
+    <string name="cloud_anchors_learn_more">Saiba mais</string>
+    <string name="arcore_disclosure">Este aplicativo usa o Google Play Services para RA (ARCore), fornecido pela Google LLC e regido pela Política de Privacidade do Google.</string>
+    <string name="google_privacy_policy">Política de Privacidade do Google</string>
+    <string name="app_privacy_policy">Política de privacidade do GraffitiXR</string>
+    <string name="shared_project_imported">Projeto importado. Abra-o pela biblioteca.</string>
 </resources>

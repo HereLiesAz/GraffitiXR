@@ -129,6 +129,7 @@ import com.hereliesaz.graffitixr.common.model.RelocState
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHint
 import com.hereliesaz.graffitixr.feature.ar.LowLightWarningPolicy
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchHintMath
+import com.hereliesaz.graffitixr.feature.ar.showsDoodleSearch
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhase
 import com.hereliesaz.graffitixr.feature.ar.DoodleSearchPhaseTracker
 import dagger.hilt.android.AndroidEntryPoint
@@ -169,6 +170,9 @@ private const val LIBRARY_ROUTE = "library"
 // would stay true forever, blanking the entire on-screen UI layer with no recovery. This
 // bounds that wait so a stuck export fails visibly instead of hanging the UI.
 private const val EXPORT_TIMEOUT_MS = 7000L
+
+/** How long the AR export waits, after un-soloing a stencil layer, for that to reach the screen. */
+private const val SOLO_SHEET_CLEAR_MS = 300L
 
 // Trace ▸ Freeze's volume-button unlock (see MainActivity.dispatchKeyEvent): the beat pattern and
 // how long a whole attempt has to land before it resets.
@@ -694,8 +698,12 @@ class MainActivity : AppCompatActivity() {
                 // too: opening it would swap the traced artwork out from under the artist.
                 val sharedFux = incomingSharedFux
                 LaunchedEffect(sharedFux, shareFrozen) {
-                    if (sharedFux != null && !shareFrozen) {
-                        dashboardViewModel.importProject(sharedFux, openAfter = true)
+                    if (SharedProjectPolicy.shouldImport(sharedFux != null, shareFrozen) && sharedFux != null) {
+                        if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
+                        val open = SharedProjectPolicy.openAfterImport(editorViewModel.uiState.value.projectId)
+                        dashboardViewModel.importProject(sharedFux, openAfter = open) {
+                            if (!open) com.hereliesaz.graffitixr.design.feedback.HudMessages.show(shareToastContext.getString(DesignR.string.shared_project_imported), long = true)
+                        }
                         incomingSharedFux = null
                     }
                 }
@@ -1202,6 +1210,13 @@ class MainActivity : AppCompatActivity() {
                         when (editorUiState.editorMode) {
                             EditorMode.AR -> {
                                 isExporting = true
+                                // The AR export is what the screen shows, and an export holds every
+                                // visible stencil layer: show them all for the capture, then go back.
+                                val soloSheet = editorViewModel.uiState.value.selectedStencilSheet
+                                fun restoreSoloSheet() {
+                                    if (soloSheet != null) editorViewModel.onSelectStencilSheet(soloSheet)
+                                }
+                                if (soloSheet != null) editorViewModel.onSelectStencilSheet(null)
                                 // Guards against onExportCaptured never firing (see
                                 // EXPORT_TIMEOUT_MS doc above) — cancelled below the moment the
                                 // readback callback or the "not requested" fallback runs, so it
@@ -1210,9 +1225,13 @@ class MainActivity : AppCompatActivity() {
                                     kotlinx.coroutines.delay(EXPORT_TIMEOUT_MS)
                                     if (isExporting) {
                                         isExporting = false
+                                        restoreSoloSheet()
                                         com.hereliesaz.graffitixr.design.feedback.HudMessages.show(com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(com.hereliesaz.graffitixr.design.R.string.msg_export_timeout), long = false)
                                     }
                                 }
+                                exportDispatchScope.launch {
+                                // Lets the renderer draw the frame with every layer before it is read.
+                                if (soloSheet != null) kotlinx.coroutines.delay(SOLO_SHEET_CLEAR_MS)
                                 val requested = arViewModel.requestExport { bmp ->
                                     // The timeout job may have already fired and completed
                                     // (isExporting=false, "timed out" toast shown) before this
@@ -1225,6 +1244,7 @@ class MainActivity : AppCompatActivity() {
                                     }
                                     timeoutJob.cancel()
                                     isExporting = false
+                                    restoreSoloSheet()
                                     editorViewModel.exportImage(backgroundBitmap = bmp, skipLayerComposite = true)
                                 }
                                 if (!requested) {
@@ -1236,7 +1256,9 @@ class MainActivity : AppCompatActivity() {
                                     // successful export. Say why nothing was exported instead.
                                     timeoutJob.cancel()
                                     isExporting = false
+                                    restoreSoloSheet()
                                     com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(DesignR.string.export_ar_unavailable), long = true)
+                                }
                                 }
                             }
                             EditorMode.OVERLAY -> {
@@ -1529,7 +1551,24 @@ class MainActivity : AppCompatActivity() {
                                             if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
                                             dashboardViewModel.onNewProjectTriggered()
                                         },
-                                        onImportProject = { uri -> dashboardViewModel.importProject(uri) },
+                                        onImportProject = { uri ->
+                                            // The import opens its project: a guest's session ends
+                                            // first, or the host's edits would land on it.
+                                            if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
+                                            dashboardViewModel.importProject(uri)
+                                        },
+                                        onExportDamaged = { id, uri ->
+                                            dashboardViewModel.exportDamagedProject(id, uri) { saved ->
+                                                com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                                                    getString(
+                                                        if (saved) com.hereliesaz.graffitixr.design.R.string.lib_save_damaged_done
+                                                        else com.hereliesaz.graffitixr.design.R.string.lib_save_damaged_failed
+                                                    ),
+                                                    long = true,
+                                                    error = !saved,
+                                                )
+                                            }
+                                        },
                                         strings = strings,
                                         isLoading = dashboardState.isLoading,
                                         importErrorMessage = dashboardState.importErrorMessage,
@@ -1741,9 +1780,19 @@ class MainActivity : AppCompatActivity() {
                             // they go, so it can't match yet): the 20 s timer otherwise offered
                             // "Recapture Doodle" mid-build. Shown with the bottom rail-side controls below
                             // (it carries Recapture) instead of the badge.
-                            val showDoodleSearch = anchoredHud &&
-                                (mainUiState.hasArCoreDoodle == true || arUiState.surfaceOutline.size >= 6) &&
-                                !relocLocked && closeUpProgress == null
+                            // A return visit has no anchor until the target is found, so this does
+                            // not wait for one.
+                            val showDoodleSearch = inAr && hudVisible && closeUpProgress == null &&
+                                showsDoodleSearch(
+                                    hasSavedTarget = mainUiState.hasArCoreDoodle == true ||
+                                        arUiState.surfaceOutline.size >= 6,
+                                    standalone = arUiState.sphereSlamRuntimeStatus.mode ==
+                                        com.hereliesaz.graffitixr.common.model.SphereSlamRuntimeMode.STANDALONE,
+                                    anchored = arUiState.isAnchorEstablished,
+                                    locked = relocLocked,
+                                    capturing = mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
+                                        mainUiState.isConfirmingDoodle,
+                                )
                             val showRelocBadge = anchoredHud && !showDoodleSearch
 
                             // Low-light warning: darkness starves tracking (device session 2026-12-07: loss
@@ -2300,8 +2349,12 @@ class MainActivity : AppCompatActivity() {
                                     properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
                                 ) {
                                 val dashboardUiState by dashboardViewModel.uiState.collectAsState()
+                                val cloudAnchorConsent = remember { CloudAnchorConsent.of(applicationContext) }
+                                val cloudAnchors by cloudAnchorConsent.state.collectAsState()
                                 SettingsScreen(
                                     currentVersion = BuildConfig.VERSION_NAME,
+                                    cloudAnchorsAllowed = cloudAnchors == CloudAnchorConsent.State.ALLOWED,
+                                    onCloudAnchorsChanged = { cloudAnchorConsent.set(it) },
                                     releasesPageError = dashboardUiState.releasesPageError,
                                     currentLanguage = language,
                                     onLanguageChanged = { settingsViewModel.setLanguage(it) },
@@ -2960,7 +3013,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             // Overlay is a fallback, not a stage: offered only when AR cannot track or Overlay is already on.
-            if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.trackingFailed) {
+            if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.offersOverlay) {
             azRailHostItem(
                 id = "mode.overlay",
                 text = navStrings.overlay,
@@ -3174,19 +3227,6 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-
-/**
- * Navigates to [route] in place of the current destination. The back stack stays one deep: the modes
- * are not a history to walk back through, and a deeper stack turns on NavHost's own Back handler,
- * which takes Back away from the freeze lock, the capture cancel and the return to the Library.
- */
-private fun NavController.replaceWith(route: String) {
-    val current = currentDestination?.route
-    navigate(route) {
-        if (current != route) current?.let { popUpTo(it) { inclusive = true } }
-        launchSingleTop = true
-    }
-}
 
 @Composable
 private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {
