@@ -123,6 +123,8 @@ internal fun StageChrome(
     showModeChips: Boolean = false,
     captureHint: String? = null,
     flashlightAvailable: Boolean = false,
+    /** Sits above the stage bar on the flashlight's side; draws nothing when the torch has no levels. */
+    torchControl: @Composable () -> Unit = {},
     flashlightOn: Boolean = false,
     onFlashlight: () -> Unit = {},
     undoCount: Int = 0,
@@ -199,6 +201,10 @@ internal fun StageChrome(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    contentAlignment = if (isRightHanded) Alignment.CenterEnd else Alignment.CenterStart,
+                ) { torchControl() }
                 if (showModeChips) {
                     // While a capture waits for its gesture the sentence sits right above the Edges chip, so it
                     // reads into it: "Circle your Doodle, or mark the surface's" then [Edges].
@@ -464,6 +470,7 @@ internal fun StageChromeHost(
     onFreeze: () -> Unit = {},
     /** The design's size on the wall in metres (width, height), when the AR renderer has placed it. */
     designSizeMeters: Pair<Float, Float>? = null,
+    torchControl: @Composable () -> Unit = {},
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -692,6 +699,7 @@ internal fun StageChromeHost(
         isRightHanded = editorUiState.isRightHanded,
         overlayTools = mode == com.hereliesaz.graffitixr.common.model.EditorMode.OVERLAY,
         flashlightAvailable = flashlightTool != null,
+        torchControl = torchControl,
         flashlightOn = arUiState.isFlashlightOn,
         onFlashlight = { flashlightTool?.onClick?.invoke() },
         onShowWholePicture = { editorViewModel.onShowWholePicture() },

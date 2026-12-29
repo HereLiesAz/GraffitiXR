@@ -2537,6 +2537,15 @@ class MainActivity : AppCompatActivity() {
                         designSizeMeters = designSizeMeters.takeIf {
                             editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
                         },
+                        torchControl = {
+                            TorchStrengthField(
+                                cameraController,
+                                torchStrengthApplies(
+                                    editorUiState.editorMode, arUiState.isFlashlightOn,
+                                    arUiState.isArCoreAvailabilityResolved, arUiState.isArCoreAvailable,
+                                ),
+                            )
+                        },
                         existingDoodle = savedDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,

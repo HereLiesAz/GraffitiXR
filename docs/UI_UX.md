@@ -200,3 +200,7 @@ Settings swatches: the canvas background offers greys from black to white plus a
 - Tools menu: no Design folder. Open, Stencil and Edit (Balance, Blend, Isolate, Lock) stand on their own, and Stencil is offered in every mode. Stencil sends the user's picture to Stencil Artist and imports every sheet back from its StencilPack.
 - Stencil layer row (top of screen, imported stencils): All, then numbered colour swatches; a swatch shows that layer alone. Hidden while the screen is locked or capturing.
 - Stencil layers: hide any combination of a stencil's layers; tap a layer's name to adjust it alone in the tray (the tray names it), tap again for the whole picture. Moving, scaling and rotating apply to all layers at once.
+
+## Flashlight brightness
+
+With the flashlight on in Overlay, or in AR on a phone without ARCore, a scrub field above the stage bar (on the flashlight's side) sets how bright it is (`TorchStrength.kt`). It is shown only on phones whose torch has more than one level. ARCore AR has no such control: ARCore holds the camera and offers the torch on or off.
