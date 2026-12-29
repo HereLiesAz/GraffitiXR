@@ -950,4 +950,9 @@
     <string name="coach_show">相手の端末に画面を向けてください。</string>
     <string name="coach_approach">相手の端末の近くに戻ってください。</string>
     <string name="coach_scan">相手の端末のコードにカメラを向けてください。</string>
+    <string name="link_intro_setup">Linkは2台の端末を使います。1台は三脚で作業を見守り、もう1台は手に持ちます。同じWi-Fiに接続してください。</string>
+    <string name="link_intro_tripod">三脚の端末：Doodleを取り込み、「ホスト」を押して、動かさずに置きます。追跡はこの端末が行います。</string>
+    <string name="link_intro_hand_search">手持ちの端末：「参加」を押してコードを読み取ります。まだロックしない場合は、三脚と同じ目印に向けます。</string>
+    <string name="link_intro_hand_locked">ロックしたら、ここでデザインを編集すると三脚の端末に反映されます。三脚のビューはその映像を表示します。</string>
+    <string name="link_intro_skip">スキップ</string>
 </resources>

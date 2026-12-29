@@ -2486,13 +2486,19 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
 
-                            if (hostQr != null && coopState is CoopSessionState.WaitingForGuest) {
+                            // The first Host or Join shows the two-phone tutorial (LinkIntro.kt) before the
+                            // code or the scanner.
+                            val linkSeen by mainViewModel.completedTutorials.collectAsState()
+                            val linkSeenLoaded by mainViewModel.completedTutorialsLoaded.collectAsState()
+                            val hostWaiting = hostQr != null && coopState is CoopSessionState.WaitingForGuest
+                            val linkIntroDue = linkSeenLoaded && LINK_INTRO_KEY !in linkSeen
+                            if (hostWaiting && !linkIntroDue) {
                                 CoopHostQrOverlay(
                                     qrPayload = hostQr!!,
                                     onStopSharing = { arViewModel.leaveSession() },
                                 )
                             }
-                            if (showJoinScanner) {
+                            if (showJoinScanner && linkSeenLoaded && !linkIntroDue) {
                                 CoopJoinQrScannerOverlay(
                                     onScanned = { qr ->
                                         showJoinScanner = false
@@ -2500,6 +2506,9 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onCancelled = { showJoinScanner = false },
                                 )
+                            }
+                            if ((hostWaiting || showJoinScanner) && linkIntroDue) {
+                                LinkIntro(onDone = { mainViewModel.markTutorialCompletePersistent(LINK_INTRO_KEY) })
                             }
                             if (arUiState.coopRole == CoopRole.GUEST && arUiState.tripodView) {
                                 CoopTripodView(

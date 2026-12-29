@@ -659,4 +659,9 @@
     <string name="coach_show">Iharap ang screen sa kabilang telepono.</string>
     <string name="coach_approach">Lumapit muli sa kabilang telepono.</string>
     <string name="coach_scan">Itutok ang camera sa code ng kabilang telepono.</string>
+    <string name="link_intro_setup">Dalawang telepono ang gamit ng Link: isa sa tripod na nagbabantay, isa sa kamay. Ikonekta pareho sa iisang Wi-Fi.</string>
+    <string name="link_intro_tripod">Teleponong nasa tripod: kunan ang Doodle, pindutin ang I-host, at huwag nang galawin. Ito ang nagta-track.</string>
+    <string name="link_intro_hand_search">Teleponong hawak: pindutin ang Sumali at i-scan ang code. Hindi pa naka-lock? Itutok sa parehong marka ng tripod.</string>
+    <string name="link_intro_hand_locked">Naka-lock na? I-edit ang disenyo rito at susunod ang nasa tripod. Ipinapakita ng View ng tripod ang nakikita nito.</string>
+    <string name="link_intro_skip">Laktawan</string>
 </resources>

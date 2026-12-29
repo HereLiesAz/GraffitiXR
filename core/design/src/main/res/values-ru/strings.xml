@@ -950,4 +950,9 @@
     <string name="coach_show">Покажите экран другому телефону.</string>
     <string name="coach_approach">Вернитесь ближе к другому телефону.</string>
     <string name="coach_scan">Наведите камеру на код на другом телефоне.</string>
+    <string name="link_intro_setup">Link использует два телефона: один на штативе следит за работой, другой у вас в руке. Подключите оба к одной Wi-Fi.</string>
+    <string name="link_intro_tripod">Телефон на штативе: снимите Doodle, нажмите «Хост» и не трогайте его. Отслеживает он.</string>
+    <string name="link_intro_hand_search">Телефон в руке: нажмите «Присоединиться» и отсканируйте код. Ещё не захватил? Наведите на те же метки, что и штатив.</string>
+    <string name="link_intro_hand_locked">Захватил? Меняйте эскиз здесь — телефон на штативе повторит. Вид со штатива показывает, что видит он.</string>
+    <string name="link_intro_skip">Пропустить</string>
 </resources>

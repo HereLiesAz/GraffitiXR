@@ -945,4 +945,9 @@
     <string name="coach_show">Vis skjermen til den andre telefonen.</string>
     <string name="coach_approach">Gå nærmere den andre telefonen igjen.</string>
     <string name="coach_scan">Pek kameraet mot koden på den andre telefonen.</string>
+    <string name="link_intro_setup">Link bruker to telefoner: én på stativ som følger arbeidet, én i hånden. Ha begge på samme Wi-Fi.</string>
+    <string name="link_intro_tripod">Stativtelefonen: fang Doodlen, trykk Vert, og la den stå stille. Den står for sporingen.</string>
+    <string name="link_intro_hand_search">Håndtelefonen: trykk Bli med og skann koden. Ikke låst ennå? Pek på de samme merkene som stativet.</string>
+    <string name="link_intro_hand_locked">Låst? Rediger designet her, så følger stativtelefonen. Stativvisningen viser det den ser.</string>
+    <string name="link_intro_skip">Hopp over</string>
 </resources>

@@ -950,4 +950,9 @@
     <string name="coach_show">Fordítsd a képernyőt a másik telefon felé.</string>
     <string name="coach_approach">Menj vissza a másik telefon közelébe.</string>
     <string name="coach_scan">Irányítsd a kamerát a másik telefon kódjára.</string>
+    <string name="link_intro_setup">A Link két telefont használ: egy állványon figyeli a munkát, egy a kezedben van. Mindkettő legyen ugyanazon a Wi-Fin.</string>
+    <string name="link_intro_tripod">Állványos telefon: rögzítsd a Doodle-t, koppints a Hoszt gombra, majd ne mozdítsd. Ez végzi a követést.</string>
+    <string name="link_intro_hand_search">Kézi telefon: koppints a Csatlakozásra, és olvasd be a kódot. Még nem rögzült? Célozd ugyanazokat a jeleket, mint az állványos.</string>
+    <string name="link_intro_hand_locked">Rögzült? Szerkeszd itt a tervet, az állványos telefon követi. Az Állvány nézete azt mutatja, amit az lát.</string>
+    <string name="link_intro_skip">Kihagyás</string>
 </resources>

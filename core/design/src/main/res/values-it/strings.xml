@@ -945,4 +945,9 @@
     <string name="coach_show">Mostra lo schermo all’altro telefono.</string>
     <string name="coach_approach">Riavvicinati all’altro telefono.</string>
     <string name="coach_scan">Inquadra il codice sull’altro telefono.</string>
+    <string name="link_intro_setup">Link usa due telefoni: uno su treppiede che osserva il lavoro, uno in mano. Collegali allo stesso Wi-Fi.</string>
+    <string name="link_intro_tripod">Telefono sul treppiede: cattura il Doodle, tocca Ospita e lascialo fermo. Il tracciamento lo fa lui.</string>
+    <string name="link_intro_hand_search">Telefono in mano: tocca Unisciti e scansiona il codice. Non è ancora agganciato? Punta gli stessi segni del treppiede.</string>
+    <string name="link_intro_hand_locked">Agganciato? Modifica il disegno qui e il telefono sul treppiede segue. La Vista treppiede mostra ciò che vede.</string>
+    <string name="link_intro_skip">Salta</string>
 </resources>

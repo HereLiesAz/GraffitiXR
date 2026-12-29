@@ -950,4 +950,9 @@
     <string name="coach_show">Draai je scherm naar de andere telefoon.</string>
     <string name="coach_approach">Ga weer naar de andere telefoon toe.</string>
     <string name="coach_scan">Richt de camera op de code op de andere telefoon.</string>
+    <string name="link_intro_setup">Link gebruikt twee telefoons: één op een statief die je werk bekijkt, één in je hand. Zet beide op hetzelfde wifi.</string>
+    <string name="link_intro_tripod">Statieftelefoon: leg je Doodle vast, tik op Hosten en laat hem stilstaan. Hij doet de tracking.</string>
+    <string name="link_intro_hand_search">Handtelefoon: tik op Deelnemen en scan de code. Nog niet vast? Richt op dezelfde markeringen als het statief.</string>
+    <string name="link_intro_hand_locked">Vast? Bewerk het ontwerp hier en de statieftelefoon volgt. De statiefweergave toont wat die ziet.</string>
+    <string name="link_intro_skip">Overslaan</string>
 </resources>

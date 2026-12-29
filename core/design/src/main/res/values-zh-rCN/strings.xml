@@ -949,4 +949,9 @@
     <string name="coach_show">把屏幕朝向另一部手机。</string>
     <string name="coach_approach">回到另一部手机附近。</string>
     <string name="coach_scan">将相机对准另一部手机上的二维码。</string>
+    <string name="link_intro_setup">Link 使用两部手机：一部架在三脚架上看着作品，一部拿在手里。请连接同一个 Wi-Fi。</string>
+    <string name="link_intro_tripod">三脚架手机：采集 Doodle，点“主持”，然后保持不动。跟踪由它完成。</string>
+    <string name="link_intro_hand_search">手持手机：点“加入”并扫描二维码。还没锁定？对准与三脚架手机相同的标记。</string>
+    <string name="link_intro_hand_locked">锁定了？在这里编辑设计，三脚架手机会同步。“三脚架视图”显示它看到的画面。</string>
+    <string name="link_intro_skip">跳过</string>
 </resources>

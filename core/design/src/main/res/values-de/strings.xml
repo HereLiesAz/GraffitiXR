@@ -945,4 +945,9 @@
     <string name="coach_show">Zeig dem anderen Handy deinen Bildschirm.</string>
     <string name="coach_approach">Geh wieder näher zum anderen Handy.</string>
     <string name="coach_scan">Richte die Kamera auf den Code am anderen Handy.</string>
+    <string name="link_intro_setup">Link nutzt zwei Handys: eines auf dem Stativ, das die Arbeit beobachtet, eines in der Hand. Beide ins selbe WLAN.</string>
+    <string name="link_intro_tripod">Stativ-Handy: Doodle erfassen, Hosten antippen, dann ruhig stehen lassen. Es übernimmt das Tracking.</string>
+    <string name="link_intro_hand_search">Hand-Handy: Beitreten antippen und Code scannen. Noch nicht eingerastet? Auf dieselben Markierungen wie das Stativ zielen.</string>
+    <string name="link_intro_hand_locked">Eingerastet? Bearbeite den Entwurf hier, das Stativ-Handy folgt. Die Stativ-Ansicht zeigt, was es sieht.</string>
+    <string name="link_intro_skip">Überspringen</string>
 </resources>
