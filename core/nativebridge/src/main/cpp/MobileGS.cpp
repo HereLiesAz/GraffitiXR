@@ -5107,13 +5107,17 @@ void MobileGS::syncImageTargetLocked() {
         }
     }
     if (key == mTargetKey) return;
+    // Same Doodle and same photo (key[0], key[1]): the wall did not change, only where the design lies.
+    const bool samePicture = key.size() >= 2 && mTargetKey.size() >= 2 && key[0] == mTargetKey[0] && key[1] == mTargetKey[1];
     mTargetKey = key;
-    mTarget.reset();
+    if (!samePicture) mTarget.reset();
     mTargetDoodleGeneration = generation;
     ++mTargetRevision;
     // Capture-camera frame only: a centred page frame has no camera the photo was taken from.
     if (!key.empty() && doodleFrameIsCaptureCamera(doodle))
-        mTarget.build(imagetarget::plan(doodle, design, photo.size(), K), photo, K);
+        mTarget.build(imagetarget::plan(doodle, design, photo.size(), K), photo, K, samePicture);
+    else
+        mTarget.reset();
 }
 
 void MobileGS::updateImageTarget(const cv::Mat& colorFrame, const float* camFromFp, const float* K,

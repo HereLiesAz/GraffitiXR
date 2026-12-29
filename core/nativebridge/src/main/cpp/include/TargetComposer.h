@@ -162,10 +162,16 @@ class Composer {
 public:
     long long settleMs = kSettleMs;
 
-    void reset() { mGeometry = Geometry(); mBase.release(); mLatest.release(); mCells.clear(); }
+    void reset() { mGeometry = Geometry(); mBase.release(); mLatest.release(); mPaint.release(); mCells.clear(); }
 
-    /** Flattens [photoRgb] onto the planned rectangle. False leaves the composer empty. */
-    bool build(const Geometry& g, const cv::Mat& photoRgb, const float K[4]) {
+    /**
+     * Flattens [photoRgb] onto the planned rectangle. False leaves the composer empty. [keepPaint] is for
+     * a re-plan over the same photo and Doodle (the design moved): wall pixels already refreshed are
+     * carried to where they now lie, instead of being lost until those cells are seen again.
+     */
+    bool build(const Geometry& g, const cv::Mat& photoRgb, const float K[4], bool keepPaint = false) {
+        const Geometry old = mGeometry;
+        const cv::Mat oldLatest = mLatest, oldPaint = mPaint;   // released below, not overwritten
         reset();
         static const float identity[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
         cv::Matx33d H;
@@ -175,6 +181,18 @@ public:
                             cv::BORDER_CONSTANT, cv::mean(photoRgb));
         mGeometry = g;
         mLatest = mBase.clone();
+        mPaint = cv::Mat::zeros(mBase.size(), CV_8U);
+        if (keepPaint && old.ok) {
+            // Both rectangles lie on one wall plane: new target pixel -> old target pixel is affine.
+            const cv::Vec3d off = g.origin - old.origin;
+            const double s = 1.0 / old.metresPerPixel, m = g.metresPerPixel * s;
+            const cv::Matx23d A(m * g.u.dot(old.u), m * g.v.dot(old.u), off.dot(old.u) * s,
+                                m * g.u.dot(old.v), m * g.v.dot(old.v), off.dot(old.v) * s);
+            cv::Mat moved;
+            cv::warpAffine(oldLatest, moved, A, mBase.size(), cv::INTER_LINEAR | cv::WARP_INVERSE_MAP);
+            cv::warpAffine(oldPaint, mPaint, A, mBase.size(), cv::INTER_NEAREST | cv::WARP_INVERSE_MAP);
+            moved.copyTo(mLatest, mPaint);
+        }
         return true;
     }
 
@@ -183,9 +201,7 @@ public:
     const cv::Mat& original() const { return mBase; }
     const cv::Mat& latest() const { return mLatest; }
     /** True when [latest] differs from [original]. */
-    bool hasLatest() const {
-        return std::any_of(mCells.begin(), mCells.end(), [](const State& s) { return s.committed; });
-    }
+    bool hasLatest() const { return !mPaint.empty() && cv::countNonZero(mPaint) > 0; }
 
     /**
      * Takes one TRUSTED lock: [frame] (RGB or RGBA) seen by [camFromFp]/[K]. A cell that is not painted
@@ -196,7 +212,7 @@ public:
     bool update(const cv::Mat& frame, const float camFromFp[16], const float K[4], const std::vector<Cell>& cells,
                 long long nowMs) {
         if (!ready() || frame.empty()) return false;
-        if (mCells.size() != cells.size()) { mLatest = mBase.clone(); mCells.assign(cells.size(), State()); }
+        if (mCells.size() != cells.size()) mCells.assign(cells.size(), State());
         cv::Matx33d H;
         if (!imageFromTarget(mGeometry, camFromFp, K, H)) return false;
         cv::Mat rgb = frame;
@@ -230,6 +246,7 @@ public:
                     cv::Mat mask = cv::Mat::zeros(box.size(), CV_8U);
                     fill(mask, c.quad, box.tl(), 255);
                     mBase(box).copyTo(mLatest(box), mask);
+                    mPaint(box).setTo(0, mask);
                     s.committed = false;
                     changed = true;
                 }
@@ -252,6 +269,7 @@ public:
             if (nowMs - s.since < settleMs) continue;
             if (meanAbsDiff(patch, mLatest(box), mask) > kChangeDiff) {
                 patch.copyTo(mLatest(box), mask);
+                mPaint(box).setTo(255, mask);
                 s.committed = true;
                 changed = true;
             }
@@ -292,7 +310,7 @@ private:
     }
 
     Geometry mGeometry;
-    cv::Mat mBase, mLatest;
+    cv::Mat mBase, mLatest, mPaint;   // mPaint: where mLatest holds wall pixels rather than the photo
     std::vector<State> mCells;
 };
 

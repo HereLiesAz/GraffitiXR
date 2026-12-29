@@ -61,13 +61,18 @@ class ImageTargetFeeder(private val slamManager: SlamManager) {
         builtAtMs = nowMs
 
         val database = AugmentedImageDatabase(session)
+        var busy = false
         fun add(kind: String, rgba: ByteArray): String? {
             val name = "r${payload.revision}-$kind"
             val bitmap = Bitmap.createBitmap(payload.width, payload.height, Bitmap.Config.ARGB_8888)
             return try {
                 bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
-                database.addImage(name, bitmap, payload.widthMeters)
-                name
+                // Under the renderer's session lock, one picture at a time, so it cannot run beside update().
+                renderer.withLockedSession { s ->
+                    if (s !== session) return@withLockedSession null
+                    database.addImage(name, bitmap, payload.widthMeters)
+                    name
+                }.also { if (it == null) busy = true }
             } catch (e: ImageInsufficientQualityException) {
                 Timber.i("Image target $name rejected: too few features")
                 null
@@ -79,8 +84,8 @@ class ImageTargetFeeder(private val slamManager: SlamManager) {
         val latest = payload.latest?.let { add("latest", it) }
         val latestRejected = payload.latest != null && latest == null
         val names = setOfNotNull(original, latest)
-        // A rejected picture leaves what ARCore already has in place.
-        if (names.isNotEmpty() && !(latestRejected && current != null)) {
+        if (busy) return   // the session was not free: try again next tick
+        if (names.isNotEmpty() && !keepStanding(current != null, original == null, latestRejected)) {
             val target = InstalledImageTarget(session, payload.doodleGeneration, payload.fpFromImage, names)
             if (!renderer.installImageTarget(target, database)) return   // try again next tick
         }
@@ -92,6 +97,10 @@ class ImageTargetFeeder(private val slamManager: SlamManager) {
         const val POLL_MS = 2_000L
         /** Swapping the database costs ARCore a hiccup, so a standing one is refreshed no oftener. */
         const val MIN_REBUILD_INTERVAL_MS = 15_000L
+
+        /** A rejected picture, either one, leaves a standing database in place. */
+        fun keepStanding(hasCurrent: Boolean, originalRejected: Boolean, latestRejected: Boolean): Boolean =
+            hasCurrent && (originalRejected || latestRejected)
 
         /** A first database for this session and Doodle is built at once; a refresh waits. */
         fun rebuildDue(hasCurrent: Boolean, sinceLastBuildMs: Long): Boolean =

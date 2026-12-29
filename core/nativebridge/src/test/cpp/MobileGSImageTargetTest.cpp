@@ -175,6 +175,29 @@ int32_t headerInt(const std::vector<uint8_t>& blob, int i) {
 }
 } // namespace
 
+// The design moving re-plans the rectangle; wall already refreshed must survive where it now lies.
+TEST(ImageTarget, ReplanningKeepsTheRefreshedPaint) {
+    Frontal f;
+    const cv::Rect r(120, 100, 40, 40);
+    const cv::Mat live = f.painted(r);
+    const std::vector<imagetarget::Cell> cells = {cellAt(r.x, r.y, r.width, true, true)};
+    f.composer.update(live, kIdentity, kK, cells, 0);
+    ASSERT_TRUE(f.composer.update(live, kIdentity, kK, cells, imagetarget::kSettleMs + 1));
+    const cv::Vec3d spot = f.composer.geometry().pointAt(r.x + 20, r.y + 20);
+
+    const std::vector<cv::Point3f> design = {{-0.9f, -0.2f, 1.f}, {0.2f, 0.2f, 1.f}};
+    const imagetarget::Geometry moved = imagetarget::plan(planePoints({0, 0, 1}, 1.0), design, f.wall.size(), kK);
+    ASSERT_TRUE(f.composer.build(moved, f.wall, kK, true));
+    ASSERT_TRUE(f.composer.hasLatest());
+    const cv::Vec3d off = spot - moved.origin;
+    const cv::Point at((int)std::lround(off.dot(moved.u) / moved.metresPerPixel),
+                       (int)std::lround(off.dot(moved.v) / moved.metresPerPixel));
+    EXPECT_GT(f.composer.latest().at<cv::Vec3b>(at)[1], 190);   // the green paint, at the same wall point
+
+    ASSERT_TRUE(f.composer.build(moved, f.wall, kK));
+    EXPECT_FALSE(f.composer.hasLatest());
+}
+
 TEST(MobileGSImageTarget, ThereIsATargetOnlyWithTheCapturePhotoOfThisDoodle) {
     EngineRig rig;
     EXPECT_EQ(0, rig.g.imageTargetRevision());

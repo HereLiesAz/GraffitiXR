@@ -423,7 +423,9 @@ ARCore's Augmented Images tracks a picture. The engine keeps no changing picture
 - **Database.** `ImageTargetFeeder` (`feature/ar/.../anchor/ImageTarget.kt`) polls the revision every 2 s
   while an anchor is established, builds a database holding the original and, when it differs, the latest
   off the GL thread, and configures it into the running session between frames. A standing database is
-  rebuilt at most every 15 s. A picture ARCore rejects for too few features leaves the previous database.
+  rebuilt at most every 15 s. If ARCore rejects either picture for too few features, a standing database
+  stays. Pictures are added under the renderer's session lock. When only the design moves, refreshed wall
+  pixels are carried to the new rectangle.
 - **Pose.** `AugmentedImage.centerPose` is at the picture's centre with the picture in its local X-Z plane
   (+X right, +Z down, +Y out of the wall). `fpFromImage` maps that frame into the Doodle frame, so the
   anchor is `centerPose · inverse(fpFromImage) · captureAnchorCam`. Only `FULL_TRACKING` counts.

@@ -77,4 +77,12 @@ class ImageTargetFusionTest {
             ImageTargetFeeder.rebuildDue(hasCurrent = true, sinceLastBuildMs = ImageTargetFeeder.MIN_REBUILD_INTERVAL_MS),
         )
     }
+
+    @Test
+    fun `a rejected picture never replaces a standing database`() {
+        assertTrue(ImageTargetFeeder.keepStanding(true, originalRejected = true, latestRejected = false))
+        assertTrue(ImageTargetFeeder.keepStanding(true, originalRejected = false, latestRejected = true))
+        assertFalse(ImageTargetFeeder.keepStanding(true, originalRejected = false, latestRejected = false))
+        assertFalse(ImageTargetFeeder.keepStanding(false, originalRejected = true, latestRejected = false))
+    }
 }
