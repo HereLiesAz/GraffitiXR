@@ -493,6 +493,7 @@
     <string name="scan_hint_recover">Move device slowly to recover tracking</string>
     <string name="scan_hint_ambient">Slowly rotate 360° to map your surroundings (%1$d°)</string>
     <string name="scan_hint_too_dark">Too dark. Turn on the flashlight.</string>
+    <string name="scan_hint_too_dark_lit">Too dark.</string>
     <string name="scan_hint_build_map">Walk left and right to build map</string>
     <string name="scan_hint_closer">Move closer to the surface</string>
     <string name="scan_hint_higher_lower">Scan higher and lower</string>

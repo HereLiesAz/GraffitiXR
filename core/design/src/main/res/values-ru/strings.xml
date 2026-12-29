@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">Медленно перемещайте устройство, чтобы восстановить отслеживание.</string>
     <string name="scan_hint_ambient">Медленно поверните на 360°, чтобы составить карту вашего окружения (%1$d°).</string>
     <string name="scan_hint_too_dark">Слишком темно. </string>
+    <string name="scan_hint_too_dark_lit">Слишком темно.</string>
     <string name="scan_hint_build_map">Идите влево и вправо, чтобы построить карту.</string>
     <string name="scan_hint_closer">Подойдите ближе к стене</string>
     <string name="scan_hint_higher_lower">Сканируйте выше и ниже</string>

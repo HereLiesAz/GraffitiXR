@@ -7646,7 +7646,9 @@ class ArViewModel @Inject constructor(
         return when (scanPhase) {
             ScanPhase.AMBIENT -> appContext.getString(DesignR.string.scan_hint_ambient, sectorsCovered * 30)
             ScanPhase.WALL -> {
-                if (lightLevel < 0.3f) appContext.getString(DesignR.string.scan_hint_too_dark)
+                if (lightLevel < 0.3f) appContext.getString(
+                    if (_uiState.value.isFlashlightOn) DesignR.string.scan_hint_too_dark_lit else DesignR.string.scan_hint_too_dark
+                )
                 else if (splatCount < 5000) appContext.getString(DesignR.string.scan_hint_build_map)
                 else if (splatCount < 20000) appContext.getString(DesignR.string.scan_hint_closer)
                 else if (splatCount < 40000) appContext.getString(DesignR.string.scan_hint_higher_lower)

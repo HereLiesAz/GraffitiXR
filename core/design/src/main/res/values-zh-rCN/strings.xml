@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">缓慢移动设备以恢复追踪</string>
     <string name="scan_hint_ambient">缓慢旋转 360° 以映射您的周围环境 (%1$d°)</string>
     <string name="scan_hint_too_dark">太暗了。请打开手电筒。</string>
+    <string name="scan_hint_too_dark_lit">太暗了。</string>
     <string name="scan_hint_build_map">向左和向右走动以构建地图</string>
     <string name="scan_hint_closer">靠近墙壁</string>
     <string name="scan_hint_higher_lower">扫描更高和更低的位置</string>

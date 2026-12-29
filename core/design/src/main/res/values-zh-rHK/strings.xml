@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">緩慢移動設備以恢復跟踪</string>
     <string name="scan_hint_ambient">緩慢旋轉 360° 以繪製周圍環境的地圖 (%1$d°)</string>
     <string name="scan_hint_too_dark">太黑了。打開手電筒。</string>
+    <string name="scan_hint_too_dark_lit">太黑了。</string>
     <string name="scan_hint_build_map">左右行走構建地圖</string>
     <string name="scan_hint_closer">靠近牆壁</string>
     <string name="scan_hint_higher_lower">掃描更高和更低</string>

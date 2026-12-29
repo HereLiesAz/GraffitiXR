@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">Beweeg het apparaat langzaam om de tracking te herstellen</string>
     <string name="scan_hint_ambient">Draai langzaam 360° om uw omgeving in kaart te brengen (%1$d°)</string>
     <string name="scan_hint_too_dark">Te donker. Zet de zaklamp aan.</string>
+    <string name="scan_hint_too_dark_lit">Te donker.</string>
     <string name="scan_hint_build_map">Loop naar links en rechts om een ​​kaart te bouwen</string>
     <string name="scan_hint_closer">Ga dichter bij de muur staan</string>
     <string name="scan_hint_higher_lower">Scan hoger en lager</string>

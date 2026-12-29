@@ -437,6 +437,7 @@
     <string name="scan_hint_recover">Mova o dispositivo lentamente para recuperar o rastreamento</string>
     <string name="scan_hint_ambient">Gire 360° lentamente para mapear seus arredores (%1$d°)</string>
     <string name="scan_hint_too_dark">Muito escuro. Ligue a lanterna.</string>
+    <string name="scan_hint_too_dark_lit">Muito escuro.</string>
     <string name="scan_hint_build_map">Ande para a esquerda e para a direita para construir o mapa</string>
     <string name="scan_hint_closer">Chegue mais perto da parede</string>
     <string name="scan_hint_higher_lower">Escaneie mais alto e mais baixo</string>

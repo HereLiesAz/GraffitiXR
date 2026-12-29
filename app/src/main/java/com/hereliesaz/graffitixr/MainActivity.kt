@@ -1853,7 +1853,11 @@ class MainActivity : AppCompatActivity() {
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
-                                        Text(strings.ar.scanHintTooDark, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                        Text(
+                                            // The flashlight is already on: do not tell them to turn it on.
+                                            if (arUiState.isFlashlightOn) stringResource(DesignR.string.scan_hint_too_dark_lit)
+                                            else strings.ar.scanHintTooDark,
+                                            style = MaterialTheme.typography.labelLarge, color = Color.White)
                                     }
                                 }
 

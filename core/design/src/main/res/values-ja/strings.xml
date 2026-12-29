@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">デバイスをゆっくり動かしてトラッキングを復元</string>
     <string name="scan_hint_ambient">ゆっくりと360°回転して周囲をマッピングします (%1$d°)</string>
     <string name="scan_hint_too_dark">暗すぎます。フラッシュライトをオンにしてください。</string>
+    <string name="scan_hint_too_dark_lit">暗すぎます。</string>
     <string name="scan_hint_build_map">左右に歩いてマップを構築します</string>
     <string name="scan_hint_closer">壁に近づいてください</string>
     <string name="scan_hint_higher_lower">上下をスキャンします</string>

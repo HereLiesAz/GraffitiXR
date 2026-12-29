@@ -135,6 +135,7 @@
     <string name="scan_hint_recover">Déplacez l\'appareil lentement pour récupérer le suivi</string>
     <string name="scan_hint_ambient">Pivotez lentement à 360° pour cartographier votre environnement (%1$d°)</string>
     <string name="scan_hint_too_dark">Trop sombre. Allumez la lampe de poche.</string>
+    <string name="scan_hint_too_dark_lit">Trop sombre.</string>
     <string name="scan_hint_build_map">Marchez à gauche et à droite pour construire la carte</string>
     <string name="scan_hint_closer">Rapprochez-vous du mur</string>
     <string name="scan_hint_higher_lower">Scannez plus haut et plus bas</string>

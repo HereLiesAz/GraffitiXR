@@ -437,6 +437,7 @@
     <string name="scan_hint_recover">Muovi lentamente il dispositivo per recuperare il tracciamento</string>
     <string name="scan_hint_ambient">Ruota lentamente di 360° per mappare i tuoi dintorni (%1$d°)</string>
     <string name="scan_hint_too_dark">Troppo buio. Accendi la torcia.</string>
+    <string name="scan_hint_too_dark_lit">Troppo buio.</string>
     <string name="scan_hint_build_map">Cammina a sinistra e a destra per costruire la mappa</string>
     <string name="scan_hint_closer">Avvicinati al muro</string>
     <string name="scan_hint_higher_lower">Scansiona più in alto e più in basso</string>

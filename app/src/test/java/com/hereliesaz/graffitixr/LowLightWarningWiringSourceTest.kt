@@ -13,6 +13,9 @@ class LowLightWarningWiringSourceTest {
         val guarded = src.substringAfter("if (inAr && hudVisible && lowLight) {", "")
         val block = guarded.take(closingBrace(guarded))
         assertTrue(block.contains("strings.ar.scanHintTooDark"))
+        // With the flashlight on, the pill no longer says to turn it on.
+        assertTrue(block.contains("arUiState.isFlashlightOn"))
+        assertTrue(block.contains("scan_hint_too_dark_lit"))
     }
 
     /** Index of the brace closing an already-open block. */

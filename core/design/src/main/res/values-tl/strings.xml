@@ -217,6 +217,7 @@
     <string name="scan_hint_recover">Ilipat ang device nang dahan-dahan upang mabawi ang pagsubaybay</string>
     <string name="scan_hint_ambient">Dahan-dahang i-rotate nang 360° para imapa ang iyong paligid (%1$d°)</string>
     <string name="scan_hint_too_dark">Masyadong madilim. Buksan ang flashlight.</string>
+    <string name="scan_hint_too_dark_lit">Masyadong madilim.</string>
     <string name="scan_hint_build_map">Maglakad pakaliwa at pakanan upang bumuo ng mapa</string>
     <string name="scan_hint_closer">Lumapit sa pader</string>
     <string name="scan_hint_higher_lower">I-scan ang mas mataas at mas mababa</string>
