@@ -1,8 +1,12 @@
 package com.hereliesaz.graffitixr.ui.coop
 
 import androidx.compose.foundation.Image
+import com.hereliesaz.graffitixr.CoachMotion
+import com.hereliesaz.graffitixr.MotionCoach
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.hereliesaz.graffitixr.design.components.GxrButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,18 +34,30 @@ fun CoopHostQrOverlay(
     val bitmap by produceState<Bitmap?>(initialValue = null, qrPayload) {
         value = withContext(Dispatchers.Default) { qrPayload.toQrBitmap(size = 512) }
     }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.85f)),
         contentAlignment = Alignment.Center,
     ) {
+        // A short screen (landscape) keeps the code and Stop sharing: no figure, and it scrolls.
+        val roomForFigure = maxHeight >= 600.dp
         Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_scan_to_join), color = Color.White)
-            bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "link QR") }
+            // Turn the screen to the other phone (MotionCoach.kt).
+            if (roomForFigure) MotionCoach(CoachMotion.SHOW, figure = 96.dp)
+            bitmap?.let {
+                // Never taller than the screen: a code that is partly off it cannot be scanned.
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = "link QR",
+                    modifier = Modifier.sizeIn(maxWidth = maxWidth, maxHeight = maxHeight * 0.7f),
+                )
+            }
             GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
         }
     }

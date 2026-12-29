@@ -769,6 +769,25 @@ the export starts; from API 29 nothing is asked. A refused write reports a permi
 message, any other failure a generic one, and a gallery row whose image could not be written is
 deleted again.
 
+### Time-lapse
+
+Tools ▸ AR ▸ Time-lapse and Tools ▸ Overlay ▸ Time-lapse start and stop it; it is off until started.
+One frame is taken every 2 s and encoded by the hardware H.264 encoder into a 30 fps MP4 (a minute of
+work is one second of video), at most 1080p, saved to Movies/GraffitiXR. The video holds the camera and
+the design (with its grid in AR when the grid is on), with the placement, curtain and opacity on
+screen. No controls, cards, point cloud, planes, anchor border or debug layers are in it; the screen
+still shows them. A dot and frame count show while recording.
+
+- The video's size and orientation are set by the first frame; a rotated screen is letterboxed.
+- Frames are skipped while the camera is covered or the proximity sensor is, while the camera delivers
+  no new picture, and while the previous frame is still encoding.
+- The file is finalised on stop, mode change, leaving for the Library, backgrounding, low storage
+  (under 200 MB free) and encoder errors. A session with no frames leaves no file. A process killed
+  outright (crash, force stop) loses the running session: an MP4 is only playable once finalised.
+- Not offered where it cannot work: standalone SphereSLAM AR, the co-op tripod view, without camera
+  permission or a hardware H.264 encoder.
+- On API 26-28 it asks for the storage permission first, as export does.
+
 YUV→RGBA conversion for AR capture uses the native `nativebridge.YuvConverter` (OpenCV
 `cvtColor(COLOR_YUV2RGBA_NV21)` on ARM NEON, written into a caller-owned bitmap); the JNI descriptor is
 locked by a contract test.

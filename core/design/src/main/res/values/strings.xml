@@ -950,4 +950,21 @@
     <string name="settings_shared_camera">Shared camera (experimental)</string>
     <string name="settings_help_shared_camera">Lets AR set camera exposure and flashlight brightness. Turns off the depth sensor. Toggling restarts the app.</string>
     <string name="camera_exposure">Exposure</string>
+    <string name="timelapse">Time-lapse</string>
+    <string name="timelapse_stop">Stop time-lapse</string>
+    <string name="timelapse_indicator">Time-lapse %1$d</string>
+    <string name="timelapse_saved">Time-lapse saved to Movies</string>
+    <string name="timelapse_saved_low_storage">Storage is low. Time-lapse saved to Movies</string>
+    <string name="timelapse_no_space">Not enough storage for a time-lapse</string>
+    <string name="timelapse_failed">Couldn\'t save the time-lapse</string>
+    <string name="timelapse_empty">No frames recorded</string>
+    <string name="coach_turn">Turn all the way around, slowly.</string>
+    <string name="coach_build">Sweep side to side, then circle slowly.</string>
+    <string name="coach_closer">Move closer.</string>
+    <string name="coach_rise">Raise and lower the phone.</string>
+    <string name="coach_aim">Point back at your marks.</string>
+    <string name="coach_match">Point at the same marks as the host.</string>
+    <string name="coach_show">Turn your screen to the other phone.</string>
+    <string name="coach_approach">Move back toward the other phone.</string>
+    <string name="coach_scan">Point the camera at the code on the other phone.</string>
 </resources>

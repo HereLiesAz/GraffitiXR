@@ -642,4 +642,21 @@
     <string name="settings_shared_camera">Shared camera (eksperimental)</string>
     <string name="settings_help_shared_camera">Maaaring itakda sa AR ang exposure at liwanag ng flashlight. Pinapatay ang depth sensor. Magre-restart ang app kapag binago.</string>
     <string name="camera_exposure">Exposure</string>
+    <string name="timelapse">Time-lapse</string>
+    <string name="timelapse_stop">Ihinto ang time-lapse</string>
+    <string name="timelapse_indicator">Time-lapse %1$d</string>
+    <string name="timelapse_saved">Na-save ang time-lapse sa Movies</string>
+    <string name="timelapse_saved_low_storage">Paubos na ang storage. Na-save ang time-lapse sa Movies</string>
+    <string name="timelapse_no_space">Kulang ang storage para sa time-lapse</string>
+    <string name="timelapse_failed">Hindi na-save ang time-lapse</string>
+    <string name="timelapse_empty">Walang na-record na frame</string>
+    <string name="coach_turn">Dahan-dahang umikot nang buo.</string>
+    <string name="coach_build">Iwasiwas pakaliwa’t kanan, saka umikot nang dahan-dahan.</string>
+    <string name="coach_closer">Lumapit pa.</string>
+    <string name="coach_rise">Itaas at ibaba ang telepono.</string>
+    <string name="coach_aim">Itutok muli sa iyong mga marka.</string>
+    <string name="coach_match">Itutok sa parehong marka ng host.</string>
+    <string name="coach_show">Iharap ang screen sa kabilang telepono.</string>
+    <string name="coach_approach">Lumapit muli sa kabilang telepono.</string>
+    <string name="coach_scan">Itutok ang camera sa code ng kabilang telepono.</string>
 </resources>

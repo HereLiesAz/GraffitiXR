@@ -12,6 +12,9 @@ package com.hereliesaz.graffitixr
 internal enum class GalleryExportRequest {
     /** The Export rail button. */
     RAIL_EXPORT,
+
+    /** Starting a time-lapse, which writes to the gallery too. */
+    TIMELAPSE,
     ;
 
     companion object {

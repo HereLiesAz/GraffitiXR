@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -95,6 +96,8 @@ fun MainScreen(
     standaloneUiHost: com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUiHost? = null,
     /** The placed design's width and height on the wall in metres (ARCore only). */
     onDesignSize: (Pair<Float, Float>) -> Unit = {},
+    /** The time-lapse recording in the current mode, or null. */
+    timelapse: com.hereliesaz.graffitixr.common.timelapse.TimelapseRecorder? = null,
 ) {
     val activeLayer = uiState.design
     val isImageLocked = activeLayer?.isImageLocked ?: false
@@ -109,6 +112,8 @@ fun MainScreen(
     // Last isCaptureRequested pushed to the renderer (edge detection; see the AndroidView update).
     val captureRequestApplied = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val rendererRef = remember { mutableStateOf<ArRenderer?>(null) }
+    // Overlay's camera view, which the time-lapse reads.
+    var overlayPreview by remember { mutableStateOf<androidx.camera.view.PreviewView?>(null) }
     val cloudConsent = remember { CloudAnchorConsent.of(context.applicationContext) }
     val cloudGateRef = remember { mutableStateOf<CloudAnchorGate?>(null) }
     CloudAnchorPrompt(cloudConsent, cloudGateRef.value)
@@ -786,6 +791,7 @@ fun MainScreen(
                                     captureRequestApplied.set(requested)
                                     r.isCapturingDoodle = mainUiState.isCapturingDoodle
                                     r.hideVisualization = isExporting
+                                    r.timelapse = timelapse
                                     r.scanPhase = arUiState.scanPhase
                                     r.doodleLockActive = doodleDetectActive
                                     // Independent in-world perception layers (Settings; feature points default off).
@@ -828,7 +834,8 @@ fun MainScreen(
 
                     CameraPreview(
                         controller = cameraController,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        onPreviewView = { overlayPreview = it },
                     )
 
                 }
@@ -919,6 +926,14 @@ fun MainScreen(
         )
         val gyroMatrix = remember { Matrix() }
 
+        // Overlay's time-lapse: the frame the design layer is asked to record.
+        var overlayShot by remember { mutableStateOf<OverlayShot?>(null) }
+        val timelapseLayer = rememberGraphicsLayer()
+        val preview = overlayPreview
+        if (timelapse != null && preview != null && uiState.editorMode == EditorMode.OVERLAY) {
+            OverlayTimelapseCapture(timelapse, preview, timelapseLayer) { overlayShot = it }
+        }
+
         // Overlay draws the edited design over the camera on every device; only AR renders it GL-side.
         if (uiState.editorMode != EditorMode.AR) {
             // Per-mode whole-design adjustment: position/scale/rotate/fade and tone the entire
@@ -955,14 +970,29 @@ fun MainScreen(
                                 this@drawWithContent.drawContent()
                             }
                         }
-                        if (h == null) {
-                            drawMasked()
-                        } else {
-                            gyroMatrix.setValues(h)
-                            drawIntoCanvas { it.nativeCanvas.save(); it.nativeCanvas.concat(gyroMatrix) }
-                            drawMasked()
-                            drawIntoCanvas { it.nativeCanvas.restore() }
+                        // A DrawScope of its own, so the same design drawing also goes into the time-lapse.
+                        fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDesign() {
+                            if (h == null) {
+                                drawMasked()
+                            } else {
+                                gyroMatrix.setValues(h)
+                                drawIntoCanvas { it.nativeCanvas.save(); it.nativeCanvas.concat(gyroMatrix) }
+                                drawMasked()
+                                drawIntoCanvas { it.nativeCanvas.restore() }
+                            }
                         }
+                        val shot = overlayShot
+                        if (shot != null && !shot.recorded.isCompleted) {
+                            timelapseLayer.record {
+                                drawImage(
+                                    shot.camera,
+                                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                                )
+                                drawDesign()
+                            }
+                            shot.recorded.complete(Unit)
+                        }
+                        drawDesign()
                     }
                     .graphicsLayer {
                         translationX = modeAdj.offsetX

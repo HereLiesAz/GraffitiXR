@@ -664,4 +664,21 @@
     <string name="settings_shared_camera">Caméra partagée (expérimental)</string>
     <string name="settings_help_shared_camera">Permet de régler en AR l’exposition et l’intensité de la lampe. Désactive le capteur de profondeur. Le changement redémarre l’application.</string>
     <string name="camera_exposure">Exposition</string>
+    <string name="timelapse">Accéléré</string>
+    <string name="timelapse_stop">Arrêter l\'accéléré</string>
+    <string name="timelapse_indicator">Accéléré %1$d</string>
+    <string name="timelapse_saved">Accéléré enregistré dans Films</string>
+    <string name="timelapse_saved_low_storage">Stockage faible. Accéléré enregistré dans Films</string>
+    <string name="timelapse_no_space">Espace insuffisant pour un accéléré</string>
+    <string name="timelapse_failed">Impossible d\'enregistrer l\'accéléré</string>
+    <string name="timelapse_empty">Aucune image enregistrée</string>
+    <string name="coach_turn">Faites un tour complet, lentement.</string>
+    <string name="coach_build">Balayez de côté, puis tournez lentement autour.</string>
+    <string name="coach_closer">Rapprochez-vous.</string>
+    <string name="coach_rise">Levez et baissez le téléphone.</string>
+    <string name="coach_aim">Visez à nouveau vos repères.</string>
+    <string name="coach_match">Visez les mêmes repères que l’hôte.</string>
+    <string name="coach_show">Montrez votre écran à l’autre téléphone.</string>
+    <string name="coach_approach">Revenez vers l’autre téléphone.</string>
+    <string name="coach_scan">Visez le code sur l’autre téléphone.</string>
 </resources>

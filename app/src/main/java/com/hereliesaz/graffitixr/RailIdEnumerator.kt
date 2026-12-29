@@ -47,11 +47,11 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
     if (mode == EditorMode.AR) {
         // mode.ar.outline registers only with an established anchor on the ARCore backend; it is
         // listed here unconditionally because this enumerates every id the AR mode CAN register.
-        ids += listOf("doodle.create", "mode.ar.light", "mode.ar.sun", "mode.ar.freeze", "mode.ar.outline", "mode.ar.magic")
+        ids += listOf("doodle.create", "mode.ar.light", "mode.ar.sun", "mode.ar.freeze", "mode.ar.outline", "mode.ar.magic", "mode.ar.timelapse")
         ids += listOf("coop", "coop.host", "coop.join", "coop.leave", "coop.view")
     }
     if (mode == EditorMode.OVERLAY) {
-        ids += listOf("mode.overlay.light", "mode.overlay.lock", "mode.overlay.gyro")
+        ids += listOf("mode.overlay.light", "mode.overlay.lock", "mode.overlay.gyro", "mode.overlay.timelapse")
     }
     if (mode == EditorMode.MOCKUP) {
         ids += listOf("mockup.wall", "wall.photo", "wall.file", "wall.clear", "mode.mockup.lock")
@@ -109,6 +109,7 @@ internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
     "mode.ar.sun" to "mode.ar",
     "mode.ar.magic" to "mode.ar",
     "mode.ar.outline" to "mode.ar",
+    "mode.ar.timelapse" to "mode.ar",
     "coop" to "mode.ar",
     "coop.host" to "coop",
     "coop.join" to "coop",
@@ -117,6 +118,7 @@ internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
     "mode.overlay.light" to "mode.overlay",
     "mode.overlay.lock" to "mode.overlay",
     "mode.overlay.gyro" to "mode.overlay",
+    "mode.overlay.timelapse" to "mode.overlay",
     "mockup.wall" to "mode.mockup",
     "wall.photo" to "mockup.wall",
     "wall.file" to "mockup.wall",

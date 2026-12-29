@@ -71,6 +71,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.hereliesaz.graffitixr.common.timelapse.TimelapseEncoders
+import com.hereliesaz.graffitixr.common.timelapse.TimelapseResult
+import com.hereliesaz.graffitixr.common.timelapse.TimelapseStop
+import com.hereliesaz.graffitixr.common.timelapse.createTimelapseRecorder
 import kotlinx.coroutines.withContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -255,6 +261,19 @@ class MainActivity : AppCompatActivity() {
     // Bumped by the frozen lock icon: asks the unfreeze hint to show.
     var unlockHintTick by mutableStateOf(0)
     var hasCameraPermission by mutableStateOf(false)
+    /** Off until started from the Tools menu; see [TimelapsePolicy] for where it may run. */
+    private val timelapse by lazy {
+        createTimelapseRecorder(this) { result ->
+            TimelapsePolicy.message(result)?.let {
+                val messages = com.hereliesaz.graffitixr.design.feedback.HudMessages
+                messages.show(
+                    messages.appString(it),
+                    long = true,
+                    error = result == TimelapseResult.Failed || result == TimelapseResult.NoSpace,
+                )
+            }
+        }
+    }
     var isExporting by mutableStateOf(false)
     // Crash report captured on the previous run (native SIGSEGV and/or JVM), shown on launch.
     var pendingCrashReport by mutableStateOf<String?>(null)
@@ -646,6 +665,29 @@ class MainActivity : AppCompatActivity() {
                 val arUiState by arViewModel.uiState.collectAsState()
                 val crashReportingConsent by settingsViewModel.crashReportingConsent.collectAsState()
                 val crashReportToken by settingsViewModel.crashReportToken.collectAsState()
+                // Time-lapse: the Activity holds the recorder; this decides where it may run.
+                val timelapseMode by remember {
+                    timelapse.state.map { if (it.recording) it.tag else null }.distinctUntilChanged()
+                }.collectAsState(initial = null)
+                val timelapseEncoder by produceState(false) {
+                    value = withContext(Dispatchers.Default) { TimelapseEncoders.isAvailable }
+                }
+                val timelapseOffered = !showLibrary && TimelapsePolicy.isOffered(
+                    mode = editorUiState.editorMode,
+                    encoderAvailable = timelapseEncoder,
+                    cameraPermission = hasCameraPermission,
+                    arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
+                    arCoreAvailable = arUiState.isArCoreAvailable,
+                    tripodView = arUiState.coopRole == CoopRole.GUEST && arUiState.tripodView,
+                )
+                LaunchedEffect(timelapseMode, editorUiState.editorMode, timelapseOffered) {
+                    if (TimelapsePolicy.shouldStop(timelapseMode, editorUiState.editorMode, timelapseOffered)) {
+                        timelapse.stop(TimelapseStop.MODE_CHANGE)
+                    }
+                }
+                val startTimelapse: () -> Unit = {
+                    timelapse.start(editorViewModel.uiState.value.editorMode.name)
+                }
                 val coopState = arUiState.coopSessionState
                 var showJoinScanner by remember { mutableStateOf(false) }
                 var showStencilLayers by rememberSaveable { mutableStateOf(false) }
@@ -1300,6 +1342,15 @@ class MainActivity : AppCompatActivity() {
                         onExportRequested = {
                             withGalleryWritePermission(GalleryExportRequest.RAIL_EXPORT, performRailExport)
                         },
+                        timelapseOffered = timelapseOffered,
+                        timelapseRecording = timelapseMode != null,
+                        onToggleTimelapse = {
+                            if (timelapse.state.value.recording) {
+                                timelapse.stop(TimelapseStop.USER)
+                            } else {
+                                withGalleryWritePermission(GalleryExportRequest.TIMELAPSE, startTimelapse)
+                            }
+                        },
                     ) }
 
                     run {
@@ -1317,6 +1368,7 @@ class MainActivity : AppCompatActivity() {
                             galleryExportToRun = null
                             when (request) {
                                 GalleryExportRequest.RAIL_EXPORT -> performRailExport()
+                                GalleryExportRequest.TIMELAPSE -> startTimelapse()
                             }
                         }
 
@@ -1343,6 +1395,9 @@ class MainActivity : AppCompatActivity() {
                                 slamManager = slamManager,
                                 hasCameraPermission = hasCameraPermission,
                                 cameraController = cameraController,
+                                timelapse = timelapse.takeIf {
+                                    timelapseMode == editorUiState.editorMode.name
+                                },
                                 // Was omitted, so MainScreen always saw the parameter default (false) and
                                 // the flag was inert everywhere it is read. Wiring it makes the rail and
                                 // the loading/segmentation overlays actually step aside for an export, as
@@ -1799,6 +1854,8 @@ class MainActivity : AppCompatActivity() {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
+                                if (hudVisible) TimelapseIndicator(timelapse)
+
                                 // 1. Distance (start) and relocalization badge (end), one row.
                                 if (showDistance || showRelocBadge) {
                                     Row(
@@ -1888,19 +1945,19 @@ class MainActivity : AppCompatActivity() {
                                 coachMotion(
                                     busy = !hudVisible || closeUpProgress != null || arUiState.outline.active ||
                                         mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
-                                        mainUiState.isConfirmingDoodle,
+                                        mainUiState.isConfirmingDoodle ||
+                                        // Only while the code screen covers the view; the QR outlives it.
+                                        (hostQr != null && coopState is CoopSessionState.WaitingForGuest),
                                     arReady = arUiState.isArReady,
                                     tracking = arUiState.isScanning,
                                     searching = showDoodleSearch,
                                     anchored = arUiState.isAnchorEstablished,
                                     scanPhase = arUiState.scanPhase,
                                     splatCount = arUiState.splatCount,
+                                    guest = arUiState.coopRole == CoopRole.GUEST,
+                                    reconnecting = coopState is CoopSessionState.Reconnecting,
                                 )?.let { motion ->
-                                    MotionCoach(
-                                        motion = motion,
-                                        description = arUiState.scanHint ?: stringResource(DesignR.string.scan_hint_recover),
-                                        modifier = Modifier.align(Alignment.Center),
-                                    )
+                                    MotionCoach(motion, Modifier.align(Alignment.Center))
                                 }
                             }
 
@@ -2616,7 +2673,11 @@ class MainActivity : AppCompatActivity() {
                 // the current navigation route must also be AR before this can intercept input.
                 val proximityLockActive = currentRoute == EditorMode.AR.name &&
                     editorUiState.editorMode == EditorMode.AR && !showSettings
-                val pocketed = rememberProximityCovered(enabled = proximityLockActive)
+                val sensorCovered =
+                    rememberProximityCovered(enabled = proximityLockActive || timelapseMode != null)
+                val pocketed = proximityLockActive && sensorCovered
+                // Pocketed or covered: the time-lapse takes no frames until it is out again.
+                LaunchedEffect(sensorCovered, timelapseMode) { timelapse.covered = sensorCovered }
                 // Nobody can see a screen in a pocket: after a few seconds covered it goes to minimum.
                 var pocketDimmed by remember { mutableStateOf(false) }
                 LaunchedEffect(pocketed) {
@@ -2797,6 +2858,12 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    override fun onStop() {
+        // Backgrounded, the screen off, or about to be recreated: the video is finished now.
+        timelapse.stop(TimelapseStop.BACKGROUND)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         hasCameraPermission = ContextCompat.checkSelfPermission(
@@ -2842,6 +2909,9 @@ class MainActivity : AppCompatActivity() {
         onWallPhoto: () -> Unit = {},
         onLoadRequested: () -> Unit,
         onExportRequested: () -> Unit,
+        timelapseOffered: Boolean = false,
+        timelapseRecording: Boolean = false,
+        onToggleTimelapse: () -> Unit = {},
     ) {
         val navStrings = strings.nav
         val arRailPolicy = arRailBackendPolicy(
@@ -3069,6 +3139,13 @@ class MainActivity : AppCompatActivity() {
                             if (arUiState.outline.active) arViewModel.cancelOutline() else arViewModel.startOutline()
                         },
                     )
+                    if (timelapseOffered) azRailSubItem(
+                        id = "mode.ar.timelapse",
+                        hostId = railHostOf("mode.ar.timelapse"),
+                        text = if (timelapseRecording) navStrings.timelapseStop else navStrings.timelapse,
+                        disabled = showLibrary,
+                        onClick = onToggleTimelapse,
+                    )
                     // Align — fit the design to paint already on the wall (ArViewModel.alignToPaint).
                     azRailSubItem(
                         id = "mode.ar.magic",
@@ -3211,6 +3288,13 @@ class MainActivity : AppCompatActivity() {
                         if (hasCameraPermission) mainViewModel.toggleOverlayGyro(cameraShowing = true)
                         else requestPermissions()
                     },
+                )
+                if (timelapseOffered) azRailSubItem(
+                    id = "mode.overlay.timelapse",
+                    hostId = railHostOf("mode.overlay.timelapse"),
+                    text = if (timelapseRecording) navStrings.timelapseStop else navStrings.timelapse,
+                    disabled = showLibrary,
+                    onClick = onToggleTimelapse,
                 )
             }
 
@@ -3364,6 +3448,7 @@ class MainActivity : AppCompatActivity() {
                 if (arUiState.isFlashlightOn) azHighlight("mode.ar.light")
                 if (sunlight) azHighlight("mode.ar.sun")
                 if (arUiState.outline.active) azHighlight("mode.ar.outline")
+                if (timelapseRecording) azHighlight("mode.ar.timelapse")
                 if (arUiState.coopRole == CoopRole.HOST) azHighlight("coop.host")
                 if (arUiState.coopRole == CoopRole.GUEST) azHighlight("coop.join")
             }
@@ -3372,6 +3457,7 @@ class MainActivity : AppCompatActivity() {
                 if (editorUiState.modeAdjustments[EditorMode.OVERLAY]?.isTransformLocked == true)
                     azHighlight("mode.overlay.lock")
                 if (isOverlayGyroActive && hasCameraPermission) azHighlight("mode.overlay.gyro")
+                if (timelapseRecording) azHighlight("mode.overlay.timelapse")
             }
             if (editorUiState.editorMode == EditorMode.MOCKUP) {
                 if (editorUiState.modeAdjustments[EditorMode.MOCKUP]?.isTransformLocked == true)

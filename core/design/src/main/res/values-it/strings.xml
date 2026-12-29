@@ -928,4 +928,21 @@
     <string name="settings_shared_camera">Fotocamera condivisa (sperimentale)</string>
     <string name="settings_help_shared_camera">Consente di regolare in AR esposizione e luminosità della torcia. Disattiva il sensore di profondità. Il cambio riavvia l’app.</string>
     <string name="camera_exposure">Esposizione</string>
+    <string name="timelapse">Time-lapse</string>
+    <string name="timelapse_stop">Ferma time-lapse</string>
+    <string name="timelapse_indicator">Time-lapse %1$d</string>
+    <string name="timelapse_saved">Time-lapse salvato in Film</string>
+    <string name="timelapse_saved_low_storage">Spazio in esaurimento. Time-lapse salvato in Film</string>
+    <string name="timelapse_no_space">Spazio insufficiente per un time-lapse</string>
+    <string name="timelapse_failed">Impossibile salvare il time-lapse</string>
+    <string name="timelapse_empty">Nessun fotogramma registrato</string>
+    <string name="coach_turn">Gira lentamente su te stesso.</string>
+    <string name="coach_build">Muovi da un lato all’altro, poi gira attorno.</string>
+    <string name="coach_closer">Avvicinati.</string>
+    <string name="coach_rise">Alza e abbassa il telefono.</string>
+    <string name="coach_aim">Punta di nuovo sui tuoi segni.</string>
+    <string name="coach_match">Punta gli stessi segni dell’host.</string>
+    <string name="coach_show">Mostra lo schermo all’altro telefono.</string>
+    <string name="coach_approach">Riavvicinati all’altro telefono.</string>
+    <string name="coach_scan">Inquadra il codice sull’altro telefono.</string>
 </resources>
