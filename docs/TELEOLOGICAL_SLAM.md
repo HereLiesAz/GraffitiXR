@@ -25,10 +25,11 @@ on top of the OpenCV relocalizer:
    distortion head (`docs/DISTORTION_HEAD.md`) is not shipped: its weights were non-commercial
    (`docs/MODELS.md`). The native code still loads it if the asset is present, and otherwise leaves it
    inert.
-3. **Confidence weighting.** As `mPaintingProgress` rises, the corroborated
-   marks contribute more to the pose solution, so global drift correction
-   becomes more aggressive — the overlay "snaps" more tightly the more of the
-   mural exists on the wall.
+3. **Confidence weighting.** The confidence reading is the larger of the pixel check's score
+   (`PixelCheck.h`: the unpainted wall, turned by the solved pose, against the capture photo) and the
+   share of predicted design features the wall answers for; with no capture photo it is the latter
+   alone. It only scales how fast the overlay is smoothed towards a new fix. The pose solve has no
+   weights, and painting progress does not enter it.
 
    Concretely: `ArRenderer` passes the CORROBORATION CONFIDENCE — not painting
    progress; `slamManager.getCorroborationConfidence()`, per the comment beside
@@ -44,6 +45,16 @@ on top of the OpenCV relocalizer:
    (Until 2026-07 this stage was **not wired**: `confGlobal` was pinned at `1f`
    with a comment about the retired voxel map, so progress reached the HUD and
    nothing else and correction strength was identical at 0% and 100% painted.)
+
+**What a lock may teach.** A lock is published to the overlay on 6 inliers. It grows the feature map
+and rewrites the compass record only if it passes `growTrusted` (or, for the map, lands within 5 cm per
+metre and 5 degrees of a trusted standing pose), and never if the pixel check scores below
+`kPixelAgreeScore`. A map point counts as seen again only where it reprojects. A paint mark is stored
+where the camera saw it, not where the design puts it.
+
+**Cover the marks while the phone is looking.** On synthetic scenes, paint added with looks in between
+keeps the lock after every original mark is gone. A wall covered entirely while the phone was away
+often does not relock.
 
 4. **Self-grow.** Live features that pass the same corroboration test are
    promoted into the reloc doodle (`mSelfGrowEnabled`: the engine starts with it off and
@@ -63,28 +74,14 @@ degrades as the original reference marks disappear under paint.
 
 ## What "matching the image" does and does not mean
 
-This section describes the **fallback** descriptor path
-(`MobileGS::tryUpdateDoodle`), which only runs in a build without
-`distortion_head.onnx` — not the shipped default; see the mechanism section
-above. In that fallback, the corroboration test is **descriptor similarity,
-not geometric accuracy**. A live feature corroborates the artwork when its
-nearest neighbour among the design composite's descriptors passes a Lowe
-ratio of 0.85 (`kCorrobLoweRatio`, `MobileGS::tryUpdateDoodle`) — a
-looser test than relocalization's own 0.75 (`kRelocLoweRatio`), and, per
-`PARAMETERS.md`, one that has not itself been validated against real
-painted-wall photos. There is no positional tolerance, no scale or colour
-check, and nothing anywhere compares your brushwork to the design
-geometrically. Painting "more accurately" only helps insofar as it makes the
-wall's local appearance descriptor-match the design image.
+`MobileGS::tryUpdateDoodle` runs on every relocalization pass. A live feature corroborates the design
+when it lies near where the current pose puts a design feature and passes a Lowe ratio of
+`kCorrobLoweRatio` (0.85) among its neighbours. This is descriptor similarity: nothing compares the
+brushwork with the design geometrically, and the thresholds are not validated on real painted walls.
 
-In the shipped default (distortion head loaded), corroboration is instead
-whatever the ONNX model's `matchability`/`coverage` outputs encode — an
-opaque, learned equivalent of the same idea, trained on synthetic
-homographies with occlusion masks (`docs/DISTORTION_HEAD.md`), not on real
-painted murals.
-
-Tracking itself never consults the artwork at all: relocalization matches the
-live camera against the **photograph of the wall taken at target creation**.
+Relocalization matches the live camera against the Doodle captured from the wall, plus what was added
+since from the live camera: grown marks and paint marks (features that corroborated the design) and the
+feature map.
 
 ## Diagnosing it
 

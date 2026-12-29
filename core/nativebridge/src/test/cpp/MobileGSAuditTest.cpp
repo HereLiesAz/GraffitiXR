@@ -366,3 +366,25 @@ TEST(MobileGSFloatDescriptors, CorroborationMatchesAFloatArtwork) {
     EXPECT_GT(g.getFeatureProgress(), 0.0f);
     stop(g);
 }
+
+// A map point only counts as seen where it reprojects. One matched nearby but elsewhere was placed
+// wrongly (a poor pose, or a foreground object put on the wall plane): it is moved, not confirmed.
+TEST(MobileGSAudit, AMisplacedMapPointIsMovedNotConfirmed) {
+    MobileGS g;
+    g.initialize(0, 0);
+    MobileGSTestPeer::setWallPoints(g, pageOfPoints(20));
+    std::vector<cv::KeyPoint> kps;
+    for (int i = 0; i < 20; ++i) kps.emplace_back(cv::Point2f(60.f + 25.f * i, 100.f), 8.f);
+    cv::Mat descs(20, 32, CV_8U);
+    cv::randu(descs, 0, 256);
+    const glm::mat4 camFromFp(1.f);
+    MobileGSTestPeer::grow(g, camFromFp, kps, descs, 500, 500, 320, 240);
+    ASSERT_EQ(20, g.getMapPointCount());
+    for (auto& k : kps) k.pt.y += 20.f;   // the same features, 20 px from where the points say
+    MobileGSTestPeer::grow(g, camFromFp, kps, descs, 500, 500, 320, 240);
+    EXPECT_EQ(20, g.getMapPointCount());
+    for (int obs : MobileGSTestPeer::mapObs(g)) EXPECT_EQ(1, obs);
+    MobileGSTestPeer::grow(g, camFromFp, kps, descs, 500, 500, 320, 240);   // now where it was re-placed
+    for (int obs : MobileGSTestPeer::mapObs(g)) EXPECT_EQ(2, obs);
+    g.destroy();
+}

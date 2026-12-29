@@ -1,6 +1,6 @@
 # Self-growing doodle (component D)
 
-**Status:** design (unbuilt). Depends on component **B** (`DISTORTION_HEAD.md`) and **A**
+**Status:** built and on by default; the gate that shipped is `MobileGS::growTrusted`, not the four-part gate of section 2.1. The rest is the original design. Depends on component **B** (`DISTORTION_HEAD.md`) and **A**
 (SuperPoint + LightGlue). Fills the "stages 2–4" of the relocalization-first build — the
 goal-directed ("teleological") part where the target validates and grows its own doodle.
 

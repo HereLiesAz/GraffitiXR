@@ -9,6 +9,7 @@
 #include "LowLightEnhancer.h"
 #include "PassEvidence.h"
 #include "TargetComposer.h"
+#include "PixelCheck.h"
 #include <cmath>
 #include <limits>
 #include <mutex>
@@ -176,8 +177,8 @@ public:
      * it was already strong — exactly when it needed to least.
      *
      * The ratio is the quality signal (it is what PoseFusion trusts), so a strong ratio now qualifies
-     * at a lower absolute count, while a weak ratio still cannot qualify at any count. RANSAC in the
-     * reloc PnP remains the geometric backstop for anything this lets through.
+     * at a lower absolute count. A lock of kBigLockInliers or more qualifies at any ratio. RANSAC in
+     * the reloc PnP remains the geometric backstop for anything this lets through.
      */
     static bool growTrusted(int inliers, int matches, float inlierSpread = kPromotionNotMeasured) {
         // IMPLEMENTATION.md 3.2 — the SPREAD gate, and it comes first because it is the one that
@@ -429,6 +430,12 @@ public:
     static constexpr float kFillShare = 0.5f;
     static constexpr float kFillMinContrast = 0.15f;
     static constexpr uint8_t kCorrobConfirmations = 2;
+
+    /** PixelCheck.h's score for the last lock, -1..1, or kPixelUnmeasured (no capture photo, too little to compare). */
+    float lastRelocPixelScore() const { return mLastRelocPixelScore.load(std::memory_order_relaxed); }
+    static constexpr float kPixelUnmeasured = -2.0f;
+    // Below this a lock teaches nothing. Set from synthetic scenes; unmeasured on a device.
+    static constexpr float kPixelAgreeScore = 0.3f;
 
     /** Last [RelocReject]. */
     int lastRelocReject() const { return mLastRelocReject.load(std::memory_order_relaxed); }
@@ -899,6 +906,13 @@ public:
     int lastAutoFitResult() const { return mLastAutoFitResult.load(std::memory_order_relaxed); }
 
 private:
+    // Two camera_from_doodle poses that put the camera in nearly the same place facing the same way.
+    static bool posesAgree(const glm::mat4& a, const glm::mat4& b);
+    static constexpr float kSamePoseShift = 0.05f;    // of the distance to the doodle origin
+    static constexpr float kSamePoseCos = 0.9962f;    // 5 degrees
+    // Where the ray through pixel [px] meets [fpFromPlane]'s z = 0 plane, in the doodle frame.
+    static bool rayOnPlane(const glm::mat4& camFromFp, const glm::mat4& fpFromPlane, const cv::Point2f& px,
+                           float fx, float fy, float cx, float cy, glm::vec3& out);
     void relocThreadFunc();
     /**
      * EVALUATION.md 3.1 — one relocalization attempt over one frame, callable either from the
@@ -937,6 +951,10 @@ private:
     // that wrote its own picture into the target would go on confirming itself.
     void updateImageTarget(const cv::Mat& colorFrame, const float* camFromFp, const float* K,
                            int inliers, int matches, float spread);
+    // The paint grid's cells in target pixels; false when there is no grid of this Doodle. mTargetMutex held.
+    bool targetCells(std::vector<imagetarget::Cell>& cells);
+    float pixelScore(const cv::Mat& frame, const float* camFromFp, const float* K, uint64_t solveGeneration);
+    std::atomic<float> mLastRelocPixelScore{kPixelUnmeasured};
     // Rebuilds mTarget when its inputs changed. Takes mMutex inside; mTargetMutex held.
     void syncImageTargetLocked();
     // A Link guest's frame after observeGuestFrame has solved and verified its pose against THIS engine's
@@ -970,6 +988,10 @@ private:
                           const uint64_t* solveGeneration = nullptr);
     // Two features or map points closer than this (pixels, each axis) are the same spot in a view.
     static constexpr float kSameFeaturePx = 3.0f;
+    // A map point is re-sighted only where it reprojects within kSightingAgreePx; matched further off
+    // but within kMisplacedMaxPx it was placed wrongly. Both unmeasured on a device.
+    static constexpr double kSightingAgreePx = 8.0;   // the reloc PnP's own inlier threshold
+    static constexpr double kMisplacedMaxPx = 40.0;
 
     mutable std::mutex mMutex;
     // Deliberately backend-neutral. ARCore and standalone KPM both drive this through the same seam.
@@ -1363,6 +1385,8 @@ private:
     std::atomic<long> mPnpResultSeq{0};
     // Inlier spread of the published solve; written with the pose under mMutex. Negative = not measured.
     float mPnpInlierSpread = -1.0f;
+    // The published solve passed growTrusted: its pose may place new map points. Guarded by mMutex.
+    bool mPnpTrusted = false;
     // Identity of the stored wall doodle. Advanced (under mMutex) by every path that replaces or
     // clears it, via invalidateRelocResultLocked(). runRelocPass snapshots it with the doodle
     // and re-checks it under the same mutex before publishing, so a solve that was in flight when the

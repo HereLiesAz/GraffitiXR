@@ -986,7 +986,6 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     std::vector<cv::Point3f> wallKps3d;
     // Phase 2: parallel to wallKps3d, or empty for a legacy doodle (= all backbone).
     std::vector<uint8_t> wallRegions;
-    cv::Mat wallPatch;
     float fpIntrinsics[4];
     float liveIntrinsics[4] = {0,0,0,0};
     bool hasFpView = false;
@@ -999,6 +998,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     long mapPriorSeq = 0;
     bool priorFresh = false;
     bool sensorPrior = false;   // mapPriorPose is a sensor guess, not a measured pose
+    bool priorTrusted = false;  // the standing pose came from a lock that may teach (growTrusted)
     std::vector<cv::Point3f> outlineCorners;   // the surface outline in the doodle frame (empty = none)
     bool grewFromLock = false;  // growMapFromReloc already ran for this frame (a lock)
     std::vector<float> mapConf;
@@ -1018,7 +1018,6 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         wallDescs = mWallDescriptors.clone();
         wallKps3d = mWallKeypoints3D;
         wallRegions = mWallRegions;
-        wallPatch = mWallPatch.clone();
         memcpy(fpIntrinsics, mDoodleIntrinsics, 4 * sizeof(float));
         hasFpView = mHasDoodleView && !mDoodleViewStale;
         memcpy(liveIntrinsics, mLiveIntrinsics, 4 * sizeof(float));
@@ -1027,6 +1026,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         mapDescs = mMapDescriptors.clone();
         mapKps3d = mMapPoints3D;
         memcpy(mapPriorPose, mPnpCamFromFpWorld, 16 * sizeof(float));
+        priorTrusted = mPnpTrusted;
         mapPriorSeq = mPnpResultSeq.load(std::memory_order_relaxed);
         // A prior is only a prior while it still describes where the camera is: published recently,
         // with tracking in between. Out of a pocket the last pose is from before the loss.
@@ -1099,6 +1099,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // Leaving a previous lock's value in place would widen or narrow the corroboration search
     // on the strength of a pose that is no longer the one being predicted from.
     mLastRelocReprojPx.store(-1.0f, std::memory_order_relaxed);
+    mLastRelocPixelScore.store(kPixelUnmeasured, std::memory_order_relaxed);
     // 3.2, same rule: the spread describes ONE attempt's inlier set. A stale value would let a
     // previous frame's well-spread lock authorise a promotion from this frame's clustered one,
     // which is the permanent-mutation version of the mistake the counters above guard against.
@@ -1521,60 +1522,6 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         }
     }
 
-    // Distortion head (optional, docs/DISTORTION_HEAD.md): when the model + canonical patch are
-    // present, compare the live view (cropped around the coarse match centroid) against the
-    // doodle patch -> matchability (relock confidence) + coverage (= painting-progress). The
-    // corners/H -> IPPE prior is a later increment; here we consume the cheap signals. Inert unless
-    // the distortion_head.onnx asset is bundled. Uses RAW gray (the head's SuperPoint expects it).
-    if (mDistortionHead.isLoaded() && !wallPatch.empty() && !imgPts.empty()) {
-        float cxs = 0, cys = 0;
-        for (const auto& p : imgPts) { cxs += p.x; cys += p.y; }
-        cxs /= (float)imgPts.size(); cys /= (float)imgPts.size();
-        cv::Mat headGray;
-        cv::cvtColor(workFrame, headGray, cv::COLOR_RGB2GRAY);
-        int side = std::min(headGray.cols, headGray.rows);
-        int x0 = std::max(0, std::min((int)cxs - side / 2, headGray.cols - side));
-        int y0 = std::max(0, std::min((int)cys - side / 2, headGray.rows - side));
-        cv::Mat crop = headGray(cv::Rect(x0, y0, side, side)).clone();
-        std::array<float, 13> dist{};
-        if (mDistortionHead.run(crop, wallPatch, dist)) {
-            const float matchability = dist[11], coverage = dist[12];
-            if (matchability > 0.5f) {
-                // A trusted look at the wall. Matchability says how much to trust this frame
-                // (confidence) and is published. Coverage is not progress (see below).
-                //
-                // Clamped and finiteness-checked: these are raw ONNX outputs with no contract
-                // enforcing [0,1] or excluding NaN/Inf (unlike the neighboring count-ratio
-                // producer of this same value elsewhere in this file, which is bounded by
-                // construction). An export that emits logits rather than a sigmoided value, or a
-                // NaN from a degenerate input, must not reach the user's progress/confidence
-                // readouts unclamped.
-                float clampedCoverage = std::isfinite(coverage) ? std::clamp(coverage, 0.0f, 1.0f) : 0.0f;
-                float clampedMatchability = std::isfinite(matchability) ? std::clamp(matchability, 0.0f, 1.0f) : 0.0f;
-                // Coverage is NOT published as progress. By the head's own training label
-                // (docs/DISTORTION_HEAD.md) it is the visible fraction of the capture patch — the
-                // original marks — which FALLS as they are painted over: an unpainted wall read
-                // ~100% and progress ran backwards. Progress comes from the corroboration ratio in
-                // tryUpdateDoodle regardless of whether the head is loaded.
-                (void)clampedCoverage;
-                mCorroborationConfidence.store(clampedMatchability, std::memory_order_relaxed);
-            } else {
-                // The head looked and did not recognize the wall. That is a statement about THIS
-                // FRAME, not about the mural, so only confidence decays. Decaying progress here
-                // is what made a three-frame glitch read as the mural being un-painted.
-                decayCorroboration();
-            }
-            LOGI("DistortionHead: match %.2f coverage %.2f tilt %.0f log2scale %.2f",
-                 matchability, coverage, dist[8], dist[9]);
-        } else {
-            decayCorroboration();   // head refused to run — no information either way
-        }
-    } else if (mDistortionHead.isLoaded()) {
-        // Head is loaded but there was no patch or no correspondences to centre the crop on, so
-        // no attempt happened at all. Still a confidence statement, never a progress one.
-        decayCorroboration();
-    }
-
     // Paint marks (the teleological reference set) were matched inside buildCorr, in every pass.
 
     // Published AFTER the paint-mark correspondences are appended, so this is the exact set
@@ -1705,7 +1652,19 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     pnpMat[3][i] = (float)tvec.at<double>(i);
                 }
                 if (mBeforeRelocPublishHook) mBeforeRelocPublishHook();
+                // The pose against the pixels of the capture photo, which no descriptor match had a hand in.
+                // It vetoes what a lock may keep, never the lock itself: after paint goes on unseen, a
+                // right pose disagrees too until a lock has marked those cells painted.
+                bool pixelsDisagree = false;
+                if (liveKReal) {
+                    const float K4f[4] = {(float)fx, (float)fy, (float)cx, (float)cy};
+                    const float score = pixelScore(frame, glm::value_ptr(pnpMat), K4f, solveDoodleGeneration);
+                    mLastRelocPixelScore.store(score, std::memory_order_relaxed);
+                    pixelsDisagree = score > kPixelUnmeasured && score < kPixelAgreeScore;
+                }
                 bool published = false;
+                // Whether this lock may be written into anything that outlives the frame.
+                bool trustedLock = false;
                 {
                     std::lock_guard<std::mutex> lock(mMutex);
                     // The doodle this solve ran against is no longer the stored one (restored,
@@ -1728,6 +1687,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         mPnpInlierCount.store((int)inliers.size(), std::memory_order_relaxed);
                         mPnpMatchCount.store((int)imgPts.size(), std::memory_order_relaxed);
                         mPnpInlierSpread = mLastRelocInlierSpread.load(std::memory_order_relaxed);
+                        trustedLock = !pixelsDisagree &&
+                            growTrusted((int)inliers.size(), (int)imgPts.size(), mPnpInlierSpread);
+                        mPnpTrusted = trustedLock;
                         const long seqNow = mPnpResultSeq.fetch_add(1, std::memory_order_relaxed) + 1;
                         mPnpPublishTime = std::chrono::steady_clock::now();
                         // Which wall rows this lock actually saw: the grown-row eviction keeps those.
@@ -1791,10 +1753,13 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     mLastRelocReject.store(kRelocPnpFailed, std::memory_order_relaxed);
                 } else {
                     LOGI("Relocalization: PnP match published (%zu/%zu inliers)", inliers.size(), imgPts.size());
+                    // A published but untrusted lock still steers the overlay (PoseFusion judges it), but
+                    // nothing it says is kept: a 6-inlier wrong pose used to rewrite the compass record and
+                    // fill the map with the wall at that pose, which then locked there with 180 inliers.
                     // Learn the wall's normal in the earth's frame from a well-supported lock, for the
                     // sensor turn the next time the camera is lost. Averaged in, so one lock's noise
                     // moves it little; three disagreeing locks in a row mean it was wrong, and replace it.
-                    if (hasAttitude && inliers.size() >= 12) {
+                    if (hasAttitude && trustedLock && inliers.size() >= 12) {
                         cv::Vec3d n;
                         const cv::Matx33d Rm = (cv::Matx33d)R;
                         const cv::Vec3d tv(tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2));
@@ -1832,7 +1797,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         }
                     }
                     // Phase 3 passive build: grow the feature map from this locked frame (default OFF).
-                    if (mMapBuildEnabled.load(std::memory_order_relaxed)) {
+                    // A lock too weak on its own may still grow the map when it lands where a trusted
+                    // standing pose already had the camera.
+                    const bool mayTeach = !pixelsDisagree && (trustedLock ||
+                        (priorFresh && priorTrusted && !sensorPrior &&
+                         posesAgree(pnpMat, glm::make_mat4(mapPriorPose))));
+                    if (mayTeach && mMapBuildEnabled.load(std::memory_order_relaxed)) {
                         growMapFromReloc(pnpMat, baseKps, baseDescs, fx, fy, cx, cy, &solveDoodleGeneration);
                         grewFromLock = true;
                     }
@@ -1847,7 +1817,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // wall plane; without this the map only ever grew where a lock happened, so looking along the wall
     // at fresh surroundings taught it nothing. Never from a sensor guess, never when too few known
     // marks vouch for the pose.
-    if (!grewFromLock && priorFresh && !sensorPrior && mMapBuildEnabled.load(std::memory_order_relaxed) &&
+    if (!grewFromLock && priorFresh && priorTrusted && !sensorPrior && mMapBuildEnabled.load(std::memory_order_relaxed) &&
         !baseDescs.empty() && !baseKps.empty() &&
         poseAgreesWithCorrespondences(mapPriorPose, liveK, objPts, imgPts, kGrowAgreePx, kGrowAgreeMin, kGrowAgreeFraction)) {
         // The standing pose and the correspondences are the snapshot's: against a doodle replaced
@@ -2212,6 +2182,7 @@ bool MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
     // Associate detected features to the existing map by descriptor; bump confidence on re-observation.
     std::vector<char> matched(kps.size(), 0);
     std::vector<char> mapSeen(mMapPoints3D.size(), 0);
+    std::vector<int> moveTo(kps.size(), -1);   // a misplaced point to re-place at this feature
     if (mMapDescriptors.rows >= 2) {   // knnMatch(k=2) needs >=2 candidates for the Lowe ratio
         cv::Ptr<cv::DescriptorMatcher>& matcher = (descs.type() == CV_32F) ? mL2Matcher : mMatcher;
         std::vector<std::vector<cv::DMatch>> matches;
@@ -2221,6 +2192,32 @@ bool MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
             if (m[0].distance < relocLoweRatioFor(descs) * m[1].distance) {
                 int ti = m[0].trainIdx, qi = m[0].queryIdx;
                 if (ti >= 0 && ti < (int)mMapConfidence.size() && qi >= 0 && qi < (int)matched.size()) {
+                    // A descriptor match alone is not a sighting: the stored point has to reproject
+                    // onto the feature through this frame's pose.
+                    const cv::Point3f& P = mMapPoints3D[(size_t)ti];
+                    const glm::vec4 pc = camFromFp * glm::vec4(P.x, P.y, P.z, 1.0f);
+                    if (!(pc.z > 0.1f)) continue;
+                    const double off = std::hypot(fx * pc.x / pc.z + cx - kps[(size_t)qi].pt.x,
+                                                  fy * pc.y / pc.z + cy - kps[(size_t)qi].pt.y);
+                    if (off > kSightingAgreePx) {
+                        // The same feature, near but not where the point says: it was placed wrongly,
+                        // by a poor pose or as a foreground object put on the wall plane (which only
+                        // shows once the camera moves). It stops counting and is placed afresh. A match
+                        // far off is some other feature, and says nothing about the point.
+                        // Demoted only when nothing else stands where the point says.
+                        const float u = (float)(fx * pc.x / pc.z + cx), v = (float)(fy * pc.y / pc.z + cy);
+                        if (off >= kMisplacedMaxPx ||
+                            std::any_of(kps.begin(), kps.end(), [&](const cv::KeyPoint& k) {
+                                return std::hypot(k.pt.x - u, k.pt.y - v) <= kSightingAgreePx; })) {
+                            matched[qi] = 1;   // some other feature: neither a sighting nor a new point
+                        } else {
+                            mMapConfidence[ti] = 0.0f;
+                            mMapObs[ti] = 1;
+                            moveTo[(size_t)qi] = ti;
+                            mapMutated = true;
+                        }
+                        continue;
+                    }
                     const float oldConfidence = mMapConfidence[ti];
                     mMapConfidence[ti] = std::min(1.0f, oldConfidence + 0.1f);
                     mMapObs[ti] += 1;
@@ -2323,7 +2320,7 @@ bool MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
     int added = 0;
     for (size_t i = 0; i < kps.size(); ++i) {
         if (matched[i]) continue;
-        if (mMapPoints3D.size() >= kMapCap) break;
+        if (moveTo[i] < 0 && mMapPoints3D.size() >= kMapCap) continue;
         if (isOccupied(kps[i].pt)) continue;
         glm::vec3 dir = R * glm::vec3((float)((kps[i].pt.x - cx) / fx),
                                       (float)((kps[i].pt.y - cy) / fy), 1.0f);
@@ -2344,6 +2341,12 @@ bool MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
         if (outlineRejectsLocked(cv::Point3f(P.x, P.y, P.z))) continue;   // on the wall, off the surface
         // P is already in the doodle object frame. For standalone that is the centred
         // SphereSLAM page frame; storing it verbatim is the frame-preservation contract.
+        if (moveTo[i] >= 0) {   // in place: seen once again, at where this frame puts it
+            mMapPoints3D[(size_t)moveTo[i]] = cv::Point3f(P.x, P.y, P.z);
+            mMapConfidence[(size_t)moveTo[i]] = 0.1f;
+            occupy(kps[i].pt);
+            continue;
+        }
         mMapPoints3D.push_back(cv::Point3f(P.x, P.y, P.z));
         mMapConfidence.push_back(0.1f);
         mMapObs.push_back(1);
@@ -2361,6 +2364,29 @@ bool MobileGS::growMapFromReloc(const glm::mat4& camFromFp, const std::vector<cv
     if (mapMutated) mMapRevision.fetch_add(1, std::memory_order_relaxed);
     if (added > 0) LOGI("Map build: +%d pts (map now %zu)", added, mMapPoints3D.size());
     return true;
+}
+
+bool MobileGS::posesAgree(const glm::mat4& a, const glm::mat4& b) {
+    const glm::mat4 ia = glm::inverse(a), ib = glm::inverse(b);
+    const float dist = std::max(0.1f, glm::length(glm::vec3(b[3])));
+    if (!(glm::length(glm::vec3(ia[3]) - glm::vec3(ib[3])) < kSamePoseShift * dist)) return false;
+    const glm::mat3 d = glm::transpose(glm::mat3(a)) * glm::mat3(b);
+    return (d[0][0] + d[1][1] + d[2][2] - 1.0f) * 0.5f > kSamePoseCos;
+}
+
+bool MobileGS::rayOnPlane(const glm::mat4& camFromFp, const glm::mat4& fpFromPlane, const cv::Point2f& px,
+                          float fx, float fy, float cx, float cy, glm::vec3& out) {
+    if (!(fx > 0.0f) || !(fy > 0.0f)) return false;
+    const glm::mat4 fpFromCam = glm::inverse(camFromFp);
+    const glm::vec3 c(fpFromCam[3]);
+    const glm::vec3 dir = glm::mat3(fpFromCam) * glm::vec3((px.x - cx) / fx, (px.y - cy) / fy, 1.0f);
+    const glm::vec3 n(fpFromPlane[2]), o(fpFromPlane[3]);
+    const float denom = glm::dot(n, dir);
+    if (!(std::fabs(denom) > 1e-6f)) return false;
+    const float t = glm::dot(n, o - c) / denom;
+    if (!(t > 0.0f)) return false;
+    out = c + t * dir;
+    return std::isfinite(out.x) && std::isfinite(out.y) && std::isfinite(out.z);
 }
 
 void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
@@ -2621,26 +2647,23 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
                 // place the design put it. It joins the reloc reference set (see kMaxPaintMarks).
                 if (c >= kCorrobConfirmations && !mArtworkPromoted[(size_t)a] && canPromote &&
                     mPaintPoints3D.size() < kMaxPaintMarks) {
-                    const cv::Point2f& ap = artPts2d[(size_t)a];
-                    const float lx = designHalfW * (2.0f * ap.x / (float)artImgW - 1.0f);
-                    const float ly = designHalfH * (1.0f - 2.0f * ap.y / (float)artImgH);
-                    const glm::vec4 X = fpFromDesignM * glm::vec4(lx, ly, 0.0f, 1.0f);
+                    // Stored where the camera SAW the feature (its ray through this lock's pose, on the
+                    // design's plane), with the descriptor seen there. The design only validates it: a
+                    // mark stored where the design says, while the paint is 3 cm away, drags every later
+                    // lock towards the drawing.
+                    const int q = hitQuery[(size_t)a];
+                    glm::vec3 X(0.0f);
+                    if (q < 0 || q >= (int)kps.size() || q >= descs.rows || descs.cols != artDescs.cols ||
+                        descs.type() != artDescs.type() ||
+                        !rayOnPlane(glm::make_mat4(camFromFp), fpFromDesignM, kps[(size_t)q].pt,
+                                    pnpFx, pnpFy, pnpCx, pnpCy, X)) continue;   // not promoted: try again
                     bool dup = false;   // re-registered artwork re-confirms the same paint
-                    for (const auto& q : mPaintPoints3D)
-                        if (std::abs(q.x - X.x) < 0.005f && std::abs(q.y - X.y) < 0.005f &&
-                            std::abs(q.z - X.z) < 0.005f) { dup = true; break; }
-                    if (!dup && std::isfinite(X.x) && std::isfinite(X.y) && std::isfinite(X.z)) {
-                        // The descriptor is what the camera SAW (the live keypoint that corroborated
-                        // this feature), not the flat digital composite's: reloc later matches live
-                        // frames against it, and real paint differs from the composite in colour,
-                        // sheen and texture. Falls back to the composite's only if the live row is
-                        // unavailable. The point stays where the design puts the feature, which is
-                        // where the wall was confirmed to show it.
-                        const int q = hitQuery[(size_t)a];
-                        const bool haveLive = q >= 0 && q < descs.rows && descs.cols == artDescs.cols &&
-                            descs.type() == artDescs.type();
+                    for (const auto& p : mPaintPoints3D)
+                        if (std::abs(p.x - X.x) < 0.005f && std::abs(p.y - X.y) < 0.005f &&
+                            std::abs(p.z - X.z) < 0.005f) { dup = true; break; }
+                    if (!dup) {
                         mPaintPoints3D.emplace_back(X.x, X.y, X.z);
-                        mPaintDescriptors.push_back(haveLive ? descs.row(q) : artDescs.row(a));
+                        mPaintDescriptors.push_back(descs.row(q));
                     }
                     mArtworkPromoted[(size_t)a] = 1;
                 }
@@ -2648,8 +2671,7 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
         }
     }
 
-    // Progress and confidence both come from the descriptor corroboration. The distortion head's
-    // coverage is not progress (see runRelocPass).
+    // Progress and confidence both come from the descriptor corroboration.
     //
     // The two channels have DIFFERENT denominators now, which is the point of Phase 4/5b.
     //
@@ -2666,8 +2688,6 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
     // stable across frames while a lock is not, so keying on the lock would flip progress between
     // two different measurements every time the artist looked away and back — two definitions
     // alternating in one readout is worse than either alone.
-    // Progress is published whether or not the distortion head is loaded (see runRelocPass for why the
-    // head's coverage is not progress). Only the confidence channel below defers to the head.
     {
         // The feature count is always published on its own channel. It is also the headline
         // progress ONLY when there is no area grid to measure with (updatePaintGrid owns
@@ -2691,36 +2711,32 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
             if (!gridActive) mPaintingProgress.store(featureProgress, std::memory_order_relaxed);
         }
     }
-    if (mDistortionHead.isLoaded() && gated && predicted > 0) {
-        // The head compares the live view with the capture patch of the ORIGINAL marks, so its
-        // matchability falls as those are painted over, which is the opposite of the teleological
-        // claim. The descriptor ratio is measured against the design itself and does not. Trust the
-        // stronger of the two, so a mural that is mostly painted is not penalised for it.
-        const float descConf = (float)matched / (float)predicted;
-        if (descConf > mCorroborationConfidence.load(std::memory_order_relaxed))
-            mCorroborationConfidence.store(descConf, std::memory_order_relaxed);
-    }
-    if (!mDistortionHead.isLoaded()) {
-        if (gated) {
-            // 4.8: zero predicted-visible is "the artist is not looking at the design", NOT "the
-            // wall does not corroborate it". Publishing 0.0 would be a measurement never taken.
-            //
-            // Note what this does and does not buy. PoseFusion cannot tell the two apart —
-            // ArRenderer coerces the negative to 0f and CONF_FLOOR absorbs both, so `effConf` is
-            // byte-identical either way. The value is entirely in the diagnostics and the eval CSV,
-            // which is where E6 has to separate "looking away" from "looked, found nothing".
-            mCorroborationConfidence.store(
-                predicted > 0 ? (float)matched / (float)predicted : kCorroborationUnmeasured,
-                std::memory_order_relaxed);
-        } else if (!havePlacement && artDescs.rows > 0) {
-            mCorroborationConfidence.store((float)matched / (float)artDescs.rows,
-                                           std::memory_order_relaxed);
-        } else {
-            // Placement exists but this attempt had no pose to predict from. That is an attempt
-            // that ran and produced no usable measurement, which is precisely what the decay is
-            // for — the last reading is getting stale, and saying so beats repeating it.
-            decayCorroboration();
-        }
+    const float pixels = mLastRelocPixelScore.load(std::memory_order_relaxed);
+    if (pixels > kPixelUnmeasured) {
+        // The alignment of the unpainted wall with the capture photo, where this attempt measured it.
+        // Whichever of the two agrees more: a freshly painted patch not yet marked painted lowers the
+        // pixel score of a right pose, and a bare wall lowers the design ratio.
+        const float ratio = gated && predicted > 0 ? (float)matched / (float)predicted : 0.0f;
+        mCorroborationConfidence.store(std::clamp(std::max(pixels, ratio), 0.0f, 1.0f), std::memory_order_relaxed);
+    } else if (gated) {
+        // 4.8: zero predicted-visible is "the artist is not looking at the design", NOT "the
+        // wall does not corroborate it". Publishing 0.0 would be a measurement never taken.
+        //
+        // Note what this does and does not buy. PoseFusion cannot tell the two apart —
+        // ArRenderer coerces the negative to 0f and CONF_FLOOR absorbs both, so `effConf` is
+        // byte-identical either way. The value is entirely in the diagnostics and the eval CSV,
+        // which is where E6 has to separate "looking away" from "looked, found nothing".
+        mCorroborationConfidence.store(
+            predicted > 0 ? (float)matched / (float)predicted : kCorroborationUnmeasured,
+            std::memory_order_relaxed);
+    } else if (!havePlacement && artDescs.rows > 0) {
+        mCorroborationConfidence.store((float)matched / (float)artDescs.rows,
+                                       std::memory_order_relaxed);
+    } else {
+        // Placement exists but this attempt had no pose to predict from. That is an attempt
+        // that ran and produced no usable measurement, which is precisely what the decay is
+        // for — the last reading is getting stale, and saying so beats repeating it.
+        decayCorroboration();
     }
 
     // --- Teleological self-grow (opt-in) ---------------------------------------------------------
@@ -5330,6 +5346,42 @@ void MobileGS::syncImageTargetLocked() {
         mTarget.reset();
 }
 
+bool MobileGS::targetCells(std::vector<imagetarget::Cell>& cells) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    const PaintGrid& g = mGrid;
+    const int n = g.cols * g.rows;
+    if (mDoodleGeneration != mTargetDoodleGeneration || n == 0 || !mHasDesignPlacement ||
+        (int)g.seenNow.size() != n || (int)g.painted.size() != n) return false;
+    const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
+    cells.resize((size_t)n);
+    for (int i = 0; i < n; ++i) {
+        imagetarget::Cell& cell = cells[(size_t)i];
+        cell.painted = g.painted[(size_t)i] != 0;
+        cell.seen = g.seenNow[(size_t)i] != 0;
+        const int c = i % g.cols, r = i / g.cols;
+        const int order[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        for (const auto& o : order) {
+            const glm::vec4 p = fpFromDesign * glm::vec4(
+                mDesignHalfW * (2.0f * (c + o[0]) / g.cols - 1.0f),
+                mDesignHalfH * (1.0f - 2.0f * (r + o[1]) / g.rows), 0.f, 1.f);
+            cell.quad.push_back(mTarget.geometry().pixelOf(cv::Vec3d(p.x, p.y, p.z)));
+        }
+    }
+    return true;
+}
+
+float MobileGS::pixelScore(const cv::Mat& frame, const float* camFromFp, const float* K,
+                           uint64_t solveGeneration) {
+    std::lock_guard<std::mutex> targetLock(mTargetMutex);
+    syncImageTargetLocked();
+    if (!mTarget.ready() || mTargetDoodleGeneration != solveGeneration) return kPixelUnmeasured;
+    std::vector<imagetarget::Cell> cells;
+    targetCells(cells);   // none without a paint grid: every tile is then compared
+    const pixelcheck::Result r =
+        pixelcheck::compare(mTarget.geometry(), mTarget.original(), frame, camFromFp, K, cells);
+    return r.measured() ? r.score : kPixelUnmeasured;
+}
+
 void MobileGS::updateImageTarget(const cv::Mat& colorFrame, const float* camFromFp, const float* K,
                                  int inliers, int matches, float spread) {
     if (!(K[0] > 0) || !(K[1] > 0) || !growTrusted(inliers, matches, spread)) return;
@@ -5337,28 +5389,7 @@ void MobileGS::updateImageTarget(const cv::Mat& colorFrame, const float* camFrom
     syncImageTargetLocked();
     if (!mTarget.ready()) return;
     std::vector<imagetarget::Cell> cells;
-    {
-        std::lock_guard<std::mutex> lock(mMutex);
-        const PaintGrid& g = mGrid;
-        const int n = g.cols * g.rows;
-        if (mDoodleGeneration != mTargetDoodleGeneration || n == 0 || !mHasDesignPlacement ||
-            (int)g.seenNow.size() != n || (int)g.painted.size() != n) return;
-        const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
-        cells.resize((size_t)n);
-        for (int i = 0; i < n; ++i) {
-            imagetarget::Cell& cell = cells[(size_t)i];
-            cell.painted = g.painted[(size_t)i] != 0;
-            cell.seen = g.seenNow[(size_t)i] != 0;
-            const int c = i % g.cols, r = i / g.cols;
-            const int order[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-            for (const auto& o : order) {
-                const glm::vec4 p = fpFromDesign * glm::vec4(
-                    mDesignHalfW * (2.0f * (c + o[0]) / g.cols - 1.0f),
-                    mDesignHalfH * (1.0f - 2.0f * (r + o[1]) / g.rows), 0.f, 1.f);
-                cell.quad.push_back(mTarget.geometry().pixelOf(cv::Vec3d(p.x, p.y, p.z)));
-            }
-        }
-    }
+    if (!targetCells(cells)) return;
     const long long nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
     if (mTarget.update(colorFrame, camFromFp, K, cells, nowMs)) ++mTargetRevision;

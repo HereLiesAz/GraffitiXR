@@ -4,8 +4,9 @@
 > doodle** (see §4a). Options A–D are retained for context. **Phases 1–2 of §6 below have
 > shipped**: `WallFeatureMap` persists in the `.gxr` project record, and native map storage +
 > reloc matching are wired behind a persisted **Feature map** settings toggle
-> (`SlamManager.setMapBuildEnabled`/`setMapRelocEnabled`, both called from `ArViewModel`), off by
-> default alongside the drift-correction and self-grow switches. **Phases 3–4 — passive
+> (`SlamManager.setMapBuildEnabled`/`setMapRelocEnabled`, both called from `ArViewModel`), on by
+> default. As built, growth places features on the wall plane and associates them by descriptor and
+> reprojection; it does not triangulate (section 5 is the original sketch). **Phases 3–4 — passive
 > accumulation-rate tuning and on-device confidence/pruning validation — have not been verified**;
 > treat the sequencing below as still accurate for what remains open.
 >
