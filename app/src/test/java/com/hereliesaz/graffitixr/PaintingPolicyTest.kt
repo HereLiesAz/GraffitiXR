@@ -77,4 +77,14 @@ class PaintingPolicyTest {
         assertTrue(activity.contains("onClick = { editorViewModel.shareProject() }"))
         assertTrue(activity.contains("gestures = editorUiState.editorMode != EditorMode.TRACE"))
     }
+
+    @Test
+    fun `only moving off Place ends a capture, so Recapture works from Paint`() {
+        val stage = com.hereliesaz.graffitixr.common.model.Stage.entries
+        val (picture, place, paint) = stage
+        assertTrue(movedOffPlace(place, paint))
+        assertTrue(movedOffPlace(place, picture))
+        assertFalse(movedOffPlace(paint, paint))
+        assertFalse(movedOffPlace(paint, place))
+    }
 }

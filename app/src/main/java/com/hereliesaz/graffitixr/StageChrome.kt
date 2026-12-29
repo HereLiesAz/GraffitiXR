@@ -614,8 +614,11 @@ internal fun StageChromeHost(
     LaunchedEffect(captureHintShown) { onCaptureHintShown(captureHintShown) }
     // A capture (Doodle or Edges) belongs to Place. The chrome stays up during capture, so tapping Picture or Paint
     // used to leave the capture screen's hint and shutter drawn over the picture and the tray: leaving Place ends it.
-    LaunchedEffect(stage, doodleCapturing, outlining) {
-        if ((stage == Stage.PICTURE || stage == Stage.PAINT) && (doodleCapturing || outlining)) onLeavePlace()
+    // Only the move ends it: a capture started in Picture or Paint (Recapture on a returning project) runs there.
+    var lastStage by remember { mutableStateOf(stage) }
+    LaunchedEffect(stage) {
+        if (movedOffPlace(lastStage, stage) && (doodleCapturing || outlining)) onLeavePlace()
+        lastStage = stage
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCaptureHintShown(false) } }
     // The design's width on the wall, typed as well as pinched.
