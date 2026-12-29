@@ -689,7 +689,8 @@ class MainActivity : AppCompatActivity() {
                     timelapse.start(editorViewModel.uiState.value.editorMode.name)
                 }
                 val coopState = arUiState.coopSessionState
-                var showJoinScanner by remember { mutableStateOf(false) }
+                // Saveable: a pending Join survives the activity being recreated during the tutorial.
+                var showJoinScanner by rememberSaveable { mutableStateOf(false) }
                 var showStencilLayers by rememberSaveable { mutableStateOf(false) }
                 // Standalone overlay ↔ host: its status/actions render in onscreen (AzNavRail safe
                 // zones). The rail's Target action opens the shared capture flow directly.
@@ -2507,9 +2508,6 @@ class MainActivity : AppCompatActivity() {
                                     onCancelled = { showJoinScanner = false },
                                 )
                             }
-                            if ((hostWaiting || showJoinScanner) && linkIntroDue) {
-                                LinkIntro(onDone = { mainViewModel.markTutorialCompletePersistent(LINK_INTRO_KEY) })
-                            }
                             if (arUiState.coopRole == CoopRole.GUEST && arUiState.tripodView) {
                                 CoopTripodView(
                                     frame = arUiState.tripodFrame,
@@ -2675,6 +2673,13 @@ class MainActivity : AppCompatActivity() {
                             if (arUiState.outline.active) arViewModel.cancelOutline()
                         },
                     )
+                    // Drawn after the stage chrome, which would otherwise sit over its buttons.
+                    val tutorialsDone by mainViewModel.completedTutorials.collectAsState()
+                    val tutorialsRead by mainViewModel.completedTutorialsLoaded.collectAsState()
+                    val linkWanted = showJoinScanner || (hostQr != null && coopState is CoopSessionState.WaitingForGuest)
+                    if (linkWanted && tutorialsRead && LINK_INTRO_KEY !in tutorialsDone) {
+                        LinkIntro(onDone = { mainViewModel.markTutorialCompletePersistent(LINK_INTRO_KEY) })
+                    }
                 }
 
                 // In the active AR editor, block touches while the proximity sensor is covered
