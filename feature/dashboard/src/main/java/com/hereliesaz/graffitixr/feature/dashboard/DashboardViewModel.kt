@@ -137,7 +137,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     /** Imports the archive as a new project; [openAfter] then opens it (a shared Graffux `.fux` should land in the editor). */
-    fun importProject(uri: Uri, openAfter: Boolean = false) {
+    fun importProject(uri: Uri, openAfter: Boolean = false, onImported: () -> Unit = {}) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, importErrorMessage = null) }
             try {
@@ -145,14 +145,15 @@ class DashboardViewModel @Inject constructor(
                 if (result.isSuccess) {
                     loadAvailableProjects()
                     if (openAfter) result.getOrNull()?.let { openProject(it) }
+                    onImported()
                 } else {
                     val e = result.exceptionOrNull()
-                    android.util.Log.e("DashboardViewModel", "Import failed for $uri", e)
+                    android.util.Log.e("DashboardViewModel", "Import failed: ${e?.javaClass?.simpleName}")
                     _uiState.update { it.copy(importErrorMessage = IMPORT_FAILURE_MESSAGE) }
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                android.util.Log.e("DashboardViewModel", "Error importing project", e)
+                android.util.Log.e("DashboardViewModel", "Error importing project: ${e.javaClass.simpleName}")
                 _uiState.update { it.copy(importErrorMessage = IMPORT_FAILURE_MESSAGE) }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }

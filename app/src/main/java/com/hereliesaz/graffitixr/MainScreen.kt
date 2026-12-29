@@ -105,6 +105,9 @@ fun MainScreen(
     // Last isCaptureRequested pushed to the renderer (edge detection; see the AndroidView update).
     val captureRequestApplied = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val rendererRef = remember { mutableStateOf<ArRenderer?>(null) }
+    val cloudConsent = remember { CloudAnchorConsent.of(context.applicationContext) }
+    val cloudGateRef = remember { mutableStateOf<CloudAnchorGate?>(null) }
+    CloudAnchorPrompt(cloudConsent, cloudGateRef.value)
     // Overlay's curtain: an edge drag pulls it, and while one is under the finger the design's own drag,
     // pinch and twist must not also move the artwork.
     val isOverlayMode = uiState.editorMode == EditorMode.OVERLAY
@@ -743,6 +746,9 @@ fun MainScreen(
                                 renderer.hideVisualization = isExporting
                                 rendererRef.value = renderer
                                 arViewModel.attachSessionToRenderer(renderer)
+                                // Nothing goes to ARCore Cloud Anchors until the artist has allowed it.
+                                val cloudGate = CloudAnchorGate(renderer, cloudConsent)
+                                cloudGateRef.value = cloudGate
                                 val view = GLSurfaceView(ctx).apply {
                                     setEGLContextClientVersion(3)
                                     // Keep the artwork/perception GL objects across background →
@@ -752,7 +758,7 @@ fun MainScreen(
                                     preserveEGLContextOnPause = true
                                     setZOrderMediaOverlay(true)
                                     holder.setFormat(PixelFormat.TRANSLUCENT)
-                                    setRenderer(renderer)
+                                    setRenderer(cloudGate)
                                     renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
                                 }
                                 glView = view
@@ -800,6 +806,7 @@ fun MainScreen(
                                     r.destroy()
                                 }
                                 rendererRef.value = null
+                                cloudGateRef.value = null
                             },
                             modifier = Modifier.fillMaxSize()
                         )

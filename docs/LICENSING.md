@@ -22,9 +22,13 @@ boundaries are correct before code exists.
 Primary terms: `/LICENSE` (PolyForm). MIT text: `/docs/licenses/MIT.txt`. AGPL-3.0 (retained, not applied):
 `/docs/licenses/AGPL-3.0.txt`.
 
-**Unresolved: `distortion_head.onnx` contains Magic Leap's SuperPoint backbone weights**, which are licensed for
-non-commercial research use only. They are not covered by the table above and are not the project's to license or
-ship. See [`MODELS.md`](MODELS.md).
+**`distortion_head.onnx` is not shipped**: it embedded Magic Leap's SuperPoint backbone weights, licensed for
+non-commercial research use only. The build fails if it is put back in any module's assets
+(`app/build.gradle.kts`, `checkNoForbiddenAssets`). See [`MODELS.md`](MODELS.md).
+
+SphereSLAM brings in **artoolkitX** (LGPL-3.0 with a static-linking exception; compiled into `libsphereslam.so`)
+and the **MiDaS v2.1 Small** depth model (MIT). Their license texts travel in the APK with SphereSLAM's
+artifacts. The app has no licences screen yet.
 
 Other bundled third-party material: GLM headers (`core/nativebridge/libs/glm/`, MIT or Happy Bunny license, text in
 `copying.txt` there); the Blackout Midnight font (`core/design/src/main/res/font/blackout_midnight.ttf`, "Copyright (c)

@@ -48,7 +48,7 @@ HereLiesAZ 将 GraffitiXR 应用程序构建为一个源代码可用（source-av
 
 在 ARCore 支持 Cloud Anchors 的设备上，当您标记了墙面边缘（**表面轮廓**）且 AR 拥有可靠的锚点后，应用会托管一个 ARCore **Cloud Anchor**，以便下次到访时把边缘放回原处。托管时会把取自相机画面的该墙面视觉特征数据发送给 Google。当您重新打开带有已托管锚点的项目时，应用会请求 ARCore 解析它，这会再次把相机的视觉数据发送给 Google。
 
-此过程自动进行：没有任何提示，设置中也没有开关。应用请求将锚点保留 1 天（带 ARCore API 密钥的版本为 365 天），并把锚点 ID 保存在项目文件中。如需避免，请不要标记墙面边缘。参见 Google 的 [ARCore 隐私要求](https://developers.google.com/ar/develop/privacy-requirements)和[隐私权政策](https://policies.google.com/privacy)。
+在您允许之前，以上操作都不会发生。首次标记墙面边缘时应用会询问您，您也可以随时在**设置 → 隐私 → Cloud Anchors** 中关闭。应用请求将锚点保留 1 天（带 ARCore API 密钥的版本为 365 天），并把锚点 ID 保存在项目文件中。参见 Google 的 [ARCore 隐私要求](https://developers.google.com/ar/develop/privacy-requirements)和[隐私权政策](https://policies.google.com/privacy)。
 
 ## 更新
 
@@ -82,3 +82,5 @@ HereLiesAZ 将 GraffitiXR 应用程序构建为一个源代码可用（source-av
 *文档于 2026-09-04 更新：更正了"日志数据"一节，该节此前将崩溃数据描述为自动收集且未经同意——实际上应用需要明确的选择性开启（设置 > 崩溃报告，默认关闭）后崩溃报告才会离开设备，且报告是作为公开的 GitHub issue 提交的，而不是发送到"我们的服务器"。为原本未单独说明的 GitHub API 更新检查披露单列一节，并澄清该操作是用户主动触发的（设置界面的"检查更新"按钮），而非自动进行。同时将原先错误的"开源"表述更正为准确的"源代码可用"。上次更新：2026-03-17，网站重新设计与模板模式集成阶段。*
 
 *文档于 2026-12-25 更新：披露了 ARCore Cloud Anchors 的托管与解析；更正了更新一节（应用启动时会检查）和崩溃报告一节（发布版从不上传）。*
+
+*2026-12-29 更新：在您允许之前，Cloud Anchors 处于关闭状态。*

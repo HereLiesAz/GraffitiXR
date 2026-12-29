@@ -11,8 +11,8 @@ buildscript {
         "org.apache.commons:commons-lang3:3.22.0",
         "org.apache.httpcomponents:httpclient:4.5.14",
         "com.google.guava:guava:33.8.0-jre",
-        // play-services-base 18.10.1 (see libs.versions.toml) itself depends on
-        // play-services-basement 18.11.0 (confirmed against its published POM) -- forcing
+        // play-services-base (see libs.versions.toml) depends on play-services-basement
+        // (18.11.0 as of base 18.10.1) -- forcing
         // basement below that strips classes base's own obfuscated internals reference
         // (com.google.android.gms.common.internal.ConnectionThrottlingConfig,
         // InternalClientFlagRegistry, InternalClientFlags) off the classpath entirely,
@@ -27,16 +27,12 @@ buildscript {
         "org.bouncycastle:bcprov-jdk18on:1.87",
         "org.bouncycastle:bcpkix-jdk18on:1.87",
         "org.bouncycastle:bcutil-jdk18on:1.87",
-        // Kotlin (currently 2.4.20, see `kotlin` in libs.versions.toml) emits class metadata at
-        // its own version, but Hilt/Dagger (currently 2.60.1) bundles a kotlin-metadata-jvm that
-        // may only read up to an older metadata version — its KSP processor fails the build with
-        // "Provided Metadata instance has version X, while maximum supported version is Y" when
-        // the two are out of sync. Force the matching kotlin-metadata-jvm reader onto every
-        // classpath (incl. the KSP processor) so Hilt can parse the current Kotlin's metadata.
-        // Keep this version in lockstep with `kotlin` in libs.versions.toml. NOTE: this comment's
-        // version numbers have been corrected to match current pins (Hilt 2.60.1 / Kotlin 2.4.20)
-        // but whether the underlying incompatibility still reproduces at these versions has not
-        // been re-verified — treat as a candidate to re-test before removing.
+        // Kotlin emits class metadata at its own version, but the kotlin-metadata-jvm that Hilt/Dagger
+        // bundles may only read an older one, and its KSP processor then fails the build with
+        // "Provided Metadata instance has version X, while maximum supported version is Y". Force the
+        // matching reader onto every classpath (incl. the KSP processor). Keep it in lockstep with
+        // `kotlin` in libs.versions.toml (Hilt's version is `hilt` there). Whether the incompatibility
+        // still reproduces at the current pins is unverified: a candidate to re-test before removing.
         "org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0"
     )
 

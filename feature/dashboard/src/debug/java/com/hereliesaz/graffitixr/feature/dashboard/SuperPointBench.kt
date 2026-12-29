@@ -37,7 +37,11 @@ internal object SuperPointBench {
 
     fun run(context: Context, onLine: (String) -> Unit) {
         fun say(s: String) { Log.i(TAG, s); onLine(s) }
+        // Official ONNX Runtime builds report to Microsoft unless told not to: before the native library
+        // loads, and on the environment.
+        runCatching { android.system.Os.setenv("ORT_DISABLE_TELEMETRY", "1", true) }
         val env = OrtEnvironment.getEnvironment()
+        runCatching { env.setTelemetry(false) }
         val input = FloatArray(W * H) { ((it * 2654435761L) ushr 7 and 0xFF).toInt() / 255f }
         say("ONNX Runtime, ${W}x$H, median of $RUNS after $WARMUP warm-up, $THREADS threads (ms)")
         for ((name, asset) in models) {

@@ -13,7 +13,11 @@ import java.util.Locale
 /**
  * Intercepts uncaught exceptions and dumps logs to a file for reporting on next launch.
  */
-class CrashReporter(private val context: Context) : Thread.UncaughtExceptionHandler {
+class CrashReporter(
+    private val context: Context,
+    // Per process: the isolated ":probe" process must not overwrite, or pass for, an app crash.
+    private val fileName: String = "last_crash.txt",
+) : Thread.UncaughtExceptionHandler {
     private val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
 
     fun initialize() {
@@ -81,7 +85,7 @@ class CrashReporter(private val context: Context) : Thread.UncaughtExceptionHand
     }
 
     private fun saveReport(report: String) {
-        val file = File(context.cacheDir, "last_crash.txt")
+        val file = File(context.cacheDir, fileName)
         FileOutputStream(file).use {
             it.write(report.toByteArray())
         }

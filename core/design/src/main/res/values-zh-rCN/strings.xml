@@ -812,7 +812,7 @@
     <string name="update_go_github">打开 GitHub</string>
     <string name="update_later">稍后</string>
     <string name="crash_title">GraffitiXR 意外关闭</string>
-    <string name="crash_body">上次出了问题。分享报告有助于修复；报告只包含你的手机型号和应用最近的日志，不含任何项目内容。</string>
+    <string name="crash_body">上次出现了问题。分享报告有助于修复。报告包含手机型号和应用的近期日志，其中可能含有文件名和项目详情；发送到哪里由你决定。</string>
     <string name="crash_share">分享报告</string>
     <string name="crash_copy">复制</string>
     <string name="crash_dismiss">关闭</string>
@@ -885,4 +885,14 @@
     <string name="lib_save_damaged_files">保存文件</string>
     <string name="lib_save_damaged_done">文件已保存</string>
     <string name="lib_save_damaged_failed">无法保存文件</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">借助 Google 记住这面墙？</string>
+    <string name="cloud_anchors_disclosure">下次来访时将墙面边缘放回原位。为支持本次会话，Google 将处理传感器数据（例如相机和位置信息）。</string>
+    <string name="cloud_anchors_allow">允许</string>
+    <string name="cloud_anchors_deny">不允许</string>
+    <string name="cloud_anchors_learn_more">了解详情</string>
+    <string name="arcore_disclosure">本应用使用由 Google LLC 提供的 Google Play Services for AR (ARCore) 运行，并受《Google 隐私权政策》约束。</string>
+    <string name="google_privacy_policy">Google 隐私权政策</string>
+    <string name="app_privacy_policy">GraffitiXR 隐私政策</string>
+    <string name="shared_project_imported">项目已导入。请从作品库中打开。</string>
 </resources>

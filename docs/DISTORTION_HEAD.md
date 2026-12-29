@@ -1,16 +1,8 @@
 # Distortion Head — viewpoint/partial-aware relocalization
 
-**Status:** the model is bundled and wired — `distortion_head.onnx` ships as an asset,
-`ArViewModel` loads it unconditionally every AR session, and `MobileGS::runRelocPass` runs it every
-reloc attempt. Of the five integration steps in §5 below, only step 5 (`coverage` →
-`mPaintingProgress`, plus the `matchability` gate feeding `mCorroborationConfidence` — see
-`docs/TELEOLOGICAL_SLAM.md`) has actually landed. Steps 2-4 (matchability-gated early-out, corners/H
-guiding rectification, pose-adaptive thresholds) remain unimplemented — the sections below describing
-them are still the original, unbuilt spec.
-**Owns:** the "does the relocalizer *know* it's seeing the target obliquely / up-close / partially?" problem.
-**Slots into:** the relocalization-first build (replaces the "IPPE + flip-resolution +
-distance/FOV-adaptive thresholds" sub-item with a learned version that *also* emits a
-painting-progress signal).
+**Status:** not shipped. The engine code loads `distortion_head.onnx` if the asset is present, but the trained
+model was removed because its frozen backbone is Magic Leap's non-commercial SuperPoint ([`MODELS.md`](MODELS.md)).
+The rest of this document describes the head as designed.
 
 ---
 
@@ -129,8 +121,7 @@ a few ms inference (the 200 ms reloc cadence is a generous budget).
 
 Self-supervised **homographic adaptation**; the head only ever sees frozen SuperPoint features.
 
-> **License problem, open:** the frozen backbone the training scripts load, and the shipped
-> `distortion_head.onnx` embeds, is Magic Leap's `superpoint_v1.pth` (non-commercial research license).
+> **License problem:** the frozen backbone the training scripts load is Magic Leap's `superpoint_v1.pth` (non-commercial research license).
 > See [`MODELS.md`](MODELS.md).
 
 - **Corpus:** a few thousand generic wall/texture/mural images. Domain barely matters — the backbone

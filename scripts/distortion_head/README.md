@@ -55,10 +55,13 @@ synthetic warps. Best checkpoint → `checkpoints/head_best.pth`.
 
 ## Export to ONNX (OpenCV DNN compatible)
 
+**Do not ship a head exported from the current backbone**: it is Magic Leap's non-commercial SuperPoint
+(`docs/MODELS.md`), and the app build rejects `distortion_head.onnx` in any module's assets.
+
 ```bash
 python3 scripts/distortion_head/export_onnx.py \
     --head scripts/distortion_head/checkpoints/head_best.pth \
-    --output core/nativebridge/src/main/assets/distortion_head.onnx
+    --output scripts/distortion_head/checkpoints/distortion_head.onnx
 ```
 
 The exported graph is self-contained (frozen SuperPoint + head): native code feeds two gray
@@ -67,9 +70,6 @@ compatibility check.
 
 ## Device wiring (live)
 
-The device wiring described in §5–6 of the spec is complete, not a TODO: `core/nativebridge/
-src/main/cpp/MobileGS.cpp` loads `distortion_head.onnx` and calls it from `relocThreadFunc`
-alongside SuperPoint. `matchability`/`coverage` (`dist[11]`/`dist[12]`) feed the relock
-confidence and the *coverage → `mPaintingProgress`* routing, exactly as specced — the warp
-guides matching/seeds IPPE rather than writing the pose directly. See `MobileGS.cpp` around
-`runRelocPass`/the distortion-head block for the current call sites.
+No model is shipped. `core/nativebridge/src/main/cpp/MobileGS.cpp` loads `distortion_head.onnx` if present
+and uses its `matchability` (`dist[11]`) as corroboration confidence; coverage is not used as progress. See
+`runRelocPass` and `docs/DISTORTION_HEAD.md`.

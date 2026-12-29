@@ -223,9 +223,10 @@ GraffitiXR:
   request the `com.google.android.gms.permission.AD_ID` permission. Declare
   "no advertising ID" accordingly.
 - **Data that leaves the device** (declare it; do not declare "no data collection" on the strength of
-  "offline-first"): ARCore **Cloud Anchors** upload visual feature data of the artist's wall to Google, automatically,
-  once wall edges are marked and the anchor is trusted, and send visual data again when resolving
-  (`ArRenderer.observeEdgeCloud`; no prompt, no setting); the launch **update check** calls Play's in-app update API or
+  "offline-first"): ARCore itself (Google Play Services for AR) processes camera data; ARCore **Cloud Anchors**
+  upload visual feature data of the artist's wall to Google, only after the artist allows it in the app
+  (`CloudAnchorGate`; Settings > Privacy turns it off) and send visual data again when resolving
+  (`ArRenderer.observeEdgeCloud`); the launch **update check** calls Play's in-app update API or
   GitHub's public releases API (`UpdateChecker`); Link sends the project to the paired device over the LAN.
   Release builds upload no crash reports. See `docs/en/PRIVACY_POLICY.md`.
 - **Third‑party SDKs that may collect data:** Google Play Services / ARCore is present. Review its
@@ -239,4 +240,27 @@ GraffitiXR:
   `cleartextTrafficPermitted="false"` globally (and for `api.github.com`), so no
   cleartext HTTP is allowed — good for the security/data‑safety posture.
 
-Keep the Data safety declaration in sync whenever an SDK or permission changes.
+Keep the Data safety declaration in sync whenever an SDK or permission changes. After adding or bumping a
+dependency, check the merged release manifest
+(`app/build/intermediates/merged_manifests/release/`) for new providers, services and permissions: an
+AAR can start code at launch (ONNX Runtime's telemetry initializer did; release builds now exclude ONNX
+Runtime, and `checkNoForbiddenAssets` keeps non-commercial model weights out).
+
+## 7. What gates a release
+
+**Nothing runs the tests before a release.** The central release workflows run only `bundleRelease` /
+`assembleRelease`, and merges are not built by a local CI. Run the unit tests and the checks in `tools/`
+yourself before merging. Gating needs the controller's `test_command` profile key in
+`HereLiesAz/workflows`; it cannot be set from this repository.
+
+## 8. Dependency verification
+
+`gradle/verification-metadata.xml` pins a SHA-256 for every `com.github.HereLiesAz.*` artifact (JitPack
+and the AzNavRail update-maven branch are mutable and unsigned); everything else is trusted by group.
+After changing one of those versions (Dependabot bumps included), regenerate and commit:
+
+    ./gradlew --write-verification-metadata sha256 help
+
+That writes every dependency; keep only the `com.github.HereLiesAz.*` components and the file's existing
+`<configuration>` block. Review that the only changed entries are the versions you meant to change. A checksum that changes for an
+unchanged version is the thing this is there to catch: do not regenerate over it.

@@ -48,7 +48,7 @@ På enheter som støtter det, kjører AR-modus på **Google Play-tjenester for A
 
 På enheter der ARCore støtter Cloud Anchors, lagrer appen et ARCore-**Cloud Anchor** i skyen når du har markert kantene på veggen (**Flateomriss**) og AR har et pålitelig anker, slik at kantene havner på samme sted ved et senere besøk. Lagringen sender visuelle kjennetegnsdata fra veggen, hentet fra kamerabildet, til Google. Når du åpner et prosjekt med et lagret anker på nytt, ber appen ARCore om å løse det opp, noe som igjen sender visuelle kameradata til Google.
 
-Dette skjer automatisk: det er ingen forespørsel og ingen bryter i Innstillinger. Appen ber om at ankeret beholdes i 1 dag, eller 365 dager i bygg som har en ARCore API-nøkkel, og lagrer ankerets ID i prosjektfilen. Vil du unngå dette, ikke marker veggkanter. Se Googles [personvernkrav for ARCore](https://developers.google.com/ar/develop/privacy-requirements) og [personvernerklæring](https://policies.google.com/privacy).
+Ingenting av dette skjer før du tillater det. Appen spør første gang du markerer veggkanter, og under **Innstillinger → Personvern → Cloud Anchors** kan du slå det av når som helst. Appen ber om at ankeret beholdes i 1 dag, eller 365 dager i bygg som har en ARCore API-nøkkel, og lagrer ankerets ID i prosjektfilen. Se Googles [personvernkrav for ARCore](https://developers.google.com/ar/develop/privacy-requirements) og [personvernerklæring](https://policies.google.com/privacy).
 
 ## Oppdateringer
 
@@ -83,3 +83,5 @@ Hvis du har spørsmål eller forslag om personvernreglene våre, ikke nøl med �
 *Dokumentasjonen ble oppdatert 2026-09-04: rettet avsnittet om krasjrapporter, som tidligere beskrev automatisk og ikke-samtykkebasert innsamling — appen krever faktisk et eksplisitt opt-in (Innstillinger > Krasjrapporter, av som standard) før noen krasjrapport forlater enheten, og rapporten sendes inn som en offentlig GitHub-sak, ikke til «våre servere». Ga den eksisterende GitHub API-oppdateringssjekken en egen seksjon og presiserte at den er brukerinitiert (knappen «Se etter oppdateringer» i Innstillinger), ikke automatisk. Fylte inn dato- og kontaktplassholdere. Forrige oppdatering: 2026-03-17, under redesign av nettstedet og integreringsfasen for sjablongmodus.*
 
 *Dokumentasjonen ble oppdatert 2026-12-25: lagring og oppløsning av ARCore Cloud Anchors er opplyst; avsnittene om oppdateringer (appen sjekker ved oppstart) og krasjrapporter (utgitte versjoner laster aldri opp) er rettet.*
+
+*Oppdatert 2026-12-29: Cloud Anchors er av til du tillater det.*

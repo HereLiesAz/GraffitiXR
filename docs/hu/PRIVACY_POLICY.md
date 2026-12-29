@@ -48,7 +48,7 @@ A támogatott eszközökön az AR mód a **Google Play-szolgáltatások AR-hez (
 
 Azokon az eszközökön, ahol az ARCore támogatja a Cloud Anchors funkciót, miután megjelölted a falad széleit (**Felületi körvonal**), és az AR megbízható horgonnyal rendelkezik, az alkalmazás egy ARCore **Cloud Anchort** tárol a felhőben, hogy egy későbbi látogatáskor a szélek ugyanoda kerüljenek vissza. A tárolás a fal kameraképből nyert vizuális jellemzőadatait elküldi a Google-nek. Ha újra megnyitsz egy tárolt horgonnyal rendelkező projektet, az alkalmazás az ARCore-ral oldatja fel, ami ismét vizuális kameraadatokat küld a Google-nek.
 
-Ez automatikusan történik: nincs megerősítő kérdés, és nincs kapcsoló a Beállításokban. Az alkalmazás a horgony 1 napig, ARCore API-kulcsot tartalmazó buildeknél 365 napig való megőrzését kéri, és a horgony azonosítóját a projektfájlban tárolja. Ha ezt el akarod kerülni, ne jelöld meg a fal széleit. Lásd a Google [ARCore adatvédelmi követelményeit](https://developers.google.com/ar/develop/privacy-requirements) és [adatvédelmi irányelveit](https://policies.google.com/privacy).
+Mindebből semmi sem történik, amíg nem engedélyezed. Az alkalmazás az első falszél-jelöléskor rákérdez, és a **Beállítások → Adatvédelem → Cloud Anchors** alatt bármikor kikapcsolhatod. Az alkalmazás a horgony 1 napig, ARCore API-kulcsot tartalmazó buildeknél 365 napig való megőrzését kéri, és a horgony azonosítóját a projektfájlban tárolja. Lásd a Google [ARCore adatvédelmi követelményeit](https://developers.google.com/ar/develop/privacy-requirements) és [adatvédelmi irányelveit](https://policies.google.com/privacy).
 
 ## Frissítések
 
@@ -82,3 +82,5 @@ Ha bármilyen kérdésed vagy javaslatod van az Adatvédelmi Irányelveinkkel ka
 *A dokumentációt 2026-09-04-én frissítettük: kijavítottuk a Naplóadatok szakaszt, amely úgy írta le az összeomlási adatokat, mintha azokat automatikusan és beleegyezés nélkül gyűjtenénk — valójában az alkalmazás kifejezett opt-in hozzájárulást igényel (Beállítások > Hibajelentések, alapértelmezetten kikapcsolva), mielőtt bármilyen hibajelentés elhagyná az eszközt, és a jelentés nyilvános GitHub issue-ként kerül benyújtásra, nem "a szervereinkre" küldve. Hozzáadtuk a GitHub API frissítés-ellenőrzés közzétételét, amely hiányzott ebből a dokumentumból, pedig az alkalmazás már küldött ilyen kéréseket (felhasználó által indítva, a Beállítások "Frissítések ellenőrzése" gombjával). Korábbi frissítés: 2026-03-17, a weboldal újratervezése és a Sablon Mód integrációs szakasza során.*
 
 *A dokumentációt 2026-12-25-én frissítettük: feltüntettük az ARCore Cloud Anchors tárolását és feloldását; kijavítottuk a Frissítések (az alkalmazás indításkor ellenőriz) és a Hibajelentések (a kiadott verziók soha nem töltenek fel) részt.*
+
+*Frissítve 2026-12-29-én: a Cloud Anchors ki van kapcsolva, amíg nem engedélyezed.*

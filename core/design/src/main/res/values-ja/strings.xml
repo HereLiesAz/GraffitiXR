@@ -813,7 +813,7 @@
     <string name="update_go_github">GitHub を開く</string>
     <string name="update_later">後で</string>
     <string name="crash_title">GraffitiXR が予期せず終了しました</string>
-    <string name="crash_body">前回問題が発生しました。レポートを共有すると修正に役立ちます。内容はスマホの機種とアプリの最近のログのみで、プロジェクトの内容は含まれません。</string>
+    <string name="crash_body">前回、問題が発生しました。レポートを共有すると修正に役立ちます。端末の機種名とアプリの最近のログが含まれ、ログにはファイル名やプロジェクトの詳細が含まれることがあります。送り先は自分で選べます。</string>
     <string name="crash_share">レポートを共有</string>
     <string name="crash_copy">コピー</string>
     <string name="crash_dismiss">閉じる</string>
@@ -886,4 +886,14 @@
     <string name="lib_save_damaged_files">ファイルを保存</string>
     <string name="lib_save_damaged_done">ファイルを保存しました</string>
     <string name="lib_save_damaged_failed">ファイルを保存できませんでした</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Googleの機能でこの壁を記憶しますか？</string>
+    <string name="cloud_anchors_disclosure">次に訪れたとき、壁の輪郭を元の位置に戻します。このセッションを実現するため、Googleはセンサーデータ（カメラや位置情報など）を処理します。</string>
+    <string name="cloud_anchors_allow">許可する</string>
+    <string name="cloud_anchors_deny">許可しない</string>
+    <string name="cloud_anchors_learn_more">詳細</string>
+    <string name="arcore_disclosure">このアプリはGoogle LLCが提供するAR向けGoogle Play開発者サービス（ARCore）で動作し、Googleプライバシーポリシーが適用されます。</string>
+    <string name="google_privacy_policy">Googleプライバシーポリシー</string>
+    <string name="app_privacy_policy">GraffitiXRのプライバシーポリシー</string>
+    <string name="shared_project_imported">プロジェクトを読み込みました。ライブラリから開いてください。</string>
 </resources>

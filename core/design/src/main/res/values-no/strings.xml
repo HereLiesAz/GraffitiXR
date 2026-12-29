@@ -808,7 +808,7 @@
     <string name="update_go_github">Åpne GitHub</string>
     <string name="update_later">Senere</string>
     <string name="crash_title">GraffitiXR ble lukket uventet</string>
-    <string name="crash_body">Noe gikk galt sist. Å dele rapporten hjelper med å fikse det; den inneholder telefonmodellen og appens siste logg, ingenting fra prosjektene dine.</string>
+    <string name="crash_body">Noe gikk galt sist. Å dele rapporten hjelper oss å rette det. Den inneholder telefonmodellen og appens nylige logg, som kan inneholde filnavn og prosjektdetaljer; du velger hvor den sendes.</string>
     <string name="crash_share">Del rapport</string>
     <string name="crash_copy">Kopier</string>
     <string name="crash_dismiss">Lukk</string>
@@ -881,4 +881,14 @@
     <string name="lib_save_damaged_files">Lagre filene</string>
     <string name="lib_save_damaged_done">Filene er lagret</string>
     <string name="lib_save_damaged_failed">Kunne ikke lagre filene</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Huske denne veggen med hjelp fra Google?</string>
+    <string name="cloud_anchors_disclosure">Setter veggkantene tilbake på plass ved neste besøk. For å muliggjøre denne økten behandler Google sensordata (f.eks. kamera og posisjon).</string>
+    <string name="cloud_anchors_allow">Tillat</string>
+    <string name="cloud_anchors_deny">Ikke tillat</string>
+    <string name="cloud_anchors_learn_more">Les mer</string>
+    <string name="arcore_disclosure">Denne appen kjører på Google Play-tjenester for AR (ARCore), som leveres av Google LLC og er underlagt Googles personvernregler.</string>
+    <string name="google_privacy_policy">Googles personvernregler</string>
+    <string name="app_privacy_policy">Personvernerklæringen for GraffitiXR</string>
+    <string name="shared_project_imported">Prosjektet er importert. Åpne det fra biblioteket.</string>
 </resources>

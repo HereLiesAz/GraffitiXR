@@ -48,7 +48,7 @@ Auf unterstützten Geräten läuft der AR-Modus mit **Google Play-Dienste für A
 
 Auf Geräten, deren ARCore Cloud Anchors unterstützt, hostet die App einen ARCore-**Cloud Anchor**, sobald Sie die Kanten Ihrer Wand markiert haben (**Flächenumriss**) und AR einen verlässlichen Anker hat, damit die Kanten bei einem späteren Besuch wieder an ihrer Stelle erscheinen. Beim Hosten werden visuelle Merkmalsdaten dieser Wand aus dem Kamerabild an Google gesendet. Wenn Sie ein Projekt mit gehostetem Anker erneut öffnen, lässt die App ARCore ihn auflösen, wobei wieder visuelle Daten der Kamera an Google gesendet werden.
 
-Das geschieht automatisch: Es gibt keine Nachfrage und keinen Schalter in den Einstellungen. Die App fordert eine Aufbewahrung des Ankers für 1 Tag an, bei Builds mit ARCore-API-Schlüssel für 365 Tage, und speichert die Anker-ID in der Projektdatei. Um das zu vermeiden, markieren Sie keine Wandkanten. Siehe Googles [ARCore-Datenschutzanforderungen](https://developers.google.com/ar/develop/privacy-requirements) und [Datenschutzerklärung](https://policies.google.com/privacy).
+Nichts davon geschieht, bevor Sie es erlauben. Die App fragt beim ersten Markieren von Wandkanten, und unter **Einstellungen → Datenschutz → Cloud Anchors** können Sie es jederzeit wieder ausschalten. Die App fordert eine Aufbewahrung des Ankers für 1 Tag an, bei Builds mit ARCore-API-Schlüssel für 365 Tage, und speichert die Anker-ID in der Projektdatei. Siehe Googles [ARCore-Datenschutzanforderungen](https://developers.google.com/ar/develop/privacy-requirements) und [Datenschutzerklärung](https://policies.google.com/privacy).
 
 ## Updates
 
@@ -84,3 +84,5 @@ Wenn Sie Fragen oder Anregungen zu unserer Datenschutzerklärung haben, zögern 
 *Dokumentation aktualisiert am 2026-09-22: den Abschnitt „Protokolldaten" korrigiert, der Absturzdaten als automatisch und ohne Zustimmung erfasst beschrieb — tatsächlich erfordert die App eine ausdrückliche Zustimmung (Einstellungen > Absturzberichte, standardmäßig deaktiviert), bevor ein Absturzbericht das Gerät verlässt, und der Bericht wird als öffentliches GitHub-Issue eingereicht, nicht an „unsere Server" gesendet. Der bestehenden GitHub-API-Update-Prüfung wurde ein eigener Abschnitt gegeben, der klarstellt, dass sie benutzerausgelöst ist (Schaltfläche „Nach Updates suchen" in den Einstellungen), nicht automatisch.*
 
 *Dokumentation aktualisiert am 2026-12-25: Hosten und Auflösen von ARCore Cloud Anchors offengelegt; die Abschnitte zu Updates (die App prüft beim Start) und Absturzberichten (Release-Builds laden nie hoch) korrigiert.*
+
+*Aktualisiert am 2026-12-29: Cloud Anchors sind jetzt ausgeschaltet, bis Sie sie erlauben.*

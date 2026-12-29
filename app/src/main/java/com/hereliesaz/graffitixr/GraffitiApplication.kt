@@ -69,12 +69,14 @@ class GraffitiApplication : Application() {
         )
 
         // 1.2. Setup Crash Reporting
-        CrashReporter(this).initialize()
+        CrashReporter(
+            this,
+            if (currentProcessName().endsWith(":probe")) "last_crash_probe.txt" else "last_crash.txt",
+        ).initialize()
         // Auto-report the previous run's crash(es) as a GitHub issue — but ONLY if the artist has
-        // explicitly opted in (Settings > Crash reports; off by default). This app's own pitch is
-        // "no cloud dependencies, zero data collection" for artists who, per the README, are often
-        // doing something illegal; uploading a device model + logcat to a PUBLIC issue tracker
-        // without asking is exactly the silent collection that pitch promises doesn't happen.
+        // explicitly opted in (Settings > Crash reports; off by default). Artists using this app are
+        // often, per the README, doing something illegal; a device model + logcat is never uploaded
+        // to a PUBLIC issue tracker without asking.
         // The crash FILES themselves are still written and still read by MainActivity for its
         // on-screen "last run crashed" dialog regardless of this setting — only the network upload
         // is gated. The contents are staged into an upload queue before MainActivity.onCreate reads

@@ -8,7 +8,7 @@ Third-party weights keep their upstream license (see `docs/LICENSING.md`, "Bundl
 |---|---|---|---|
 | `superpoint.onnx` | [rpautrat/SuperPoint](https://github.com/rpautrat/SuperPoint) `weights/superpoint_v6_from_tf.pth` (PyTorch conversion of the authors' TensorFlow `sp_v6` model) | MIT, © 2018 Paul-Edouard Sarlin & Rémi Pautrat — full text in `core/nativebridge/src/main/assets/superpoint.LICENSE.txt` | Keypoints + 256-d descriptors for doodling and relocalization (`SuperPointDetector.cpp`). Input `image [1,1,H,W]` (dynamic H/W), outputs `semi [1,65,H/8,W/8]`, `desc [1,256,H/8,W/8]`. |
 | `zerodce.onnx` | Trained independently by the GraffitiXR author | Same as the app (PolyForm Noncommercial 1.0.0, see `/LICENSE`) | Low-light enhancement before feature detection (`LowLightEnhancer.cpp`). |
-| `distortion_head.onnx` | Head trained by `scripts/distortion_head/`; embeds a frozen SuperPoint backbone from **Magic Leap's** `superpoint_v1.pth` | **Backbone: Magic Leap non-commercial research license. Must not ship as is** (see below). Head: not recorded. | Painting progress / confidence (`docs/DISTORTION_HEAD.md`). Loaded by the app (`ArViewModel`). |
+| `midas_v21_small_256_fp16.tflite` (from SphereSLAM `:models`) | [isl-org/MiDaS](https://github.com/isl-org/MiDaS) v2.1 Small | MIT — text beside it (`midas_v21_small_256_fp16.LICENSE.txt`) | Monocular depth for the standalone (non-ARCore) map, on LiteRT. |
 | `u2netp.onnx` (editor) | [xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net) small model `u2netp`, ONNX export from [danielgatis/rembg](https://github.com/danielgatis/rembg) release v0.0.0 | U²-Net Apache-2.0; rembg export MIT — full texts in `feature/editor/src/main/assets/u2netp.LICENSE.txt` | Subject isolation (`SubjectIsolator.kt`, OpenCV DNN). Input `[1,3,320,320]` RGB, ImageNet-normalised; first output is the fused saliency map, min-max normalised. 4,574,861 B, sha256 `309c8469…ddd8`. Pinned by `SubjectModelTest` (native host tests). |
 
 ## Corrections
@@ -26,10 +26,10 @@ Third-party weights keep their upstream license (see `docs/LICENSING.md`, "Bundl
 - SuperPoint descriptors saved by the previous asset (`doodle`, `sphereSlamFingerprint`,
   `wallFeatureMap`, `sphereSlamWallFeatureMap`, `paintMarks` in `project.json`) no longer match;
   recapture the target. There is no migration.
-- `distortion_head.onnx` takes raw images and embeds its own backbone, so that export change does not affect it.
-  That backbone is **not** the MIT-licensed one: its 20 `backbone.net.*` tensors are byte-identical to Magic Leap's
-  `superpoint_v1.pth` (checked 2026-12-25), which the training scripts download. Magic Leap licenses those weights
-  for non-commercial research only. **Open, needs the owner:** retrain the head on the rpautrat backbone and re-export,
-  remove the asset from the build, or obtain permission.
+- `distortion_head.onnx` **was removed** (2026-12-29). Its 20 `backbone.net.*` tensors were byte-identical to
+  Magic Leap's `superpoint_v1.pth` (checked 2026-12-25), licensed for non-commercial research only. The engine
+  treats the head as optional (`nativeLoadDistortionHead` returns false without the asset) and corroboration
+  uses the design descriptor ratio alone. To ship a head again, retrain it on the MIT rpautrat backbone and
+  update `checkNoForbiddenAssets` in `app/build.gradle.kts`.
 - When redistributing the app or the asset, keep `superpoint.LICENSE.txt` with it (the MIT notice
   must accompany copies of the weights).

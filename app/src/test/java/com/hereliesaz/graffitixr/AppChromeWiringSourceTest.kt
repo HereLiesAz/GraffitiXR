@@ -15,9 +15,8 @@ class AppChromeWiringSourceTest {
     private val chrome by lazy { source("StageChrome") }
 
     @Test
-    fun `navigation always replaces the current destination`() {
+    fun `no screen bypasses the replacing navigation`() {
         assertFalse(activity.contains("navController.navigate("))
-        assertTrue(activity.contains("private fun NavController.replaceWith("))
     }
 
     @Test
@@ -52,7 +51,8 @@ class AppChromeWiringSourceTest {
 
     @Test
     fun `a shared project file waits while frozen`() {
-        assertTrue(activity.contains("if (sharedFux != null && !shareFrozen)"))
+        // The decision itself is SharedProjectPolicyTest's; this is only that the Activity asks it.
+        assertTrue(activity.contains("SharedProjectPolicy.shouldImport(sharedFux != null, shareFrozen)"))
         assertTrue(activity.contains("outState.putParcelable(STATE_PENDING_SHARED_FUX"))
     }
 

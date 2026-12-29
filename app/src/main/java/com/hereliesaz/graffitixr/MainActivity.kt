@@ -697,9 +697,12 @@ class MainActivity : AppCompatActivity() {
                 // too: opening it would swap the traced artwork out from under the artist.
                 val sharedFux = incomingSharedFux
                 LaunchedEffect(sharedFux, shareFrozen) {
-                    if (sharedFux != null && !shareFrozen) {
+                    if (SharedProjectPolicy.shouldImport(sharedFux != null, shareFrozen) && sharedFux != null) {
                         if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
-                        dashboardViewModel.importProject(sharedFux, openAfter = true)
+                        val open = SharedProjectPolicy.openAfterImport(editorViewModel.uiState.value.projectId)
+                        dashboardViewModel.importProject(sharedFux, openAfter = open) {
+                            if (!open) com.hereliesaz.graffitixr.design.feedback.HudMessages.show(shareToastContext.getString(DesignR.string.shared_project_imported), long = true)
+                        }
                         incomingSharedFux = null
                     }
                 }
@@ -2335,8 +2338,12 @@ class MainActivity : AppCompatActivity() {
                                     properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
                                 ) {
                                 val dashboardUiState by dashboardViewModel.uiState.collectAsState()
+                                val cloudAnchorConsent = remember { CloudAnchorConsent.of(applicationContext) }
+                                val cloudAnchors by cloudAnchorConsent.state.collectAsState()
                                 SettingsScreen(
                                     currentVersion = BuildConfig.VERSION_NAME,
+                                    cloudAnchorsAllowed = cloudAnchors == CloudAnchorConsent.State.ALLOWED,
+                                    onCloudAnchorsChanged = { cloudAnchorConsent.set(it) },
                                     releasesPageError = dashboardUiState.releasesPageError,
                                     currentLanguage = language,
                                     onLanguageChanged = { settingsViewModel.setLanguage(it) },
@@ -3209,19 +3216,6 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-
-/**
- * Navigates to [route] in place of the current destination. The back stack stays one deep: the modes
- * are not a history to walk back through, and a deeper stack turns on NavHost's own Back handler,
- * which takes Back away from the freeze lock, the capture cancel and the return to the Library.
- */
-private fun NavController.replaceWith(route: String) {
-    val current = currentDestination?.route
-    navigate(route) {
-        if (current != route) current?.let { popUpTo(it) { inclusive = true } }
-        launchSingleTop = true
-    }
-}
 
 @Composable
 private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {

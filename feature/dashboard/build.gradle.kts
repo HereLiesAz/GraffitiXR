@@ -40,7 +40,7 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:data"))
 
-    implementation(libs.onnxruntime.android) // SuperPointBench (Settings > Developer)
+    debugImplementation(libs.onnxruntime.android) // SuperPointBench (Settings > Developer), src/debug only
 
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

@@ -221,6 +221,31 @@ tasks.withType<KotlinCompile>().configureEach {
     }
 }
 
+// Release builds do not ship ONNX Runtime: nothing they run uses it (features run on OpenCV DNN, depth on
+// LiteRT; SphereSLAM :models' ORT wrappers are unused and R8 drops them), and its official build sends
+// telemetry to Microsoft by default.
+configurations.configureEach {
+    if (name == "releaseRuntimeClasspath" || name == "releaseCompileClasspath") {
+        exclude(group = "com.microsoft.onnxruntime")
+    }
+}
+
+// Model files that must never ship. distortion_head.onnx embeds Magic Leap's non-commercial SuperPoint
+// backbone (docs/MODELS.md); a head retrained on a licensed backbone needs this list updated with it.
+val checkNoForbiddenAssets = tasks.register("checkNoForbiddenAssets") {
+    val assetFiles = rootProject.fileTree(rootProject.projectDir) {
+        include("**/src/*/assets/**/distortion_head.onnx")
+        exclude("**/build/**", ".claude/**", ".gradle/**")
+    }
+    inputs.files(assetFiles)
+    doLast {
+        if (!assetFiles.isEmpty) {
+            throw GradleException("Non-commercial model weights must not ship: ${assetFiles.files.joinToString()}")
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(checkNoForbiddenAssets) }
+
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
@@ -267,6 +292,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
 
+    implementation(libs.arcore.client) // CloudAnchorGate
     implementation(libs.play.services.base)
     implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
     implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-play-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")

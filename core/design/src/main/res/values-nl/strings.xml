@@ -813,7 +813,7 @@
     <string name="update_go_github">GitHub openen</string>
     <string name="update_later">Later</string>
     <string name="crash_title">GraffitiXR is onverwacht gesloten</string>
-    <string name="crash_body">Er ging de vorige keer iets mis. Het rapport delen helpt het op te lossen; het bevat je telefoonmodel en het recente logboek van de app, niets uit je projecten.</string>
+    <string name="crash_body">De vorige keer ging er iets mis. Het rapport delen helpt het op te lossen. Het bevat je telefoonmodel en het recente logboek van de app, waarin bestandsnamen en projectgegevens kunnen staan; jij kiest waar het naartoe gaat.</string>
     <string name="crash_share">Rapport delen</string>
     <string name="crash_copy">Kopiëren</string>
     <string name="crash_dismiss">Sluiten</string>
@@ -886,4 +886,14 @@
     <string name="lib_save_damaged_files">Bestanden opslaan</string>
     <string name="lib_save_damaged_done">Bestanden opgeslagen</string>
     <string name="lib_save_damaged_failed">Kan de bestanden niet opslaan</string>
+    <string name="cloud_anchors_label">Cloud Anchors</string>
+    <string name="cloud_anchors_title">Deze muur onthouden met hulp van Google?</string>
+    <string name="cloud_anchors_disclosure">Zet de randen van je muur bij je volgende bezoek terug op hun plek. Om deze sessie mogelijk te maken, verwerkt Google sensorgegevens (bijv. camera en locatie).</string>
+    <string name="cloud_anchors_allow">Toestaan</string>
+    <string name="cloud_anchors_deny">Niet toestaan</string>
+    <string name="cloud_anchors_learn_more">Meer informatie</string>
+    <string name="arcore_disclosure">Deze app werkt met Google Play-services voor AR (ARCore), geleverd door Google LLC en onderworpen aan het privacybeleid van Google.</string>
+    <string name="google_privacy_policy">Privacybeleid van Google</string>
+    <string name="app_privacy_policy">Privacybeleid van GraffitiXR</string>
+    <string name="shared_project_imported">Project geïmporteerd. Open het vanuit de bibliotheek.</string>
 </resources>

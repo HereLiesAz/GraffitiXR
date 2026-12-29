@@ -33,8 +33,9 @@
            scanning, Wi-Fi Direct or Nearby, so no Wi-Fi/nearby-device permission);
          - the update check at launch (UpdateChecker): Play's in-app update API for Play installs,
            else GitHub's public releases API; it sends nothing about the user;
-         - ARCore Cloud Anchors: when the surface edges are marked, ARCore sends visual feature data
-           of that wall to Google, to host the anchor and resolve it on a later visit;
+         - ARCore (Google Play Services for AR), which processes camera data; and, only once the artist
+           has allowed it (in-app disclosure, off in Settings), ARCore Cloud Anchors: visual feature data
+           of the marked wall goes to Google, to host the anchor and resolve it on a later visit;
          - debug builds only: the opt-in crash-report upload to the project's GitHub issues. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -78,6 +79,14 @@
         <meta-data
             android:name="com.google.ar.core"
             android:value="optional" />
+
+        <!-- ONNX Runtime's AAR declares this provider, which starts Microsoft's telemetry client at every
+             launch. Release builds do not ship ONNX Runtime at all (app/build.gradle.kts); this keeps it
+             out of debug builds too, which carry it for the developer SuperPoint bench. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
 
         <!--
              android:configChanges prevents the Activity from being destroyed
