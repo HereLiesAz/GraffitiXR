@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">固定設計，捏合和拖曳都不會移動它。再按一次「凍結定」即可解除。</string>
+    <string name="nav_lock_info">固定設計，捏合和拖曳都不會移動它。再按一次「鎖定」即可解除。</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">刪除</string>
     <string name="new_project_name">新專案</string>
 
-    <string name="lock_button">凍結</string>
+    <string name="lock_button">鎖定</string>
 
     <string name="freeze_button">凍結</string>
 
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">隨手畫</string>
 
-    <string name="doodle_creation_text">隨手畫就是你在表面上畫的幾個大標記，讓應用程式可以再次找到它。畫好後，用拍攝按鈕拍下表面。</string>
+    <string name="doodle_creation_text">隨手畫就是你在表面上畫的幾個大標記，讓應用程式可以再次找到它。畫好後，將相機對準它們，再在螢幕上圈出來。</string>
 
     <string name="cancel">取消</string>
 
@@ -579,40 +579,10 @@
     <string name="settings_scan_mode_cloud_offset">點雲偏移</string>
     <string name="settings_reset_tutorials_label">重設教學</string>
     <string name="settings_reset_tutorials_value">重新顯示新手指南</string>
-    <string-array name="onboarding_trace">
-        <item>這是痕跡模式。</item>
-        <item>點按「開啟」加入您的設計。加入後，可在畫布上雙指縮放和拖曳來調整大小和位置。</item>
-        <item>當設計處於您想要的位置和狀態後，按下凍結按鈕，把手機變成用於拓印到紙上的透光台。</item>
-        <item>我們建議使用痕跡模式或小樣模式進行編輯。</item>
-        <item>這樣您的圖像就準備就緒，按下AR按鈕時手機就能專注於擴增實境。</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR — 將你的設計投影到真實表面上，並在你移動時保持在原位。</item>
-        <item>畫出你的隨手畫：在表面上畫幾個醒目的大標記，彼此分開，形狀各有不同。</item>
-        <item>輕按「隨手畫」並拍下這些標記。應用程式會把設計固定在上面。</item>
-        <item>輕按「打開」加入你的設計 — 它會出現在表面上，由你的隨手畫固定位置。</item>
-        <item>提示 — 素淨的表面本身沒有可追蹤的東西。這正是隨手畫的用途：在表面上醒目的粗標記。</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>即時覆蓋 — 您的設計懸浮在即時鏡頭畫面上方，無需掃描任何表面。</item>
-        <item>點按「開啟」加入您的設計 — 選擇一張相片，它會懸浮在即時鏡頭畫面上方顯示於此。</item>
-        <item>雙指縮放以調整大小，拖曳以重新定位。覆蓋層會固定在螢幕上 — 後退一步查看它與牆面的貼合效果。</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>此裝置不支援 ARCore，因此 AR 模式會改用獨立的牆壁追蹤。</item>
         <item>在 AR 模式下，你需要先拍攝一塊有紋理的牆壁並標出它的四個角，之後追蹤會鎖定在該目標上。</item>
-        <item>痕跡、小樣和覆蓋模式可照常使用。點按即可關閉。</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>相片小樣 — 在拿起噴漆罐之前，先在相片上預覽您的設計。</item>
-        <item>點按「牆」以選擇或拍攝您的表面相片。請先完成此步驟！</item>
-        <item>點按「開啟」將您的設計放到牆面相片上方。雙指縮放和拖曳以調整大小和位置。</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>這是設計畫面 — 您的工作空間。您在這裡建立的內容會延續到其他所有模式中。</item>
-        <item>點按「開啟」加入您的設計 — 從相簿中選擇一張相片，它會作為您的作品出現在這裡。</item>
-        <item>使用「編輯」工具對其進行調整、倒置、勾勒輪廓或隔離。在畫布上雙指縮放和拖曳以調整大小和位置。</item>
-        <item>滿意效果後，選擇使用方式：「痕跡」將手機變為透光台，「小樣」在相片上預覽，或「AR」將其投影到牆面上。</item>
+        <item>痕跡和小樣模式可照常使用。如果 AR 無法追蹤，設計會直接疊加在相機畫面上。點按即可關閉。</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">陀螺儀</string>
@@ -703,10 +673,6 @@
     <string name="doodle_cd_detected_marks">偵測到的標記</string>
     <string name="doodle_cd_confirm">確認</string>
     <string name="doodle_cd_unwarp_base">附角位控點的牆壁相片</string>
-    <string name="guidance_open_via_design_overlay">點按導軌上的「設計」，再點按「打開」以新增你的設計 — 選擇一張相片，它會顯示在這裡，懸浮在即時相機畫面之上。</string>
-    <string name="guidance_open_via_design_mockup">點按導軌上的「設計」，再點按「打開」，將你的設計放到牆壁相片上方。雙指捏合並拖曳以調整大小和位置。</string>
-    <string name="guidance_open_via_design_trace">點按導軌上的「設計」，再點按「打開」以新增你的設計。加入後，在畫布上雙指捏合並拖曳以調整大小和位置。</string>
-    <string name="guidance_open_via_design_ar">點按導軌上的「設計」，再點按「打開」以新增你的設計 — 它會借助你剛設定的錨點投影到牆上。</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">該變更無法與主機共用，只會保留在此裝置上</string>
     <string name="ar_feedback_host_edit_too_large">該變更太大，無法分享；訪客看到的畫面已過時</string>
@@ -717,7 +683,7 @@
     <string name="ar_feedback_doodle_not_ready">隨手畫尚未就緒 — 請讓它保持在畫面中，然後再次嘗試 「主持」</string>
     <string name="ar_feedback_package_failed">無法打包此專案以供分享，請先嘗試儲存</string>
     <string name="ar_feedback_host_failed">無法開始分享：%1$s</string>
-    <string name="ar_feedback_host_too_large">呢個項目太大，冇辦法經 Link 分享（%1$d MB；上限係 %2$d MB）。請匯出再分享。</string>
+    <string name="ar_feedback_host_too_large">呢個項目太大，冇辦法經 Link 分享（%1$d MB；上限係 %2$d MB）。請改用「工具 &gt; 項目 &gt; 分享項目」。</string>
     <string name="ar_feedback_join_load_failed">無法載入主機的專案，工作階段已結束。</string>
     <string name="ar_feedback_join_no_geometry">主機未提供 ARCore 可用於對齊的幾何資料。</string>
     <string name="ar_feedback_join_failed">無法加入：%1$s</string>
@@ -845,7 +811,7 @@
     <string name="msg_share_failed">無法準備要分享的專案。請再試一次。</string>
     <string name="msg_export_failed">匯出失敗。請再試一次。</string>
     <string name="status_preparing_tracking">正在準備 AR…</string>
-    <string name="msg_locked">已凍結定。再按一次「凍結定」即可移動。</string>
+    <string name="msg_locked">已鎖定。按「定位」即可移動。</string>
     <string name="msg_export_timeout">匯出逾時。請再試一次。</string>
     <string name="msg_project_save_failed">無法儲存專案。請再試一次。</string>
     <string name="coop_none_title">找不到工作階段</string>
@@ -895,4 +861,71 @@
     <string name="google_privacy_policy">Google 私隱權政策</string>
     <string name="app_privacy_policy">GraffitiXR 私隱政策</string>
     <string name="shared_project_imported">專案已匯入。請從作品庫開啟。</string>
+    <string name="nav_share">分享項目</string>
+    <string name="nav_sunlight">強光</string>
+    <string name="msg_locked_mode">已鎖定。再按一次「鎖定」即可移動。</string>
+    <string name="back_again_hint">再按一次返回鍵回到圖庫</string>
+    <string name="paint_unlock_again">再按一次「定位」即可移動設計</string>
+    <string name="place_restore_lock">上次位置</string>
+    <string name="place_width">闊度 %1$s</string>
+    <string name="place_width_title">牆上闊度（%1$s）</string>
+    <string name="place_width_set">設定</string>
+    <string name="lib_app_description">構思，定位，開畫。</string>
+    <string name="lib_no_projects_hint">按「新的」，或匯入一個。</string>
+    <string name="settings_help_language">應用程式的顯示語言。</string>
+    <string name="settings_help_hand">把主要控制項放在慣用手一邊，方便拇指操作。</string>
+    <string name="settings_help_units">距離以米或呎顯示。</string>
+    <string name="settings_help_canvas">未顯示相機時圖片背後的顏色。</string>
+    <string name="settings_help_tutorials">重新顯示首次使用指南。</string>
+    <string name="settings_help_arcore">手機支援時用 Google 的 ARCore 追蹤牆面。關閉則使用應用程式自設的追蹤器。</string>
+    <string name="settings_help_glow_color">標示牆面已覆蓋部分的光暈顏色。</string>
+    <string name="settings_help_glow_intensity">光暈的強度。</string>
+    <string name="settings_help_adaptive">圖片鎖定而手機靜止時放慢繁重的追蹤運算，一移動就加快。</string>
+    <string name="settings_help_crash_token">傳送當機報告所用的密鑰，只存於本機。</string>
+    <string name="settings_help_camera_access">應用程式需要相機才能看到牆面。按此可在系統設定更改。</string>
+    <string name="settings_help_arcore_depth">讓 ARCore 只靠相機估算深度，幫助它找到表面。若追蹤抖動請關閉。</string>
+    <string name="settings_help_mono">未使用 ARCore 時，以裝置上的小型模型估算深度，令牆面地圖更清晰。</string>
+    <string name="settings_help_ambient">放置前請先慢慢環視房間，讓追蹤有更多依據。</string>
+    <string name="settings_help_change">亦根據與乾淨牆面照片相比的變化判斷進度。</string>
+    <string name="settings_help_cv">在 AR 中把電腦視覺正在尋找的內容畫在設計上。</string>
+    <string name="settings_help_fps">相機每秒給追蹤器的影格數。越快越順，亦越熱。</string>
+    <string name="settings_help_speed">測試本機上每個 SuperPoint 模型的速度，結果寫入記錄。</string>
+    <string name="settings_help_a_distance">額外視角涵蓋多少級縮放，每級更近。</string>
+    <string name="settings_help_a_long">由半球頂端到邊緣的線數。線越多，環繞方向的視角越多。</string>
+    <string name="settings_help_a_lat">橫切半球的環數。環越多，不同高度的視角越多。</string>
+    <string name="settings_help_a_roll">每個視角按手機的幾種旋轉角度嘗試，由直立起平均分佈。</string>
+    <string name="settings_help_a_battery">電量下降時視角數目減少多少。</string>
+    <string name="settings_help_a_heat">手機發熱時視角數目減少多少。</string>
+    <string name="settings_help_a_compute">手機繁忙時視角數目減少多少。</string>
+    <string name="settings_help_diag">在相機畫面上顯示追蹤數據，並儲存截圖以便排查問題。</string>
+    <string name="settings_help_l_feat">ARCore 看到足夠細節可追蹤之處的點。</string>
+    <string name="settings_help_l_plane">ARCore 找到的平面上的格線。</string>
+    <string name="settings_help_l_points">由相機所見內容構成的點雲。</string>
+    <string name="settings_canvas_grey_1">近黑</string>
+    <string name="settings_canvas_grey_2">深灰</string>
+    <string name="settings_canvas_grey_3">中灰</string>
+    <string name="settings_canvas_grey_4">淺灰</string>
+    <string name="settings_canvas_checkerboard">灰色棋盤格</string>
+    <string name="settings_glow_color_lime">青檸</string>
+    <string name="settings_glow_color_orange">橙色</string>
+    <string name="settings_glow_color_violet">紫色</string>
+    <string name="settings_glow_color_periwinkle">長春花藍</string>
+    <string name="ar_hud_cloud_more_angles">正在把邊緣儲存到雲端：請從更多角度觀察牆面。</string>
+    <string name="doodle_circle_or_edges_hint">圈出隨手畫，或在表面上標出</string>
+    <string name="doodle_circle_empty_hint">圈內沒有標記，使用整張照片。</string>
+    <string name="wall_photo_clean_title">同時用作空白牆面照片？</string>
+    <string name="wall_photo_clean_text">已畫範圍檢查會把實時牆面與空白牆面照片比較。由下次開啟項目起，這張照片可作參照。它並非透過 AR 畫面拍攝，因此比較可能不夠準確。</string>
+    <string name="wall_photo_clean_yes">使用</string>
+    <string name="wall_photo_clean_no">暫不</string>
+    <string name="stage_place_on_wall">放到牆上</string>
+    <string name="stage_show_whole_picture">顯示整張圖片</string>
+    <string name="place_existing_title">使用已有的設定？</string>
+    <string name="place_existing_doodle">%1$d 個點的隨手畫</string>
+    <string name="place_existing_edges">表面邊緣</string>
+    <string name="place_existing_both">%1$d 個點的隨手畫和表面邊緣</string>
+    <string name="place_existing_text">此牆面已設定%1$s。可直接使用，或重新拍攝。</string>
+    <string name="place_existing_use">使用</string>
+    <string name="place_existing_redo">重新拍攝</string>
+    <string name="place_progress">%1$s已設定，放置位置保留。</string>
+    <string name="delete_hold_hint">長按 \u2715 刪除</string>
 </resources>

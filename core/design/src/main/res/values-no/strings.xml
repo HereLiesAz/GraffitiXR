@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Fest designet så kniping og dra ikke flytter det. Trykk på Fryse igjen for å løsne det.</string>
+    <string name="nav_lock_info">Fest designet så kniping og dra ikke flytter det. Trykk på Lås igjen for å løsne det.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Slett</string>
     <string name="new_project_name">Nytt prosjekt</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Fryse</string>
+    <string name="lock_button">Lås</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Fryse</string>
 
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">KRUSEDULL</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Krusedullen din er noen store merker du maler på flaten, så appen kan finne den igjen. Mal dem, og ta så bilde av flaten med opptaksknappen.</string>
+    <string name="doodle_creation_text">Krusedullen din er noen store merker du maler på flaten, så appen kan finne den igjen. Mal dem, pek kameraet mot dem og ring dem inn på skjermen.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Avbryt</string>
 
@@ -574,40 +574,10 @@
     <string name="settings_scan_mode_cloud_offset">Sky-forskyvning</string>
     <string name="settings_reset_tutorials_label">Tilbakestill veiledninger</string>
     <string name="settings_reset_tutorials_value">Vis oppstartsveiledningene igjen</string>
-    <string-array name="onboarding_trace">
-        <item>Dette er Spor-modus.</item>
-        <item>Trykk på «Åpne» for å legge til designet ditt. Når det er lagt til, kan du klype og dra på lerretet for å skalere og plassere det.</item>
-        <item>Når det er der og slik du vil ha det, trykk på Frys-knappen for å gjøre telefonen din til et lysbord for sporing på papir.</item>
-        <item>Vi anbefaler å bruke enten Spor-modus eller Mockup-modus for redigering.</item>
-        <item>På den måten er bildene dine klare, og telefonen din kan fokusere på utvidet virkelighet når du trykker på AR-knappen.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR – projiserer designet ditt på den ekte flaten og holder det der mens du beveger deg.</item>
-        <item>Mal Krusedullen din: noen store, tydelige merker på flaten, spredt utover og ikke alle med samme form.</item>
-        <item>Trykk på Krusedull og ta bilde av merkene. Appen fester designet ditt til dem.</item>
-        <item>Trykk på «Åpne» for å legge til designet – det vises på flaten, holdt på plass av Krusedullen din.</item>
-        <item>Tips – en blank flate har ingenting å følge i seg selv. Det er det Krusedullen er til: tydelige merker som skiller seg ut fra flaten.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Live overlegg — designet ditt svever over live kamerabildet, uten behov for overflateskanning.</item>
-        <item>Trykk på «Åpne» for å legge til designet ditt — velg et bilde, og det vises her, svevende over live kamerabildet.</item>
-        <item>Klyp for å skalere, dra for å flytte. Overlegget blir værende festet til skjermen din — gå bakover for å se hvordan det passer på veggen.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Denne enheten støtter ikke ARCore, så AR-modus bruker i stedet uavhengig veggsporing.</item>
         <item>I AR-modus tar du først et bilde av en strukturert del av veggen og merker de fire hjørnene. Sporingen låser seg deretter til dette målet.</item>
-        <item>Spor, Mockup og Overlegg fungerer som vanlig. Trykk for å lukke.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Fotomockup — forhåndsvis designet ditt på et bilde før du i det hele tatt tar frem en sprayboks.</item>
-        <item>Trykk på «Vegg» for å velge eller ta et bilde av overflaten din. Gjør dette først!</item>
-        <item>Trykk på «Åpne» for å legge designet ditt over veggbildet. Klyp og dra for å skalere og plassere det.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Dette er Design — arbeidsområdet ditt. Alt du bygger her følger med til alle andre moduser.</item>
-        <item>Trykk på «Åpne» for å legge til designet ditt — velg et bilde fra galleriet, og det havner her som kunstverket ditt.</item>
-        <item>Bruk Rediger-verktøyene til å justere, invertere, lage omriss av eller isolere det. Klyp og dra på lerretet for å skalere og plassere det.</item>
-        <item>Når det ser riktig ut, velg hvordan du vil bruke det: «Spor» for å gjøre telefonen din til et lysbord, «Mockup» for å forhåndsvise på et bilde, eller «AR» for å projisere det på en vegg.</item>
+        <item>Spor og Mockup fungerer som vanlig. Hvis AR ikke kan spore, legges designet over kameraet. Trykk for å lukke.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
@@ -698,10 +668,6 @@
     <string name="doodle_cd_detected_marks">Oppdagede merker</string>
     <string name="doodle_cd_confirm">Bekreft</string>
     <string name="doodle_cd_unwarp_base">Fotografert veggbilde med hjørnehåndtak</string>
-    <string name="guidance_open_via_design_overlay">Trykk på «Design» i raden, og deretter «Åpne», for å legge til designet ditt – velg et bilde, så vises det her, svevende over kameravisningen.</string>
-    <string name="guidance_open_via_design_mockup">Trykk på «Design» i raden, og deretter «Åpne», for å legge designet ditt oppå veggbildet. Knip og dra for å justere størrelse og plassering.</string>
-    <string name="guidance_open_via_design_trace">Trykk på «Design» i raden, og deretter «Åpne», for å legge til designet ditt. Når det er på plass, knip og dra på lerretet for å justere størrelse og plassering.</string>
-    <string name="guidance_open_via_design_ar">Trykk på «Design» i raden, og deretter «Åpne», for å legge til designet ditt – det projiseres på veggen med ankeret du nettopp satte.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Denne endringen kan ikke deles med verten – den blir værende på denne enheten</string>
     <string name="ar_feedback_host_edit_too_large">Endringen var for stor til å deles; gjestens visning er utdatert</string>
@@ -712,7 +678,7 @@
     <string name="ar_feedback_doodle_not_ready">Krusedullen er ikke klar ennå — hold den i bildet og prøv Vert igjen</string>
     <string name="ar_feedback_package_failed">Kunne ikke pakke dette prosjektet for deling – prøv å lagre det først</string>
     <string name="ar_feedback_host_failed">Kunne ikke starte deling: %1$s</string>
-    <string name="ar_feedback_host_too_large">Dette prosjektet er for stort til å deles over Link (%1$d MB; grensen er %2$d MB). Eksporter det for å dele det.</string>
+    <string name="ar_feedback_host_too_large">Dette prosjektet er for stort til å deles over Link (%1$d MB; grensen er %2$d MB). Bruk Verktøy &gt; Prosjekt &gt; Del prosjekt.</string>
     <string name="ar_feedback_join_load_failed">Kunne ikke laste vertens prosjekt – økten ble avsluttet.</string>
     <string name="ar_feedback_join_no_geometry">Verten ga ikke geometri som ARCore kan justere mot.</string>
     <string name="ar_feedback_join_failed">Kunne ikke bli med: %1$s</string>
@@ -841,7 +807,7 @@
     <string name="msg_share_failed">Kunne ikke klargjøre prosjektet for deling. Prøv igjen.</string>
     <string name="msg_export_failed">Eksporten mislyktes. Prøv igjen.</string>
     <string name="status_preparing_tracking">Klargjør AR…</string>
-    <string name="msg_locked">Fryst. Trykk på Fryse igjen for å flytte det.</string>
+    <string name="msg_locked">Låst. Trykk på Plasser for å flytte det.</string>
     <string name="msg_export_timeout">Eksporten tok for lang tid. Prøv igjen.</string>
     <string name="msg_project_save_failed">Kunne ikke lagre prosjektet. Prøv igjen.</string>
     <string name="coop_none_title">Fant ingen økter</string>
@@ -891,4 +857,71 @@
     <string name="google_privacy_policy">Googles personvernregler</string>
     <string name="app_privacy_policy">Personvernerklæringen for GraffitiXR</string>
     <string name="shared_project_imported">Prosjektet er importert. Åpne det fra biblioteket.</string>
+    <string name="nav_share">Del prosjekt</string>
+    <string name="nav_sunlight">Sollys</string>
+    <string name="msg_locked_mode">Låst. Trykk på Lås igjen for å flytte det.</string>
+    <string name="back_again_hint">Trykk Tilbake igjen for Biblioteket</string>
+    <string name="paint_unlock_again">Trykk på Plasser igjen for å flytte designet</string>
+    <string name="place_restore_lock">Forrige plass</string>
+    <string name="place_width">Bredde %1$s</string>
+    <string name="place_width_title">Bredde på veggen (%1$s)</string>
+    <string name="place_width_set">Sett</string>
+    <string name="lib_app_description">Se det for deg. Plasser det. Mal det.</string>
+    <string name="lib_no_projects_hint">Trykk på Ny eller importer et.</string>
+    <string name="settings_help_language">Språket appen vises på.</string>
+    <string name="settings_help_hand">Legger hovedkontrollene på siden av den dominante hånden, innen rekkevidde for tommelen.</string>
+    <string name="settings_help_units">Om avstander vises i meter eller fot.</string>
+    <string name="settings_help_canvas">Fargen bak bildet når kameraet ikke vises.</string>
+    <string name="settings_help_tutorials">Viser oppstartsveiledningene igjen.</string>
+    <string name="settings_help_arcore">Sporer veggen med Googles ARCore når telefonen støtter det. Av bruker appens egen sporing.</string>
+    <string name="settings_help_glow_color">Fargen på gløden som viser hvilke deler av veggen du har dekket.</string>
+    <string name="settings_help_glow_intensity">Hvor sterk gløden er.</string>
+    <string name="settings_help_adaptive">Demper den tunge sporingen mens telefonen holdes stille med bildet låst, og øker den når du beveger deg.</string>
+    <string name="settings_help_crash_token">Nøkkelen som brukes til å sende krasjrapporter. Den blir på denne enheten.</string>
+    <string name="settings_help_camera_access">Appen trenger kameraet for å se veggen. Trykk for å endre det i systeminnstillingene.</string>
+    <string name="settings_help_arcore_depth">Lar ARCore anslå dybde med bare kameraet, så den finner flater lettere. Slå av hvis sporingen skjelver.</string>
+    <string name="settings_help_mono">Anslår dybde med en liten modell på enheten når ARCore ikke brukes. Gjør kartet over veggen skarpere.</string>
+    <string name="settings_help_ambient">Ber om et rolig sveip gjennom rommet før du plasserer noe, så sporingen starter med mer å holde seg i.</string>
+    <string name="settings_help_change">Vurderer også fremgangen ut fra hva som er endret siden bildet av den rene veggen.</string>
+    <string name="settings_help_cv">Tegner over designet i AR hva datasynet leter etter.</string>
+    <string name="settings_help_fps">Hvor mange bilder i sekundet kameraet gir sporingen. Raskere er jevnere og varmere.</string>
+    <string name="settings_help_speed">Måler hver SuperPoint-modell på denne telefonen. Resultatene går til loggen.</string>
+    <string name="settings_help_a_distance">Hvor mange zoomtrinn de ekstra visningene dekker, stadig nærmere.</string>
+    <string name="settings_help_a_long">Hvor mange linjer som går fra toppen av halvkulen ned til kanten. Flere linjer gir visninger fra flere retninger.</string>
+    <string name="settings_help_a_lat">Hvor mange ringer som skjærer halvkulen. Flere ringer gir visninger fra flere høyder.</string>
+    <string name="settings_help_a_roll">Hvor mange vridninger av telefonen hver visning prøves med, jevnt fordelt fra oppreist.</string>
+    <string name="settings_help_a_battery">Hvor mye antall visninger synker når batteriet går tomt.</string>
+    <string name="settings_help_a_heat">Hvor mye antall visninger synker når telefonen blir varm.</string>
+    <string name="settings_help_a_compute">Hvor mye antall visninger synker når telefonen er opptatt.</string>
+    <string name="settings_help_diag">Viser sporingstall over kameraet og lagrer skjermbilder for feilsøking.</string>
+    <string name="settings_help_l_feat">Prikker der ARCore ser nok detaljer til å spore.</string>
+    <string name="settings_help_l_plane">Rutenett over de flate flatene ARCore har funnet.</string>
+    <string name="settings_help_l_points">Punktskyen bygget av det kameraet har sett.</string>
+    <string name="settings_canvas_grey_1">Nesten svart</string>
+    <string name="settings_canvas_grey_2">Mørkegrå</string>
+    <string name="settings_canvas_grey_3">Middelsgrå</string>
+    <string name="settings_canvas_grey_4">Lysegrå</string>
+    <string name="settings_canvas_checkerboard">Grått sjakkmønster</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Oransje</string>
+    <string name="settings_glow_color_violet">Fiolett</string>
+    <string name="settings_glow_color_periwinkle">Gravmyrtblå</string>
+    <string name="ar_hud_cloud_more_angles">Lagrer kantene i skyen: se på veggen fra noen flere vinkler.</string>
+    <string name="doodle_circle_or_edges_hint">Ring inn Krusedullen, eller marker på flaten</string>
+    <string name="doodle_circle_empty_hint">Ingen merker inne i sirkelen. Bruker hele bildet.</string>
+    <string name="wall_photo_clean_title">Bruke også som bilde av den tomme veggen?</string>
+    <string name="wall_photo_clean_text">Sjekken av malt område sammenligner veggen med et bilde av den nakne veggen. Dette bildet kan være den referansen neste gang prosjektet åpnes. Det ble ikke tatt gjennom AR-visningen, så sammenligningen kan bli unøyaktig.</string>
+    <string name="wall_photo_clean_yes">Bruk det</string>
+    <string name="wall_photo_clean_no">Ikke nå</string>
+    <string name="stage_place_on_wall">Sett på veggen</string>
+    <string name="stage_show_whole_picture">Vis hele bildet</string>
+    <string name="place_existing_title">Bruke det som allerede er satt?</string>
+    <string name="place_existing_doodle">En Krusedull med %1$d punkter er</string>
+    <string name="place_existing_edges">Flatekantene er</string>
+    <string name="place_existing_both">En Krusedull med %1$d punkter og flatekantene er</string>
+    <string name="place_existing_text">%1$s allerede satt for denne veggen. Bruk det, eller ta det opp på nytt.</string>
+    <string name="place_existing_use">Bruk det</string>
+    <string name="place_existing_redo">Ta opp på nytt</string>
+    <string name="place_progress">%1$s satt. Plasseringen er beholdt.</string>
+    <string name="delete_hold_hint">Hold \u2715 for å slette</string>
 </resources>

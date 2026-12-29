@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Rögzíti a dizájnt, hogy a csippentés és a húzás ne mozdítsa el. A feloldáshoz koppints újra a Fagyasztásra.</string>
+    <string name="nav_lock_info">Rögzíti a dizájnt, hogy a csippentés és a húzás ne mozdítsa el. A feloldáshoz koppints újra a Zárolásra.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Törlés</string>
     <string name="new_project_name">Új Projekt</string>
 
-    <string name="lock_button">Fagyasztás</string>
+    <string name="lock_button">Zárolás</string>
 
     <string name="freeze_button">Fagyasztás</string>
 
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">FIRKA</string>
 
-    <string name="doodle_creation_text">A Firkád néhány nagy jel, amit a felületre festesz, hogy az app újra megtalálja. Fesd fel őket, majd fotózd le a felületet a rögzítés gombbal.</string>
+    <string name="doodle_creation_text">A Firkád néhány nagy jel, amit a felületre festesz, hogy az app újra megtalálja. Fesd fel őket, irányítsd rájuk a kamerát, majd karikázd be őket a képernyőn.</string>
 
     <string name="cancel">Mégse</string>
 
@@ -579,40 +579,10 @@
     <string name="settings_scan_mode_cloud_offset">Felhő-eltolás</string>
     <string name="settings_reset_tutorials_label">Bemutatók visszaállítása</string>
     <string name="settings_reset_tutorials_value">Kezdő útmutatók újbóli megjelenítése</string>
-    <string-array name="onboarding_trace">
-        <item>Ez a Rajzolás mód.</item>
-        <item>Koppints a „Megnyitás” gombra a terved hozzáadásához. Miután hozzáadtad, csippentéssel és húzással méretezheted és helyezheted el a vásznon.</item>
-        <item>Amikor ott van és úgy néz ki, ahogy szeretnéd, nyomd meg a Fagyasztás gombot, hogy a telefonod fénydobozzá váljon a papírra való átrajzoláshoz.</item>
-        <item>A szerkesztéshez a Rajzolás vagy a Makett módot ajánljuk.</item>
-        <item>Így a képanyagod készen áll, és a telefonod az AR gomb megnyomásakor teljesen a kiterjesztett valóságra tud koncentrálni.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR – a dizájnodat a valódi felületre vetíti, és ott tartja, miközben mozogsz.</item>
-        <item>Fesd fel a Firkádat: néhány nagy, erős jel a felületen, egymástól távol, nem mind egyforma alakú.</item>
-        <item>Koppints a Firkára, és fotózd le a jeleket. Az app hozzájuk rögzíti a dizájnodat.</item>
-        <item>Koppints a „Megnyitás” gombra a dizájn hozzáadásához – megjelenik a felületen, a Firkád tartja a helyén.</item>
-        <item>Tipp – egy sima felületen magában nincs mit követni. Erre való a Firkád: erős jelek, amelyek kiemelkednek a felületből.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Élő rétegzés — a terved a live kamerakép fölött lebeg, felületszkennelés nélkül.</item>
-        <item>Koppints a „Megnyitás” gombra a terved hozzáadásához — válassz ki egy fotót, és az megjelenik itt, az élő kamerakép fölött lebegve.</item>
-        <item>Csippentéssel méretezhető, húzással áthelyezhető. A rétegzés a képernyődhöz rögzítve marad — lépj hátrébb, hogy lásd, hogyan illeszkedik a falhoz.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Ez az eszköz nem támogatja az ARCore-t, ezért az AR mód önálló falkövetést használ.</item>
         <item>AR módban először fotót készítesz a fal egy texturált részéről, és megjelölöd a négy sarkát. A követés ezután erre a célpontra rögzül.</item>
-        <item>A Rajzolás, a Makett és a Rétegzés a szokásos módon működik. Koppints a bezáráshoz.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Fotómakett — nézd meg a terved egy fotón, mielőtt egyáltalán spray-t vennél a kezedbe.</item>
-        <item>Koppints a „Fal” gombra a felületed fotójának kiválasztásához vagy elkészítéséhez. Ezt csináld először!</item>
-        <item>Koppints a „Megnyitás” gombra, hogy a tervedet a falfotó fölé helyezd. Csippentéssel és húzással méretezheted és pozicionálhatod.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Ez a Tervezés — a munkaterületed. Amit itt létrehozol, az minden más módba átkerül.</item>
-        <item>Koppints a „Megnyitás” gombra a terved hozzáadásához — válassz egy fotót a galériádból, és az ide kerül, mint a műved.</item>
-        <item>A Szerkesztés eszközeivel beállíthatod, invertálhatod, körvonalazhatod vagy elkülönítheted. Csippentéssel és húzással méretezheted és helyezheted el a vásznon.</item>
-        <item>Amikor jónak látod, válaszd ki, hogyan használnád: „Rajzolás” a telefonod fénydobozzá alakításához, „Makett” a fotón történő megtekintéshez, vagy „AR” a falra vetítéshez.</item>
+        <item>A Rajzolás és a Makett a szokásos módon működik. Ha az AR nem tud követni, a dizájn a kamerakép fölé kerül. Koppints a bezáráshoz.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Giroszkóp</string>
@@ -703,10 +673,6 @@
     <string name="doodle_cd_detected_marks">Észlelt jelölések</string>
     <string name="doodle_cd_confirm">Megerősítés</string>
     <string name="doodle_cd_unwarp_base">Rögzített falfotó sarokfogantyúkkal</string>
-    <string name="guidance_open_via_design_overlay">Koppints a sávon a „Tervezés”, majd a „Megnyitás” elemre a terved hozzáadásához – válassz egy fotót, és az itt jelenik meg, az élő kameranézet fölött lebegve.</string>
-    <string name="guidance_open_via_design_mockup">Koppints a sávon a „Tervezés”, majd a „Megnyitás” elemre, hogy a tervedet a falfotó fölé helyezd. Csípéssel és húzással állítsd be a méretét és a helyét.</string>
-    <string name="guidance_open_via_design_trace">Koppints a sávon a „Tervezés”, majd a „Megnyitás” elemre a terved hozzáadásához. Ha bekerült, csípéssel és húzással méretezd és helyezd el a vásznon.</string>
-    <string name="guidance_open_via_design_ar">Koppints a sávon a „Tervezés”, majd a „Megnyitás” elemre a terved hozzáadásához – az az imént beállított horgony segítségével vetül a falra.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ezt a módosítást nem lehet megosztani a házigazdával – csak ezen az eszközön marad meg</string>
     <string name="ar_feedback_host_edit_too_large">Ez a módosítás túl nagy volt a megosztáshoz; a vendég nézete elavult</string>
@@ -717,7 +683,7 @@
     <string name="ar_feedback_doodle_not_ready">A Firka még nem áll készen — tartsd a képben, és próbáld újra a „Hoszt” indítását</string>
     <string name="ar_feedback_package_failed">Nem sikerült becsomagolni a projektet a megosztáshoz – próbáld előbb elmenteni</string>
     <string name="ar_feedback_host_failed">Nem sikerült elindítani a megosztást: %1$s</string>
-    <string name="ar_feedback_host_too_large">Ez a projekt túl nagy a Linken való megosztáshoz (%1$d MB; a korlát %2$d MB). Exportáld, és úgy oszd meg.</string>
+    <string name="ar_feedback_host_too_large">Ez a projekt túl nagy a Linken való megosztáshoz (%1$d MB; a korlát %2$d MB). Használd inkább: Eszközök &gt; Projekt &gt; Projekt megosztása.</string>
     <string name="ar_feedback_join_load_failed">Nem sikerült betölteni a házigazda projektjét – a munkamenet véget ért.</string>
     <string name="ar_feedback_join_no_geometry">A házigazda nem adott meg olyan geometriát, amelyhez az ARCore igazodni tud.</string>
     <string name="ar_feedback_join_failed">Nem sikerült csatlakozni: %1$s</string>
@@ -846,7 +812,7 @@
     <string name="msg_share_failed">Nem sikerült előkészíteni a projektet a megosztáshoz. Próbáld újra.</string>
     <string name="msg_export_failed">Az exportálás sikertelen. Próbáld újra.</string>
     <string name="status_preparing_tracking">Az AR előkészítése…</string>
-    <string name="msg_locked">Lefagyasztva. A mozgatáshoz koppints újra a Fagyasztásra.</string>
+    <string name="msg_locked">Zárolva. A mozgatáshoz koppints az Elhelyezésre.</string>
     <string name="msg_export_timeout">Az exportálás túllépte az időkorlátot. Próbáld újra.</string>
     <string name="msg_project_save_failed">Nem sikerült menteni a projektet. Próbáld újra.</string>
     <string name="coop_none_title">Nincs munkamenet</string>
@@ -896,4 +862,71 @@
     <string name="google_privacy_policy">Google Adatvédelmi irányelvek</string>
     <string name="app_privacy_policy">A GraffitiXR adatvédelmi szabályzata</string>
     <string name="shared_project_imported">A projekt importálva. Nyisd meg a könyvtárból.</string>
+    <string name="nav_share">Projekt megosztása</string>
+    <string name="nav_sunlight">Napfény</string>
+    <string name="msg_locked_mode">Zárolva. A mozgatáshoz koppints újra a Zárolásra.</string>
+    <string name="back_again_hint">Nyomd meg újra a Visszát a Könyvtárhoz</string>
+    <string name="paint_unlock_again">Koppints újra az Elhelyezésre a dizájn mozgatásához</string>
+    <string name="place_restore_lock">Előző hely</string>
+    <string name="place_width">Szélesség: %1$s</string>
+    <string name="place_width_title">Szélesség a falon (%1$s)</string>
+    <string name="place_width_set">Beállítás</string>
+    <string name="lib_app_description">Képzeld el. Helyezd el. Fesd le.</string>
+    <string name="lib_no_projects_hint">Koppints az Újra, vagy importálj egyet.</string>
+    <string name="settings_help_language">Az alkalmazás nyelve.</string>
+    <string name="settings_help_hand">A fő vezérlőket az ügyesebb kezed oldalára teszi, hogy a hüvelykujjad elérje őket.</string>
+    <string name="settings_help_units">A távolságok méterben vagy lábban jelenjenek meg.</string>
+    <string name="settings_help_canvas">A kép mögötti szín, amikor a kamera nem látszik.</string>
+    <string name="settings_help_tutorials">Újra megmutatja a kezdő útmutatókat.</string>
+    <string name="settings_help_arcore">A falat a Google ARCore-ral követi, ha a telefon támogatja. Kikapcsolva az app saját követőjét használja.</string>
+    <string name="settings_help_glow_color">A ragyogás színe, amely a fal már lefedett részeit mutatja.</string>
+    <string name="settings_help_glow_intensity">A ragyogás erőssége.</string>
+    <string name="settings_help_adaptive">Visszafogja a nehéz követési munkát, amíg a telefon mozdulatlan és a kép zárolva van, mozgásra pedig felgyorsítja.</string>
+    <string name="settings_help_crash_token">Az összeomlási jelentések küldéséhez használt kulcs. Az eszközön marad.</string>
+    <string name="settings_help_camera_access">Az appnak kell a kamera, hogy lássa a falat. Koppints a rendszerbeállításokban való módosításhoz.</string>
+    <string name="settings_help_arcore_depth">Az ARCore csak a kamerából becsüli a mélységet, így könnyebben talál felületeket. Kapcsold ki, ha a követés remeg.</string>
+    <string name="settings_help_mono">Kis, eszközön futó modellel becsüli a mélységet, ha nincs ARCore. Élesebb lesz a fal térképe.</string>
+    <string name="settings_help_ambient">Elhelyezés előtt lassú körbepásztázást kér a helyiségről, hogy a követés több fogódzóval induljon.</string>
+    <string name="settings_help_change">A haladást az üres falról készült fotó óta történt változások alapján is értékeli.</string>
+    <string name="settings_help_cv">AR-ben a dizájn fölé rajzolja, mit keres a gépi látás.</string>
+    <string name="settings_help_fps">Hány képkockát ad a kamera a követőnek másodpercenként. A gyorsabb simább, de melegít.</string>
+    <string name="settings_help_speed">Megméri a SuperPoint modelleket ezen a telefonon. Az eredmény a naplóba kerül.</string>
+    <string name="settings_help_a_distance">Hány nagyítási lépést fednek le a további nézetek, egyre közelebbről.</string>
+    <string name="settings_help_a_long">Hány vonal fut a félgömb tetejétől a széléig. Több vonal több irányból való nézetet jelent.</string>
+    <string name="settings_help_a_lat">Hány gyűrű metszi a félgömböt. Több gyűrű több magasságból való nézetet jelent.</string>
+    <string name="settings_help_a_roll">A telefon hány elforgatásánál próbál ki minden nézetet, egyenletesen az álló helyzettől.</string>
+    <string name="settings_help_a_battery">Mennyivel csökken a nézetek száma, ahogy merül az akkumulátor.</string>
+    <string name="settings_help_a_heat">Mennyivel csökken a nézetek száma, ahogy melegszik a telefon.</string>
+    <string name="settings_help_a_compute">Mennyivel csökken a nézetek száma, ha a telefon leterhelt.</string>
+    <string name="settings_help_diag">Követési számokat mutat a kameraképen, és képernyőképeket ment a hibakereséshez.</string>
+    <string name="settings_help_l_feat">Pontok ott, ahol az ARCore elég részletet lát a követéshez.</string>
+    <string name="settings_help_l_plane">Rácsok az ARCore által talált sík felületeken.</string>
+    <string name="settings_help_l_points">A kamera által látottakból felépített pontfelhő.</string>
+    <string name="settings_canvas_grey_1">Majdnem fekete</string>
+    <string name="settings_canvas_grey_2">Sötétszürke</string>
+    <string name="settings_canvas_grey_3">Középszürke</string>
+    <string name="settings_canvas_grey_4">Világosszürke</string>
+    <string name="settings_canvas_checkerboard">Szürke sakktábla</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Narancs</string>
+    <string name="settings_glow_color_violet">Ibolya</string>
+    <string name="settings_glow_color_periwinkle">Télizöldkék</string>
+    <string name="ar_hud_cloud_more_angles">A szélek mentése a felhőbe: nézd meg a falat még néhány szögből.</string>
+    <string name="doodle_circle_or_edges_hint">Karikázd be a Firkád, vagy jelöld a felületen:</string>
+    <string name="doodle_circle_empty_hint">Nincs jel a körön belül. A teljes fotót használjuk.</string>
+    <string name="wall_photo_clean_title">Legyen ez az üres fal fotója is?</string>
+    <string name="wall_photo_clean_text">A lefestett terület ellenőrzése a falat az üres fal fotójával veti össze. Ez a fotó lehet ez a hivatkozás a projekt következő megnyitásától. Nem az AR nézeten át készült, ezért az összevetés pontatlan lehet.</string>
+    <string name="wall_photo_clean_yes">Használom</string>
+    <string name="wall_photo_clean_no">Most nem</string>
+    <string name="stage_place_on_wall">Falra helyezés</string>
+    <string name="stage_show_whole_picture">Teljes kép mutatása</string>
+    <string name="place_existing_title">Használod a már beállítottat?</string>
+    <string name="place_existing_doodle">Egy %1$d pontos Firka</string>
+    <string name="place_existing_edges">A felület szélei</string>
+    <string name="place_existing_both">Egy %1$d pontos Firka és a felület szélei</string>
+    <string name="place_existing_text">%1$s már be van állítva ehhez a falhoz. Használd, vagy rögzítsd újra.</string>
+    <string name="place_existing_use">Használom</string>
+    <string name="place_existing_redo">Újrarögzítés</string>
+    <string name="place_progress">%1$s beállítva. Az elhelyezés megmaradt.</string>
+    <string name="delete_hold_hint">Törléshez tartsd nyomva: \u2715</string>
 </resources>

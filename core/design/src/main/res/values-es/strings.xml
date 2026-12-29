@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Fija el diseño para que pellizcar y arrastrar no lo muevan. Toca Congelar otra vez para soltarlo.</string>
+    <string name="nav_lock_info">Fija el diseño para que pellizcar y arrastrar no lo muevan. Toca Bloquear otra vez para soltarlo.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Eliminar</string>
     <string name="new_project_name">Nuevo Proyecto</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Congelar</string>
+    <string name="lock_button">Bloquear</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Congelar</string>
 
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">GARABATO</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Tu Garabato son unas cuantas marcas grandes que pintas en la superficie para que la app pueda volver a encontrarla. Píntalas y luego fotografía la superficie con el botón de captura.</string>
+    <string name="doodle_creation_text">Tu Garabato son unas cuantas marcas grandes que pintas en la superficie para que la app pueda volver a encontrarla. Píntalas, apúntales con la cámara y rodéalas en la pantalla.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Cancelar</string>
 
@@ -574,40 +574,10 @@
     <string name="settings_scan_mode_cloud_offset">Desplazamiento de nube</string>
     <string name="settings_reset_tutorials_label">Restablecer tutoriales</string>
     <string name="settings_reset_tutorials_value">Mostrar de nuevo las guías iniciales</string>
-    <string-array name="onboarding_trace">
-        <item>Este es el modo Calco.</item>
-        <item>Toca «Abrir» para añadir tu diseño. Una vez añadido, pellizca y arrastra sobre el lienzo para ajustar su tamaño y posición.</item>
-        <item>Cuando esté donde y como quieras, pulsa el botón Congelar para convertir tu teléfono en una mesa de luz para calcar en papel.</item>
-        <item>Te recomendamos usar el modo Calco o el modo Maqueta para editar.</item>
-        <item>Así tus imágenes estarán listas y tu teléfono podrá centrarse en la realidad aumentada al pulsar el botón AR.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR: proyecta tu diseño sobre la superficie real y lo mantiene ahí mientras te mueves.</item>
-        <item>Pinta tu Garabato: unas cuantas marcas grandes y llamativas en la superficie, separadas y no todas con la misma forma.</item>
-        <item>Toca Garabato y fotografía las marcas. La app fija tu diseño a ellas.</item>
-        <item>Toca «Abrir» para añadir tu diseño: aparece en la superficie, sujeto por tu Garabato.</item>
-        <item>Consejo: una superficie lisa no tiene nada que seguir por sí sola. Para eso está tu Garabato: marcas llamativas que destacan sobre la superficie.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Superposición en vivo — tu diseño flota sobre la imagen de la cámara en vivo, sin necesidad de escanear ninguna superficie.</item>
-        <item>Toca «Abrir» para añadir tu diseño — elige una foto y aparecerá aquí, flotando sobre la imagen de la cámara en vivo.</item>
-        <item>Pellizca para escalar, arrastra para reposicionar. La superposición permanece fija en tu pantalla — aléjate para ver cómo encaja en la pared.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Este dispositivo no es compatible con ARCore, así que el modo AR usa un seguimiento de pared independiente.</item>
         <item>En el modo AR primero capturarás una foto de una zona de pared con textura y marcarás sus cuatro esquinas. El seguimiento se fija después en ese objetivo.</item>
-        <item>Calco, Maqueta y Superposición funcionan con normalidad. Toca para cerrar.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Maqueta fotográfica — previsualiza tu diseño sobre una foto antes de siquiera coger un bote de spray.</item>
-        <item>Toca «Pared» para elegir o tomar una foto de tu superficie. ¡Hazlo primero!</item>
-        <item>Toca «Abrir» para colocar tu diseño sobre la foto de la pared. Pellizca y arrastra para ajustar su tamaño y posición.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Esto es Diseño — tu espacio de trabajo. Todo lo que crees aquí se traslada a los demás modos.</item>
-        <item>Toca «Abrir» para añadir tu diseño — elige una foto de tu galería y aparecerá aquí como tu obra.</item>
-        <item>Usa las herramientas de Editar para ajustarlo, invertirlo, extraer su contorno o aislarlo. Pellizca y arrastra sobre el lienzo para ajustar su tamaño y posición.</item>
-        <item>Cuando quede como quieres, elige cómo usarlo: «Calco» para convertir tu teléfono en una mesa de luz, «Maqueta» para previsualizarlo sobre una foto, o «AR» para proyectarlo sobre una pared.</item>
+        <item>Calco y Maqueta funcionan con normalidad. Si la RA no puede seguir la pared, el diseño se superpone a la cámara. Toca para cerrar.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Giro</string>
@@ -698,10 +668,6 @@
     <string name="doodle_cd_detected_marks">Marcas detectadas</string>
     <string name="doodle_cd_confirm">Confirmar</string>
     <string name="doodle_cd_unwarp_base">Foto de la pared capturada con tiradores en las esquinas</string>
-    <string name="guidance_open_via_design_overlay">Toca «Diseño» en la barra y luego «Abrir» para añadir tu diseño: elige una foto y aparecerá aquí, flotando sobre la vista en vivo de la cámara.</string>
-    <string name="guidance_open_via_design_mockup">Toca «Diseño» en la barra y luego «Abrir» para colocar tu diseño sobre la foto de la pared. Pellizca y arrastra para ajustar su tamaño y posición.</string>
-    <string name="guidance_open_via_design_trace">Toca «Diseño» en la barra y luego «Abrir» para añadir tu diseño. Una vez dentro, pellizca y arrastra sobre el lienzo para ajustar su tamaño y colocarlo.</string>
-    <string name="guidance_open_via_design_ar">Toca «Diseño» en la barra y luego «Abrir» para añadir tu diseño: se proyecta sobre la pared usando el ancla que acabas de fijar.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ese cambio no se puede compartir con el anfitrión: se queda en este dispositivo</string>
     <string name="ar_feedback_host_edit_too_large">Ese cambio era demasiado grande para compartirlo; la vista de tu invitado está desactualizada</string>
@@ -712,7 +678,7 @@
     <string name="ar_feedback_doodle_not_ready">El Garabato aún no está listo — mantenlo a la vista y vuelve a probar «Anfitrión»</string>
     <string name="ar_feedback_package_failed">No se pudo empaquetar este proyecto para compartirlo: prueba a guardarlo primero</string>
     <string name="ar_feedback_host_failed">No se pudo iniciar el uso compartido: %1$s</string>
-    <string name="ar_feedback_host_too_large">Este proyecto es demasiado grande para compartirlo por Link (%1$d MB; el límite es %2$d MB). Expórtalo para compartirlo.</string>
+    <string name="ar_feedback_host_too_large">Este proyecto es demasiado grande para compartirlo por Link (%1$d MB; el límite es %2$d MB). Usa Herramientas &gt; Proyecto &gt; Compartir proyecto.</string>
     <string name="ar_feedback_join_load_failed">No se pudo cargar el proyecto del anfitrión: se cerró la sesión.</string>
     <string name="ar_feedback_join_no_geometry">El anfitrión no proporcionó geometría con la que ARCore pueda alinearse.</string>
     <string name="ar_feedback_join_failed">No se pudo unir: %1$s</string>
@@ -841,7 +807,7 @@
     <string name="msg_share_failed">No se pudo preparar el proyecto para compartir. Inténtalo de nuevo.</string>
     <string name="msg_export_failed">Error al exportar. Inténtalo de nuevo.</string>
     <string name="status_preparing_tracking">Preparando AR…</string>
-    <string name="msg_locked">Congelado. Toca Congelar otra vez para moverlo.</string>
+    <string name="msg_locked">Bloqueado. Toca Ubicar para moverlo.</string>
     <string name="msg_export_timeout">La exportación tardó demasiado. Inténtalo de nuevo.</string>
     <string name="msg_project_save_failed">No se pudo guardar el proyecto. Inténtalo de nuevo.</string>
     <string name="coop_none_title">No se encontraron sesiones</string>
@@ -891,4 +857,71 @@
     <string name="google_privacy_policy">Política de Privacidad de Google</string>
     <string name="app_privacy_policy">Política de privacidad de GraffitiXR</string>
     <string name="shared_project_imported">Proyecto importado. Ábrelo desde la biblioteca.</string>
+    <string name="nav_share">Compartir proyecto</string>
+    <string name="nav_sunlight">Luz solar</string>
+    <string name="msg_locked_mode">Bloqueado. Toca Bloquear otra vez para moverlo.</string>
+    <string name="back_again_hint">Pulsa Atrás otra vez para ir a la Biblioteca</string>
+    <string name="paint_unlock_again">Toca Ubicar otra vez para mover el diseño</string>
+    <string name="place_restore_lock">Última posición</string>
+    <string name="place_width">Ancho %1$s</string>
+    <string name="place_width_title">Ancho en la pared (%1$s)</string>
+    <string name="place_width_set">Aplicar</string>
+    <string name="lib_app_description">Imagínalo. Colócalo. Píntalo.</string>
+    <string name="lib_no_projects_hint">Toca Nuevo o importa uno.</string>
+    <string name="settings_help_language">El idioma en que se muestra la app.</string>
+    <string name="settings_help_hand">Pone los controles principales del lado de tu mano dominante, al alcance del pulgar.</string>
+    <string name="settings_help_units">Si las distancias se muestran en metros o en pies.</string>
+    <string name="settings_help_canvas">El color detrás de tu imagen cuando no se ve la cámara.</string>
+    <string name="settings_help_tutorials">Vuelve a mostrar las guías iniciales.</string>
+    <string name="settings_help_arcore">Sigue la pared con ARCore de Google si tu teléfono lo admite. Desactivado usa el rastreador propio de la app.</string>
+    <string name="settings_help_glow_color">El color del brillo que muestra qué partes de la pared ya has cubierto.</string>
+    <string name="settings_help_glow_intensity">La intensidad del brillo.</string>
+    <string name="settings_help_adaptive">Reduce el trabajo pesado de seguimiento mientras el teléfono está quieto con la imagen fijada, y lo acelera en cuanto te mueves.</string>
+    <string name="settings_help_crash_token">La clave usada para enviar informes de fallos. Se queda en este dispositivo.</string>
+    <string name="settings_help_camera_access">La app necesita la cámara para ver la pared. Toca para cambiarlo en los ajustes del sistema.</string>
+    <string name="settings_help_arcore_depth">Permite que ARCore calcule la profundidad solo con la cámara, lo que le ayuda a encontrar superficies. Desactívalo si el seguimiento tiembla en tu teléfono.</string>
+    <string name="settings_help_mono">Calcula la profundidad con un pequeño modelo en el dispositivo cuando no se usa ARCore. Hace más nítido el mapa de la pared.</string>
+    <string name="settings_help_ambient">Pide un barrido lento de la habitación antes de colocar nada, para que el seguimiento empiece con más referencias.</string>
+    <string name="settings_help_change">También valora tu avance por lo que ha cambiado desde la foto de la pared limpia.</string>
+    <string name="settings_help_cv">Dibuja sobre tu diseño en RA lo que busca la visión por computadora.</string>
+    <string name="settings_help_fps">Cuántos fotogramas por segundo da la cámara al rastreador. Más rápido es más fluido y calienta más.</string>
+    <string name="settings_help_speed">Mide cada modelo SuperPoint en este teléfono. Los resultados van al registro.</string>
+    <string name="settings_help_a_distance">Cuántos pasos de zoom cubren las vistas extra, cada vez más cerca.</string>
+    <string name="settings_help_a_long">Cuántas líneas van de la cima de la semiesfera a su borde. Más líneas son vistas desde más direcciones alrededor.</string>
+    <string name="settings_help_a_lat">Cuántos anillos cortan la semiesfera. Más anillos son vistas desde más alturas.</string>
+    <string name="settings_help_a_roll">Con cuántos giros del teléfono se prueba cada vista, repartidos por igual desde la posición vertical.</string>
+    <string name="settings_help_a_battery">Cuánto baja el número de vistas al agotarse la batería.</string>
+    <string name="settings_help_a_heat">Cuánto baja el número de vistas al calentarse el teléfono.</string>
+    <string name="settings_help_a_compute">Cuánto baja el número de vistas cuando el teléfono está ocupado.</string>
+    <string name="settings_help_diag">Muestra cifras de seguimiento sobre la cámara y guarda capturas para resolver problemas.</string>
+    <string name="settings_help_l_feat">Puntos donde ARCore ve detalle suficiente para seguir.</string>
+    <string name="settings_help_l_plane">Cuadrículas sobre las superficies planas que ARCore ha encontrado.</string>
+    <string name="settings_help_l_points">La nube de puntos creada con lo que ha visto la cámara.</string>
+    <string name="settings_canvas_grey_1">Casi negro</string>
+    <string name="settings_canvas_grey_2">Gris oscuro</string>
+    <string name="settings_canvas_grey_3">Gris medio</string>
+    <string name="settings_canvas_grey_4">Gris claro</string>
+    <string name="settings_canvas_checkerboard">Cuadrícula gris</string>
+    <string name="settings_glow_color_lime">Lima</string>
+    <string name="settings_glow_color_orange">Naranja</string>
+    <string name="settings_glow_color_violet">Violeta</string>
+    <string name="settings_glow_color_periwinkle">Azul lavanda</string>
+    <string name="ar_hud_cloud_more_angles">Guardando los bordes en la nube: mira la pared desde algunos ángulos más.</string>
+    <string name="doodle_circle_or_edges_hint">Rodea tu Garabato o marca en la superficie los</string>
+    <string name="doodle_circle_empty_hint">No hay marcas dentro del círculo. Se usa la foto completa.</string>
+    <string name="wall_photo_clean_title">¿Usar también como foto de la pared en blanco?</string>
+    <string name="wall_photo_clean_text">La comprobación del área pintada compara la pared en vivo con una foto de la pared limpia. Esta foto puede ser esa referencia desde la próxima vez que se abra el proyecto. No se tomó desde la vista de RA, así que la comparación puede ser imprecisa.</string>
+    <string name="wall_photo_clean_yes">Usarla</string>
+    <string name="wall_photo_clean_no">Ahora no</string>
+    <string name="stage_place_on_wall">Colocar en la pared</string>
+    <string name="stage_show_whole_picture">Ver imagen completa</string>
+    <string name="place_existing_title">¿Usar lo que ya está definido?</string>
+    <string name="place_existing_doodle">Un Garabato con %1$d puntos:</string>
+    <string name="place_existing_edges">Los bordes de la superficie:</string>
+    <string name="place_existing_both">Un Garabato con %1$d puntos y los bordes de la superficie:</string>
+    <string name="place_existing_text">%1$s ya está definido para esta pared. Úsalo o captúralo de nuevo.</string>
+    <string name="place_existing_use">Usarlo</string>
+    <string name="place_existing_redo">Capturar de nuevo</string>
+    <string name="place_progress">%1$s listo. Tu colocación se conserva.</string>
+    <string name="delete_hold_hint">Mantén \u2715 para borrar</string>
 </resources>

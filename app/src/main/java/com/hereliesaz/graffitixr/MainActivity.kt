@@ -182,11 +182,13 @@ private val VOLUME_UNLOCK_SEQUENCE = intArrayOf(
     KeyEvent.KEYCODE_VOLUME_UP,
     KeyEvent.KEYCODE_VOLUME_DOWN,
 )
-private const val VOLUME_UNLOCK_WINDOW_MS = 1500L
+private const val VOLUME_UNLOCK_WINDOW_MS = 3500L
 /** Bottom offset of the rail-side controls column: clear of the adjustment knobs and undo row. */
 private val RAIL_SIDE_CONTROLS_BOTTOM = 220.dp
 /** Proximity readings under this (cm) are "covered": a pocket, a jacket, the phone face-down. */
 private const val PROXIMITY_NEAR_CM = 3f
+/** How long the wall must stay unmatched before the loss is felt. */
+private const val LOCK_LOSS_SETTLE_MS = 1500L
 
 /** Saved-state key for a shared-in image still waiting for a project to land in. */
 private const val STATE_PENDING_SHARED_IMAGE = "pending_shared_image"
@@ -208,6 +210,7 @@ private enum class FirstRunStage { NONE, DRAW, DETECT }
 
 /** Persisted key for the one-shot "this device has no ARCore" explainer (ArUnavailableOverlay). */
 private const val AR_UNAVAILABLE_EXPLAINER_KEY = "ar_unavailable_explainer"
+private const val DOODLE_EXPLAINER_KEY = "doodle_explainer"
 
 @AndroidEntryPoint
 /**
@@ -247,6 +250,8 @@ class MainActivity : AppCompatActivity() {
     var showSaveDialog by mutableStateOf(false)
     private var isSavingProject by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
+    /** Tools ▸ AR ▸ Sunlight: full brightness while working the wall. Kept across launches. */
+    private var sunlight by mutableStateOf(false)
     // Bumped by the frozen lock icon: asks the unfreeze hint to show.
     var unlockHintTick by mutableStateOf(0)
     var hasCameraPermission by mutableStateOf(false)
@@ -447,6 +452,8 @@ class MainActivity : AppCompatActivity() {
                 if (volumeUnlockStage == 0) volumeUnlockFirstPressAt = now
 
                 val expected = VOLUME_UNLOCK_SEQUENCE[volumeUnlockStage]
+                // One pulse per accepted press, so a gloved thumb knows the press landed.
+                if (event.keyCode == expected) window.decorView.buzz(good = true)
                 volumeUnlockStage = if (event.keyCode == expected) {
                     volumeUnlockStage + 1
                 } else if (event.keyCode == VOLUME_UNLOCK_SEQUENCE[0]) {
@@ -501,6 +508,7 @@ class MainActivity : AppCompatActivity() {
         hasCameraPermission = ContextCompat.checkSelfPermission(
             this, Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
+        sunlight = getSharedPreferences("graffitixr_ui", MODE_PRIVATE).getBoolean("sunlight", false)
 
         // Surface any crash captured on the previous run: native backtrace (signal handler) and/or
         // the JVM CrashReporter dump. Kept until the dialog is answered (CrashReportFiles).
@@ -797,62 +805,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                LaunchedEffect(mainUiState.isTouchLocked, editorUiState.editorMode, arUiState.batteryTier) {
-                    val params = window.attributes
-                    // Touch-lock always keeps the screen on (below). AR mode ALSO keeps it on even
-                    // unlocked: a muralist looks at the wall through the camera for the whole task,
-                    // often hands-off for tens of seconds at a stretch (spraying) — the system display
-                    // timeout would otherwise sleep the screen and pause ARCore mid-mural, repeatedly.
-                    // No brightness override here (unlike touch-locked TRACE below): AR just needs to
-                    // stay awake, not stay bright.
-                    // TRACE is a lightbox (README): screen on and brightness up for the whole mode, not
-                    // only while touch-locked — tracing unlocked used to time out at system brightness.
-                    val isTrace = editorUiState.editorMode == EditorMode.TRACE
-                    val keepAwake = mainUiState.isTouchLocked || isTrace || editorUiState.editorMode == EditorMode.AR
-                    // Force MAX brightness only where it's functionally needed — the TRACE lightbox.
-                    // Other modes keep system brightness (AR touch-lock at max brightness was pure
-                    // waste). Even in TRACE, cap brightness once battery is low.
-                    params.screenBrightness = when {
-                        // Freeze is the tracing moment: brightness all the way up regardless of
-                        // battery, since the screen is the lightbox the artist is tracing through.
-                        mainUiState.isTouchLocked && isTrace -> 1.0f
-                        !isTrace -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                        arUiState.batteryTier >= 2 -> 0.85f
-                        else -> 1.0f
-                    }
-                    window.attributes = params
-                    if (keepAwake) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    }
-                    // Freeze hides the system bars so the whole screen is tracing surface and a
-                    // resting hand can't pull down the notification shade or hit a nav gesture. The
-                    // bars still swipe in transiently (then re-hide) so the user is never trapped.
-                    // Any other state shows them normally.
-                    // Freeze also holds the orientation it was frozen in: a phone taped to a wall or
-                    // laid on paper must not rotate the tracing out from under the artist. Unlock
-                    // hands rotation back to the manifest's default.
-                    requestedOrientation = if (mainUiState.isTouchLocked) {
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
-                    } else {
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    }
-                    val insets = WindowInsetsControllerCompat(window, window.decorView)
-                    if (mainUiState.isTouchLocked) {
-                        insets.systemBarsBehavior =
-                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                        insets.hide(WindowInsetsCompat.Type.systemBars())
-                    } else {
-                        insets.show(WindowInsetsCompat.Type.systemBars())
-                    }
-                }
-
                 BackHandler(enabled = showSettings) { showSettings = false }
                 BackHandler(enabled = mainUiState.isCapturingDoodle) {
                     mainViewModel.cancelTapMode()
                     arViewModel.clearTapHighlights()
                 }
+                var backAskedAt by remember { mutableStateOf(0L) }
                 // Intentionally does NOT unlock. The Up-Down-Up-Down volume sequence above exists
                 // because touch lock must survive an accidental brush of the screen — a gesture-nav
                 // edge swipe (or a hardware Back button) is exactly as easy to trigger by accident as
@@ -868,7 +826,19 @@ class MainActivity : AppCompatActivity() {
                     enabled = !showLibrary && !showSettings &&
                         !mainUiState.isCapturingDoodle && !mainUiState.isTouchLocked
                 ) {
-                    navController.replaceWith(LIBRARY_ROUTE)
+                    // Where an edge drag pulls the curtain, the same swipe is system Back, and leaving
+                    // closes the AR session: one Back asks, a second one leaves.
+                    val ar = editorUiState.modeAdjustments[EditorMode.AR]
+                    val stage = com.hereliesaz.graffitixr.common.model.StageRules.stageFor(
+                        editorUiState.editorMode, editorUiState.design != null, ar?.isTransformLocked == true,
+                    )
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (hasCurtainGesture(editorUiState.editorMode, stage) && !confirmsSecondPress(backAskedAt, now)) {
+                        backAskedAt = now
+                        com.hereliesaz.graffitixr.design.feedback.HudMessages.show(getString(DesignR.string.back_again_hint), long = false)
+                    } else {
+                        navController.replaceWith(LIBRARY_ROUTE)
+                    }
                 }
 
                 var permissionRequestedAtLeastOnce by remember { mutableStateOf(hasCameraPermission) }
@@ -1190,6 +1160,11 @@ class MainActivity : AppCompatActivity() {
                 val navItemColor = remember(canvasBg) { contrastColorFor(canvasBg) }
 
 
+                // The design's size on the wall in metres, published by the ARCore renderer. Dropped with
+                // the project and on leaving AR, which builds a new renderer.
+                var designSizeMeters by remember(editorUiState.projectId, editorUiState.editorMode) {
+                    mutableStateOf<Pair<Float, Float>?>(null)
+                }
                 // The Tools sheet over the stage chrome (StageChromeHost).
                 var toolsOpen by rememberSaveable { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize()) {
@@ -1376,6 +1351,7 @@ class MainActivity : AppCompatActivity() {
                                 // scribble is no longer projected onto the wall — it was drawn there.
                                 doodleDetectActive = firstRunStage == FirstRunStage.DETECT,
                                 standaloneUiHost = standaloneUiHost,
+                                onDesignSize = { designSizeMeters = it },
                             )
                         }
 
@@ -1643,6 +1619,8 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 TouchLockOverlay(
                                     isLocked = true,
+                                    // A lightbox is worked over by a hand on paper: nothing gets through there.
+                                    gestures = editorUiState.editorMode != EditorMode.TRACE,
                                     curtain = { editorViewModel.uiState.value.paintCurtain },
                                     opacity = { editorViewModel.uiState.value.let { it.modeAdjustments[it.editorMode]?.opacity } ?: 1f },
                                     onCurtain = { editorViewModel.onPaintCurtainChanged(it) },
@@ -1772,10 +1750,7 @@ class MainActivity : AppCompatActivity() {
                             // up after a loss). A standing fusion correction counts only while ARCore
                             // tracks (isScanning): out of a pocket it is HOLDING the pre-loss pose,
                             // which is searching, not locked, until a relock lands.
-                            val relocLocked = arUiState.relocDiagnostics.reject == RelocReject.OK ||
-                                (arUiState.isScanning && arUiState.fusionDiagnostics.state in setOf(
-                                    FusionState.COLD_SNAP, FusionState.BLENDING, FusionState.HOLDING
-                                ))
+                            val relocLocked = isWallLocked(arUiState)
                             // Not while the target is still being built (stages 2-3 replace the doodle as
                             // they go, so it can't match yet): the 20 s timer otherwise offered
                             // "Recapture Doodle" mid-build. Shown with the bottom rail-side controls below
@@ -2548,6 +2523,13 @@ class MainActivity : AppCompatActivity() {
                         onCaptureHintShown = { chromeCaptureHint = it },
                         frozen = mainUiState.isTouchLocked,
                         onUnlockHint = { unlockHintTick++ },
+                        onFreeze = {
+                            mainViewModel.setTouchLocked(true)
+                            editorViewModel.onDismissPanel()
+                        },
+                        designSizeMeters = designSizeMeters.takeIf {
+                            editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
+                        },
                         existingDoodle = savedDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
                         areaMode = placeAreaMode,
@@ -2589,6 +2571,117 @@ class MainActivity : AppCompatActivity() {
                 val proximityLockActive = currentRoute == EditorMode.AR.name &&
                     editorUiState.editorMode == EditorMode.AR && !showSettings
                 val pocketed = rememberProximityCovered(enabled = proximityLockActive)
+                // Nobody can see a screen in a pocket: after a few seconds covered it goes to minimum.
+                var pocketDimmed by remember { mutableStateOf(false) }
+                LaunchedEffect(pocketed) {
+                    if (pocketed) {
+                        delay(POCKET_DIM_DELAY_MS)
+                        pocketDimmed = true
+                    } else {
+                        pocketDimmed = false
+                    }
+                }
+                val markingFirstWall = firstRunStage != FirstRunStage.NONE
+
+                LaunchedEffect(
+                    mainUiState.isTouchLocked, editorUiState.editorMode, arUiState.batteryTier,
+                    showLibrary, markingFirstWall, pocketDimmed, sunlight,
+                ) {
+                    val params = window.attributes
+                    // Awake for as long as the artist works from the screen: AR and Overlay are watched
+                    // through the camera hands-off for minutes while spraying, Trace is a lightbox, and a
+                    // touch lock is being worked over. Never on the Library (see keepScreenAwake).
+                    val keepAwake = keepScreenAwake(
+                        editorUiState.editorMode, showLibrary, mainUiState.isTouchLocked, markingFirstWall,
+                    )
+                    params.screenBrightness = screenBrightnessOverride(
+                        editorUiState.editorMode, showLibrary, mainUiState.isTouchLocked,
+                        pocketDimmed, sunlight, arUiState.batteryTier,
+                    ) ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    window.attributes = params
+                    if (keepAwake) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    // Freeze hides the system bars so the whole screen is tracing surface and a
+                    // resting hand can't pull down the notification shade or hit a nav gesture. The
+                    // bars still swipe in transiently (then re-hide) so the user is never trapped.
+                    // Any other state shows them normally.
+                    // Freeze also holds the orientation it was frozen in: a phone taped to a wall or
+                    // laid on paper must not rotate the tracing out from under the artist. Unlock
+                    // hands rotation back to the manifest's default.
+                    requestedOrientation = if (mainUiState.isTouchLocked) {
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                    } else {
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                    val insets = WindowInsetsControllerCompat(window, window.decorView)
+                    if (mainUiState.isTouchLocked) {
+                        insets.systemBarsBehavior =
+                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        insets.hide(WindowInsetsCompat.Type.systemBars())
+                    } else {
+                        insets.show(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+
+                // Freeze, unfreeze, lock and loss are felt, not only shown.
+                var frozenBefore by remember { mutableStateOf(mainUiState.isTouchLocked) }
+                LaunchedEffect(mainUiState.isTouchLocked) {
+                    if (mainUiState.isTouchLocked != frozenBefore) {
+                        frozenBefore = mainUiState.isTouchLocked
+                        window.decorView.buzz(good = true)
+                    }
+                }
+                val inArRoute = currentRoute == EditorMode.AR.name
+                val wallLocked = arUiState.isAnchorEstablished && isWallLocked(arUiState)
+                var lockAnnounced by remember { mutableStateOf(false) }
+                LaunchedEffect(wallLocked, inArRoute) {
+                    if (!inArRoute) {
+                        lockAnnounced = false
+                    } else if (wallLocked && !lockAnnounced) {
+                        lockAnnounced = true
+                        window.decorView.buzz(good = true)
+                    } else if (!wallLocked && lockAnnounced) {
+                        delay(LOCK_LOSS_SETTLE_MS) // a one-frame miss is not a loss
+                        lockAnnounced = false
+                        window.decorView.buzz(good = false)
+                    }
+                }
+
+                // What a Doodle is, said once: the first time capture is armed outside the first-run walkthrough
+                // (which teaches it by having the artist draw one).
+                val tutorialsSeen by mainViewModel.completedTutorials.collectAsState()
+                val tutorialsLoaded by mainViewModel.completedTutorialsLoaded.collectAsState()
+                if (mainUiState.isWaitingForTap && tutorialsLoaded && !markingFirstWall &&
+                    DOODLE_EXPLAINER_KEY !in tutorialsSeen
+                ) {
+                    val seen = { mainViewModel.markTutorialCompletePersistent(DOODLE_EXPLAINER_KEY) }
+                    com.hereliesaz.graffitixr.design.components.GxrPopup(
+                        title = stringResource(DesignR.string.nav_grid),
+                        confirmLabel = stringResource(DesignR.string.done_button),
+                        onConfirm = seen,
+                        onDismiss = seen,
+                    ) {
+                        com.hereliesaz.graffitixr.design.components.GxrDialogText(stringResource(DesignR.string.doodle_creation_text))
+                    }
+                }
+
+                // Share project: the archive is written by then; hand it to the system's share sheet.
+                LaunchedEffect(editorUiState.shareProjectUri) {
+                    val uri = editorUiState.shareProjectUri ?: return@LaunchedEffect
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("application/zip")
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    send.clipData = ClipData.newRawUri(null, uri)
+                    runCatching { startActivity(Intent.createChooser(send, null)) }
+                        .onFailure {
+                            com.hereliesaz.graffitixr.design.feedback.HudMessages.show(getString(DesignR.string.msg_share_failed), long = true, error = true)
+                        }
+                    editorViewModel.onShareProjectUriConsumed()
+                }
 
                 // Trace ▸ Freeze: absorb EVERY pointer event above the (now folded) rail so nothing
                 // responds — including the rail's app-icon unfold tap, which would otherwise bring the
@@ -2878,6 +2971,18 @@ class MainActivity : AppCompatActivity() {
                         disabled = showLibrary,
                         onClick = { arViewModel.toggleFlashlight() },
                     )
+                    // Sunlight: full screen brightness to read the overlay outdoors.
+                    azRailSubItem(
+                        id = "mode.ar.sun",
+                        hostId = railHostOf("mode.ar.sun"),
+                        text = navStrings.sunlight,
+                        disabled = showLibrary,
+                        onClick = {
+                            sunlight = !sunlight
+                            context.getSharedPreferences("graffitixr_ui", android.content.Context.MODE_PRIVATE)
+                                .edit().putBoolean("sunlight", sunlight).apply()
+                        },
+                    )
                     // Freeze in AR, as in Trace: the whole touchscreen locked while painting, so a
                     // hand, a sleeve or a pocket can't drag the design, switch modes or re-capture.
                     azRailSubItem(
@@ -3160,6 +3265,15 @@ class MainActivity : AppCompatActivity() {
                 // and a coroutine scope (AR and Overlay capture asynchronously).
                 onClick = onExportRequested,
             )
+            // Share project: the whole editable project (.gxr), which Library ▸ Import reads back.
+            // The one way a project leaves the phone; Export below saves only a flat picture.
+            azRailSubItem(
+                id = "proj.share",
+                hostId = railHostOf("proj.share"),
+                text = navStrings.share,
+                disabled = showLibrary || editorUiState.projectId == null,
+                onClick = { editorViewModel.shareProject() },
+            )
             azRailSubItem(
                 id = "proj.load",
                 hostId = railHostOf("proj.load"),
@@ -3193,6 +3307,7 @@ class MainActivity : AppCompatActivity() {
             if (editorUiState.editorMode == EditorMode.AR) {
                 if (isWaitingForTap) azHighlight("doodle.create")
                 if (arUiState.isFlashlightOn) azHighlight("mode.ar.light")
+                if (sunlight) azHighlight("mode.ar.sun")
                 if (arUiState.outline.active) azHighlight("mode.ar.outline")
                 if (arUiState.coopRole == CoopRole.HOST) azHighlight("coop.host")
                 if (arUiState.coopRole == CoopRole.GUEST) azHighlight("coop.join")

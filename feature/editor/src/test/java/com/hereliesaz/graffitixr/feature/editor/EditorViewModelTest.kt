@@ -1520,4 +1520,52 @@ class EditorViewModelTest {
         assertTrue(passed.captured.bitmap === viewModel.uiState.value.design?.bitmap)
     }
 
+
+    @Test
+    fun `a locked placement knocked loose can be put back after undo has nothing left`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.applyArFit(dx = 0.1f, dy = -0.2f, dThetaRad = 0f, scaleRatio = 2f)
+        viewModel.onToggleModeTransformLocked(EditorMode.AR) // lock
+        viewModel.onToggleModeTransformLocked(EditorMode.AR) // unlock: remembered
+        viewModel.applyArFit(dx = 0.5f, dy = 0.5f, dThetaRad = 1f, scaleRatio = 3f) // the knock
+        viewModel.onToggleModeTransformLocked(EditorMode.AR) // re-locked at once, unnoticed
+        viewModel.onToggleModeTransformLocked(EditorMode.AR)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.restoreLockedPlacement()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val restored = viewModel.uiState.value.modeAdjustments.getValue(EditorMode.AR)
+        assertEquals(0.1f, restored.offsetX, 1e-4f)
+        assertEquals(-0.2f, restored.offsetY, 1e-4f)
+        assertEquals(2f, restored.scale, 1e-4f)
+        assertFalse(restored.isTransformLocked)
+    }
+
+    @Test
+    fun `putting the last lock back is one undo step and leaves a locked design alone`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.applyArFit(dx = 0.1f, dy = 0f, dThetaRad = 0f, scaleRatio = 1f)
+        viewModel.onToggleModeTransformLocked(EditorMode.AR)
+        viewModel.restoreLockedPlacement()
+        assertTrue(viewModel.uiState.value.modeAdjustments.getValue(EditorMode.AR).isTransformLocked)
+        viewModel.onToggleModeTransformLocked(EditorMode.AR)
+        viewModel.applyArFit(dx = 0.3f, dy = 0f, dThetaRad = 0f, scaleRatio = 1f)
+
+        viewModel.restoreLockedPlacement()
+        assertEquals(0.1f, viewModel.uiState.value.modeAdjustments.getValue(EditorMode.AR).offsetX, 1e-4f)
+        viewModel.onUndoClicked()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0.4f, viewModel.uiState.value.modeAdjustments.getValue(EditorMode.AR).offsetX, 1e-4f)
+    }
+
+    @Test
+    fun `the design grid is separate from the plane grids`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val planes = viewModel.uiState.value.showPlaneGrids
+        viewModel.toggleDesignGrid()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showDesignGrid)
+        assertEquals(planes, viewModel.uiState.value.showPlaneGrids)
+    }
 }

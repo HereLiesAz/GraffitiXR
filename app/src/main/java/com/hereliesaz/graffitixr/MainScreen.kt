@@ -1,6 +1,7 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainScreen.kt
 package com.hereliesaz.graffitixr
 
+import androidx.compose.foundation.systemGestureExclusion
 import com.hereliesaz.graffitixr.common.model.shown
 import com.hereliesaz.graffitixr.design.components.checkerboard
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -92,6 +93,8 @@ fun MainScreen(
     // Hand-off of the standalone overlay's interactive UI to the host's onscreen layer (and of the
     // rail's Target action to the overlay). Null: the overlay draws its UI inline.
     standaloneUiHost: com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUiHost? = null,
+    /** The placed design's width and height on the wall in metres (ARCore only). */
+    onDesignSize: (Pair<Float, Float>) -> Unit = {},
 ) {
     val activeLayer = uiState.design
     val isImageLocked = activeLayer?.isImageLocked ?: false
@@ -113,6 +116,11 @@ fun MainScreen(
     // pinch and twist must not also move the artwork.
     val isOverlayMode = uiState.editorMode == EditorMode.OVERLAY
     val curtainTouch = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    // The renderer is built once and reports from the GL thread.
+    val reportDesignSize by rememberUpdatedState(onDesignSize)
+    val showGrid = uiState.showDesignGrid && isPaintStage
+    val edgeWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+    val edgeHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { 200.dp.toPx() }
     // Paint-stage curtain to the renderer; outside Paint the picture is always whole.
     LaunchedEffect(rendererRef.value, uiState.paintCurtain, isPaintStage) {
         rendererRef.value?.let { r ->
@@ -324,12 +332,14 @@ fun MainScreen(
                             standaloneAdj?.saturation,
                             standaloneAdj?.opacity,
                             standaloneAdj?.isInverted,
+                            showGrid,
                         ) {
                             standaloneTexture = if (standaloneDesign == null) {
                                 null
                             } else {
                                 withContext(Dispatchers.Default) {
                                     compositeDesignForAr(uiState.shown(standaloneDesign), standaloneAdj)
+                                        .withDesignGrid(showGrid)
                                 }
                             }
                         }
@@ -646,7 +656,7 @@ fun MainScreen(
                         }
                         LaunchedEffect(
                             visibleDesign, arUiState.isAnchorEstablished, arToneKey,
-                            uiState.soloSheetBitmap, uiState.selectedStencilSheet,
+                            uiState.soloSheetBitmap, uiState.selectedStencilSheet, showGrid,
                         ) {
                             if (!arUiState.isAnchorEstablished || visibleDesign == null) {
                                 rendererRef.value?.updateOverlayBitmap(null)
@@ -654,7 +664,7 @@ fun MainScreen(
                             }
     
                             val composite = withContext(Dispatchers.Default) {
-                                compositeDesignForAr(uiState.shown(visibleDesign), arOverlayAdj)
+                                compositeDesignForAr(uiState.shown(visibleDesign), arOverlayAdj).withDesignGrid(showGrid)
                             }
                             rendererRef.value?.updateOverlayBitmap(composite)
                         }
@@ -739,6 +749,7 @@ fun MainScreen(
                                         arViewModel.onFlashlightUnavailable()
                                     },
                                     onDesignFootprintChanged = { footprint ->
+                                        reportDesignSize(footprint.halfW * 2f to footprint.halfH * 2f)
                                         arViewModel.onDesignFootprintChanged(footprint)
                                     }
                                 )
@@ -850,7 +861,10 @@ fun MainScreen(
         // clearing the flag immediately so it doesn't repeat on every subsequent blocked gesture.
         LaunchedEffect(uiState.showLockedFeedback) {
             if (uiState.showLockedFeedback) {
-                com.hereliesaz.graffitixr.design.feedback.HudMessages.show(com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(com.hereliesaz.graffitixr.design.R.string.msg_locked), long = false)
+                com.hereliesaz.graffitixr.design.feedback.HudMessages.show(com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(
+                    if (uiState.editorMode == EditorMode.AR) com.hereliesaz.graffitixr.design.R.string.msg_locked
+                    else com.hereliesaz.graffitixr.design.R.string.msg_locked_mode
+                ), long = false)
                 editorViewModel.onLockedFeedbackShown()
             }
         }
@@ -925,7 +939,7 @@ fun MainScreen(
                     .drawWithContent {
                         val h = if (uiState.editorMode == EditorMode.OVERLAY) gyroHomography.value else null
                         // Overlay's curtain: the band it covers is left undrawn, as AR's shader discards it.
-                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY || (uiState.editorMode == EditorMode.TRACE && isTouchLocked)) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
+                        val curtain = if (uiState.editorMode == EditorMode.OVERLAY) uiState.paintCurtain else com.hereliesaz.graffitixr.common.gesture.Curtain.NONE
                         fun drawMasked() {
                             if (curtain.isNone) { drawContent(); return }
                             val f = curtain.fraction.coerceIn(0f, 1f)
@@ -1056,6 +1070,15 @@ fun MainScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(
+                        // The curtain is pulled from a side edge, which is also the system Back swipe.
+                        // Android honours at most 200 dp of exclusion per edge.
+                        if (hasCurtainGesture(uiState.editorMode, if (isPaintStage) com.hereliesaz.graffitixr.common.model.Stage.PAINT else null)) {
+                            Modifier
+                                .systemGestureExclusion { it.edgeRect(edgeWidthPx, edgeHeightPx, left = true) }
+                                .systemGestureExclusion { it.edgeRect(edgeWidthPx, edgeHeightPx, left = false) }
+                        } else Modifier
+                    )
                     .pointerInput(isOverlayMode, isTouchLocked) {
                         // Overlay: a drag that starts at a screen edge pulls the curtain along that axis, as in Paint. A
                         // touch anywhere else is left alone, so the design still moves under the finger.
@@ -1398,3 +1421,48 @@ private fun KeepTorch(controller: androidx.camera.view.LifecycleCameraController
 
 private const val TORCH_RETRIES = 10
 private const val TORCH_RETRY_MS = 300L
+
+/** The middle 200 dp of a side edge, 24 dp deep (the curtain's edge zone), taken from the Back swipe. */
+private fun androidx.compose.ui.layout.LayoutCoordinates.edgeRect(width: Float, height: Float, left: Boolean): androidx.compose.ui.geometry.Rect {
+    val w = size.width.toFloat()
+    val h = size.height.toFloat()
+    val top = ((h - height) / 2f).coerceAtLeast(0f)
+    return androidx.compose.ui.geometry.Rect(
+        left = if (left) 0f else w - width, top = top,
+        right = if (left) width else w, bottom = (top + height).coerceAtMost(h),
+    )
+}
+
+/** Squares across the design's shorter side. */
+private const val GRID_CELLS = 4
+
+/**
+ * Where the grid's lines fall along a side [length] pixels long, for square cells [cell] pixels wide:
+ * from one edge to the other, the last cell being whatever remains.
+ */
+internal fun gridLines(length: Int, cell: Float): List<Float> {
+    if (length <= 0 || cell <= 0f) return emptyList()
+    val inner = generateSequence(cell) { it + cell }.takeWhile { it < length - cell * 0.01f }.toList()
+    return listOf(0f) + inner + length.toFloat()
+}
+
+/**
+ * The classic scaling grid: equal squares over the whole design, scaling with it on the wall. White on a
+ * black edge, so it reads over any picture. A copy; the design itself, and what tracking and progress
+ * are registered from, are left alone.
+ */
+private fun AndroidBitmap.withDesignGrid(show: Boolean): AndroidBitmap {
+    if (!show || width < GRID_CELLS || height < GRID_CELLS) return this
+    val out = copy(AndroidBitmap.Config.ARGB_8888, true)
+    val canvas = android.graphics.Canvas(out)
+    val cell = minOf(width, height) / GRID_CELLS.toFloat()
+    val line = (minOf(width, height) / 300f).coerceAtLeast(1f)
+    val paint = android.graphics.Paint()
+    for ((color, stroke) in listOf(android.graphics.Color.BLACK to line * 3f, android.graphics.Color.WHITE to line)) {
+        paint.color = color
+        paint.strokeWidth = stroke
+        for (x in gridLines(width, cell)) canvas.drawLine(x, 0f, x, height.toFloat(), paint)
+        for (y in gridLines(height, cell)) canvas.drawLine(0f, y, width.toFloat(), y, paint)
+    }
+    return out
+}

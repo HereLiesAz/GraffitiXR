@@ -28,7 +28,7 @@ data class StageLabels(val picture: String, val place: String, val paint: String
 }
 
 /**
- * Picture / Place / Paint in a glass pill: 44dp tall, 36dp inner buttons. A stage that cannot be entered
+ * Picture / Place / Paint in a glass pill: [LocalControlHeight] tall, inner buttons 8dp less. A stage that cannot be entered
  * ([enabled] false) is not shown; the selected stage always is. [onRefuse] is kept for callers and unused.
  * [state] is the control's convey state (caller-owned), e.g. Blocked/Refused while explaining a refusal.
  */
@@ -44,7 +44,7 @@ fun StageSwitch(
 ) {
     Box(
         modifier = modifier
-            .height(StageSwitchHeight)
+            .height(LocalControlHeight.current)
             .background(BrandColors.Glass)
             .border(1.5.dp, BrandColors.Accent)
             .padding(StageSwitchInset),
@@ -58,7 +58,7 @@ fun StageSwitch(
             state = state,
         ) { stage, isSelected ->
             Box(
-                modifier = Modifier.height(StageSwitchButtonHeight).padding(horizontal = 14.dp),
+                modifier = Modifier.height(LocalControlHeight.current - StageSwitchInset * 2).padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -71,6 +71,4 @@ fun StageSwitch(
     }
 }
 
-internal val StageSwitchHeight = GxrConvey.ControlHeight
-internal val StageSwitchButtonHeight = 36.dp
 private val StageSwitchInset = 4.dp

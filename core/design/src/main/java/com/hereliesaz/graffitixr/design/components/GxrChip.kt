@@ -3,6 +3,9 @@ package com.hereliesaz.graffitixr.design.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.design.convey.LocalControlHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.ui.Alignment
@@ -28,12 +31,15 @@ fun GxrChip(
     label: @Composable () -> Unit,
 ) {
     val colors = GxrConvey.chipColors
+    val height = LocalControlHeight.current
     ConveyChip(
         // ConveyChip draws at its label's natural height, so the label's text style set the chip's height.
         // The label carries the one shared height instead: a fixed minimum, content centred, one text style.
         label = {
             Box(
-                Modifier.heightIn(min = GxrConvey.ControlHeight - ConveySize.Small * 2),
+                // Taller controls (a gloved thumb while painting) are widened too: icon buttons grow both ways.
+                Modifier.heightIn(min = height - ConveySize.Small * 2)
+                    .widthIn(min = if (height > GxrConvey.ControlHeight) height - ConveySize.Small * 2 else 0.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 ProvideTextStyle(MaterialTheme.typography.labelLarge, label)

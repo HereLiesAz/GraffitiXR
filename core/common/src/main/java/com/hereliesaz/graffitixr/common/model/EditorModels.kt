@@ -304,6 +304,13 @@ data class EditorUiState(
     // not an oversight.
     val showFeaturePoints: Boolean = false,  // ARCore sparse feature dots (tracker landmarks)
     val showPlaneGrids: Boolean = true,      // detected planes as metric grids
+    /** Paint's "Grid": equal squares drawn over the design, for checking proportions against the wall. */
+    val showDesignGrid: Boolean = false,
+    /**
+     * The AR placement as last locked to the wall, so one knocked loose can be put back even after Undo
+     * has nothing left. Runtime only.
+     */
+    val lastLockedPlacement: ModeAdjustment? = null,
     val showPoints: Boolean = true,          // accumulated sparse point cloud
     val canvasBackground: Color = Color.Black,
     // Per-mode whole-design adjustments (transform + tone). Applied to the composited design in

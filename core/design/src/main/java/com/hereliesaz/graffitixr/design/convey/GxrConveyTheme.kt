@@ -87,6 +87,8 @@ object GxrConvey {
 
     /** The one height of every text control (chip, button, stage switch). Icon buttons have no box. */
     val ControlHeight = 44.dp
+    /** The same controls on the Paint and frozen bars, worked with a gloved or painted thumb. */
+    val GloveControlHeight = 56.dp
     val ControlShape = ConveyShapeSet.Rectangle.control
 
     /** Bone number on a raised ink disc, accent outline, dot and line. */
@@ -116,3 +118,6 @@ object GxrConvey {
 /** Outlines a convey chip or card in the accent, in the same shape convey draws it. */
 fun Modifier.gxrOutline(): Modifier =
     border(GxrConvey.OutlineWidth, BrandColors.Accent, GxrConvey.ControlShape)
+
+/** The height controls are drawn at: [GxrConvey.ControlHeight], or the glove height while painting. */
+val LocalControlHeight = androidx.compose.runtime.staticCompositionLocalOf { GxrConvey.ControlHeight }

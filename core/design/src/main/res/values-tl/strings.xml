@@ -53,7 +53,7 @@
     <string name="nav_help_info">I-tap ang anumang button habang aktibo ang Help para makita kung ano ang ginagawa nito.</string>
     <string name="nav_light">Liwanag</string>
     <string name="nav_light_info">I-toggle ang flashlight ng device upang maipaliwanag ang iyong dingding habang nagtatrabaho sa mahinang ilaw.</string>
-    <string name="nav_lock_info">I-pin ang design para hindi ito gumalaw kapag nag-pinch o nag-drag. I-tap muli ang I-freeze para bitawan ito.</string>
+    <string name="nav_lock_info">I-pin ang design para hindi ito gumalaw kapag nag-pinch o nag-drag. I-tap muli ang I-lock para bitawan ito.</string>
     <string name="nav_size">Sukat</string>
     <string name="nav_color">Kulay</string>
     <string name="nav_kern">Kern</string>
@@ -73,7 +73,7 @@
     <string name="flatten_all">Patag Lahat</string>
     <string name="delete">Tanggalin</string>
     <string name="new_project_name">Bagong Proyekto</string>
-    <string name="lock_button">I-freeze</string>
+    <string name="lock_button">I-lock</string>
     <string name="freeze_button">I-freeze</string>
     <string name="wall_source_title">Piliin ang Wall Photo</string>
     <string name="wall_source_text">Paano mo gustong itakda ang background wall?</string>
@@ -85,7 +85,7 @@
     <string name="camera_permission_required">Kinakailangan ang pahintulot sa camera para sa AR mode.</string>
     <string name="open_settings">Buksan ang Mga Setting</string>
     <string name="doodle_creation_title">GUHIT-GUHIT</string>
-    <string name="doodle_creation_text">Ang iyong Guhit-guhit ay ilang malalaking marka na ipinipinta mo sa surface para mahanap ulit ito ng app. Ipinta ang mga ito, saka kunan ng litrato ang surface gamit ang capture button.</string>
+    <string name="doodle_creation_text">Ang iyong Guhit-guhit ay ilang malalaking marka na ipinipinta mo sa surface para mahanap ulit ito ng app. Ipinta ang mga ito, itutok ang camera, saka bilugan sa screen.</string>
     <string name="cancel">Kanselahin</string>
     <string name="diag_copied">KINOPYA ✓</string>
     <string name="diag_title">DEPTH DIAG (i-tap para kopyahin)</string>
@@ -289,40 +289,10 @@
     <string name="settings_reset_tutorials_value">Ipakita muli ang mga unang gabay</string>
     <string name="settings_scan_mode_voxel_hash">Voxel Hash</string>
     <string name="settings_scan_mode_surface_mesh">Surface Mesh</string>
-    <string-array name="onboarding_trace">
-        <item>Ito ang Bakas mode.</item>
-        <item>Pindutin ang \'Bukas\' para idagdag ang iyong disenyo. Kapag nailagay na ito, pisilin at i-drag sa canvas para i-resize at ilagay ito.</item>
-        <item>Kapag nasa tamang lugar at anyo na ito, pindutin ang Freeze button para gawing light box ang iyong telepono para sa pagbabakas sa papel.</item>
-        <item>Inirerekomenda naming gamitin ang Bakas mode o Mockup mode para sa pag-edit.</item>
-        <item>Sa ganoong paraan, handa na ang iyong mga imahe at makakapag-focus ang iyong telepono sa augmented reality kapag pinindot mo ang AR button.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR — ipinoproject ang iyong design sa totoong surface at pinapanatili ito roon habang gumagalaw ka.</item>
-        <item>Ipinta ang iyong Guhit-guhit: ilang malalaki at matapang na marka sa surface, magkakalayo, at hindi pare-pareho ang hugis.</item>
-        <item>I-tap ang Guhit-guhit at kunan ng litrato ang mga marka. Ila-lock ng app ang iyong design sa mga ito.</item>
-        <item>I-tap ang \'Bukas\' para idagdag ang iyong design — lalabas ito sa surface, hawak sa puwesto ng iyong Guhit-guhit.</item>
-        <item>Tip — walang masusundan sa isang plain na surface nang mag-isa. Iyan ang silbi ng iyong Guhit-guhit: matatapang na marka na litaw sa surface.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Live Overlay — lumulutang ang iyong disenyo sa ibabaw ng live camera feed, walang kailangang i-scan na ibabaw.</item>
-        <item>Pindutin ang \'Bukas\' para idagdag ang iyong disenyo — pumili ng larawan at lalabas ito rito, lumulutang sa ibabaw ng live camera feed.</item>
-        <item>Pisilin para i-resize, i-drag para muling ilagay. Nananatiling nakapirmi sa iyong screen ang overlay — umatras para makita kung paano ito bumagay sa pader.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Hindi sinusuportahan ng device na ito ang ARCore, kaya gumagamit ang AR mode ng hiwalay na pagsubaybay sa pader.</item>
         <item>Sa AR mode, kukuha ka muna ng larawan ng may-texture na bahagi ng pader at ime-markahan ang apat na sulok nito. Pagkatapos, ila-lock ng pagsubaybay ang sarili sa target na iyon.</item>
-        <item>Gumagana gaya ng dati ang Bakas, Mockup at Overlay. I-tap para isara.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Photo Mockup — i-preview ang iyong disenyo sa isang larawan bago ka pa man humawak ng spray can.</item>
-        <item>Pindutin ang \'Pader\' para pumili o kumuha ng larawan ng iyong ibabaw. Gawin muna ito!</item>
-        <item>Pindutin ang \'Bukas\' para ilagay ang iyong disenyo sa ibabaw ng larawan ng pader. Pisilin at i-drag para i-resize at i-position ito.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Ito ang Disenyo — ang iyong workspace. Anumang gawin mo rito ay dadalhin sa bawat ibang mode.</item>
-        <item>Pindutin ang \'Bukas\' para idagdag ang iyong disenyo — pumili ng larawan mula sa iyong gallery at ito ay lalapag dito bilang iyong obra.</item>
-        <item>Gamitin ang mga tool ng I-edit para ayusin, baliktarin, lagyan ng balangkas, o ihiwalay ito. Pisilin at i-drag sa canvas para i-resize at ilagay ito.</item>
-        <item>Kapag tama na ang itsura nito, piliin kung paano ito gagamitin: \'Bakas\' para gawing light box ang iyong telepono, \'Mockup\' para i-preview sa isang larawan, o \'AR\' para i-projekta ito sa isang pader.</item>
+        <item>Gumagana gaya ng dati ang Bakas at Mockup. Kung hindi makasubaybay ang AR, ipapatong ang design sa camera. I-tap para isara.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
@@ -413,10 +383,6 @@
     <string name="doodle_cd_detected_marks">Mga natukoy na marka</string>
     <string name="doodle_cd_confirm">Kumpirmahin</string>
     <string name="doodle_cd_unwarp_base">Nakuhang larawan ng pader na may mga hawakan sa sulok</string>
-    <string name="guidance_open_via_design_overlay">I-tap ang \'Disenyo\' sa rail, pagkatapos ang \'Bukas\', para idagdag ang iyong disenyo — pumili ng larawan at lalabas ito rito, lumulutang sa ibabaw ng live na tanaw ng camera.</string>
-    <string name="guidance_open_via_design_mockup">I-tap ang \'Disenyo\' sa rail, pagkatapos ang \'Bukas\', para ilagay ang iyong disenyo sa ibabaw ng larawan ng pader. I-pinch at i-drag para itakda ang laki at posisyon nito.</string>
-    <string name="guidance_open_via_design_trace">I-tap ang \'Disenyo\' sa rail, pagkatapos ang \'Bukas\', para idagdag ang iyong disenyo. Kapag nailagay na, mag-pinch at mag-drag sa canvas para itakda ang laki at lugar nito.</string>
-    <string name="guidance_open_via_design_ar">I-tap ang \'Disenyo\' sa rail, pagkatapos ang \'Bukas\', para idagdag ang iyong disenyo — ipo-project ito sa pader gamit ang anchor na katatakda mo lang.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Hindi maibabahagi sa host ang pagbabagong iyon — mananatili ito sa device na ito</string>
     <string name="ar_feedback_host_edit_too_large">Masyadong malaki ang pagbabagong iyon para maibahagi; luma na ang nakikita ng iyong bisita</string>
@@ -427,7 +393,7 @@
     <string name="ar_feedback_doodle_not_ready">Hindi pa handa ang Guhit-guhit — panatilihin ito sa view at subukan muli ang \"I-host\"</string>
     <string name="ar_feedback_package_failed">Hindi ma-package ang proyektong ito para ibahagi — subukan munang i-save ito</string>
     <string name="ar_feedback_host_failed">Hindi masimulan ang pagbabahagi: %1$s</string>
-    <string name="ar_feedback_host_too_large">Masyadong malaki ang proyektong ito para ibahagi sa Link (%1$d MB; ang limitasyon ay %2$d MB). I-export ito para maibahagi.</string>
+    <string name="ar_feedback_host_too_large">Masyadong malaki ang proyektong ito para ibahagi sa Link (%1$d MB; ang limitasyon ay %2$d MB). Gamitin ang Mga Tool &gt; Proyekto &gt; Ibahagi ang proyekto.</string>
     <string name="ar_feedback_join_load_failed">Hindi ma-load ang proyekto ng host — natapos ang session.</string>
     <string name="ar_feedback_join_no_geometry">Hindi nagbigay ang host ng geometry na maaaring pagtugmaan ng ARCore.</string>
     <string name="ar_feedback_join_failed">Hindi nakasali: %1$s</string>
@@ -555,7 +521,7 @@
     <string name="msg_share_failed">Hindi maihanda ang project para i-share. Subukan ulit.</string>
     <string name="msg_export_failed">Nabigo ang pag-export. Subukan ulit.</string>
     <string name="status_preparing_tracking">Inihahanda ang AR…</string>
-    <string name="msg_locked">Naka-freeze. I-tap muli ang I-freeze para galawin ito.</string>
+    <string name="msg_locked">Naka-lock. I-tap ang Ilagay para galawin ito.</string>
     <string name="msg_export_timeout">Nag-time out ang pag-export. Subukan ulit.</string>
     <string name="msg_project_save_failed">Hindi ma-save ang project. Subukan ulit.</string>
     <string name="coop_none_title">Walang nahanap na session</string>
@@ -605,4 +571,71 @@
     <string name="google_privacy_policy">Patakaran sa Privacy ng Google</string>
     <string name="app_privacy_policy">Patakaran sa privacy ng GraffitiXR</string>
     <string name="shared_project_imported">Na-import ang proyekto. Buksan ito mula sa Library.</string>
+    <string name="nav_share">Ibahagi ang proyekto</string>
+    <string name="nav_sunlight">Sikat ng araw</string>
+    <string name="msg_locked_mode">Naka-lock. I-tap muli ang I-lock para galawin ito.</string>
+    <string name="back_again_hint">Pindutin muli ang Back para sa Library</string>
+    <string name="paint_unlock_again">I-tap muli ang Ilagay para galawin ang design</string>
+    <string name="place_restore_lock">Huling puwesto</string>
+    <string name="place_width">Lapad %1$s</string>
+    <string name="place_width_title">Lapad sa pader (%1$s)</string>
+    <string name="place_width_set">Itakda</string>
+    <string name="lib_app_description">Isipin. Ilagay. Ipinta.</string>
+    <string name="lib_no_projects_hint">I-tap ang Bago, o mag-import ng isa.</string>
+    <string name="settings_help_language">Ang wikang ginagamit ng app.</string>
+    <string name="settings_help_hand">Inilalagay ang mga pangunahing kontrol sa panig ng gamit mong kamay para abot ng hinlalaki.</string>
+    <string name="settings_help_units">Kung metro o talampakan ang ipapakitang distansya.</string>
+    <string name="settings_help_canvas">Ang kulay sa likod ng larawan kapag hindi nakikita ang camera.</string>
+    <string name="settings_help_tutorials">Ipinapakita muli ang mga panimulang gabay.</string>
+    <string name="settings_help_arcore">Sinusubaybayan ang pader gamit ang ARCore ng Google kung suportado. Kapag naka-off, sariling tracker ng app ang gamit.</string>
+    <string name="settings_help_glow_color">Ang kulay ng liwanag na nagpapakita kung aling bahagi ng pader ang natakpan mo na.</string>
+    <string name="settings_help_glow_intensity">Gaano kalakas ang liwanag.</string>
+    <string name="settings_help_adaptive">Pinababagal ang mabigat na tracking habang hindi gumagalaw ang telepono at naka-lock ang larawan, at binibilisan pagkilos mo.</string>
+    <string name="settings_help_crash_token">Ang susi sa pagpapadala ng crash report. Nananatili ito sa device.</string>
+    <string name="settings_help_camera_access">Kailangan ng app ang camera para makita ang pader. I-tap para baguhin sa system settings.</string>
+    <string name="settings_help_arcore_depth">Hinahayaan ang ARCore na tantiyahin ang lalim gamit lang ang camera para mas madaling makahanap ng surface. I-off kung nanginginig ang tracking.</string>
+    <string name="settings_help_mono">Tinatantiya ang lalim gamit ang maliit na modelo sa device kapag walang ARCore. Pinalilinaw ang mapa ng pader.</string>
+    <string name="settings_help_ambient">Humihingi ng mabagal na pag-ikot ng tingin sa silid bago maglagay, para mas maraming makakapitan ang tracking.</string>
+    <string name="settings_help_change">Hinuhusgahan din ang progreso ayon sa nagbago mula sa litrato ng malinis na pader.</string>
+    <string name="settings_help_cv">Iginuguhit sa design sa AR ang hinahanap ng computer vision.</string>
+    <string name="settings_help_fps">Ilang frame kada segundo ang ibinibigay ng camera. Mas mabilis ay mas makinis at mas mainit.</string>
+    <string name="settings_help_speed">Inoorasan ang bawat modelong SuperPoint sa teleponong ito. Nasa log ang resulta.</string>
+    <string name="settings_help_a_distance">Ilang antas ng zoom ang saklaw ng dagdag na tanaw, palapit nang palapit.</string>
+    <string name="settings_help_a_long">Ilang linya ang mula tuktok ng kalahating bola hanggang gilid. Mas maraming linya, mas maraming direksyon.</string>
+    <string name="settings_help_a_lat">Ilang singsing ang humahati sa kalahating bola. Mas maraming singsing, mas maraming taas.</string>
+    <string name="settings_help_a_roll">Ilang pihit ng telepono sinusubukan ang bawat tanaw, pantay mula patayo.</string>
+    <string name="settings_help_a_battery">Gaano bumababa ang dami ng tanaw habang nauubos ang baterya.</string>
+    <string name="settings_help_a_heat">Gaano bumababa ang dami ng tanaw habang umiinit ang telepono.</string>
+    <string name="settings_help_a_compute">Gaano bumababa ang dami ng tanaw kapag abala ang telepono.</string>
+    <string name="settings_help_diag">Ipinapakita ang mga numero ng tracking sa camera at nagse-save ng screenshot para sa pag-troubleshoot.</string>
+    <string name="settings_help_l_feat">Mga tuldok kung saan sapat ang detalyeng nakikita ng ARCore.</string>
+    <string name="settings_help_l_plane">Mga grid sa mga patag na surface na nahanap ng ARCore.</string>
+    <string name="settings_help_l_points">Ang ulap ng mga punto mula sa nakita ng camera.</string>
+    <string name="settings_canvas_grey_1">Halos itim</string>
+    <string name="settings_canvas_grey_2">Madilim na abo</string>
+    <string name="settings_canvas_grey_3">Katamtamang abo</string>
+    <string name="settings_canvas_grey_4">Mapusyaw na abo</string>
+    <string name="settings_canvas_checkerboard">Abong checkerboard</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Kahel</string>
+    <string name="settings_glow_color_violet">Lila</string>
+    <string name="settings_glow_color_periwinkle">Periwinkle</string>
+    <string name="ar_hud_cloud_more_angles">Sine-save sa cloud ang mga gilid: tingnan ang pader mula sa ilan pang anggulo.</string>
+    <string name="doodle_circle_or_edges_hint">Bilugan ang Guhit-guhit, o markahan sa surface ang</string>
+    <string name="doodle_circle_empty_hint">Walang marka sa loob ng bilog. Gagamitin ang buong litrato.</string>
+    <string name="wall_photo_clean_title">Gamitin din bilang litrato ng blankong pader?</string>
+    <string name="wall_photo_clean_text">Ikinukumpara ng pagsusuri ng napinturahan ang pader sa litrato ng hubad na pader. Maaaring ang litratong ito ang batayan sa susunod na pagbukas ng proyekto. Hindi ito kinunan sa AR view, kaya maaaring hindi eksakto.</string>
+    <string name="wall_photo_clean_yes">Gamitin</string>
+    <string name="wall_photo_clean_no">Hindi muna</string>
+    <string name="stage_place_on_wall">Ilagay sa pader</string>
+    <string name="stage_show_whole_picture">Ipakita ang buong larawan</string>
+    <string name="place_existing_title">Gamitin ang nakatakda na?</string>
+    <string name="place_existing_doodle">Isang Guhit-guhit na may %1$d punto:</string>
+    <string name="place_existing_edges">Ang mga gilid ng surface:</string>
+    <string name="place_existing_both">Isang Guhit-guhit na may %1$d punto at ang mga gilid ng surface:</string>
+    <string name="place_existing_text">%1$s nakatakda na para sa pader na ito. Gamitin, o kunan muli.</string>
+    <string name="place_existing_use">Gamitin</string>
+    <string name="place_existing_redo">Kunan muli</string>
+    <string name="place_progress">%1$s naitakda na. Nananatili ang iyong puwesto.</string>
+    <string name="delete_hold_hint">Pindutin nang matagal ang \u2715 para burahin</string>
 </resources>

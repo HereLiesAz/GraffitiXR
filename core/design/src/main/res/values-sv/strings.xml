@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Fäster designen så att nyp och drag inte flyttar den. Tryck på Frysa igen för att släppa den.</string>
+    <string name="nav_lock_info">Fäster designen så att nyp och drag inte flyttar den. Tryck på Lås igen för att släppa den.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Radera</string>
     <string name="new_project_name">Nytt projekt</string>
 
-    <string name="lock_button">Frysa</string>
+    <string name="lock_button">Lås</string>
 
     <string name="freeze_button">Frysa</string>
 
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">KRUMELUR</string>
 
-    <string name="doodle_creation_text">Din Krumelur är några stora märken du målar på ytan så att appen kan hitta den igen. Måla dem och fotografera sedan ytan med fotoknappen.</string>
+    <string name="doodle_creation_text">Din Krumelur är några stora märken du målar på ytan så att appen kan hitta den igen. Måla dem, rikta kameran mot dem och ringa in dem på skärmen.</string>
 
     <string name="cancel">Avbryt</string>
 
@@ -579,40 +579,10 @@
     <string name="settings_scan_mode_cloud_offset">Molnförskjutning</string>
     <string name="settings_reset_tutorials_label">Återställ handledningar</string>
     <string name="settings_reset_tutorials_value">Visa introduktionsguiderna igen</string>
-    <string-array name="onboarding_trace">
-        <item>Det här är Spåra-läget.</item>
-        <item>Tryck på \"Öppna\" för att lägga till din design. När den är tillagd kan du nypa och dra på duken för att skala och placera den.</item>
-        <item>När den är där och som du vill ha den, tryck på Frys-knappen för att göra din telefon till ett ljusbord för att spåra på papper.</item>
-        <item>Vi rekommenderar att du använder antingen Spåra-läget eller Mockup-läget för redigering.</item>
-        <item>På så sätt är din bildmaterial redo, och din telefon kan fokusera på förstärkt verklighet när du trycker på AR-knappen.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR – projicerar din design på den riktiga ytan och håller den kvar medan du rör dig.</item>
-        <item>Måla din Krumelur: några stora, tydliga märken på ytan, utspridda och inte alla med samma form.</item>
-        <item>Tryck på Krumelur och fotografera märkena. Appen låser din design till dem.</item>
-        <item>Tryck på ”Öppna” för att lägga till din design – den visas på ytan, hållen på plats av din Krumelur.</item>
-        <item>Tips – en slät yta har inget att följa på egen hand. Det är vad din Krumelur är till för: tydliga märken som sticker ut från ytan.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Live-täckning — din design svävar över den direktsända kamerabilden, utan att behöva skanna någon yta.</item>
-        <item>Tryck på \"Öppna\" för att lägga till din design — välj ett foto så visas det här, svävande över den direktsända kamerabilden.</item>
-        <item>Nyp för att skala, dra för att flytta. Täckningen förblir fast på din skärm — kliv bakåt för att se hur den passar väggen.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Den här enheten stöder inte ARCore, så AR-läget använder i stället fristående väggspårning.</item>
         <item>I AR-läget fångar du först ett foto av en strukturerad del av väggen och markerar dess fyra hörn. Spårningen låser sedan fast vid det målet.</item>
-        <item>Spåra, Mockup och Täcka över fungerar som vanligt. Tryck för att stänga.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Foto-mockup — förhandsgranska din design på ett foto innan du ens tar fram en sprayburk.</item>
-        <item>Tryck på \"Vägg\" för att välja eller ta ett foto av din yta. Gör det här först!</item>
-        <item>Tryck på \"Öppna\" för att lägga din design ovanpå väggfotot. Nyp och dra för att skala och placera den.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Det här är Design — din arbetsyta. Allt du bygger här förs vidare till alla andra lägen.</item>
-        <item>Tryck på \"Öppna\" för att lägga till din design — välj ett foto från ditt galleri, och det hamnar här som ditt konstverk.</item>
-        <item>Använd Redigera-verktygen för att justera, invertera, konturera eller isolera den. Nyp och dra på duken för att skala och placera den.</item>
-        <item>När det ser rätt ut, välj hur du vill använda det: \"Spåra\" för att göra din telefon till ett ljusbord, \"Mockup\" för att förhandsgranska på ett foto, eller \"AR\" för att projicera det på en vägg.</item>
+        <item>Spåra och Mockup fungerar som vanligt. Om AR inte kan spåra läggs designen över kameran. Tryck för att stänga.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
@@ -703,10 +673,6 @@
     <string name="doodle_cd_detected_marks">Upptäckta markeringar</string>
     <string name="doodle_cd_confirm">Bekräfta</string>
     <string name="doodle_cd_unwarp_base">Fångat väggfoto med hörnhandtag</string>
-    <string name="guidance_open_via_design_overlay">Tryck på ”Design” i fältet och sedan på ”Öppna” för att lägga till din design – välj ett foto så visas det här, svävande över kameravyn.</string>
-    <string name="guidance_open_via_design_mockup">Tryck på ”Design” i fältet och sedan på ”Öppna” för att lägga din design ovanpå väggfotot. Nyp och dra för att ändra storlek och läge.</string>
-    <string name="guidance_open_via_design_trace">Tryck på ”Design” i fältet och sedan på ”Öppna” för att lägga till din design. När den är på plats nyper och drar du på duken för att ändra storlek och placera den.</string>
-    <string name="guidance_open_via_design_ar">Tryck på ”Design” i fältet och sedan på ”Öppna” för att lägga till din design – den projiceras på väggen med ankaret du just satte.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Ändringen kan inte delas med värden – den stannar på den här enheten</string>
     <string name="ar_feedback_host_edit_too_large">Ändringen var för stor för att delas; gästens vy är inaktuell</string>
@@ -717,7 +683,7 @@
     <string name="ar_feedback_doodle_not_ready">Krumeluren är inte klar än — håll den i bild och försök med ”Vara värd” igen</string>
     <string name="ar_feedback_package_failed">Det gick inte att paketera projektet för delning – försök spara det först</string>
     <string name="ar_feedback_host_failed">Det gick inte att starta delningen: %1$s</string>
-    <string name="ar_feedback_host_too_large">Projektet är för stort för att delas via Link (%1$d MB; gränsen är %2$d MB). Exportera det för att dela det.</string>
+    <string name="ar_feedback_host_too_large">Projektet är för stort för att delas via Link (%1$d MB; gränsen är %2$d MB). Använd Verktyg &gt; Projekt &gt; Dela projekt.</string>
     <string name="ar_feedback_join_load_failed">Det gick inte att läsa in värdens projekt – sessionen avslutades.</string>
     <string name="ar_feedback_join_no_geometry">Värden angav ingen geometri som ARCore kan justera mot.</string>
     <string name="ar_feedback_join_failed">Det gick inte att ansluta: %1$s</string>
@@ -845,7 +811,7 @@
     <string name="msg_share_failed">Kunde inte förbereda projektet för delning. Försök igen.</string>
     <string name="msg_export_failed">Exporten misslyckades. Försök igen.</string>
     <string name="status_preparing_tracking">Förbereder AR…</string>
-    <string name="msg_locked">Fruset. Tryck på Frysa igen för att flytta den.</string>
+    <string name="msg_locked">Låst. Tryck på Placera för att flytta den.</string>
     <string name="msg_export_timeout">Exporten tog för lång tid. Försök igen.</string>
     <string name="msg_project_save_failed">Kunde inte spara projektet. Försök igen.</string>
     <string name="coop_none_title">Inga sessioner hittades</string>
@@ -895,4 +861,71 @@
     <string name="google_privacy_policy">Googles integritetspolicy</string>
     <string name="app_privacy_policy">Integritetspolicyn för GraffitiXR</string>
     <string name="shared_project_imported">Projektet har importerats. Öppna det från biblioteket.</string>
+    <string name="nav_share">Dela projekt</string>
+    <string name="nav_sunlight">Solljus</string>
+    <string name="msg_locked_mode">Låst. Tryck på Lås igen för att flytta den.</string>
+    <string name="back_again_hint">Tryck på Tillbaka igen för Biblioteket</string>
+    <string name="paint_unlock_again">Tryck på Placera igen för att flytta designen</string>
+    <string name="place_restore_lock">Förra läget</string>
+    <string name="place_width">Bredd %1$s</string>
+    <string name="place_width_title">Bredd på väggen (%1$s)</string>
+    <string name="place_width_set">Ange</string>
+    <string name="lib_app_description">Tänk ut det. Placera det. Måla det.</string>
+    <string name="lib_no_projects_hint">Tryck på Ny eller importera ett.</string>
+    <string name="settings_help_language">Språket som appen visas på.</string>
+    <string name="settings_help_hand">Lägger huvudreglagen på samma sida som din starka hand, inom räckhåll för tummen.</string>
+    <string name="settings_help_units">Om avstånd visas i meter eller fot.</string>
+    <string name="settings_help_canvas">Färgen bakom bilden när kameran inte visas.</string>
+    <string name="settings_help_tutorials">Visar introduktionsguiderna igen.</string>
+    <string name="settings_help_arcore">Spårar väggen med Googles ARCore om telefonen stöder det. Av använder appens egen spårning.</string>
+    <string name="settings_help_glow_color">Färgen på skenet som visar vilka delar av väggen du har täckt.</string>
+    <string name="settings_help_glow_intensity">Hur starkt skenet är.</string>
+    <string name="settings_help_adaptive">Drar ned det tunga spårningsarbetet medan telefonen hålls stilla med bilden låst, och ökar det när du rör dig.</string>
+    <string name="settings_help_crash_token">Nyckeln för att skicka kraschrapporter. Den stannar på enheten.</string>
+    <string name="settings_help_camera_access">Appen behöver kameran för att se väggen. Tryck för att ändra det i systeminställningarna.</string>
+    <string name="settings_help_arcore_depth">Låter ARCore uppskatta djup med bara kameran så att den lättare hittar ytor. Stäng av om spårningen skakar.</string>
+    <string name="settings_help_mono">Uppskattar djup med en liten modell på enheten när ARCore inte används. Kartan över väggen blir skarpare.</string>
+    <string name="settings_help_ambient">Ber om en långsam svepning genom rummet innan du placerar något, så att spårningen får mer att hålla i.</string>
+    <string name="settings_help_change">Bedömer även framstegen efter vad som ändrats sedan bilden av den rena väggen.</string>
+    <string name="settings_help_cv">Ritar över designen i AR vad datorseendet letar efter.</string>
+    <string name="settings_help_fps">Hur många bilder per sekund kameran ger spårningen. Snabbare är jämnare och varmare.</string>
+    <string name="settings_help_speed">Tar tid på varje SuperPoint-modell på telefonen. Resultaten hamnar i loggen.</string>
+    <string name="settings_help_a_distance">Hur många zoomsteg de extra vyerna täcker, allt närmare.</string>
+    <string name="settings_help_a_long">Hur många linjer som går från halvsfärens topp till kanten. Fler linjer ger vyer från fler riktningar.</string>
+    <string name="settings_help_a_lat">Hur många ringar som skär halvsfären. Fler ringar ger vyer från fler höjder.</string>
+    <string name="settings_help_a_roll">Med hur många vridningar av telefonen varje vy provas, jämnt fördelade från upprätt.</string>
+    <string name="settings_help_a_battery">Hur mycket antalet vyer minskar när batteriet tar slut.</string>
+    <string name="settings_help_a_heat">Hur mycket antalet vyer minskar när telefonen blir varm.</string>
+    <string name="settings_help_a_compute">Hur mycket antalet vyer minskar när telefonen är upptagen.</string>
+    <string name="settings_help_diag">Visar spårningssiffror över kameran och sparar skärmbilder för felsökning.</string>
+    <string name="settings_help_l_feat">Punkter där ARCore ser nog med detaljer för att spåra.</string>
+    <string name="settings_help_l_plane">Rutnät över de plana ytor ARCore har hittat.</string>
+    <string name="settings_help_l_points">Punktmolnet byggt av det kameran har sett.</string>
+    <string name="settings_canvas_grey_1">Nästan svart</string>
+    <string name="settings_canvas_grey_2">Mörkgrå</string>
+    <string name="settings_canvas_grey_3">Mellangrå</string>
+    <string name="settings_canvas_grey_4">Ljusgrå</string>
+    <string name="settings_canvas_checkerboard">Grått schackmönster</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Orange</string>
+    <string name="settings_glow_color_violet">Violett</string>
+    <string name="settings_glow_color_periwinkle">Vintergrönsblå</string>
+    <string name="ar_hud_cloud_more_angles">Sparar kanterna i molnet: titta på väggen från några fler vinklar.</string>
+    <string name="doodle_circle_or_edges_hint">Ringa in din Krumelur, eller markera på ytan</string>
+    <string name="doodle_circle_empty_hint">Inga märken inne i ringen. Hela fotot används.</string>
+    <string name="wall_photo_clean_title">Använda även som foto av den tomma väggen?</string>
+    <string name="wall_photo_clean_text">Kontrollen av målad yta jämför väggen med ett foto av den bara väggen. Det här fotot kan bli den referensen nästa gång projektet öppnas. Det togs inte genom AR-vyn, så jämförelsen kan bli inexakt.</string>
+    <string name="wall_photo_clean_yes">Använd det</string>
+    <string name="wall_photo_clean_no">Inte nu</string>
+    <string name="stage_place_on_wall">Sätt på väggen</string>
+    <string name="stage_show_whole_picture">Visa hela bilden</string>
+    <string name="place_existing_title">Använda det som redan är angivet?</string>
+    <string name="place_existing_doodle">En Krumelur med %1$d punkter är</string>
+    <string name="place_existing_edges">Ytans kanter är</string>
+    <string name="place_existing_both">En Krumelur med %1$d punkter och ytans kanter är</string>
+    <string name="place_existing_text">%1$s redan angivet för den här väggen. Använd det eller fånga igen.</string>
+    <string name="place_existing_use">Använd det</string>
+    <string name="place_existing_redo">Fånga igen</string>
+    <string name="place_progress">%1$s angivet. Din placering behålls.</string>
+    <string name="delete_hold_hint">Håll \u2715 för att ta bort</string>
 </resources>
