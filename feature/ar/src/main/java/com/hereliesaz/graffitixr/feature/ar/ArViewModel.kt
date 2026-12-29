@@ -6965,7 +6965,8 @@ class ArViewModel @Inject constructor(
     /** Begin (or resume editing) the surface outline. Needs an established anchor. */
     fun startOutline() {
         if (_uiState.value.outline.active) return
-        if (!_uiState.value.isAnchorEstablished) return
+        // Edges works without a Doodle: with no anchor yet, the renderer places one on the surface in view.
+        renderer?.outlineWantsAnchor = !_uiState.value.isAnchorEstablished
         val saved = _uiState.value.surfaceOutline.toFloatArray()
         val editor = com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor(saved, closed = saved.isNotEmpty())
         outlineJob?.cancel()
@@ -6986,6 +6987,7 @@ class ArViewModel @Inject constructor(
 
     /** Leave the outline session, discarding unsaved changes. */
     fun cancelOutline() {
+        renderer?.outlineWantsAnchor = false
         outlineJob?.cancel()
         outlineSaveJob?.cancel()
         outlineGeneration.incrementAndGet()

@@ -1280,6 +1280,9 @@ class MainActivity : AppCompatActivity() {
                         isWaitingForTap = mainUiState.isWaitingForTap,
                         isCapturingDoodle = mainUiState.isCapturingDoodle,
                         isConfirmingDoodle = mainUiState.isConfirmingDoodle,
+                        savedDoodle = backendHasDoodle(
+                            arUiState, mainUiState.hasArCoreDoodle, mainUiState.hasSphereSlamTarget,
+                        ),
                         isOverlayGyroActive = mainUiState.isOverlayGyroActive,
                         onShowJoinScanner = { showJoinScanner = true },
                         onManageStencilLayers = { showStencilLayers = true },
@@ -2792,6 +2795,8 @@ class MainActivity : AppCompatActivity() {
         isWaitingForTap: Boolean = false,
         isCapturingDoodle: Boolean = false,
         isConfirmingDoodle: Boolean = false,
+        /** Whether this project has a saved Doodle; null while unknown. */
+        savedDoodle: Boolean? = null,
         isOverlayGyroActive: Boolean = false,
         onShowJoinScanner: () -> Unit = {},
         onManageStencilLayers: () -> Unit = {},
@@ -3006,7 +3011,14 @@ class MainActivity : AppCompatActivity() {
                     // (SPHERESLAM_TODO §3). Hidden while a capture is under review; while it waits for its tap the Edges
                     // chip is the way over (its action cancels the tap mode first).
                     if (
-                        arUiState.isAnchorEstablished && arUiState.measureAvailable &&
+                        edgesAvailable(
+                            anchored = arUiState.isAnchorEstablished,
+                            measureAvailable = arUiState.measureAvailable,
+                            savedDoodle = savedDoodle,
+                            savedEdges = arUiState.surfaceOutline.size >= 6,
+                            outlining = arUiState.outline.active,
+                            guest = arUiState.coopRole == CoopRole.GUEST,
+                        ) &&
                         !arRailPolicy.standalone && (!isCapturingDoodle || isWaitingForTap)
                     ) azRailSubItem(
                         id = "mode.ar.outline",

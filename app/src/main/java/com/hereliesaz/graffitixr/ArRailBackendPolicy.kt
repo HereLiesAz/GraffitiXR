@@ -83,3 +83,21 @@ internal fun backendHasDoodle(
     arUiState.isSphereSlamAvailable -> hasSphereSlamTarget
     else -> null
 }
+
+/**
+ * Whether Edges can be offered. Edges is a capture method of its own, not an add-on to the Doodle: on a project
+ * with nothing saved it is offered before any anchor exists, and starting it places one. With something saved the
+ * anchor comes from finding that again, so a fresh one must not pre-empt it. Once anchored, a wall frame is needed.
+ */
+internal fun edgesAvailable(
+    anchored: Boolean,
+    measureAvailable: Boolean,
+    savedDoodle: Boolean?,
+    savedEdges: Boolean,
+    outlining: Boolean,
+    guest: Boolean,
+): Boolean = when {
+    outlining -> true
+    anchored -> measureAvailable
+    else -> savedDoodle == false && !savedEdges && !guest
+}
