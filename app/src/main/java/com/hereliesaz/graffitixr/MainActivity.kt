@@ -1706,7 +1706,7 @@ class MainActivity : AppCompatActivity() {
                                     && !showLibrary && !showSettings
                             // A project needs a doodle, a surface outline, or both; the warning is for neither.
                             val hasTarget = hasTrackingTarget(arUiState.wallDoodlePoints, arUiState.surfaceOutline)
-                            if (basePostTargetVisible && !hasTarget) {
+                            if (basePostTargetVisible && !hasTarget && !arUiState.outline.active) {
                                 DoodleIncompleteOverlay(
                                     onRecapture = {
                                         // Same effect as the rail's Doodle item.

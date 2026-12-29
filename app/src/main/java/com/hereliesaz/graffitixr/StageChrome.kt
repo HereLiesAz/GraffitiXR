@@ -693,7 +693,8 @@ internal fun StageChromeHost(
             ChipState(it.text, if (editorUiState.backgroundBitmap != null) "●" else "—", false)
         },
         onPoints = { enterAr(); onModeUsed(false); onDoodleMode() },
-        onEdges = { enterAr(); onModeUsed(true); onAreaMode() },
+        // A lit chip turns it off again: Edges holds the screen's taps, so there must be a way out in Place.
+        onEdges = { if (outlining) onLeavePlace() else { enterAr(); onModeUsed(true); onAreaMode() } },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         isRightHanded = editorUiState.isRightHanded,

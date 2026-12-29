@@ -5603,6 +5603,7 @@ class ArViewModel @Inject constructor(
         // TOCTOU) instead created a worse race: it could run AFTER performFullCleanupLocked nulled
         // `renderer`, resurrecting a reference to an already-destroyed renderer.
         renderer = r
+        outlineEditor?.let { editor -> r?.let { bindOutline(it, editor) } }
         applyTripodSink(collaborationManager.videoWanted.value)
         renderer?.onCameraNotFeeding = { cameraEverStreamed -> onCameraNotFeeding(cameraEverStreamed) }
         // The renderer assembles the capture record on the GL thread; these hand it the two pieces
@@ -6984,7 +6985,6 @@ class ArViewModel @Inject constructor(
     fun startOutline() {
         if (_uiState.value.outline.active) return
         // Edges works without a Doodle: with no anchor yet, the renderer places one on the surface in view.
-        renderer?.outlineWantsAnchor = !_uiState.value.isAnchorEstablished
         val saved = _uiState.value.surfaceOutline.toFloatArray()
         val editor = com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor(saved, closed = saved.isNotEmpty())
         outlineJob?.cancel()
@@ -6992,15 +6992,19 @@ class ArViewModel @Inject constructor(
         outlineGeneration.incrementAndGet()
         outlineEditor = editor
         outlinePlaneLocal = null
-        renderer?.let { r ->
-            r.onOutlineScreen = { screen ->
-                _uiState.update { st ->
-                    if (st.outline.active) st.copy(outline = st.outline.copy(screen = screen.toList())) else st
-                }
-            }
-            r.setOutlineOverlay(editor.points, null)
-        }
+        renderer?.let { bindOutline(it, editor) }
         _uiState.update { it.copy(outline = outlineUiOf(editor, failed = false)) }
+    }
+
+    /** Points [r] at the running Edges session, at start and again if the renderer arrives later. */
+    private fun bindOutline(r: ArRenderer, editor: com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor) {
+        r.outlineWantsAnchor = !_uiState.value.isAnchorEstablished
+        r.onOutlineScreen = { screen ->
+            _uiState.update { st ->
+                if (st.outline.active) st.copy(outline = st.outline.copy(screen = screen.toList())) else st
+            }
+        }
+        r.setOutlineOverlay(editor.points, null)
     }
 
     /** Leave the outline session, discarding unsaved changes. */

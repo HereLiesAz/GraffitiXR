@@ -2514,7 +2514,12 @@ class ArRenderer(
             }
             // Edges started on a project with no anchor: same establishment as a capture confirm, minus the Doodle.
             if (outlineWantsAnchor && !anchorEstablished && !pendingAnchorEstablishment && !isCapturingDoodle &&
-                planeDetectedReported && frame.camera.trackingState == TrackingState.TRACKING
+                frame.camera.trackingState == TrackingState.TRACKING &&
+                // A plane under the screen centre, not merely one somewhere: an anchor on a stray point has
+                // no wall frame, and nothing would replace it.
+                frame.hitTest(surfaceWidth / 2f, surfaceHeight / 2f).any { h ->
+                    (h.trackable as? com.google.ar.core.Plane)?.isPoseInPolygon(h.hitPose) == true
+                }
             ) {
                 pendingAnchorEstablishment = true
             }
