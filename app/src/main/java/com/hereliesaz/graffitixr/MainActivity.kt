@@ -1280,6 +1280,9 @@ class MainActivity : AppCompatActivity() {
                         isWaitingForTap = mainUiState.isWaitingForTap,
                         isCapturingDoodle = mainUiState.isCapturingDoodle,
                         isConfirmingDoodle = mainUiState.isConfirmingDoodle,
+                        savedDoodle = backendHasDoodle(
+                            arUiState, mainUiState.hasArCoreDoodle, mainUiState.hasSphereSlamTarget,
+                        ),
                         isOverlayGyroActive = mainUiState.isOverlayGyroActive,
                         onShowJoinScanner = { showJoinScanner = true },
                         onManageStencilLayers = { showStencilLayers = true },
@@ -1703,7 +1706,7 @@ class MainActivity : AppCompatActivity() {
                                     && !showLibrary && !showSettings
                             // A project needs a doodle, a surface outline, or both; the warning is for neither.
                             val hasTarget = hasTrackingTarget(arUiState.wallDoodlePoints, arUiState.surfaceOutline)
-                            if (basePostTargetVisible && !hasTarget) {
+                            if (basePostTargetVisible && !hasTarget && !arUiState.outline.active) {
                                 DoodleIncompleteOverlay(
                                     onRecapture = {
                                         // Same effect as the rail's Doodle item.
@@ -1853,7 +1856,11 @@ class MainActivity : AppCompatActivity() {
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
-                                        Text(strings.ar.scanHintTooDark, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                        Text(
+                                            // The flashlight is already on: do not tell them to turn it on.
+                                            if (arUiState.isFlashlightOn) stringResource(DesignR.string.scan_hint_too_dark_lit)
+                                            else strings.ar.scanHintTooDark,
+                                            style = MaterialTheme.typography.labelLarge, color = Color.White)
                                     }
                                 }
 
@@ -1872,6 +1879,27 @@ class MainActivity : AppCompatActivity() {
                                     DiagnosticOverlay(
                                         uiState = arUiState,
                                         modifier = Modifier.align(Alignment.Start)
+                                    )
+                                }
+                            }
+
+                            // Line drawing of the phone showing how to move for a better lock (MotionCoach.kt).
+                            if (inAr) {
+                                coachMotion(
+                                    busy = !hudVisible || closeUpProgress != null || arUiState.outline.active ||
+                                        mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
+                                        mainUiState.isConfirmingDoodle,
+                                    arReady = arUiState.isArReady,
+                                    tracking = arUiState.isScanning,
+                                    searching = showDoodleSearch,
+                                    anchored = arUiState.isAnchorEstablished,
+                                    scanPhase = arUiState.scanPhase,
+                                    splatCount = arUiState.splatCount,
+                                )?.let { motion ->
+                                    MotionCoach(
+                                        motion = motion,
+                                        description = arUiState.scanHint ?: stringResource(DesignR.string.scan_hint_recover),
+                                        modifier = Modifier.align(Alignment.Center),
                                     )
                                 }
                             }
@@ -2364,6 +2392,14 @@ class MainActivity : AppCompatActivity() {
                                     onPowerSavingChanged = { arViewModel.setPowerSaving(it) },
                                     adaptiveRateEnabled = arUiState.adaptiveRateEnabled,
                                     onAdaptiveRateEnabledChanged = { arViewModel.setAdaptiveRateEnabled(it) },
+                                    sharedCameraEnabled = arUiState.sharedCameraEnabled,
+                                    onSharedCameraEnabledChanged = { on ->
+                                        val apply = { arViewModel.setSharedCameraAndRestart(on) { this@MainActivity.restartApp() } }
+                                        // Save first; with no project open there is nothing to save (and
+                                        // saving would create one). A failed save keeps the app running.
+                                        if (editorUiState.projectId == null) apply()
+                                        else editorViewModel.saveProject { saved -> if (saved) apply() }
+                                    },
                                     ambientScanEnabled = arUiState.ambientScanEnabled,
                                     onAmbientScanEnabledChanged = { arViewModel.setAmbientScanEnabled(it) },
                                     changePassEnabled = arUiState.changePassEnabled,
@@ -2529,6 +2565,16 @@ class MainActivity : AppCompatActivity() {
                         },
                         designSizeMeters = designSizeMeters.takeIf {
                             editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
+                        },
+                        torchControl = {
+                            if (editorUiState.editorMode == EditorMode.AR) SharedCameraFields(arUiState, arViewModel)
+                            TorchStrengthField(
+                                cameraController,
+                                torchStrengthApplies(
+                                    editorUiState.editorMode, arUiState.isFlashlightOn,
+                                    arUiState.isArCoreAvailabilityResolved, arUiState.isArCoreAvailable,
+                                ),
+                            )
                         },
                         existingDoodle = savedDoodle == true,
                         // The capture mode last used persists: Place starts in it next time.
@@ -2788,6 +2834,8 @@ class MainActivity : AppCompatActivity() {
         isWaitingForTap: Boolean = false,
         isCapturingDoodle: Boolean = false,
         isConfirmingDoodle: Boolean = false,
+        /** Whether this project has a saved Doodle; null while unknown. */
+        savedDoodle: Boolean? = null,
         isOverlayGyroActive: Boolean = false,
         onShowJoinScanner: () -> Unit = {},
         onManageStencilLayers: () -> Unit = {},
@@ -3002,7 +3050,14 @@ class MainActivity : AppCompatActivity() {
                     // (SPHERESLAM_TODO §3). Hidden while a capture is under review; while it waits for its tap the Edges
                     // chip is the way over (its action cancels the tap mode first).
                     if (
-                        arUiState.isAnchorEstablished && arUiState.measureAvailable &&
+                        edgesAvailable(
+                            anchored = arUiState.isAnchorEstablished,
+                            measureAvailable = arUiState.measureAvailable,
+                            savedDoodle = savedDoodle,
+                            savedEdges = arUiState.surfaceOutline.size >= 6,
+                            outlining = arUiState.outline.active,
+                            guest = arUiState.coopRole == CoopRole.GUEST,
+                        ) &&
                         !arRailPolicy.standalone && (!isCapturingDoodle || isWaitingForTap)
                     ) azRailSubItem(
                         id = "mode.ar.outline",
@@ -3416,6 +3471,13 @@ private fun CameraPermissionDeniedBanner(modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/** Starts the app over in a fresh process. */
+private fun android.content.Context.restartApp() {
+    val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
+    startActivity(android.content.Intent.makeRestartActivityTask(launch.component))
+    Runtime.getRuntime().exit(0)
 }
 
 @Composable

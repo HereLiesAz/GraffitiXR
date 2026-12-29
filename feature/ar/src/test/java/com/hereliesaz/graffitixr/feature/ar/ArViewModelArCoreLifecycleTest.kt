@@ -98,6 +98,7 @@ class ArViewModelArCoreLifecycleTest {
         every { settingsRepository.arCoreEnabled } returns flowOf(true)
         every { settingsRepository.arCoreDepthEnabled } returns flowOf(true)
         every { settingsRepository.adaptiveRateEnabled } returns flowOf(true)
+        every { settingsRepository.sharedCameraEnabled } returns flowOf(false)
         every { settingsRepository.autoFocusEnabled } returns flowOf(true)
         every { projectRepository.currentProject } returns currentProject
         every { appContext.filesDir } returns File("/tmp")

@@ -2246,6 +2246,10 @@ class ArViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            // Read when the next AR session is created; a live session is left alone, so the wall is kept.
+            settingsRepository.sharedCameraEnabled.collect { on -> _uiState.update { it.copy(sharedCameraEnabled = on) } }
+        }
+        viewModelScope.launch {
             // Pass B's switch. The stored value is the only source; it defaults to off.
             settingsRepository.changePassEnabled.collect { on ->
                 _uiState.update { it.copy(changePassEnabled = on) }
@@ -2716,6 +2720,17 @@ class ArViewModel @Inject constructor(
         }
     }
 
+    /** Stores the setting, saves the wall map, then [restart]s: the AR session is only built at start. */
+    fun setSharedCameraAndRestart(on: Boolean, restart: () -> Unit) {
+        viewModelScope.launch {
+            settingsRepository.setSharedCameraEnabled(on)
+            withContext(dispatchers.io) {
+                runCatching { saveMapBlocking() }.onFailure { Timber.e(it, "Map save before restart failed") }
+            }
+            restart()
+        }
+    }
+
     fun setAdaptiveRateEnabled(on: Boolean) {
         viewModelScope.launch { settingsRepository.setAdaptiveRateEnabled(on) }
     }
@@ -3168,7 +3183,9 @@ class ArViewModel @Inject constructor(
             val isStereoCapable = stereoCapable
             val useStereo = isStereoCapable == true && !stereoUnstable && !safeConfigForced
             // Shared camera: auto exposure settles before ARCore takes over (SharedCameraHost).
-            val useShared = SharedCameraHost.wanted(useStereo, safeConfigForced, sharedCameraFailed)
+            val useShared = SharedCameraHost.wanted(
+                useStereo, safeConfigForced, sharedCameraFailed, enabled = _uiState.value.sharedCameraEnabled,
+            )
             val s = (if (useShared) Session(context, EnumSet.of(Session.Feature.SHARED_CAMERA)) else Session(context))
                 .also { created = it }
             if (useShared) SharedCameraHost.attach(context, s)
@@ -4069,6 +4086,7 @@ class ArViewModel @Inject constructor(
 
     private fun onSessionResumed(s: Session) {
         SharedCameraHost.of(s)?.onResumed()
+        publishCameraControls(s)
         isSessionResumed = true
         startAutoSave()
         startImageTargetFeed()
@@ -5585,6 +5603,7 @@ class ArViewModel @Inject constructor(
         // TOCTOU) instead created a worse race: it could run AFTER performFullCleanupLocked nulled
         // `renderer`, resurrecting a reference to an already-destroyed renderer.
         renderer = r
+        outlineEditor?.let { editor -> r?.let { bindOutline(it, editor) } }
         applyTripodSink(collaborationManager.videoWanted.value)
         renderer?.onCameraNotFeeding = { cameraEverStreamed -> onCameraNotFeeding(cameraEverStreamed) }
         // The renderer assembles the capture record on the GL thread; these hand it the two pieces
@@ -6965,7 +6984,7 @@ class ArViewModel @Inject constructor(
     /** Begin (or resume editing) the surface outline. Needs an established anchor. */
     fun startOutline() {
         if (_uiState.value.outline.active) return
-        if (!_uiState.value.isAnchorEstablished) return
+        // Edges works without a Doodle: with no anchor yet, the renderer places one on the surface in view.
         val saved = _uiState.value.surfaceOutline.toFloatArray()
         val editor = com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor(saved, closed = saved.isNotEmpty())
         outlineJob?.cancel()
@@ -6973,19 +6992,24 @@ class ArViewModel @Inject constructor(
         outlineGeneration.incrementAndGet()
         outlineEditor = editor
         outlinePlaneLocal = null
-        renderer?.let { r ->
-            r.onOutlineScreen = { screen ->
-                _uiState.update { st ->
-                    if (st.outline.active) st.copy(outline = st.outline.copy(screen = screen.toList())) else st
-                }
-            }
-            r.setOutlineOverlay(editor.points, null)
-        }
+        renderer?.let { bindOutline(it, editor) }
         _uiState.update { it.copy(outline = outlineUiOf(editor, failed = false)) }
+    }
+
+    /** Points [r] at the running Edges session, at start and again if the renderer arrives later. */
+    private fun bindOutline(r: ArRenderer, editor: com.hereliesaz.graffitixr.feature.ar.anchor.OutlineEditor) {
+        r.outlineWantsAnchor = !_uiState.value.isAnchorEstablished
+        r.onOutlineScreen = { screen ->
+            _uiState.update { st ->
+                if (st.outline.active) st.copy(outline = st.outline.copy(screen = screen.toList())) else st
+            }
+        }
+        r.setOutlineOverlay(editor.points, null)
     }
 
     /** Leave the outline session, discarding unsaved changes. */
     fun cancelOutline() {
+        renderer?.outlineWantsAnchor = false
         outlineJob?.cancel()
         outlineSaveJob?.cancel()
         outlineGeneration.incrementAndGet()
@@ -7314,7 +7338,30 @@ class ArViewModel @Inject constructor(
     }
 
     fun toggleFlashlight() {
-        _uiState.update { it.copy(isFlashlightOn = !it.isFlashlightOn) }
+        // ARCore reissues its own camera request for the torch, which drops any adjustment: show that.
+        _uiState.update { it.copy(isFlashlightOn = !it.isFlashlightOn, exposure = 0, torchLevel = 0) }
+    }
+
+    /** After a resume ARCore's request is in charge: offer what this camera has, at its defaults. */
+    private fun publishCameraControls(s: Session) {
+        val c = SharedCameraHost.of(s)?.controls()
+        _uiState.update {
+            it.copy(
+                exposureMin = c?.exposureMin ?: 0, exposureMax = c?.exposureMax ?: 0, exposure = 0,
+                torchLevelMax = c?.torchMax ?: 0, torchLevel = 0,
+            )
+        }
+    }
+
+    fun setCameraExposure(steps: Int) = adjustCamera { it.copy(exposure = steps.coerceIn(it.exposureMin, it.exposureMax)) }
+
+    fun setCameraTorchLevel(level: Int) = adjustCamera { it.copy(torchLevel = level.coerceIn(0, it.torchLevelMax)) }
+
+    private fun adjustCamera(change: (ArUiState) -> ArUiState) {
+        _uiState.update(change)
+        val s = session ?: return
+        val state = _uiState.value
+        SharedCameraHost.of(s)?.adjust(state.exposure, state.isFlashlightOn, state.torchLevel)
     }
 
     /**
@@ -7646,7 +7693,9 @@ class ArViewModel @Inject constructor(
         return when (scanPhase) {
             ScanPhase.AMBIENT -> appContext.getString(DesignR.string.scan_hint_ambient, sectorsCovered * 30)
             ScanPhase.WALL -> {
-                if (lightLevel < 0.3f) appContext.getString(DesignR.string.scan_hint_too_dark)
+                if (lightLevel < 0.3f) appContext.getString(
+                    if (_uiState.value.isFlashlightOn) DesignR.string.scan_hint_too_dark_lit else DesignR.string.scan_hint_too_dark
+                )
                 else if (splatCount < 5000) appContext.getString(DesignR.string.scan_hint_build_map)
                 else if (splatCount < 20000) appContext.getString(DesignR.string.scan_hint_closer)
                 else if (splatCount < 40000) appContext.getString(DesignR.string.scan_hint_higher_lower)

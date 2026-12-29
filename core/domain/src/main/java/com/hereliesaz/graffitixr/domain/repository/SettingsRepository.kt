@@ -209,6 +209,10 @@ interface SettingsRepository {
     val adaptiveRateEnabled: Flow<Boolean>
     suspend fun setAdaptiveRateEnabled(on: Boolean)
 
+    /** ARCore shared camera in AR, off unless the artist turns it on. Read when an AR session is created. */
+    val sharedCameraEnabled: Flow<Boolean>
+    suspend fun setSharedCameraEnabled(on: Boolean)
+
     /**
      * Set of completed-tutorial/explainer keys. Caller-defined: any string identifying a
      * completed tutorial or one-time explainer (e.g. "first_run_ar_doodle", "ar_unavailable_explainer").

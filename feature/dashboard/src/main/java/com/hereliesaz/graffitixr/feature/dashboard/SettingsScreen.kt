@@ -129,6 +129,8 @@ fun SettingsScreen(
     onPowerSavingChanged: (Boolean) -> Unit,
     adaptiveRateEnabled: Boolean,
     onAdaptiveRateEnabledChanged: (Boolean) -> Unit,
+    sharedCameraEnabled: Boolean = false,
+    onSharedCameraEnabledChanged: (Boolean) -> Unit = {},
     ambientScanEnabled: Boolean,
     onAmbientScanEnabledChanged: (Boolean) -> Unit,
     changePassEnabled: Boolean,
@@ -385,6 +387,12 @@ fun SettingsScreen(
                             // analyzer skips frames to stay under half duty (AnalysisFrameGate).
                             // Default on. Off = always full rate.
                             SettingsSwitch(strings.settings.adaptiveRate, adaptiveRateEnabled, onAdaptiveRateEnabledChanged, description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_adaptive))
+                            SettingsSwitch(
+                                androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_shared_camera),
+                                sharedCameraEnabled,
+                                onSharedCameraEnabledChanged,
+                                description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_shared_camera),
+                            )
                         }
 
                         item {

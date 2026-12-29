@@ -123,6 +123,8 @@ internal fun StageChrome(
     showModeChips: Boolean = false,
     captureHint: String? = null,
     flashlightAvailable: Boolean = false,
+    /** Sits above the stage bar on the flashlight's side; draws nothing when the torch has no levels. */
+    torchControl: @Composable () -> Unit = {},
     flashlightOn: Boolean = false,
     onFlashlight: () -> Unit = {},
     undoCount: Int = 0,
@@ -199,6 +201,10 @@ internal fun StageChrome(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    contentAlignment = if (isRightHanded) Alignment.CenterEnd else Alignment.CenterStart,
+                ) { torchControl() }
                 if (showModeChips) {
                     // While a capture waits for its gesture the sentence sits right above the Edges chip, so it
                     // reads into it: "Circle your Doodle, or mark the surface's" then [Edges].
@@ -301,7 +307,8 @@ internal fun StageChrome(
                     // Settings (a ConveyMenu drop-up, Settings among its entries) on the thumb's far side,
                     // the flashlight where the Tools button was. Left-handed mirrors them.
                     val settings: @Composable () -> Unit = {
-                        val menu = remember(tools, currentRoute) { toolMenu(tools, currentRoute, onRoute) }
+                        val owned = ownedTools(redoDoodle = stage == Stage.PLACE && pointsState == null)
+                        val menu = remember(tools, currentRoute, owned) { toolMenu(tools, currentRoute, onRoute, owned) }
                         compose.conveyance.foundation.ConveyMenu(
                             label = stringResource(DesignR.string.stage_tools),
                             icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
@@ -372,6 +379,14 @@ internal fun StageChrome(
     } }
 }
 
+/** With no Doodle chip on Place, Tools is the only way to make the Doodle again, so it lists it. */
+internal fun ownedTools(redoDoodle: Boolean): Set<String> =
+    if (redoDoodle) CHROME_OWNED_TOOLS - "doodle.create" else CHROME_OWNED_TOOLS
+
+/** Place offers the Doodle until one exists and Edges can take its place (Edges needs the wall found). */
+internal fun showDoodleChip(available: Boolean, existingDoodle: Boolean, edgesUsable: Boolean): Boolean =
+    available && !(existingDoodle && edgesUsable)
+
 internal class ToolMenu(
     val items: List<compose.conveyance.foundation.ConveyMenuItem>,
     val actions: Map<Any, () -> Unit>,
@@ -383,8 +398,13 @@ internal class ToolMenu(
  * What cannot be used now is not listed, and neither is what the stage chrome already offers: one
  * function, one place.
  */
-internal fun toolMenu(tools: List<ToolEntry>, currentRoute: String?, onRoute: (String) -> Unit): ToolMenu {
-    val usable = tools.filter { !it.disabled && it.id !in CHROME_OWNED_TOOLS }
+internal fun toolMenu(
+    tools: List<ToolEntry>,
+    currentRoute: String?,
+    onRoute: (String) -> Unit,
+    owned: Set<String> = CHROME_OWNED_TOOLS,
+): ToolMenu {
+    val usable = tools.filter { !it.disabled && it.id !in owned }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
     val actions = mutableMapOf<Any, () -> Unit>()
     fun item(e: ToolEntry): compose.conveyance.foundation.ConveyMenuItem? {
@@ -450,6 +470,7 @@ internal fun StageChromeHost(
     onFreeze: () -> Unit = {},
     /** The design's size on the wall in metres (width, height), when the AR renderer has placed it. */
     designSizeMeters: Pair<Float, Float>? = null,
+    torchControl: @Composable () -> Unit = {},
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -509,8 +530,9 @@ internal fun StageChromeHost(
     }
     val progressMessage = stringResource(DesignR.string.place_progress, existingName)
     var armedThisVisit by remember { mutableStateOf(false) }
+    var edgesArmedThisVisit by remember { mutableStateOf(false) }
     var confirmExisting by remember { mutableStateOf(false) }
-    LaunchedEffect(stage) { if (stage != Stage.PLACE) { armedThisVisit = false; confirmExisting = false } }
+    LaunchedEffect(stage) { if (stage != Stage.PLACE) { armedThisVisit = false; edgesArmedThisVisit = false; confirmExisting = false } }
     LaunchedEffect(stage, autoDoodle, existing, areaChip != null, doodleCapturing, outlining) {
         if (stage != Stage.PLACE || armedThisVisit) return@LaunchedEffect
         // A capture already running is the visit's capture: ending it later must not arm another.
@@ -519,6 +541,7 @@ internal fun StageChromeHost(
         when {
             // Progress already made (a placement kept): show what is set and that progress, do not ask.
             existing && locked -> com.hereliesaz.graffitixr.design.feedback.HudMessages.show(progressMessage, long = true)
+            existingDoodle && !hasEdges && areaReady -> return@LaunchedEffect
             existing -> confirmExisting = true
             areaModeNow && areaReady -> onAreaMode()
             autoDoodleNow -> onDoodleMode()
@@ -526,6 +549,19 @@ internal fun StageChromeHost(
             else -> return@LaunchedEffect
         }
         armedThisVisit = true
+    }
+    // The Doodle is made and no edges are marked yet: Place moves on to Edges, including right after the capture,
+    // as soon as the wall is found. Once per visit, so cancelling Edges stays cancelled. A placement already
+    // locked is left alone: coming back to Place then is for moving the picture, and Edges would take the drag.
+    LaunchedEffect(stage, existingDoodle, hasEdges, areaChip != null, doodleCapturing, outlining) {
+        if (stage != Stage.PLACE) return@LaunchedEffect
+        if (outlining) edgesArmedThisVisit = true
+        if (!existingDoodle || hasEdges || locked || areaChip == null) return@LaunchedEffect
+        if (edgesArmedThisVisit || doodleCapturing || outlining) return@LaunchedEffect
+        confirmExisting = false
+        edgesArmedThisVisit = true
+        armedThisVisit = true
+        onAreaMode()
     }
     if (confirmExisting && stage == Stage.PLACE) {
         // A popup, not a full-screen sheet: the sheet's own buttons sat under the stage chrome.
@@ -651,18 +687,20 @@ internal fun StageChromeHost(
         // offered: use one, then the other. The one last used starts by itself on entering Place. In Mockup both show too.
         captureHint = captureHintText,
         showModeChips = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP,
-        pointsState = doodleChip.takeIf { doodleAvailable },
+        pointsState = doodleChip.takeIf { showDoodleChip(doodleAvailable, existingDoodle, areaChip != null) },
         edgesState = areaChip,
         mockupState = tool("mode.mockup")?.takeIf { !it.disabled && !inMockup }?.let {
             ChipState(it.text, if (editorUiState.backgroundBitmap != null) "●" else "—", false)
         },
         onPoints = { enterAr(); onModeUsed(false); onDoodleMode() },
-        onEdges = { enterAr(); onModeUsed(true); onAreaMode() },
+        // A lit chip turns it off again: Edges holds the screen's taps, so there must be a way out in Place.
+        onEdges = { if (outlining) onLeavePlace() else { enterAr(); onModeUsed(true); onAreaMode() } },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         isRightHanded = editorUiState.isRightHanded,
         overlayTools = mode == com.hereliesaz.graffitixr.common.model.EditorMode.OVERLAY,
         flashlightAvailable = flashlightTool != null,
+        torchControl = torchControl,
         flashlightOn = arUiState.isFlashlightOn,
         onFlashlight = { flashlightTool?.onClick?.invoke() },
         onShowWholePicture = { editorViewModel.onShowWholePicture() },

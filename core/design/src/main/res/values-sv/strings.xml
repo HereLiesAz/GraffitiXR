@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">Flytta enheten långsamt för att återställa spårningen</string>
     <string name="scan_hint_ambient">Vrid långsamt 360° för att kartlägga din omgivning (%1$d°)</string>
     <string name="scan_hint_too_dark">För mörkt. Slå på ficklampan.</string>
+    <string name="scan_hint_too_dark_lit">För mörkt.</string>
     <string name="scan_hint_build_map">Gå åt vänster och höger för att bygga en karta</string>
     <string name="scan_hint_closer">Flytta dig närmare väggen</string>
     <string name="scan_hint_higher_lower">Skanna högre och lägre</string>
@@ -928,4 +929,7 @@
     <string name="place_existing_redo">Fånga igen</string>
     <string name="place_progress">%1$s angivet. Din placering behålls.</string>
     <string name="delete_hold_hint">Håll \u2715 för att ta bort</string>
+    <string name="settings_shared_camera">Delad kamera (experimentell)</string>
+    <string name="settings_help_shared_camera">Låter AR ställa in exponering och ficklampans styrka. Stänger av djupsensorn. Appen startar om när du växlar.</string>
+    <string name="camera_exposure">Exponering</string>
 </resources>

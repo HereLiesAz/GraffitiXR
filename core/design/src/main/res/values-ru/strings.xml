@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">Медленно перемещайте устройство, чтобы восстановить отслеживание.</string>
     <string name="scan_hint_ambient">Медленно поверните на 360°, чтобы составить карту вашего окружения (%1$d°).</string>
     <string name="scan_hint_too_dark">Слишком темно. </string>
+    <string name="scan_hint_too_dark_lit">Слишком темно.</string>
     <string name="scan_hint_build_map">Идите влево и вправо, чтобы построить карту.</string>
     <string name="scan_hint_closer">Подойдите ближе к стене</string>
     <string name="scan_hint_higher_lower">Сканируйте выше и ниже</string>
@@ -929,4 +930,7 @@
     <string name="place_existing_redo">Снять заново</string>
     <string name="place_progress">%1$s задано. Ваше размещение сохранено.</string>
     <string name="delete_hold_hint">Удерживайте \u2715, чтобы удалить</string>
+    <string name="settings_shared_camera">Общая камера (экспериментально)</string>
+    <string name="settings_help_shared_camera">Позволяет в AR менять экспозицию и яркость фонарика. Отключает датчик глубины. При переключении приложение перезапускается.</string>
+    <string name="camera_exposure">Экспозиция</string>
 </resources>

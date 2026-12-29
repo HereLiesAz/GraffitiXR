@@ -1374,6 +1374,9 @@ class ArRenderer(
      * [anchorNormalIsWall]). Tracking is NOT part of this — a momentary loss should not make the
      * rail item flicker; taps during a loss are refused individually.
      */
+    /** An Edges session is waiting for an anchor (none existed when it started). */
+    @Volatile var outlineWantsAnchor: Boolean = false
+
     @Volatile var wallMeasureAvailable: Boolean = false
         private set
     // How many consecutive frames [overlayRotationCorrectionPending] has been retried because the
@@ -2507,6 +2510,17 @@ class ArRenderer(
                 frame.camera.trackingState == TrackingState.TRACKING
             ) {
                 doodleAutoAnchorRequested = true
+                pendingAnchorEstablishment = true
+            }
+            // Edges started on a project with no anchor: same establishment as a capture confirm, minus the Doodle.
+            if (outlineWantsAnchor && !anchorEstablished && !pendingAnchorEstablishment && !isCapturingDoodle &&
+                frame.camera.trackingState == TrackingState.TRACKING &&
+                // A plane under the screen centre, not merely one somewhere: an anchor on a stray point has
+                // no wall frame, and nothing would replace it.
+                frame.hitTest(surfaceWidth / 2f, surfaceHeight / 2f).any { h ->
+                    (h.trackable as? com.google.ar.core.Plane)?.isPoseInPolygon(h.hitPose) == true
+                }
+            ) {
                 pendingAnchorEstablishment = true
             }
             if (!anchorEstablished && !pendingAnchorEstablishment && !isCapturingDoodle &&

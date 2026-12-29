@@ -493,6 +493,7 @@
     <string name="scan_hint_recover">Move device slowly to recover tracking</string>
     <string name="scan_hint_ambient">Slowly rotate 360° to map your surroundings (%1$d°)</string>
     <string name="scan_hint_too_dark">Too dark. Turn on the flashlight.</string>
+    <string name="scan_hint_too_dark_lit">Too dark.</string>
     <string name="scan_hint_build_map">Walk left and right to build map</string>
     <string name="scan_hint_closer">Move closer to the surface</string>
     <string name="scan_hint_higher_lower">Scan higher and lower</string>
@@ -946,4 +947,7 @@
     <string name="place_width">Width %1$s</string>
     <string name="place_width_title">Width on the wall (%1$s)</string>
     <string name="place_width_set">Set</string>
+    <string name="settings_shared_camera">Shared camera (experimental)</string>
+    <string name="settings_help_shared_camera">Lets AR set camera exposure and flashlight brightness. Turns off the depth sensor. Toggling restarts the app.</string>
+    <string name="camera_exposure">Exposure</string>
 </resources>

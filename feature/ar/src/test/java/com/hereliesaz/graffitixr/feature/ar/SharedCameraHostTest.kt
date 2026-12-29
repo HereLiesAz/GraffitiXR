@@ -21,8 +21,8 @@ class SharedCameraHostTest {
     }
 
     @Test
-    fun `shared camera is off by default`() {
-        assertFalse(SharedCameraHost.wanted(dualLensDepth = false, safeMode = false, failedBefore = false))
+    fun `shared camera needs the setting turned on`() {
+        assertFalse(SharedCameraHost.wanted(dualLensDepth = false, safeMode = false, failedBefore = false, enabled = false))
     }
 
     @Test

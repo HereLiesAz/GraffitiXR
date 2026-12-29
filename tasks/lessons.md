@@ -21,3 +21,5 @@
 - 2026-12-28: When comparing another app's tracker with the teleological SLAM, say plainly whose limit is whose. The SLAM is built to survive paint over the Doodle; never imply otherwise by leaving the subject of "it will break" unclear.
 - The suggested Doodle is meant to be a dense, overlapping jumble of many characters.
 - 2026-12-29: Do not build or run tests here before merging; GitHub runs the tests (user rule). "Merge" means merge.
+
+- Coaching animations show only the phone moving. No drawn wall or scenery.

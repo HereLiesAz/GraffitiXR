@@ -95,6 +95,7 @@ class ArViewModelLiveSettingsTest {
         every { settingsRepository.arCoreDepthEnabled } returns arCoreDepthEnabled
         every { settingsRepository.cameraTargetFps } returns cameraTargetFps
         every { settingsRepository.adaptiveRateEnabled } returns flowOf(true)
+        every { settingsRepository.sharedCameraEnabled } returns flowOf(false)
         every { projectRepository.currentProject } returns MutableStateFlow(null)
         every { context.filesDir } returns File("/tmp")
     }

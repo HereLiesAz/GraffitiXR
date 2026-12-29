@@ -442,6 +442,7 @@
     <string name="scan_hint_recover">缓慢移动设备以恢复追踪</string>
     <string name="scan_hint_ambient">缓慢旋转 360° 以映射您的周围环境 (%1$d°)</string>
     <string name="scan_hint_too_dark">太暗了。请打开手电筒。</string>
+    <string name="scan_hint_too_dark_lit">太暗了。</string>
     <string name="scan_hint_build_map">向左和向右走动以构建地图</string>
     <string name="scan_hint_closer">靠近墙壁</string>
     <string name="scan_hint_higher_lower">扫描更高和更低的位置</string>
@@ -928,4 +929,7 @@
     <string name="place_existing_redo">重新拍摄</string>
     <string name="place_progress">%1$s已设置，放置位置保留。</string>
     <string name="delete_hold_hint">长按 \u2715 删除</string>
+    <string name="settings_shared_camera">共享相机（实验性）</string>
+    <string name="settings_help_shared_camera">可在 AR 中调节曝光和手电筒亮度。会关闭深度传感器。切换后应用会重启。</string>
+    <string name="camera_exposure">曝光</string>
 </resources>

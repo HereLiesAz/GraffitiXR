@@ -437,6 +437,7 @@
     <string name="scan_hint_recover">Mova o dispositivo lentamente para recuperar o rastreamento</string>
     <string name="scan_hint_ambient">Gire 360° lentamente para mapear seus arredores (%1$d°)</string>
     <string name="scan_hint_too_dark">Muito escuro. Ligue a lanterna.</string>
+    <string name="scan_hint_too_dark_lit">Muito escuro.</string>
     <string name="scan_hint_build_map">Ande para a esquerda e para a direita para construir o mapa</string>
     <string name="scan_hint_closer">Chegue mais perto da parede</string>
     <string name="scan_hint_higher_lower">Escaneie mais alto e mais baixo</string>
@@ -924,4 +925,7 @@
     <string name="place_existing_redo">Capturar de novo</string>
     <string name="place_progress">%1$s definido. Seu posicionamento foi mantido.</string>
     <string name="delete_hold_hint">Segure \u2715 para excluir</string>
+    <string name="settings_shared_camera">Câmera compartilhada (experimental)</string>
+    <string name="settings_help_shared_camera">Permite ajustar no AR a exposição e o brilho da lanterna. Desativa o sensor de profundidade. Ao alternar, o app reinicia.</string>
+    <string name="camera_exposure">Exposição</string>
 </resources>

@@ -437,6 +437,7 @@
     <string name="scan_hint_recover">Flytt enheten sakte for å gjenopprette sporingen</string>
     <string name="scan_hint_ambient">Roter sakte 360° for å kartlegge omgivelsene dine (%1$d°)</string>
     <string name="scan_hint_too_dark">For mørkt. Slå på lommelykten.</string>
+    <string name="scan_hint_too_dark_lit">For mørkt.</string>
     <string name="scan_hint_build_map">Gå til venstre og høyre for å bygge kart</string>
     <string name="scan_hint_closer">Gå nærmere veggen</string>
     <string name="scan_hint_higher_lower">Skann høyere og lavere</string>
@@ -924,4 +925,7 @@
     <string name="place_existing_redo">Ta opp på nytt</string>
     <string name="place_progress">%1$s satt. Plasseringen er beholdt.</string>
     <string name="delete_hold_hint">Hold \u2715 for å slette</string>
+    <string name="settings_shared_camera">Delt kamera (eksperimentelt)</string>
+    <string name="settings_help_shared_camera">Lar AR stille eksponering og lommelyktstyrke. Slår av dybdesensoren. Appen starter på nytt ved endring.</string>
+    <string name="camera_exposure">Eksponering</string>
 </resources>

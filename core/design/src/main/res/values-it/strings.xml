@@ -437,6 +437,7 @@
     <string name="scan_hint_recover">Muovi lentamente il dispositivo per recuperare il tracciamento</string>
     <string name="scan_hint_ambient">Ruota lentamente di 360° per mappare i tuoi dintorni (%1$d°)</string>
     <string name="scan_hint_too_dark">Troppo buio. Accendi la torcia.</string>
+    <string name="scan_hint_too_dark_lit">Troppo buio.</string>
     <string name="scan_hint_build_map">Cammina a sinistra e a destra per costruire la mappa</string>
     <string name="scan_hint_closer">Avvicinati al muro</string>
     <string name="scan_hint_higher_lower">Scansiona più in alto e più in basso</string>
@@ -924,4 +925,7 @@
     <string name="place_existing_redo">Acquisisci di nuovo</string>
     <string name="place_progress">%1$s impostato. Il posizionamento è conservato.</string>
     <string name="delete_hold_hint">Tieni premuto \u2715 per eliminare</string>
+    <string name="settings_shared_camera">Fotocamera condivisa (sperimentale)</string>
+    <string name="settings_help_shared_camera">Consente di regolare in AR esposizione e luminosità della torcia. Disattiva il sensore di profondità. Il cambio riavvia l’app.</string>
+    <string name="camera_exposure">Esposizione</string>
 </resources>
