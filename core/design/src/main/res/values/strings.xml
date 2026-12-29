@@ -947,4 +947,7 @@
     <string name="place_width">Width %1$s</string>
     <string name="place_width_title">Width on the wall (%1$s)</string>
     <string name="place_width_set">Set</string>
+    <string name="settings_shared_camera">Shared camera (experimental)</string>
+    <string name="settings_help_shared_camera">Lets AR set camera exposure and flashlight brightness. Turns off the depth sensor. Takes effect the next time the app starts.</string>
+    <string name="camera_exposure">Exposure</string>
 </resources>

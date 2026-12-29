@@ -929,4 +929,7 @@
     <string name="place_existing_redo">重新拍攝</string>
     <string name="place_progress">%1$s已設定，放置位置保留。</string>
     <string name="delete_hold_hint">長按 \u2715 刪除</string>
+    <string name="settings_shared_camera">共享相機（實驗性）</string>
+    <string name="settings_help_shared_camera">可在 AR 中調整曝光和手電筒亮度。會關閉深度感測器。下次啟動應用程式時生效。</string>
+    <string name="camera_exposure">曝光</string>
 </resources>

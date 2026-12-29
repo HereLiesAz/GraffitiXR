@@ -80,7 +80,7 @@ class ArSessionRecoveryTest {
         coEvery { ArAvailabilityChecker.check(any()) } returns ArAvailabilityChecker.Result.Supported
         mockkObject(SharedCameraHost.Companion)
         // A rebuild stops here: ARCore's Session cannot be constructed on the JVM.
-        every { SharedCameraHost.wanted(any(), any(), any()) } throws IllegalStateException("no ARCore here")
+        every { SharedCameraHost.wanted(any(), any(), any(), any()) } throws IllegalStateException("no ARCore here")
         every { slamManager.getRelocResultInto(any()) } answers { firstArg() }
         every { host.open() } returns true
         every { settingsRepository.ambientScanEnabled } returns flowOf(true)
@@ -92,6 +92,7 @@ class ArSessionRecoveryTest {
         every { settingsRepository.arCoreDepthEnabled } returns flowOf(true)
         every { settingsRepository.cameraTargetFps } returns cameraTargetFps
         every { settingsRepository.adaptiveRateEnabled } returns flowOf(true)
+        every { settingsRepository.sharedCameraEnabled } returns flowOf(false)
         every { projectRepository.currentProject } returns MutableStateFlow(null)
         every { context.filesDir } returns File("/tmp")
         every { context.getSystemService(Context.DISPLAY_SERVICE) } returns

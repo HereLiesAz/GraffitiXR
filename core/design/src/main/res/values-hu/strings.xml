@@ -930,4 +930,7 @@
     <string name="place_existing_redo">Újrarögzítés</string>
     <string name="place_progress">%1$s beállítva. Az elhelyezés megmaradt.</string>
     <string name="delete_hold_hint">Törléshez tartsd nyomva: \u2715</string>
+    <string name="settings_shared_camera">Megosztott kamera (kísérleti)</string>
+    <string name="settings_help_shared_camera">AR-ben állítható lesz az expozíció és a zseblámpa fényereje. Kikapcsolja a mélységérzékelőt. A következő indításkor lép életbe.</string>
+    <string name="camera_exposure">Expozíció</string>
 </resources>

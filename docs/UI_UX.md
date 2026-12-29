@@ -204,3 +204,7 @@ Settings swatches: the canvas background offers greys from black to white plus a
 ## Flashlight brightness
 
 With the flashlight on in Overlay, or in AR on a phone without ARCore, a scrub field above the stage bar (on the flashlight's side) sets how bright it is (`TorchStrength.kt`). It is shown only on phones whose torch has more than one level. ARCore AR has no such control: ARCore holds the camera and offers the torch on or off.
+
+## Shared camera (experimental setting, off by default)
+
+Settings > Shared camera runs ARCore AR on its shared camera (`SharedCameraHost.kt`). Scrub fields then set exposure and, with the flashlight on (Android 15+ phones whose torch has levels), its brightness. It takes effect from the next AR session, costs the depth sensor, and is skipped with dual-lens depth or in camera safe mode. Both controls replace the camera's repeating request while ARCore is running, which Google's docs say an app must not do: if tracking suffers, turn the setting off. Turning the flashlight on or off, or leaving and returning, resets both controls.

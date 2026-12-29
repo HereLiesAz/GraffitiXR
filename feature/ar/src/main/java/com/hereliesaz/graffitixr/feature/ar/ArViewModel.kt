@@ -2246,6 +2246,10 @@ class ArViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            // Read when the next AR session is created; a live session is left alone, so the wall is kept.
+            settingsRepository.sharedCameraEnabled.collect { on -> _uiState.update { it.copy(sharedCameraEnabled = on) } }
+        }
+        viewModelScope.launch {
             // Pass B's switch. The stored value is the only source; it defaults to off.
             settingsRepository.changePassEnabled.collect { on ->
                 _uiState.update { it.copy(changePassEnabled = on) }
@@ -2716,6 +2720,10 @@ class ArViewModel @Inject constructor(
         }
     }
 
+    fun setSharedCameraEnabled(on: Boolean) {
+        viewModelScope.launch { settingsRepository.setSharedCameraEnabled(on) }
+    }
+
     fun setAdaptiveRateEnabled(on: Boolean) {
         viewModelScope.launch { settingsRepository.setAdaptiveRateEnabled(on) }
     }
@@ -3168,7 +3176,9 @@ class ArViewModel @Inject constructor(
             val isStereoCapable = stereoCapable
             val useStereo = isStereoCapable == true && !stereoUnstable && !safeConfigForced
             // Shared camera: auto exposure settles before ARCore takes over (SharedCameraHost).
-            val useShared = SharedCameraHost.wanted(useStereo, safeConfigForced, sharedCameraFailed)
+            val useShared = SharedCameraHost.wanted(
+                useStereo, safeConfigForced, sharedCameraFailed, enabled = _uiState.value.sharedCameraEnabled,
+            )
             val s = (if (useShared) Session(context, EnumSet.of(Session.Feature.SHARED_CAMERA)) else Session(context))
                 .also { created = it }
             if (useShared) SharedCameraHost.attach(context, s)
@@ -4069,6 +4079,7 @@ class ArViewModel @Inject constructor(
 
     private fun onSessionResumed(s: Session) {
         SharedCameraHost.of(s)?.onResumed()
+        publishCameraControls(s)
         isSessionResumed = true
         startAutoSave()
         startImageTargetFeed()
@@ -7316,7 +7327,30 @@ class ArViewModel @Inject constructor(
     }
 
     fun toggleFlashlight() {
-        _uiState.update { it.copy(isFlashlightOn = !it.isFlashlightOn) }
+        // ARCore reissues its own camera request for the torch, which drops any adjustment: show that.
+        _uiState.update { it.copy(isFlashlightOn = !it.isFlashlightOn, exposure = 0, torchLevel = 0) }
+    }
+
+    /** After a resume ARCore's request is in charge: offer what this camera has, at its defaults. */
+    private fun publishCameraControls(s: Session) {
+        val c = SharedCameraHost.of(s)?.controls()
+        _uiState.update {
+            it.copy(
+                exposureMin = c?.exposureMin ?: 0, exposureMax = c?.exposureMax ?: 0, exposure = 0,
+                torchLevelMax = c?.torchMax ?: 0, torchLevel = 0,
+            )
+        }
+    }
+
+    fun setCameraExposure(steps: Int) = adjustCamera { it.copy(exposure = steps.coerceIn(it.exposureMin, it.exposureMax)) }
+
+    fun setCameraTorchLevel(level: Int) = adjustCamera { it.copy(torchLevel = level.coerceIn(0, it.torchLevelMax)) }
+
+    private fun adjustCamera(change: (ArUiState) -> ArUiState) {
+        _uiState.update(change)
+        val s = session ?: return
+        val state = _uiState.value
+        SharedCameraHost.of(s)?.adjust(state.exposure, state.isFlashlightOn, state.torchLevel)
     }
 
     /**

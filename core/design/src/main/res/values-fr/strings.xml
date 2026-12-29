@@ -661,4 +661,7 @@
     <string name="place_existing_redo">Recapturer</string>
     <string name="place_progress">%1$s défini. Votre placement est conservé.</string>
     <string name="delete_hold_hint">Maintenez \u2715 pour supprimer</string>
+    <string name="settings_shared_camera">Caméra partagée (expérimental)</string>
+    <string name="settings_help_shared_camera">Permet de régler en AR l’exposition et l’intensité de la lampe. Désactive le capteur de profondeur. Prend effet au prochain démarrage.</string>
+    <string name="camera_exposure">Exposition</string>
 </resources>

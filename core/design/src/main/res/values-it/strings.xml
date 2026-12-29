@@ -925,4 +925,7 @@
     <string name="place_existing_redo">Acquisisci di nuovo</string>
     <string name="place_progress">%1$s impostato. Il posizionamento è conservato.</string>
     <string name="delete_hold_hint">Tieni premuto \u2715 per eliminare</string>
+    <string name="settings_shared_camera">Fotocamera condivisa (sperimentale)</string>
+    <string name="settings_help_shared_camera">Consente di regolare in AR esposizione e luminosità della torcia. Disattiva il sensore di profondità. Effettivo al prossimo avvio.</string>
+    <string name="camera_exposure">Esposizione</string>
 </resources>

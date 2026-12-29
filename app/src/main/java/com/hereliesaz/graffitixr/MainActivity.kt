@@ -2371,6 +2371,8 @@ class MainActivity : AppCompatActivity() {
                                     onPowerSavingChanged = { arViewModel.setPowerSaving(it) },
                                     adaptiveRateEnabled = arUiState.adaptiveRateEnabled,
                                     onAdaptiveRateEnabledChanged = { arViewModel.setAdaptiveRateEnabled(it) },
+                                    sharedCameraEnabled = arUiState.sharedCameraEnabled,
+                                    onSharedCameraEnabledChanged = { arViewModel.setSharedCameraEnabled(it) },
                                     ambientScanEnabled = arUiState.ambientScanEnabled,
                                     onAmbientScanEnabledChanged = { arViewModel.setAmbientScanEnabled(it) },
                                     changePassEnabled = arUiState.changePassEnabled,
@@ -2538,6 +2540,7 @@ class MainActivity : AppCompatActivity() {
                             editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
                         },
                         torchControl = {
+                            if (editorUiState.editorMode == EditorMode.AR) SharedCameraFields(arUiState, arViewModel)
                             TorchStrengthField(
                                 cameraController,
                                 torchStrengthApplies(

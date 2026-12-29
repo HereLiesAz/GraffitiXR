@@ -930,4 +930,7 @@
     <string name="place_existing_redo">撮り直す</string>
     <string name="place_progress">%1$s設定しました。配置は保たれます。</string>
     <string name="delete_hold_hint">\u2715 を長押しで削除</string>
+    <string name="settings_shared_camera">共有カメラ（試験的）</string>
+    <string name="settings_help_shared_camera">ARで露出とライトの明るさを調整できます。深度センサーは無効になります。次回のアプリ起動時に反映されます。</string>
+    <string name="camera_exposure">露出</string>
 </resources>

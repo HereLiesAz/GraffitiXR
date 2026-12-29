@@ -929,4 +929,7 @@
     <string name="place_existing_redo">Fånga igen</string>
     <string name="place_progress">%1$s angivet. Din placering behålls.</string>
     <string name="delete_hold_hint">Håll \u2715 för att ta bort</string>
+    <string name="settings_shared_camera">Delad kamera (experimentell)</string>
+    <string name="settings_help_shared_camera">Låter AR ställa in exponering och ficklampans styrka. Stänger av djupsensorn. Gäller nästa gång appen startar.</string>
+    <string name="camera_exposure">Exponering</string>
 </resources>

@@ -925,4 +925,7 @@
     <string name="place_existing_redo">Neu erfassen</string>
     <string name="place_progress">%1$s festgelegt. Deine Platzierung bleibt erhalten.</string>
     <string name="delete_hold_hint">Zum Löschen \u2715 gedrückt halten</string>
+    <string name="settings_shared_camera">Gemeinsame Kamera (experimentell)</string>
+    <string name="settings_help_shared_camera">Lässt AR Belichtung und Taschenlampenhelligkeit einstellen. Schaltet den Tiefensensor ab. Wirkt beim nächsten App-Start.</string>
+    <string name="camera_exposure">Belichtung</string>
 </resources>

@@ -1,6 +1,10 @@
 package com.hereliesaz.graffitixr
 
 import androidx.camera.core.TorchState
+import com.hereliesaz.graffitixr.feature.ar.ArViewModel
+import com.hereliesaz.graffitixr.common.model.ArUiState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.camera.view.LifecycleCameraController
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,18 +60,43 @@ internal fun TorchStrengthField(controller: LifecycleCameraController, active: B
         }
     }
     if (!active || max < 2) return
+    CameraScrub(stringResource(DesignR.string.nav_light), level, 1..max) {
+        level = it
+        controller.cameraControl?.setTorchStrengthLevel(it)
+    }
+}
+
+/** Exposure and, with the flashlight on, its brightness on the shared camera. Nothing when it is not in use. */
+@Composable
+internal fun SharedCameraFields(state: ArUiState, viewModel: ArViewModel) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.exposureMax > state.exposureMin) {
+            CameraScrub(
+                stringResource(DesignR.string.camera_exposure), state.exposure,
+                state.exposureMin..state.exposureMax, viewModel::setCameraExposure,
+            )
+        }
+        if (state.isFlashlightOn && state.torchLevelMax > 1) {
+            CameraScrub(
+                stringResource(DesignR.string.nav_light),
+                state.torchLevel.takeIf { it > 0 } ?: state.torchLevelMax,
+                1..state.torchLevelMax, viewModel::setCameraTorchLevel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CameraScrub(label: String, value: Int, range: IntRange, onValue: (Int) -> Unit) {
     ConveyScrubField(
-        value = level.toFloat(),
-        onValueChange = {
-            level = it.roundToInt().coerceIn(1, max)
-            controller.cameraControl?.setTorchStrengthLevel(level)
-        },
-        label = stringResource(DesignR.string.nav_light),
+        value = value.toFloat(),
+        onValueChange = { onValue(it.roundToInt().coerceIn(range.first, range.last)) },
+        label = label,
         axis = ConveyScrubAxis.Vertical,
         size = ConveyScrubSize.Diameter(76.dp),
         shape = ConveyScrubShape.Square,
         colors = GxrConvey.scrubColors(),
-        valueRange = 1f..max.toFloat(),
+        valueRange = range.first.toFloat()..range.last.toFloat(),
         step = 1f,
     )
 }

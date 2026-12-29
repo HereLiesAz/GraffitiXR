@@ -239,6 +239,14 @@ data class ArUiState(
      * back to full rate instantly on motion — a still scene looks identical, so it's imperceptible.
      */
     val adaptiveRateEnabled: Boolean = true,
+    val sharedCameraEnabled: Boolean = false,
+    // What the running AR camera lets the artist change (shared camera only; all 0 otherwise).
+    val exposureMin: Int = 0,
+    val exposureMax: Int = 0,
+    val exposure: Int = 0,
+    val torchLevelMax: Int = 0,
+    /** 0 until set: the torch's own default. */
+    val torchLevel: Int = 0,
     /** Heavy-work cadence (fps) while idle. Tightened under battery/thermal pressure. */
     val idleRateCeilingFps: Int = 30,
     /** Heavy-work cadence cap (fps) while active; 0 = uncapped. Set >0 only under battery pressure. */
