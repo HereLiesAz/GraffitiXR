@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.ui.coop
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.Image
 import com.hereliesaz.graffitixr.CoachMotion
 import com.hereliesaz.graffitixr.MotionCoach
@@ -58,7 +59,7 @@ fun CoopHostQrOverlay(
                     modifier = Modifier.sizeIn(maxWidth = maxWidth, maxHeight = maxHeight * 0.7f),
                 )
             }
-            GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
+            GxrButton(help = HelpTopic.STOP_SHARING, text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
         }
     }
 }

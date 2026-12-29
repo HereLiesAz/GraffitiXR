@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.ui.glasses
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,7 @@ fun GlassesPairingOverlay(
                 "Complete pairing in the Meta companion app, then return here.",
                 color = Color.White,
             )
-            GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.dialog_cancel), onClick = onCancel)
+            GxrButton(help = HelpTopic.GLASSES_CANCEL, text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.dialog_cancel), onClick = onCancel)
         }
     }
 }

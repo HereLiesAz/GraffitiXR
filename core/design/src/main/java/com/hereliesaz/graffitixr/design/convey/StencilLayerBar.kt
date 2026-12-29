@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -59,6 +61,7 @@ fun StencilLayerBar(
             chosen = selected == null,
             fill = if (selected == null) chips.selected else chips.unselected,
             ink = if (selected == null) chips.onSelected else chips.onUnselected,
+            help = HelpTopic.LAYER_ALL,
             onClick = { onSelect(null) },
         )
         colors.forEachIndexed { index, argb ->
@@ -68,6 +71,7 @@ fun StencilLayerBar(
                 chosen = selected == index,
                 fill = swatchColor(argb),
                 ink = swatchNumberColor(argb),
+                help = HelpTopic.LAYER_ONE,
                 onClick = { onSelect(index) },
             )
         }
@@ -76,8 +80,8 @@ fun StencilLayerBar(
 
 /** One 48 dp square with an accent bar under it when chosen, so the choice reads on any sheet colour. */
 @Composable
-private fun Swatch(text: String, description: String, chosen: Boolean, fill: Color, ink: Color, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Swatch(text: String, description: String, chosen: Boolean, fill: Color, ink: Color, help: HelpTopic, onClick: () -> Unit) {
+    Column(Modifier.helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyChip(
             label = {
                 // The chip pads 16 dp each side of this, making a 48 dp square. A word wider than the

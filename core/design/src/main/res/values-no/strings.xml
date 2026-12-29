@@ -39,7 +39,7 @@
     <!-- Label for the Target/Grid management menu in AR mode. -->
     <string name="nav_grid">Krusedull</string>
     <!-- Description of Target management, used for anchor creation and management. -->
-    <string name="nav_grid_info">Opprett og administrer Krusedullen din. Fotografer de malte referansemerkene på veggen for å låse projeksjonen på plass.</string>
+    <string name="nav_grid_info">Ta opp Krusedullen så bildet blir på plass.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -47,7 +47,7 @@
     <!-- Label for the action to create a new AR anchor. -->
     <string name="nav_create">Skape</string>
     <!-- Instructions for creating a new AR anchor by photographing a mark on the wall. -->
-    <string name="nav_create_info">Fotografer et referansemerke på veggen for å lage et nytt AR-anker. Appen vil spore dette merket for å holde projeksjonen på linje.</string>
+    <string name="nav_create_info">Ta opp Krusedullen så bildet blir på plass.</string>
 
     <!-- Label for the action to refine an existing AR anchor. -->
     <string name="nav_refine">Raffinere</string>
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">KRUSEDULL</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Krusedullen din er noen store merker du maler på flaten, så appen kan finne den igjen. Mal dem, pek kameraet mot dem og ring dem inn på skjermen.</string>
+    <string name="doodle_creation_text">Krusedullen din er noen store former du maler på flaten, så appen kan finne den igjen. Mal den, pek kameraet mot den og ring den inn på skjermen.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Avbryt</string>
 
@@ -425,7 +425,7 @@
 
     <string name="doodle_exclude">Utelukke</string>
     <string name="doodle_include">Inkludere</string>
-    <string name="doodle_erase_marks">Slett merker</string>
+    <string name="doodle_erase_marks">Rydd Krusedullen</string>
     <string name="doodle_show_features">Vis funksjoner</string>
     <string name="reset_button">Tilbakestill</string>
 
@@ -461,7 +461,7 @@
     <!-- Target Management help text. -->
     <!-- Scan Resolution help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Ta bilde av Krusedull: Ta bilde av krusedullmerkene for å feste projeksjonen. Instruksjoner: Sikt mot merkene og trykk. Appen følger dem fra da av.</string>
+    <string name="help_create">Ta opp Krusedullen så bildet blir på plass.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Importer bilde: Legg til en skisse eller referansebilde. Instruksjoner: Velg et bilde fra galleriet ditt. Det blir designet.</string>
@@ -631,7 +631,7 @@
     <string name="standalone_capture_wall_target">Ta bilde av Krusedull</string>
     <string name="standalone_capture_failed">Kunne ikke ta bilde av Krusedullen – prøv igjen.</string>
     <string name="standalone_rectify_failed">Kunne ikke rette opp målet – merk fire tydelige hjørner.</string>
-    <string name="standalone_target_too_weak">For lite detaljer å følge der (%1$d punkter; trenger %2$d). Legg til noen flere tydelige merker, eller sikt mot et mer detaljert parti.</string>
+    <string name="standalone_target_too_weak">For få detaljer til sporing der (%1$d punkter; trenger %2$d). Utvid Krusedullen, eller sikt på et mer detaljert område.</string>
     <string name="standalone_new_target">Ny Krusedull</string>
     <string name="standalone_copy_diagnostics">Kopier diagnostikk</string>
     <string name="standalone_wall_target_lost">Veggmål mistet</string>
@@ -640,7 +640,7 @@
     <string name="standalone_failure_native_library_unavailable">AR-sporing er ikke tilgjengelig i denne versjonen.</string>
     <string name="standalone_failure_camera_unavailable">Kameraet er ikke tilgjengelig for frittstående AR.</string>
     <string name="standalone_failure_intrinsics_unavailable">Kamerakalibrering er ikke tilgjengelig for frittstående AR.</string>
-    <string name="standalone_failure_reference_too_weak">For lite detaljer å følge. Legg til noen flere tydelige merker, eller sikt mot et mer detaljert parti.</string>
+    <string name="standalone_failure_reference_too_weak">For få detaljer til sporing. Utvid Krusedullen, eller sikt på et mer detaljert område.</string>
     <string name="standalone_failure_no_page_match">Hold Krusedullen i bildet.</string>
     <string name="standalone_failure_stale_observation">Sporingen henger etter. Beveg telefonen saktere.</string>
     <string name="standalone_failure_reprojection_error">Veggmatchen er ustabil. Ramm inn målet på nytt.</string>
@@ -653,9 +653,9 @@
     <string name="standalone_status_preparing">Klargjør Krusedullen…</string>
     <string name="standalone_status_finding">Leter etter Krusedullen…</string>
     <string name="standalone_quality_too_small">Krusedullen er for liten i bildet. Gå nærmere eller ta bilde av et større område.</string>
-    <string name="standalone_quality_low_contrast">For lite kontrast til å følge. Tydeligere merker eller mer lys hjelper.</string>
+    <string name="standalone_quality_low_contrast">For lite kontrast. En tydeligere Krusedull eller mer lys hjelper.</string>
     <string name="standalone_quality_blurry">For uskarpt til å følge. Hold stødig og ta bilde igjen.</string>
-    <string name="standalone_quality_not_strong_enough">For lite detaljer til pålitelig sporing. Legg til noen flere tydelige merker.</string>
+    <string name="standalone_quality_not_strong_enough">For få detaljer til stabil sporing. Utvid Krusedullen.</string>
     <string name="standalone_quality_too_dark">Svært mørkt; sporingen kan bli mindre pålitelig.</string>
     <string name="standalone_quality_too_bright">Svært lyst; sporingen kan bli mindre pålitelig.</string>
     <string name="standalone_photosphere_no_sensor">Denne telefonen har ingen rotasjonssensor, så AR kan ikke plassere Krusedullen her.</string>
@@ -663,10 +663,10 @@
     <string name="standalone_photosphere_not_mapped">Appen har ikke lært denne visningen ennå – hold stødig mot en opplyst, detaljert del av flaten i et sekund, og ta så bilde igjen.</string>
     <string name="doodle_rectify_title">Rett opp flaten</string>
     <string name="doodle_rectify_text">Dra nå i hjørnene til den turkise rammen ligger langs den flate veggoverflaten.</string>
-    <string name="doodle_remove_marks_title">Fjern merker</string>
-    <string name="doodle_erase_hint">Trykk på et merke for å fjerne det, eller dra over flere merker.</string>
+    <string name="doodle_remove_marks_title">Rydd Krusedullen</string>
+    <string name="doodle_erase_hint">Trykk på det som ikke er Krusedullen, eller dra over flere.</string>
     <string name="doodle_cd_raw_capture">Råopptak</string>
-    <string name="doodle_cd_detected_marks">Oppdagede merker</string>
+    <string name="doodle_cd_detected_marks">Oppdaget Krusedull</string>
     <string name="doodle_cd_confirm">Bekreft</string>
     <string name="doodle_cd_unwarp_base">Fotografert veggbilde med hjørnehåndtak</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -794,12 +794,12 @@
     <string name="msg_capture_incomplete">Opptaket er ufullstendig. Ta nytt bilde av Krusedullen.</string>
     <string name="msg_map_not_ready">Flaten er ikke lært ennå. Hold kameraet på den og prøv igjen.</string>
     <string name="msg_no_project">Ingen prosjekter er åpne. Åpne eller lag et først: en Krusedull lagres i et prosjekt.</string>
-    <string name="msg_doodle_low_detail_selected">For lite detaljer i det du beholdt. Behold flere av Krusedullens merker.</string>
+    <string name="msg_doodle_low_detail_selected">For få detaljer igjen. Behold mer av Krusedullen.</string>
     <string name="msg_doodle_changed">Krusedullen endret seg under lagring, så den ble ikke lagret. Prøv igjen.</string>
     <string name="msg_doodle_saved">Krusedull lagret og festet</string>
     <string name="msg_doodle_save_failed">Kunne ikke lagre Krusedullen. Prøv igjen.</string>
     <string name="msg_doodle_too_weak_kept">For lite detaljer å følge. Beholdt den forrige Krusedullen.</string>
-    <string name="msg_doodle_low_detail">For lite detaljer å følge. Tydeligere merker eller mer lys hjelper.</string>
+    <string name="msg_doodle_low_detail">For få detaljer. En tydeligere Krusedull eller mer lys hjelper.</string>
     <string name="msg_doodle_session_only">Krusedull lagret bare for denne økten: den kunne ikke festes, så den kommer ikke tilbake når du åpner prosjektet igjen. Ta nytt bilde og hold stødig.</string>
     <string name="msg_doodle_anchor_failed">Kunne ikke feste Krusedullen. Hold telefonen stødig mot flaten og prøv igjen.</string>
     <string name="msg_project_switched">Et annet prosjekt ble åpnet før Krusedullen ble lagret, så den ble ikke lagret. Ta nytt bilde.</string>
@@ -909,7 +909,7 @@
     <string name="settings_glow_color_periwinkle">Gravmyrtblå</string>
     <string name="ar_hud_cloud_more_angles">Lagrer kantene i skyen: se på veggen fra noen flere vinkler.</string>
     <string name="doodle_circle_or_edges_hint">Ring inn Krusedullen, eller marker på flaten</string>
-    <string name="doodle_circle_empty_hint">Ingen merker inne i sirkelen. Bruker hele bildet.</string>
+    <string name="doodle_circle_empty_hint">Ingen Krusedull i ringen. Hele bildet brukes.</string>
     <string name="wall_photo_clean_title">Bruke også som bilde av den tomme veggen?</string>
     <string name="wall_photo_clean_text">Sjekken av malt område sammenligner veggen med et bilde av den nakne veggen. Dette bildet kan være den referansen neste gang prosjektet åpnes. Det ble ikke tatt gjennom AR-visningen, så sammenligningen kan bli unøyaktig.</string>
     <string name="wall_photo_clean_yes">Bruk det</string>
@@ -940,18 +940,121 @@
     <string name="coach_build">Sveip til siden, gå så sakte i bue.</string>
     <string name="coach_closer">Gå nærmere.</string>
     <string name="coach_rise">Hev og senk telefonen.</string>
-    <string name="coach_aim">Pek tilbake på merkene dine.</string>
-    <string name="coach_match">Pek på de samme merkene som verten.</string>
+    <string name="coach_aim">Pek på Krusedullen igjen.</string>
+    <string name="coach_match">Pek på samme Krusedull som verten.</string>
     <string name="coach_show">Vis skjermen til den andre telefonen.</string>
     <string name="coach_approach">Gå nærmere den andre telefonen igjen.</string>
     <string name="coach_scan">Pek kameraet mot koden på den andre telefonen.</string>
     <string name="link_intro_setup">Link bruker to telefoner: én på stativ som følger arbeidet, én i hånden. Ha begge på samme Wi-Fi.</string>
     <string name="link_intro_tripod">Stativtelefonen: fang Doodlen, trykk Vert, og la den stå stille. Den står for sporingen.</string>
-    <string name="link_intro_hand_search">Håndtelefonen: trykk Bli med og skann koden. Hjelper ikke kameraet ennå? Pek på de samme merkene som stativet til det låser seg.</string>
+    <string name="link_intro_hand_search">Håndtelefonen: trykk Bli med og skann koden. Hjelper ikke kameraet ennå? Pek på samme Krusedull som stativet til det låser.</string>
     <string name="link_intro_hand_locked">Låst: dette kameraet hjelper nå stativtelefonen med sporingen. Sveip til venstre eller høyre nær toppen for å se dens visning, og igjen for å gå tilbake.</string>
     <string name="link_intro_skip">Hopp over</string>
     <string name="link_contributing">Dette kameraet hjelper stativtelefonen</string>
     <string name="link_not_contributing">Dette kameraet hjelper ikke ennå</string>
     <string name="settings_link_contribute">Link: bruk også kameraet på denne telefonen</string>
     <string name="settings_help_link_contribute">På håndtelefonen hjelper kameraet stativtelefonen med å spore veggen, og et sveip bytter visning. Av: denne telefonen viser bare stativtelefonens visning.</string>
+    <string name="hint_cover_doodles">Ikke dekk krusedullene på én gang, og gjør det foran kameraet.</string>
+    <string name="hint_place">Dra for å flytte. Knip for størrelse. Vri med to fingre. Mal låser.</string>
+    <string name="hint_paint">Dra opp eller ned for å tone. Dra fra kanten for å skjule en del; øyet henter den. Frys før du tar boksen.</string>
+    <string name="hint_recapture">Nytt opptak lagrer en ny Krusedull. Bildet kan havne ved siden av malingen; juster det i Plasser.</string>
+    <string name="hint_practice">Det var øving. Ta opp den ekte Krusedullen for å låse bildet.</string>
+    <string name="hint_unread">Fikk ikke lest Krusedullen. Bildet er plassert, men ikke låst.</string>
+    <string name="tip_on">Trykk på noe for å se hva det gjør. ? avslutter.</string>
+    <string name="tip_button">Hjelp</string>
+    <string name="tip_tab_picture">Velg og juster bildet.</string>
+    <string name="tip_tab_place">Plasser bildet på veggen.</string>
+    <string name="tip_tab_paint">Låser bildet så du kan male.</string>
+    <string name="tip_more">Åpner flere valg.</string>
+    <string name="tip_eye">Viser hele bildet igjen.</string>
+    <string name="tip_flashlight">Lommelykt av eller på.</string>
+    <string name="tip_torch">Dra for lysstyrken.</string>
+    <string name="tip_canvas_paint">Opp/ned toner. Fra kanten skjuler en del.</string>
+    <string name="tip_canvas_move">Dra flytter, knip skalerer, vri roterer.</string>
+    <string name="tip_canvas_capture">Ring inn Krusedullen for å ta den opp.</string>
+    <string name="tip_canvas_edges">Sikt på hvert hjørne og ta bilde.</string>
+    <string name="tip_doodle">Ta opp Krusedullen så bildet blir på plass.</string>
+    <string name="tip_edges">Sett kantene på vegg eller lerret.</string>
+    <string name="tip_mockup">Se bildet på et veggfoto.</string>
+    <string name="tip_opacity">Dra for mer eller mindre av bildet.</string>
+    <string name="tip_light">Dra for lysere eller mørkere.</string>
+    <string name="tip_contrast">Dra for kontrast.</string>
+    <string name="tip_color">Dra for fargestyrke.</string>
+    <string name="tip_invert">Bytter lyst og mørkt.</string>
+    <string name="tip_lines">Viser bare strekene.</string>
+    <string name="tip_grid">Viser rutenett på veggen.</string>
+    <string name="tip_undo">Angrer siste endring.</string>
+    <string name="tip_redo">Gjør om det du angret.</string>
+    <string name="tip_reset">Setter bildet tilbake til start.</string>
+    <string name="tip_last_lock">Tilbake til sist låste plass.</string>
+    <string name="tip_width">Skriv bredden på veggen.</string>
+    <string name="tip_freeze">Låser skjermen mens du maler.</string>
+    <string name="tip_open">Velg et bilde.</string>
+    <string name="tip_stencil">Sjablonark, eller Stencil Artist.</string>
+    <string name="tip_adjust">Justerer tone og farge.</string>
+    <string name="tip_blend">Endrer blanding med bakgrunnen.</string>
+    <string name="tip_isolate">Fjerner bakgrunnen.</string>
+    <string name="tip_lock">Berøring flytter ikke bildet.</string>
+    <string name="tip_ar">Plasser bildet på veggen med kamera.</string>
+    <string name="tip_overlay">Legger bildet over kamerabildet.</string>
+    <string name="tip_trace">Viser bildet for kalkering.</string>
+    <string name="tip_sunlight">Full lysstyrke ute.</string>
+    <string name="tip_timelapse">Tar opp en timelapse.</string>
+    <string name="tip_align">Justerer bildet etter malingen.</string>
+    <string name="tip_gyro">Holder bildet rolig på stativ.</string>
+    <string name="tip_wall_photo">Tar bilde av veggen.</string>
+    <string name="tip_wall_file">Velger et veggfoto.</string>
+    <string name="tip_wall_clear">Fjerner veggfotoet.</string>
+    <string name="tip_proj_new">Starter nytt prosjekt.</string>
+    <string name="tip_proj_save">Lagrer prosjektet.</string>
+    <string name="tip_export">Lagrer et flatt bilde.</string>
+    <string name="tip_share">Sender hele prosjektet.</string>
+    <string name="tip_projects">Åpner prosjektene.</string>
+    <string name="tip_settings">Åpner innstillinger.</string>
+    <string name="tip_coop_host">Viser en kode til den andre telefonen.</string>
+    <string name="tip_coop_join">Skanner koden på den andre.</string>
+    <string name="tip_coop_view">Bytter mellom kameraene.</string>
+    <string name="tip_coop_leave">Avslutter koblingen.</string>
+    <string name="tip_layer_all">Viser alle ark.</string>
+    <string name="tip_layer_one">Viser bare dette arket.</string>
+    <string name="tip_layer_visible">Viser eller skjuler arket.</string>
+    <string name="tip_recapture">Erstatter den gamle Krusedullen.</string>
+    <string name="tip_shutter">Tar bildet.</string>
+    <string name="tip_cancel">Avbryter opptaket.</string>
+    <string name="tip_next">Går til neste steg.</string>
+    <string name="tip_retake">Tar bildet på nytt.</string>
+    <string name="tip_keep">Beholder Krusedullen.</string>
+    <string name="tip_corner_undo">Fjerner siste hjørne.</string>
+    <string name="tip_corner_clear">Fjerner alle hjørner.</string>
+    <string name="tip_corner_remove">Fjerner valgt hjørne.</string>
+    <string name="tip_edges_save">Lagrer kantene.</string>
+    <string name="tip_corner_add">Legger et hjørne i siktet.</string>
+    <string name="tip_stop_share">Stopper delingen.</string>
+    <string name="tip_search">Søker en telefon å bli med.</string>
+    <string name="tip_glasses_cancel">Avbryter brilletilkoblingen.</string>
+    <string name="tip_glasses_reconnect">Kobler til brillene igjen.</string>
+    <string name="tip_glasses_end">Kobler fra brillene.</string>
+    <string name="tip_store">Åpner Googles AR-tjeneste i butikken.</string>
+    <string name="tip_phone_settings">Åpner appinnstillingene på telefonen.</string>
+    <string name="tip_drawn">Trykk når Krusedullen er malt.</string>
+    <string name="tip_skip">Hopper over.</string>
+    <string name="tip_use_width">Lagrer målet med målt bredde.</string>
+    <string name="tip_no_scale">Lagrer målet uten virkelig størrelse.</string>
+    <string name="tip_new_target">Nytt veggbilde å spore.</string>
+    <string name="tip_diag">Kopierer en feilrapport.</string>
+    <string name="tip_dev">Testfunksjon for utviklere.</string>
+    <string name="tip_import">Åpner en delt prosjektfil.</string>
+    <string name="tip_proj_open">Åpner prosjektet.</string>
+    <string name="tip_proj_delete">Hold for å slette.</string>
+    <string name="tip_save_damaged">Lagrer filene til det skadde prosjektet.</string>
+    <string name="tip_close">Lukker dette.</string>
+    <string name="tip_replace">Erstatter bildet.</string>
+    <string name="tip_recapture_again">Tar opp på nytt.</string>
+    <string name="tip_set_width">Setter bildet til denne bredden.</string>
+    <string name="tip_consent">Slår på skyankere.</string>
+    <string name="tip_link">Åpner en nettside.</string>
+    <string name="tip_choose">Velger dette.</string>
+    <string name="tip_set_value">Dra for å stille inn.</string>
+    <string name="tip_type">Skriv her.</string>
+    <string name="tip_confirm_save">Lagrer.</string>
 </resources>

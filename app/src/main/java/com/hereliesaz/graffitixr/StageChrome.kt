@@ -1,5 +1,8 @@
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.help.LocalHelp
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.border
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import androidx.compose.foundation.background
@@ -159,6 +162,7 @@ internal fun StageChrome(
                     val lock: @Composable () -> Unit = {
                         com.hereliesaz.graffitixr.design.components.GxrIconButton(
                             onClick = onUnlockHint,
+                            help = HelpTopic.UNLOCK,
                             icon = Icons.Outlined.Lock,
                             contentDescription = stringResource(DesignR.string.unlock_hint),
                         )
@@ -167,6 +171,7 @@ internal fun StageChrome(
                         if (flashlightAvailable) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onFlashlight,
+                                help = HelpTopic.FLASHLIGHT,
                                 icon = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
                                 contentDescription = stringResource(DesignR.string.nav_light),
                                 selected = flashlightOn,
@@ -282,17 +287,19 @@ internal fun StageChrome(
                         if (historyShown && undoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onUndo,
+                                help = HelpTopic.UNDO,
                                 icon = Icons.AutoMirrored.Outlined.Undo,
                                 contentDescription = stringResource(DesignR.string.adj_undo),
                             )
                         }
-                        if (historyShown && resetActive) Pill(stringResource(DesignR.string.adj_reset), true, onReset)
-                        if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, onRestoreLock)
-                        if (widthLabel != null) Pill(widthLabel, false, onWidth)
-                        if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, onFreeze)
+                        if (historyShown && resetActive) Pill(stringResource(DesignR.string.adj_reset), true, HelpTopic.RESET, onReset)
+                        if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, HelpTopic.LAST_LOCK, onRestoreLock)
+                        if (widthLabel != null) Pill(widthLabel, false, HelpTopic.WIDTH, onWidth)
+                        if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, HelpTopic.FREEZE, onFreeze)
                         if (historyShown && redoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onRedo,
+                                help = HelpTopic.REDO,
                                 icon = Icons.AutoMirrored.Outlined.Redo,
                                 contentDescription = stringResource(DesignR.string.adj_redo),
                             )
@@ -309,16 +316,22 @@ internal fun StageChrome(
                     val settings: @Composable () -> Unit = {
                         val owned = ownedTools(redoDoodle = stage == Stage.PLACE && pointsState == null)
                         val menu = remember(tools, currentRoute, owned) { toolMenu(tools, currentRoute, onRoute, owned) }
+                        val help = LocalHelp.current
                         compose.conveyance.foundation.ConveyMenu(
                             label = stringResource(DesignR.string.stage_tools),
                             icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                            modifier = Modifier.helped(HelpTopic.TOOLS),
                             iconOnly = true,
                             items = menu.items,
                             expanded = toolsOpen,
                             onExpandedChange = onToolsOpen,
                             onItemClick = { picked ->
-                                menu.actions[picked.key]?.invoke()
-                                onToolsOpen(false)
+                                val topic = menu.helps[picked.key]
+                                topic?.let(help::explain)
+                                if (topic == null || help.performs(topic)) {
+                                    menu.actions[picked.key]?.invoke()
+                                    onToolsOpen(false)
+                                }
                             },
                             direction = compose.conveyance.foundation.ConveyMenuDirection.Up,
                         )
@@ -328,6 +341,7 @@ internal fun StageChrome(
                         if (flashlightAvailable) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onFlashlight,
+                                help = HelpTopic.FLASHLIGHT,
                                 icon = if (flashlightOn) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
                                 contentDescription = stringResource(DesignR.string.nav_light),
                                 selected = flashlightOn,
@@ -339,6 +353,7 @@ internal fun StageChrome(
                         if ((stage == Stage.PAINT || overlayTools) && curtainActive) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onShowWholePicture,
+                                help = HelpTopic.EYE,
                                 icon = Icons.Outlined.Visibility,
                                 contentDescription = stringResource(DesignR.string.stage_show_whole_picture),
                                 selected = true,
@@ -365,9 +380,9 @@ internal fun StageChrome(
                             Modifier.weight(1f),
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                         ) {
-                            Pill(stringResource(DesignR.string.stage_picture), false) { onStage(Stage.PICTURE) }
+                            Pill(stringResource(DesignR.string.stage_picture), false, HelpTopic.TAB_PICTURE) { onStage(Stage.PICTURE) }
                             if (canEnter(Stage.PLACE)) {
-                                Pill(stringResource(DesignR.string.stage_place), false) { onStage(Stage.PLACE) }
+                                Pill(stringResource(DesignR.string.stage_place), false, HelpTopic.TAB_PLACE) { onStage(Stage.PLACE) }
                             }
                         }
                     }
@@ -390,6 +405,7 @@ internal fun showDoodleChip(available: Boolean, existingDoodle: Boolean, edgesUs
 internal class ToolMenu(
     val items: List<compose.conveyance.foundation.ConveyMenuItem>,
     val actions: Map<Any, () -> Unit>,
+    val helps: Map<Any, HelpTopic>,
 )
 
 /**
@@ -407,12 +423,14 @@ internal fun toolMenu(
     val usable = tools.filter { !it.disabled && it.id !in owned }
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
     val actions = mutableMapOf<Any, () -> Unit>()
+    val helps = mutableMapOf<Any, HelpTopic>()
     fun item(e: ToolEntry): compose.conveyance.foundation.ConveyMenuItem? {
         val kids = childrenOf[e.id].orEmpty().mapNotNull { item(it) }
         // A mode the chrome enters itself is not offered here; any other routed host is.
         val routeOpen = e.route != null && e.route !in CHROME_OWNED_MODES
         fun leaf(key: String): compose.conveyance.foundation.ConveyMenuItem {
             val selected = e.active || (e.route != null && e.route == currentRoute)
+            helps[key] = e.help
             actions[key] = { if (e.onClick == null) e.route?.let(onRoute) else e.onClick.invoke(); Unit }
             return compose.conveyance.foundation.ConveyMenuItem(
                 label = e.text,
@@ -430,13 +448,13 @@ internal fun toolMenu(
         }
     }
     val top = usable.filter { it.hostId == null }.mapNotNull { item(it) }
-    return ToolMenu(top.asReversed(), actions)
+    return ToolMenu(top.asReversed(), actions, helps)
 }
 
 @Composable
-private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun Pill(text: String, selected: Boolean, help: HelpTopic, onClick: () -> Unit) {
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
-    com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClick, selected = selected) {
+    com.hereliesaz.graffitixr.design.components.GxrChip(onClick = onClick, help = help, selected = selected) {
         Text(text, color = if (selected) colors.onSelected else colors.onUnselected)
     }
 }
@@ -460,6 +478,8 @@ internal fun StageChromeHost(
     doodleCapturing: Boolean = false,
     existingDoodle: Boolean = false,
     onCaptureHintShown: (Boolean) -> Unit = {},
+    /** The "already set: keep or capture again" popup is up. */
+    onPromptShown: (Boolean) -> Unit = {},
     onLeavePlace: () -> Unit = {},
     areaMode: Boolean = false,
     onModeUsed: (Boolean) -> Unit = {},
@@ -563,10 +583,15 @@ internal fun StageChromeHost(
         armedThisVisit = true
         onAreaMode()
     }
+    val promptShown = confirmExisting && stage == Stage.PLACE
+    LaunchedEffect(promptShown) { onPromptShown(promptShown) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onPromptShown(false) } }
     if (confirmExisting && stage == Stage.PLACE) {
         // A popup, not a full-screen sheet: the sheet's own buttons sat under the stage chrome.
         com.hereliesaz.graffitixr.design.components.GxrPopup(
             title = stringResource(DesignR.string.place_existing_title),
+            confirmHelp = HelpTopic.CLOSE,
+            secondaryHelp = HelpTopic.CAPTURE_AGAIN,
             confirmLabel = stringResource(DesignR.string.place_existing_use),
             onConfirm = { confirmExisting = false },
             onDismiss = { confirmExisting = false },
@@ -589,8 +614,11 @@ internal fun StageChromeHost(
     LaunchedEffect(captureHintShown) { onCaptureHintShown(captureHintShown) }
     // A capture (Doodle or Edges) belongs to Place. The chrome stays up during capture, so tapping Picture or Paint
     // used to leave the capture screen's hint and shutter drawn over the picture and the tray: leaving Place ends it.
-    LaunchedEffect(stage, doodleCapturing, outlining) {
-        if ((stage == Stage.PICTURE || stage == Stage.PAINT) && (doodleCapturing || outlining)) onLeavePlace()
+    // Only the move ends it: a capture started in Picture or Paint (Recapture on a returning project) runs there.
+    var lastStage by remember { mutableStateOf(stage) }
+    LaunchedEffect(stage) {
+        if (movedOffPlace(lastStage, stage) && (doodleCapturing || outlining)) onLeavePlace()
+        lastStage = stage
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCaptureHintShown(false) } }
     // The design's width on the wall, typed as well as pinched.
@@ -605,6 +633,7 @@ internal fun StageChromeHost(
         val factor = widthScaleFactor(typed, size.first, imperial)
         com.hereliesaz.graffitixr.design.components.GxrPopup(
             title = stringResource(DesignR.string.place_width_title, unit),
+            confirmHelp = HelpTopic.SET_WIDTH,
             confirmLabel = stringResource(DesignR.string.place_width_set),
             confirmEnabled = factor != null,
             onConfirm = {
@@ -618,6 +647,7 @@ internal fun StageChromeHost(
                     "${inUnits(size.first)} × ${inUnits(size.second)} $unit"
                 )
                 androidx.compose.material3.OutlinedTextField(
+                    modifier = Modifier.helped(HelpTopic.TYPE),
                     value = typed,
                     onValueChange = { typed = it },
                     singleLine = true,

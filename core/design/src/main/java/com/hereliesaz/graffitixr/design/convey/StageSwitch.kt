@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -58,7 +60,10 @@ fun StageSwitch(
             state = state,
         ) { stage, isSelected ->
             Box(
-                modifier = Modifier.height(LocalControlHeight.current - StageSwitchInset * 2).padding(horizontal = 14.dp),
+                modifier = Modifier
+                    .helped(stage.help)
+                    .height(LocalControlHeight.current - StageSwitchInset * 2)
+                    .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -70,5 +75,12 @@ fun StageSwitch(
         }
     }
 }
+
+private val Stage.help: HelpTopic
+    get() = when (this) {
+        Stage.PICTURE -> HelpTopic.TAB_PICTURE
+        Stage.PLACE -> HelpTopic.TAB_PLACE
+        Stage.PAINT -> HelpTopic.TAB_PAINT
+    }
 
 private val StageSwitchInset = 4.dp

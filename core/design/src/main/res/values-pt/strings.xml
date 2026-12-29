@@ -39,7 +39,7 @@
     <!-- Label for the Target/Grid management menu in AR mode. -->
     <string name="nav_grid">Rabisco</string>
     <!-- Description of Target management, used for anchor creation and management. -->
-    <string name="nav_grid_info">Crie e gerencie seu Rabisco. Fotografe as marcas de referência pintadas na parede para fixar a projeção no lugar.</string>
+    <string name="nav_grid_info">Capture seu Rabisco para a imagem ficar no lugar.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -47,7 +47,7 @@
     <!-- Label for the action to create a new AR anchor. -->
     <string name="nav_create">Criar</string>
     <!-- Instructions for creating a new AR anchor by photographing a mark on the wall. -->
-    <string name="nav_create_info">Fotografe uma marca de referência na parede para criar uma nova âncora AR. O aplicativo rastreará essa marca para manter sua projeção alinhada.</string>
+    <string name="nav_create_info">Capture seu Rabisco para a imagem ficar no lugar.</string>
 
     <!-- Label for the action to refine an existing AR anchor. -->
     <string name="nav_refine">Refinar</string>
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">RABISCO</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Seu Rabisco são algumas marcas grandes que você pinta na superfície para que o app possa encontrá-la de novo. Pinte-as, aponte a câmera para elas e circule-as na tela.</string>
+    <string name="doodle_creation_text">Seu Rabisco são algumas formas grandes que você pinta na superfície para que o app possa encontrá-la de novo. Pinte-o, aponte a câmera para ele e circule-o na tela.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Cancelar</string>
 
@@ -425,7 +425,7 @@
 
     <string name="doodle_exclude">Excluir</string>
     <string name="doodle_include">Incluir</string>
-    <string name="doodle_erase_marks">Apagar Marcas</string>
+    <string name="doodle_erase_marks">Limpar o Rabisco</string>
     <string name="doodle_show_features">Mostrar Recursos</string>
     <string name="reset_button">Redefinir</string>
 
@@ -461,7 +461,7 @@
     <!-- Target Management help text. -->
     <!-- Scan Resolution help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Capturar Rabisco: fotografe as marcas do seu Rabisco para fixar a projeção. Instruções: aponte para as marcas e toque. A partir daí o app as acompanha.</string>
+    <string name="help_create">Capture seu Rabisco para a imagem ficar no lugar.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Importar Imagem: Adicione um esboço ou foto de referência. Instruções: Selecione uma imagem da sua galeria. Ela se torna o design.</string>
@@ -631,7 +631,7 @@
     <string name="standalone_capture_wall_target">Capturar Rabisco</string>
     <string name="standalone_capture_failed">Não foi possível capturar o Rabisco. Tente de novo.</string>
     <string name="standalone_rectify_failed">Não foi possível retificar esse alvo. Marque quatro cantos nítidos.</string>
-    <string name="standalone_target_too_weak">Detalhes insuficientes para acompanhar ali (%1$d pontos; são necessários %2$d). Adicione mais algumas marcas fortes ou aponte para uma área mais detalhada.</string>
+    <string name="standalone_target_too_weak">Pouco detalhe para rastrear aí (%1$d pontos; precisa de %2$d). Aumente seu Rabisco ou mire numa área com mais detalhes.</string>
     <string name="standalone_new_target">Novo Rabisco</string>
     <string name="standalone_copy_diagnostics">Copiar diagnóstico</string>
     <string name="standalone_wall_target_lost">Alvo da parede perdido</string>
@@ -640,7 +640,7 @@
     <string name="standalone_failure_native_library_unavailable">O rastreamento AR não está disponível nesta versão.</string>
     <string name="standalone_failure_camera_unavailable">A câmera não está disponível para a RA independente.</string>
     <string name="standalone_failure_intrinsics_unavailable">A calibração da câmera não está disponível para a RA independente.</string>
-    <string name="standalone_failure_reference_too_weak">Detalhes insuficientes para acompanhar. Adicione mais algumas marcas fortes ou aponte para uma área mais detalhada.</string>
+    <string name="standalone_failure_reference_too_weak">Pouco detalhe para rastrear. Aumente seu Rabisco ou mire numa área com mais detalhes.</string>
     <string name="standalone_failure_no_page_match">Mantenha seu Rabisco à vista.</string>
     <string name="standalone_failure_stale_observation">O rastreamento está atrasado. Mova o telefone mais devagar.</string>
     <string name="standalone_failure_reprojection_error">A correspondência com a parede está instável. Reenquadre o alvo.</string>
@@ -653,9 +653,9 @@
     <string name="standalone_status_preparing">Preparando seu Rabisco…</string>
     <string name="standalone_status_finding">Procurando seu Rabisco…</string>
     <string name="standalone_quality_too_small">O Rabisco está pequeno demais na imagem. Aproxime-se ou capture uma área maior.</string>
-    <string name="standalone_quality_low_contrast">Pouco contraste para acompanhar. Marcas mais fortes ou mais luz vão ajudar.</string>
+    <string name="standalone_quality_low_contrast">Pouco contraste. Um Rabisco mais forte ou mais luz ajuda.</string>
     <string name="standalone_quality_blurry">Desfocado demais para acompanhar. Segure firme e capture de novo.</string>
-    <string name="standalone_quality_not_strong_enough">Detalhes insuficientes para um rastreamento confiável. Adicione mais algumas marcas fortes.</string>
+    <string name="standalone_quality_not_strong_enough">Pouco detalhe para um rastreio confiável. Aumente seu Rabisco.</string>
     <string name="standalone_quality_too_dark">Muito escuro; o rastreamento pode ser menos confiável.</string>
     <string name="standalone_quality_too_bright">Muito claro; o rastreamento pode ser menos confiável.</string>
     <string name="standalone_photosphere_no_sensor">Este celular não tem sensor de rotação, então o AR não pode posicionar seu Rabisco aqui.</string>
@@ -663,10 +663,10 @@
     <string name="standalone_photosphere_not_mapped">O app ainda não reconhece esta vista — segure firme por um segundo numa parte iluminada e detalhada da superfície e capture de novo.</string>
     <string name="doodle_rectify_title">Endireitar a superfície</string>
     <string name="doodle_rectify_text">Agora arraste os cantos para alinhar a moldura ciano com a superfície plana da sua parede.</string>
-    <string name="doodle_remove_marks_title">Remover marcas</string>
-    <string name="doodle_erase_hint">Toque em uma marca para removê-la ou arraste sobre várias marcas para removê-las.</string>
+    <string name="doodle_remove_marks_title">Limpar o Rabisco</string>
+    <string name="doodle_erase_hint">Toque no que não for seu Rabisco para remover, ou arraste sobre vários.</string>
     <string name="doodle_cd_raw_capture">Captura bruta</string>
-    <string name="doodle_cd_detected_marks">Marcas detectadas</string>
+    <string name="doodle_cd_detected_marks">Rabisco detectado</string>
     <string name="doodle_cd_confirm">Confirmar</string>
     <string name="doodle_cd_unwarp_base">Foto da parede capturada com alças nos cantos</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -794,12 +794,12 @@
     <string name="msg_capture_incomplete">Captura incompleta. Capture seu Rabisco de novo.</string>
     <string name="msg_map_not_ready">A superfície ainda não foi reconhecida. Mantenha a câmera nela e tente de novo.</string>
     <string name="msg_no_project">Nenhum projeto aberto. Abra ou crie um primeiro: o Rabisco é salvo num projeto.</string>
-    <string name="msg_doodle_low_detail_selected">Detalhes insuficientes no que você manteve. Mantenha mais marcas do seu Rabisco.</string>
+    <string name="msg_doodle_low_detail_selected">Pouco detalhe no que ficou. Mantenha mais do Rabisco.</string>
     <string name="msg_doodle_changed">Seu Rabisco mudou durante o salvamento, então não foi salvo. Tente de novo.</string>
     <string name="msg_doodle_saved">Rabisco salvo e fixado</string>
     <string name="msg_doodle_save_failed">Não foi possível salvar o Rabisco. Tente de novo.</string>
     <string name="msg_doodle_too_weak_kept">Detalhes insuficientes para acompanhar. Seu Rabisco anterior foi mantido.</string>
-    <string name="msg_doodle_low_detail">Detalhes insuficientes para acompanhar. Marcas mais fortes ou mais luz vão ajudar.</string>
+    <string name="msg_doodle_low_detail">Pouco detalhe. Um Rabisco mais forte ou mais luz ajuda.</string>
     <string name="msg_doodle_session_only">Rabisco salvo só para esta sessão: não foi possível fixá-lo, então ele não volta ao reabrir o projeto. Capture de novo segurando firme.</string>
     <string name="msg_doodle_anchor_failed">Não foi possível fixar seu Rabisco. Segure o celular firme na superfície e tente de novo.</string>
     <string name="msg_project_switched">Outro projeto foi aberto antes de o Rabisco ser salvo, então ele não foi salvo. Capture de novo.</string>
@@ -909,7 +909,7 @@
     <string name="settings_glow_color_periwinkle">Pervinca</string>
     <string name="ar_hud_cloud_more_angles">Salvando as bordas na nuvem: olhe a parede de mais alguns ângulos.</string>
     <string name="doodle_circle_or_edges_hint">Circule seu Rabisco ou marque na superfície as</string>
-    <string name="doodle_circle_empty_hint">Nenhuma marca dentro do círculo. Usando a foto inteira.</string>
+    <string name="doodle_circle_empty_hint">Nenhum Rabisco dentro do círculo. Usando a foto inteira.</string>
     <string name="wall_photo_clean_title">Usar também como foto da parede em branco?</string>
     <string name="wall_photo_clean_text">A verificação da área pintada compara a parede ao vivo com uma foto da parede limpa. Esta foto pode ser essa referência na próxima vez que o projeto for aberto. Ela não foi tirada pela visão de RA, então a comparação pode ser imprecisa.</string>
     <string name="wall_photo_clean_yes">Usar</string>
@@ -940,18 +940,121 @@
     <string name="coach_build">Varra de um lado ao outro e depois contorne.</string>
     <string name="coach_closer">Chegue mais perto.</string>
     <string name="coach_rise">Suba e desça o telefone.</string>
-    <string name="coach_aim">Aponte de novo para as suas marcas.</string>
-    <string name="coach_match">Aponte para as mesmas marcas do anfitrião.</string>
+    <string name="coach_aim">Aponte de volta para seu Rabisco.</string>
+    <string name="coach_match">Aponte para o mesmo Rabisco do anfitrião.</string>
     <string name="coach_show">Mostre sua tela ao outro telefone.</string>
     <string name="coach_approach">Volte para perto do outro telefone.</string>
     <string name="coach_scan">Aponte a câmera para o código no outro telefone.</string>
     <string name="link_intro_setup">O Link usa dois telefones: um no tripé observando o trabalho e outro na mão. Deixe os dois no mesmo Wi-Fi.</string>
     <string name="link_intro_tripod">Telefone no tripé: capture seu Doodle, toque em Hospedar e deixe-o parado. Ele faz o rastreamento.</string>
-    <string name="link_intro_hand_search">Telefone na mão: toque em Entrar e leia o código. A câmera ainda não está ajudando? Aponte para as mesmas marcas do tripé até travar.</string>
+    <string name="link_intro_hand_search">Celular na mão: toque em Entrar e leia o código. A câmera ainda não ajuda? Aponte para o mesmo Rabisco do tripé até travar.</string>
     <string name="link_intro_hand_locked">Travou: esta câmera agora ajuda o telefone do tripé a acompanhar a parede. Deslize para a esquerda ou direita perto do topo para ver a vista dele, e de novo para voltar.</string>
     <string name="link_intro_skip">Pular</string>
     <string name="link_contributing">Esta câmera está ajudando o telefone do tripé</string>
     <string name="link_not_contributing">Esta câmera ainda não está ajudando</string>
     <string name="settings_link_contribute">Link: usar também a câmera deste telefone</string>
     <string name="settings_help_link_contribute">No telefone na mão, a câmera também ajuda o do tripé a acompanhar a parede, e um deslize troca de vista. Desligado: este telefone mostra apenas a vista do tripé.</string>
+    <string name="hint_cover_doodles">Não cubra os rabiscos de uma vez, e faça isso diante da câmera.</string>
+    <string name="hint_place">Arraste para mover. Pince para redimensionar. Gire com dois dedos. Pintar trava.</string>
+    <string name="hint_paint">Arraste para cima ou baixo para esmaecer. Da borda, oculte parte; o olho traz de volta. Congele antes de pegar a lata.</string>
+    <string name="hint_recapture">Recapturar salva um novo Rabisco. A imagem pode sair de cima da tinta; alinhe de novo em Posicionar.</string>
+    <string name="hint_practice">Isso foi treino. Capture seu Rabisco de verdade para fixar a imagem.</string>
+    <string name="hint_unread">Não deu para ler o Rabisco. A imagem está posicionada, mas não travada.</string>
+    <string name="tip_on">Toque em algo para saber o que faz. ? para sair.</string>
+    <string name="tip_button">Ajuda</string>
+    <string name="tip_tab_picture">Escolha e ajuste a imagem.</string>
+    <string name="tip_tab_place">Coloque a imagem na parede.</string>
+    <string name="tip_tab_paint">Trava a imagem para pintar.</string>
+    <string name="tip_more">Abre mais ações.</string>
+    <string name="tip_eye">Mostra a imagem inteira de novo.</string>
+    <string name="tip_flashlight">Liga ou desliga a lanterna.</string>
+    <string name="tip_torch">Arraste para a força da lanterna.</string>
+    <string name="tip_canvas_paint">Cima/baixo esmaece. Da borda oculta parte.</string>
+    <string name="tip_canvas_move">Arraste move, pince redimensiona, gire roda.</string>
+    <string name="tip_canvas_capture">Circule seu Rabisco para capturar.</string>
+    <string name="tip_canvas_edges">Mire cada canto e dispare.</string>
+    <string name="tip_doodle">Capture seu Rabisco para a imagem ficar no lugar.</string>
+    <string name="tip_edges">Marque as bordas da parede ou tela.</string>
+    <string name="tip_mockup">Veja a imagem na foto de uma parede.</string>
+    <string name="tip_opacity">Arraste para ver mais ou menos a imagem.</string>
+    <string name="tip_light">Arraste para clarear ou escurecer.</string>
+    <string name="tip_contrast">Arraste para o contraste.</string>
+    <string name="tip_color">Arraste para a força da cor.</string>
+    <string name="tip_invert">Troca claro e escuro.</string>
+    <string name="tip_lines">Mostra só as linhas.</string>
+    <string name="tip_grid">Mostra uma grade na parede.</string>
+    <string name="tip_undo">Desfaz a última mudança.</string>
+    <string name="tip_redo">Refaz o que foi desfeito.</string>
+    <string name="tip_reset">Volta a imagem ao início.</string>
+    <string name="tip_last_lock">Volta ao último lugar travado.</string>
+    <string name="tip_width">Digite a largura da imagem na parede.</string>
+    <string name="tip_freeze">Trava a tela enquanto você pinta.</string>
+    <string name="tip_open">Escolha uma imagem.</string>
+    <string name="tip_stencil">Folhas do estêncil, ou Stencil Artist.</string>
+    <string name="tip_adjust">Ajusta tom e cor.</string>
+    <string name="tip_blend">Muda a mistura com o fundo.</string>
+    <string name="tip_isolate">Remove o fundo.</string>
+    <string name="tip_lock">Toques não movem a imagem.</string>
+    <string name="tip_ar">Põe a imagem na parede pela câmera.</string>
+    <string name="tip_overlay">Sobrepõe a imagem à câmera.</string>
+    <string name="tip_trace">Mostra a imagem para decalcar.</string>
+    <string name="tip_sunlight">Brilho máximo para ambientes externos.</string>
+    <string name="tip_timelapse">Grava um timelapse da pintura.</string>
+    <string name="tip_align">Alinha a imagem com a tinta na parede.</string>
+    <string name="tip_gyro">Estabiliza a imagem no tripé.</string>
+    <string name="tip_wall_photo">Fotografa a parede.</string>
+    <string name="tip_wall_file">Escolhe uma foto da parede.</string>
+    <string name="tip_wall_clear">Remove a foto da parede.</string>
+    <string name="tip_proj_new">Começa um novo projeto.</string>
+    <string name="tip_proj_save">Salva o projeto.</string>
+    <string name="tip_export">Salva uma imagem única.</string>
+    <string name="tip_share">Envia o projeto inteiro.</string>
+    <string name="tip_projects">Abre seus projetos.</string>
+    <string name="tip_settings">Abre os ajustes.</string>
+    <string name="tip_coop_host">Mostra um código para o outro celular.</string>
+    <string name="tip_coop_join">Lê o código do outro celular.</string>
+    <string name="tip_coop_view">Alterna entre as duas câmeras.</string>
+    <string name="tip_coop_leave">Encerra a ligação.</string>
+    <string name="tip_layer_all">Mostra todas as folhas.</string>
+    <string name="tip_layer_one">Mostra só esta folha.</string>
+    <string name="tip_layer_visible">Mostra ou oculta a folha.</string>
+    <string name="tip_recapture">Troca o Rabisco antigo por um novo.</string>
+    <string name="tip_shutter">Tira a foto.</string>
+    <string name="tip_cancel">Para a captura.</string>
+    <string name="tip_next">Vai ao próximo passo.</string>
+    <string name="tip_retake">Tira a foto de novo.</string>
+    <string name="tip_keep">Mantém este Rabisco.</string>
+    <string name="tip_corner_undo">Remove o último canto.</string>
+    <string name="tip_corner_clear">Remove todos os cantos.</string>
+    <string name="tip_corner_remove">Remove o canto escolhido.</string>
+    <string name="tip_edges_save">Salva estas bordas.</string>
+    <string name="tip_corner_add">Adiciona um canto na mira.</string>
+    <string name="tip_stop_share">Para de compartilhar.</string>
+    <string name="tip_search">Procura um celular para entrar.</string>
+    <string name="tip_glasses_cancel">Cancela a conexão dos óculos.</string>
+    <string name="tip_glasses_reconnect">Reconecta os óculos.</string>
+    <string name="tip_glasses_end">Desconecta os óculos.</string>
+    <string name="tip_store">Abre o serviço de RA do Google na loja.</string>
+    <string name="tip_phone_settings">Abre os ajustes do app no celular.</string>
+    <string name="tip_drawn">Toque quando o Rabisco estiver pintado.</string>
+    <string name="tip_skip">Pula isso.</string>
+    <string name="tip_use_width">Salva o alvo com a largura medida.</string>
+    <string name="tip_no_scale">Salva o alvo sem tamanho real.</string>
+    <string name="tip_new_target">Nova foto da parede para rastrear.</string>
+    <string name="tip_diag">Copia um relatório de erros.</string>
+    <string name="tip_dev">Controle de teste para desenvolvedores.</string>
+    <string name="tip_import">Abre um projeto compartilhado.</string>
+    <string name="tip_proj_open">Abre este projeto.</string>
+    <string name="tip_proj_delete">Segure para apagar o projeto.</string>
+    <string name="tip_save_damaged">Salva os arquivos do projeto danificado.</string>
+    <string name="tip_close">Fecha isto.</string>
+    <string name="tip_replace">Substitui sua imagem.</string>
+    <string name="tip_recapture_again">Captura de novo.</string>
+    <string name="tip_set_width">Ajusta a imagem a esta largura.</string>
+    <string name="tip_consent">Ativa as âncoras na nuvem.</string>
+    <string name="tip_link">Abre uma página.</string>
+    <string name="tip_choose">Escolhe esta opção.</string>
+    <string name="tip_set_value">Arraste para ajustar.</string>
+    <string name="tip_type">Digite aqui.</string>
+    <string name="tip_confirm_save">Salva.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,18 +56,18 @@ fun PlaceChips(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // A chip that cannot be used now (null) is not shown.
-            points?.let { PlaceChip(Icons.Outlined.ScatterPlot, it, onPoints, Modifier) }
-            edges?.let { PlaceChip(Icons.Outlined.Timeline, it, onEdges, Modifier) }
-            mockup?.let { PlaceChip(Icons.Outlined.Image, it, onMockup, Modifier) }
+            points?.let { PlaceChip(Icons.Outlined.ScatterPlot, it, onPoints, HelpTopic.DOODLE) }
+            edges?.let { PlaceChip(Icons.Outlined.Timeline, it, onEdges, HelpTopic.EDGES) }
+            mockup?.let { PlaceChip(Icons.Outlined.Image, it, onMockup, HelpTopic.MOCKUP) }
         }
     }
 }
 
 @Composable
-private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, modifier: Modifier) {
+private fun PlaceChip(icon: ImageVector, state: ChipState, onClick: () -> Unit, help: HelpTopic) {
     val colors = GxrConvey.chipColors
     val content = if (state.selected) colors.onSelected else colors.onUnselected
-    GxrChip(onClick = onClick, modifier = modifier, selected = state.selected, role = Role.Checkbox) {
+    GxrChip(onClick = onClick, help = help, selected = state.selected, role = Role.Checkbox) {
         // One line: icon, label, and the mono state beside it. A chip is a toggle, not a panel.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))

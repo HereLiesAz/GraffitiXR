@@ -39,7 +39,7 @@
     <!-- Label for the Target/Grid management menu in AR mode. -->
     <string name="nav_grid">Garabato</string>
     <!-- Description of Target management, used for anchor creation and management. -->
-    <string name="nav_grid_info">Crea y gestiona tu Garabato. Fotografía las marcas de referencia pintadas en la pared para fijar la proyección en su lugar.</string>
+    <string name="nav_grid_info">Captura tu Garabato para que la imagen no se mueva.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -47,7 +47,7 @@
     <!-- Label for the action to create a new AR anchor. -->
     <string name="nav_create">Crear</string>
     <!-- Instructions for creating a new AR anchor by photographing a mark on the wall. -->
-    <string name="nav_create_info">Fotografía una marca de referencia en la pared para crear un nuevo anclaje AR. La aplicación seguirá esta marca para mantener alineada tu proyección.</string>
+    <string name="nav_create_info">Captura tu Garabato para que la imagen no se mueva.</string>
 
     <!-- Label for the action to refine an existing AR anchor. -->
     <string name="nav_refine">Refinar</string>
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">GARABATO</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Tu Garabato son unas cuantas marcas grandes que pintas en la superficie para que la app pueda volver a encontrarla. Píntalas, apúntales con la cámara y rodéalas en la pantalla.</string>
+    <string name="doodle_creation_text">Tu Garabato son unas cuantas formas grandes que pintas en la superficie para que la app pueda volver a encontrarla. Píntalo, apúntale con la cámara y rodéalo en la pantalla.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Cancelar</string>
 
@@ -425,7 +425,7 @@
 
     <string name="doodle_exclude">Excluir</string>
     <string name="doodle_include">Incluir</string>
-    <string name="doodle_erase_marks">Borrar Marcas</string>
+    <string name="doodle_erase_marks">Limpiar el Garabato</string>
     <string name="doodle_show_features">Mostrar Funciones</string>
     <string name="reset_button">Restablecer</string>
 
@@ -461,7 +461,7 @@
     <!-- Target Management help text. -->
     <!-- Scan Resolution help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Capturar Garabato: fotografía las marcas de tu Garabato para fijar la proyección. Instrucciones: apunta a las marcas y toca. Desde entonces la app las sigue.</string>
+    <string name="help_create">Captura tu Garabato para que la imagen no se mueva.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Importar Imagen: Añade un boceto o foto de referencia. Instrucciones: Selecciona una imagen de tu galería. Se convertirá en el diseño.</string>
@@ -631,7 +631,7 @@
     <string name="standalone_capture_wall_target">Capturar Garabato</string>
     <string name="standalone_capture_failed">No se pudo capturar el Garabato. Inténtalo de nuevo.</string>
     <string name="standalone_rectify_failed">No se pudo rectificar ese objetivo. Marca cuatro esquinas claras.</string>
-    <string name="standalone_target_too_weak">No hay suficiente detalle para seguir ahí (%1$d puntos; se necesitan %2$d). Añade unas cuantas marcas llamativas o apunta a una zona con más detalle.</string>
+    <string name="standalone_target_too_weak">No hay suficiente detalle para seguir ahí (%1$d puntos; se necesitan %2$d). Amplía tu Garabato o apunta a una zona con más detalle.</string>
     <string name="standalone_new_target">Nuevo Garabato</string>
     <string name="standalone_copy_diagnostics">Copiar diagnóstico</string>
     <string name="standalone_wall_target_lost">Objetivo de pared perdido</string>
@@ -640,7 +640,7 @@
     <string name="standalone_failure_native_library_unavailable">El seguimiento AR no está disponible en esta versión.</string>
     <string name="standalone_failure_camera_unavailable">La cámara no está disponible para la RA independiente.</string>
     <string name="standalone_failure_intrinsics_unavailable">La calibración de la cámara no está disponible para la RA independiente.</string>
-    <string name="standalone_failure_reference_too_weak">No hay suficiente detalle para seguir. Añade unas cuantas marcas llamativas o apunta a una zona con más detalle.</string>
+    <string name="standalone_failure_reference_too_weak">No hay suficiente detalle para seguir. Amplía tu Garabato o apunta a una zona con más detalle.</string>
     <string name="standalone_failure_no_page_match">Mantén tu Garabato a la vista.</string>
     <string name="standalone_failure_stale_observation">El seguimiento va con retraso. Mueve el teléfono más despacio.</string>
     <string name="standalone_failure_reprojection_error">La coincidencia con la pared es inestable. Vuelve a encuadrar el objetivo.</string>
@@ -653,9 +653,9 @@
     <string name="standalone_status_preparing">Preparando tu Garabato…</string>
     <string name="standalone_status_finding">Buscando tu Garabato…</string>
     <string name="standalone_quality_too_small">El Garabato se ve demasiado pequeño. Acércate o captura una zona más grande.</string>
-    <string name="standalone_quality_low_contrast">Muy poco contraste para seguir. Marcas más llamativas o más luz ayudarán.</string>
+    <string name="standalone_quality_low_contrast">Muy poco contraste para seguir. Un Garabato más llamativo o más luz ayudará.</string>
     <string name="standalone_quality_blurry">Demasiado borroso para seguir. Mantén el pulso y captura de nuevo.</string>
-    <string name="standalone_quality_not_strong_enough">No hay suficiente detalle para un seguimiento fiable. Añade unas cuantas marcas llamativas.</string>
+    <string name="standalone_quality_not_strong_enough">No hay suficiente detalle para un seguimiento fiable. Amplía tu Garabato.</string>
     <string name="standalone_quality_too_dark">Muy oscuro; el seguimiento puede ser menos fiable.</string>
     <string name="standalone_quality_too_bright">Muy brillante; el seguimiento puede ser menos fiable.</string>
     <string name="standalone_photosphere_no_sensor">Este teléfono no tiene sensor de rotación, así que AR no puede colocar tu Garabato aquí.</string>
@@ -663,10 +663,10 @@
     <string name="standalone_photosphere_not_mapped">La app aún no reconoce esta vista: mantén el teléfono quieto un segundo sobre una parte iluminada y detallada de la superficie y vuelve a capturar.</string>
     <string name="doodle_rectify_title">Enderezar la superficie</string>
     <string name="doodle_rectify_text">Ahora arrastra las esquinas para alinear el marco cian con la superficie plana de tu pared.</string>
-    <string name="doodle_remove_marks_title">Quitar marcas</string>
-    <string name="doodle_erase_hint">Toca una marca para quitarla o arrastra sobre varias marcas para quitarlas.</string>
+    <string name="doodle_remove_marks_title">Limpiar el Garabato</string>
+    <string name="doodle_erase_hint">Toca lo que no sea tu Garabato para quitarlo, o arrastra sobre varios.</string>
     <string name="doodle_cd_raw_capture">Captura sin procesar</string>
-    <string name="doodle_cd_detected_marks">Marcas detectadas</string>
+    <string name="doodle_cd_detected_marks">Garabato detectado</string>
     <string name="doodle_cd_confirm">Confirmar</string>
     <string name="doodle_cd_unwarp_base">Foto de la pared capturada con tiradores en las esquinas</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -794,12 +794,12 @@
     <string name="msg_capture_incomplete">Captura incompleta. Captura tu Garabato de nuevo.</string>
     <string name="msg_map_not_ready">La superficie aún no está reconocida. Mantén la cámara sobre ella e inténtalo de nuevo.</string>
     <string name="msg_no_project">No hay ningún proyecto abierto. Abre o crea uno primero: el Garabato se guarda en un proyecto.</string>
-    <string name="msg_doodle_low_detail_selected">No hay suficiente detalle en lo que conservaste. Conserva más marcas de tu Garabato.</string>
+    <string name="msg_doodle_low_detail_selected">No hay suficiente detalle en lo que conservaste. Conserva más del Garabato.</string>
     <string name="msg_doodle_changed">Tu Garabato cambió mientras se guardaba, así que no se guardó. Inténtalo de nuevo.</string>
     <string name="msg_doodle_saved">Garabato guardado y fijado</string>
     <string name="msg_doodle_save_failed">No se pudo guardar el Garabato. Inténtalo de nuevo.</string>
     <string name="msg_doodle_too_weak_kept">No hay suficiente detalle para seguir. Se conservó tu Garabato anterior.</string>
-    <string name="msg_doodle_low_detail">No hay suficiente detalle para seguir. Marcas más llamativas o más luz ayudarán.</string>
+    <string name="msg_doodle_low_detail">No hay suficiente detalle para seguir. Un Garabato más llamativo o más luz ayudará.</string>
     <string name="msg_doodle_session_only">Garabato guardado solo para esta sesión: no se pudo fijar, así que no volverá al reabrir el proyecto. Captúralo de nuevo sin mover el teléfono.</string>
     <string name="msg_doodle_anchor_failed">No se pudo fijar tu Garabato. Mantén el teléfono quieto sobre la superficie e inténtalo de nuevo.</string>
     <string name="msg_project_switched">Se abrió otro proyecto antes de guardar el Garabato, así que no se guardó. Captúralo de nuevo.</string>
@@ -909,7 +909,7 @@
     <string name="settings_glow_color_periwinkle">Azul lavanda</string>
     <string name="ar_hud_cloud_more_angles">Guardando los bordes en la nube: mira la pared desde algunos ángulos más.</string>
     <string name="doodle_circle_or_edges_hint">Rodea tu Garabato o marca en la superficie los</string>
-    <string name="doodle_circle_empty_hint">No hay marcas dentro del círculo. Se usa la foto completa.</string>
+    <string name="doodle_circle_empty_hint">No hay Garabato dentro del círculo. Se usa la foto completa.</string>
     <string name="wall_photo_clean_title">¿Usar también como foto de la pared en blanco?</string>
     <string name="wall_photo_clean_text">La comprobación del área pintada compara la pared en vivo con una foto de la pared limpia. Esta foto puede ser esa referencia desde la próxima vez que se abra el proyecto. No se tomó desde la vista de RA, así que la comparación puede ser imprecisa.</string>
     <string name="wall_photo_clean_yes">Usarla</string>
@@ -940,18 +940,121 @@
     <string name="coach_build">Barre de lado a lado y luego rodea despacio.</string>
     <string name="coach_closer">Acércate.</string>
     <string name="coach_rise">Sube y baja el teléfono.</string>
-    <string name="coach_aim">Vuelve a apuntar a tus marcas.</string>
-    <string name="coach_match">Apunta a las mismas marcas que el anfitrión.</string>
+    <string name="coach_aim">Vuelve a apuntar a tu Garabato.</string>
+    <string name="coach_match">Apunta al mismo Garabato que el anfitrión.</string>
     <string name="coach_show">Muestra tu pantalla al otro teléfono.</string>
     <string name="coach_approach">Vuelve a acercarte al otro teléfono.</string>
     <string name="coach_scan">Apunta la cámara al código del otro teléfono.</string>
     <string name="link_intro_setup">Link usa dos teléfonos: uno en un trípode vigilando tu obra y otro en tu mano. Ambos en la misma Wi-Fi.</string>
     <string name="link_intro_tripod">Teléfono del trípode: captura tu Doodle, toca Anfitrión y déjalo quieto. Él hace el seguimiento.</string>
-    <string name="link_intro_hand_search">Teléfono de mano: toca Unirse y escanea el código. ¿Su cámara aún no ayuda? Apúntala a las mismas marcas que el trípode hasta que se fije.</string>
+    <string name="link_intro_hand_search">Teléfono de mano: toca Unirse y escanea el código. ¿Su cámara aún no ayuda? Apúntala al mismo Garabato que el trípode hasta que se fije.</string>
     <string name="link_intro_hand_locked">Fijado: esta cámara ya ayuda al teléfono del trípode a seguir la pared. Desliza a izquierda o derecha cerca del borde superior para ver su vista, y otra vez para volver.</string>
     <string name="link_intro_skip">Omitir</string>
     <string name="link_contributing">Esta cámara está ayudando al teléfono del trípode</string>
     <string name="link_not_contributing">Esta cámara aún no ayuda</string>
     <string name="settings_link_contribute">Link: usar también la cámara de este teléfono</string>
     <string name="settings_help_link_contribute">En el teléfono de mano, su cámara también ayuda al del trípode a seguir la pared, y un deslizamiento cambia de vista. Desactivado: este teléfono solo muestra la vista del trípode.</string>
+    <string name="hint_cover_doodles">No tapes los garabatos de una vez, y hazlo ante la cámara.</string>
+    <string name="hint_place">Arrastra para mover. Pellizca para escalar. Gira con dos dedos. Pintar lo fija.</string>
+    <string name="hint_paint">Arrastra arriba o abajo para atenuar. Desde un borde, oculta parte; el ojo la recupera. Congela antes de coger el bote.</string>
+    <string name="hint_recapture">Volver a capturar guarda un Garabato nuevo. La imagen puede descuadrarse de la pintura; alinéala en Ubicar.</string>
+    <string name="hint_practice">Era una práctica. Captura tu Garabato de verdad para fijar la imagen.</string>
+    <string name="hint_unread">No se pudo leer el Garabato. La imagen está colocada, pero no fijada.</string>
+    <string name="tip_on">Toca algo para saber qué hace. Toca ? para salir.</string>
+    <string name="tip_button">Ayuda</string>
+    <string name="tip_tab_picture">Elige y ajusta tu imagen.</string>
+    <string name="tip_tab_place">Coloca la imagen en la pared.</string>
+    <string name="tip_tab_paint">Fija la imagen para pintar.</string>
+    <string name="tip_more">Abre más acciones.</string>
+    <string name="tip_eye">Vuelve a mostrar toda la imagen.</string>
+    <string name="tip_flashlight">Enciende o apaga la linterna.</string>
+    <string name="tip_torch">Arrastra para la intensidad de la linterna.</string>
+    <string name="tip_canvas_paint">Arriba o abajo atenúa. Desde un borde oculta parte.</string>
+    <string name="tip_canvas_move">Arrastra, pellizca y gira para mover, escalar y rotar.</string>
+    <string name="tip_canvas_capture">Rodea tu Garabato para capturarlo.</string>
+    <string name="tip_canvas_edges">Apunta a cada esquina y dispara.</string>
+    <string name="tip_doodle">Captura tu Garabato para que la imagen no se mueva.</string>
+    <string name="tip_edges">Marca los bordes de la pared o lienzo.</string>
+    <string name="tip_mockup">Prueba la imagen en la foto de una pared.</string>
+    <string name="tip_opacity">Arrastra para ver más o menos la imagen.</string>
+    <string name="tip_light">Arrastra para aclarar u oscurecer.</string>
+    <string name="tip_contrast">Arrastra para el contraste.</string>
+    <string name="tip_color">Arrastra para la intensidad del color.</string>
+    <string name="tip_invert">Intercambia claro y oscuro.</string>
+    <string name="tip_lines">Muestra solo las líneas.</string>
+    <string name="tip_grid">Muestra una cuadrícula en la pared.</string>
+    <string name="tip_undo">Deshace el último cambio.</string>
+    <string name="tip_redo">Rehace lo deshecho.</string>
+    <string name="tip_reset">Devuelve la imagen al inicio.</string>
+    <string name="tip_last_lock">Vuelve a la última posición fijada.</string>
+    <string name="tip_width">Escribe el ancho de la imagen en la pared.</string>
+    <string name="tip_freeze">Bloquea la pantalla mientras pintas.</string>
+    <string name="tip_open">Elige una imagen.</string>
+    <string name="tip_stencil">Capas de la plantilla, o Stencil Artist.</string>
+    <string name="tip_adjust">Ajusta tono y color.</string>
+    <string name="tip_blend">Cambia la mezcla con el fondo.</string>
+    <string name="tip_isolate">Quita el fondo de la imagen.</string>
+    <string name="tip_lock">Los toques ya no mueven la imagen.</string>
+    <string name="tip_ar">Coloca la imagen en la pared con la cámara.</string>
+    <string name="tip_overlay">Superpone la imagen a la cámara.</string>
+    <string name="tip_trace">Muestra la imagen para calcar.</string>
+    <string name="tip_sunlight">Brillo máximo para exteriores.</string>
+    <string name="tip_timelapse">Graba un timelapse de tu pintura.</string>
+    <string name="tip_align">Alinea la imagen con la pintura de la pared.</string>
+    <string name="tip_gyro">Estabiliza la imagen en trípode.</string>
+    <string name="tip_wall_photo">Fotografía la pared.</string>
+    <string name="tip_wall_file">Elige una foto de la pared.</string>
+    <string name="tip_wall_clear">Quita la foto de la pared.</string>
+    <string name="tip_proj_new">Empieza un proyecto nuevo.</string>
+    <string name="tip_proj_save">Guarda el proyecto.</string>
+    <string name="tip_export">Guarda una imagen plana.</string>
+    <string name="tip_share">Envía el proyecto completo.</string>
+    <string name="tip_projects">Abre tus proyectos.</string>
+    <string name="tip_settings">Abre los ajustes.</string>
+    <string name="tip_coop_host">Muestra un código para el otro teléfono.</string>
+    <string name="tip_coop_join">Escanea el código del otro teléfono.</string>
+    <string name="tip_coop_view">Cambia entre las dos cámaras.</string>
+    <string name="tip_coop_leave">Termina el enlace entre teléfonos.</string>
+    <string name="tip_layer_all">Muestra todas las capas.</string>
+    <string name="tip_layer_one">Muestra solo esta capa.</string>
+    <string name="tip_layer_visible">Muestra u oculta esta capa.</string>
+    <string name="tip_recapture">Sustituye el Garabato por uno nuevo.</string>
+    <string name="tip_shutter">Toma la foto.</string>
+    <string name="tip_cancel">Detiene la captura.</string>
+    <string name="tip_next">Pasa al siguiente paso.</string>
+    <string name="tip_retake">Repite la foto.</string>
+    <string name="tip_keep">Guarda este Garabato.</string>
+    <string name="tip_corner_undo">Quita la última esquina.</string>
+    <string name="tip_corner_clear">Quita todas las esquinas.</string>
+    <string name="tip_corner_remove">Quita la esquina elegida.</string>
+    <string name="tip_edges_save">Guarda estos bordes.</string>
+    <string name="tip_corner_add">Añade una esquina en la mira.</string>
+    <string name="tip_stop_share">Deja de compartir.</string>
+    <string name="tip_search">Busca un teléfono para unirse.</string>
+    <string name="tip_glasses_cancel">Cancela la conexión de las gafas.</string>
+    <string name="tip_glasses_reconnect">Vuelve a conectar las gafas.</string>
+    <string name="tip_glasses_end">Desconecta las gafas.</string>
+    <string name="tip_store">Abre el servicio AR de Google en la tienda.</string>
+    <string name="tip_phone_settings">Abre los ajustes de la app en el teléfono.</string>
+    <string name="tip_drawn">Toca cuando el Garabato esté pintado.</string>
+    <string name="tip_skip">Omite esto.</string>
+    <string name="tip_use_width">Guarda el objetivo con tu ancho medido.</string>
+    <string name="tip_no_scale">Guarda el objetivo sin tamaño real.</string>
+    <string name="tip_new_target">Toma una nueva foto de la pared para seguirla.</string>
+    <string name="tip_diag">Copia un informe para corregir fallos.</string>
+    <string name="tip_dev">Control de pruebas para desarrolladores.</string>
+    <string name="tip_import">Abre un proyecto compartido.</string>
+    <string name="tip_proj_open">Abre este proyecto.</string>
+    <string name="tip_proj_delete">Mantén para borrar el proyecto.</string>
+    <string name="tip_save_damaged">Guarda los archivos del proyecto dañado.</string>
+    <string name="tip_close">Cierra esto.</string>
+    <string name="tip_replace">Sustituye tu imagen por la nueva.</string>
+    <string name="tip_recapture_again">Captura de nuevo.</string>
+    <string name="tip_set_width">Ajusta la imagen a este ancho.</string>
+    <string name="tip_consent">Activa los anclajes en la nube.</string>
+    <string name="tip_link">Abre una página web.</string>
+    <string name="tip_choose">Elige esta opción.</string>
+    <string name="tip_set_value">Arrastra para ajustar.</string>
+    <string name="tip_type">Escribe aquí.</string>
+    <string name="tip_confirm_save">Lo guarda.</string>
 </resources>

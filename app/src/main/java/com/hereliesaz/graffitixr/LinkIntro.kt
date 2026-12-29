@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -117,8 +118,9 @@ internal fun LinkIntro(onDone: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.widthIn(max = 420.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!last) GxrButton(text = stringResource(DesignR.string.link_intro_skip), onClick = onDone)
+            if (!last) GxrButton(help = HelpTopic.SKIP, text = stringResource(DesignR.string.link_intro_skip), onClick = onDone)
             GxrButton(
+                help = if (last) HelpTopic.CLOSE else HelpTopic.CAPTURE_NEXT,
                 text = stringResource(if (last) DesignR.string.done_button else DesignR.string.next_button),
                 onClick = { if (last) onDone() else step++ },
                 kind = GxrButtonKind.Primary,

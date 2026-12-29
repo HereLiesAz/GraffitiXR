@@ -39,7 +39,7 @@
 
     <string name="nav_grid">Каракули</string>
 
-    <string name="nav_grid_info">Создавайте свои Каракули и управляйте ими. Сфотографируйте нарисованные контрольные метки на стене, чтобы закрепить проекцию на месте.</string>
+    <string name="nav_grid_info">Снимите Каракули, чтобы рисунок не сдвигался.</string>
 
 
 
@@ -47,7 +47,7 @@
 
     <string name="nav_create">Создавать</string>
 
-    <string name="nav_create_info">Сфотографируйте ориентир на стене, чтобы создать новый якорь AR. </string>
+    <string name="nav_create_info">Снимите Каракули, чтобы рисунок не сдвигался.</string>
 
 
     <string name="nav_refine">Уточнить</string>
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">КАРАКУЛИ</string>
 
-    <string name="doodle_creation_text">Ваши Каракули — это несколько крупных меток, которые вы рисуете на поверхности, чтобы приложение могло снова её найти. Нарисуйте их, наведите на них камеру и обведите на экране.</string>
+    <string name="doodle_creation_text">Ваши Каракули — это несколько крупных фигур, которые вы рисуете на поверхности, чтобы приложение могло снова её найти. Нарисуйте их, наведите на них камеру и обведите на экране.</string>
 
     <string name="cancel">Отмена</string>
 
@@ -430,7 +430,7 @@
 
     <string name="doodle_exclude">Исключать</string>
     <string name="doodle_include">Включать</string>
-    <string name="doodle_erase_marks">Стереть метки</string>
+    <string name="doodle_erase_marks">Очистить Каракули</string>
     <string name="doodle_show_features">Показать функции</string>
     <string name="reset_button">Перезагрузить</string>
 
@@ -466,7 +466,7 @@
 
 
 
-    <string name="help_create">Снять Каракули: сфотографируйте метки Каракулей, чтобы закрепить проекцию. Инструкция: наведите на метки и нажмите. Дальше приложение следит за ними.</string>
+    <string name="help_create">Снимите Каракули, чтобы рисунок не сдвигался.</string>
 
 
     <string name="help_add_img">Импортировать изображение: добавьте эскиз или эталонную фотографию. Инструкции: выберите изображение из галереи. Оно станет вашим дизайном.</string>
@@ -636,7 +636,7 @@
     <string name="standalone_capture_wall_target">Снять Каракули</string>
     <string name="standalone_capture_failed">Не удалось снять Каракули — попробуйте ещё раз.</string>
     <string name="standalone_rectify_failed">Не удалось выровнять эту цель — отметьте четыре чётких угла.</string>
-    <string name="standalone_target_too_weak">Здесь мало деталей для отслеживания (%1$d точек; нужно %2$d). Добавьте несколько ярких меток или наведите на более детальный участок.</string>
+    <string name="standalone_target_too_weak">Здесь мало деталей для отслеживания (%1$d точек; нужно %2$d). Дополните Каракули или наведите на более детальный участок.</string>
     <string name="standalone_new_target">Новые Каракули</string>
     <string name="standalone_copy_diagnostics">Копировать диагностику</string>
     <string name="standalone_wall_target_lost">Цель на стене потеряна</string>
@@ -645,7 +645,7 @@
     <string name="standalone_failure_native_library_unavailable">Отслеживание AR недоступно в этой сборке.</string>
     <string name="standalone_failure_camera_unavailable">Камера недоступна для автономной AR.</string>
     <string name="standalone_failure_intrinsics_unavailable">Калибровка камеры недоступна для автономной AR.</string>
-    <string name="standalone_failure_reference_too_weak">Мало деталей для отслеживания. Добавьте несколько ярких меток или наведите на более детальный участок.</string>
+    <string name="standalone_failure_reference_too_weak">Мало деталей для отслеживания. Дополните Каракули или наведите на более детальный участок.</string>
     <string name="standalone_failure_no_page_match">Держите Каракули в кадре.</string>
     <string name="standalone_failure_stale_observation">Отслеживание отстаёт. Двигайте телефон медленнее.</string>
     <string name="standalone_failure_reprojection_error">Совпадение со стеной нестабильно. Перекадрируйте цель.</string>
@@ -658,9 +658,9 @@
     <string name="standalone_status_preparing">Подготовка Каракулей…</string>
     <string name="standalone_status_finding">Поиск ваших Каракулей…</string>
     <string name="standalone_quality_too_small">Каракули слишком маленькие в кадре. Подойдите ближе или снимите большую область.</string>
-    <string name="standalone_quality_low_contrast">Слишком низкий контраст для отслеживания. Помогут более яркие метки или больше света.</string>
+    <string name="standalone_quality_low_contrast">Слишком низкий контраст. Помогут более яркие Каракули или больше света.</string>
     <string name="standalone_quality_blurry">Слишком размыто для отслеживания. Держите телефон ровно и снимите заново.</string>
-    <string name="standalone_quality_not_strong_enough">Мало деталей для надёжного отслеживания. Добавьте несколько ярких меток.</string>
+    <string name="standalone_quality_not_strong_enough">Мало деталей для надёжного отслеживания. Дополните Каракули.</string>
     <string name="standalone_quality_too_dark">Очень темно; отслеживание может быть менее надёжным.</string>
     <string name="standalone_quality_too_bright">Очень ярко; отслеживание может быть менее надёжным.</string>
     <string name="standalone_photosphere_no_sensor">В этом телефоне нет датчика поворота, поэтому AR не может разместить здесь ваши Каракули.</string>
@@ -668,10 +668,10 @@
     <string name="standalone_photosphere_not_mapped">Приложение ещё не изучило этот вид — задержите телефон на секунду на освещённой, детальной части поверхности, затем снимите заново.</string>
     <string name="doodle_rectify_title">Выровнять поверхность</string>
     <string name="doodle_rectify_text">Теперь перетащите углы так, чтобы голубая рамка совпала с плоской поверхностью стены.</string>
-    <string name="doodle_remove_marks_title">Удалить метки</string>
-    <string name="doodle_erase_hint">Нажмите на метку, чтобы удалить её, или проведите пальцем по нескольким меткам.</string>
+    <string name="doodle_remove_marks_title">Очистить Каракули</string>
+    <string name="doodle_erase_hint">Нажмите на всё, что не Каракули, чтобы убрать, или проведите по нескольким.</string>
     <string name="doodle_cd_raw_capture">Необработанный снимок</string>
-    <string name="doodle_cd_detected_marks">Обнаруженные метки</string>
+    <string name="doodle_cd_detected_marks">Найденные Каракули</string>
     <string name="doodle_cd_confirm">Подтвердить</string>
     <string name="doodle_cd_unwarp_base">Снимок стены с маркерами по углам</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -799,12 +799,12 @@
     <string name="msg_capture_incomplete">Съёмка не завершена. Снимите Каракули заново.</string>
     <string name="msg_map_not_ready">Поверхность ещё не изучена. Держите камеру на ней и попробуйте снова.</string>
     <string name="msg_no_project">Нет открытого проекта. Сначала откройте или создайте проект: Каракули сохраняются в проекте.</string>
-    <string name="msg_doodle_low_detail_selected">В оставленной части мало деталей. Оставьте больше меток Каракулей.</string>
+    <string name="msg_doodle_low_detail_selected">Мало деталей. Оставьте больше Каракулей.</string>
     <string name="msg_doodle_changed">Каракули изменились во время сохранения и не были сохранены. Попробуйте снова.</string>
     <string name="msg_doodle_saved">Каракули сохранены и закреплены</string>
     <string name="msg_doodle_save_failed">Не удалось сохранить Каракули. Попробуйте снова.</string>
     <string name="msg_doodle_too_weak_kept">Мало деталей для отслеживания. Оставлены прежние Каракули.</string>
-    <string name="msg_doodle_low_detail">Мало деталей для отслеживания. Помогут более яркие метки или больше света.</string>
+    <string name="msg_doodle_low_detail">Мало деталей. Помогут более яркие Каракули или больше света.</string>
     <string name="msg_doodle_session_only">Каракули сохранены только на этот сеанс: закрепить их не удалось, и при повторном открытии проекта их не будет. Снимите их заново, держа телефон ровно.</string>
     <string name="msg_doodle_anchor_failed">Не удалось закрепить Каракули. Держите телефон ровно на поверхности и попробуйте снова.</string>
     <string name="msg_project_switched">До сохранения Каракулей открылся другой проект, поэтому они не сохранены. Снимите их заново.</string>
@@ -914,7 +914,7 @@
     <string name="settings_glow_color_periwinkle">Барвинковый</string>
     <string name="ar_hud_cloud_more_angles">Края сохраняются в облако: посмотрите на стену ещё с нескольких сторон.</string>
     <string name="doodle_circle_or_edges_hint">Обведите Каракули или отметьте на поверхности</string>
-    <string name="doodle_circle_empty_hint">Внутри круга нет меток. Используется всё фото.</string>
+    <string name="doodle_circle_empty_hint">Внутри круга нет Каракулей. Используется всё фото.</string>
     <string name="wall_photo_clean_title">Использовать и как фото чистой стены?</string>
     <string name="wall_photo_clean_text">Проверка закрашенной площади сравнивает стену с фото чистой стены. Это фото может стать таким образцом со следующего открытия проекта. Оно снято не через AR, поэтому сравнение может быть неточным.</string>
     <string name="wall_photo_clean_yes">Использовать</string>
@@ -945,18 +945,121 @@
     <string name="coach_build">Проведите из стороны в сторону, затем обойдите по дуге.</string>
     <string name="coach_closer">Подойдите ближе.</string>
     <string name="coach_rise">Поднимайте и опускайте телефон.</string>
-    <string name="coach_aim">Снова наведите на свои метки.</string>
-    <string name="coach_match">Наведите на те же метки, что и ведущий.</string>
+    <string name="coach_aim">Снова наведите на свои Каракули.</string>
+    <string name="coach_match">Наведите на те же Каракули, что и ведущий.</string>
     <string name="coach_show">Покажите экран другому телефону.</string>
     <string name="coach_approach">Вернитесь ближе к другому телефону.</string>
     <string name="coach_scan">Наведите камеру на код на другом телефоне.</string>
     <string name="link_intro_setup">Link использует два телефона: один на штативе следит за работой, другой у вас в руке. Подключите оба к одной Wi-Fi.</string>
     <string name="link_intro_tripod">Телефон на штативе: снимите Doodle, нажмите «Хост» и не трогайте его. Отслеживает он.</string>
-    <string name="link_intro_hand_search">Телефон в руке: нажмите «Присоединиться» и отсканируйте код. Камера ещё не помогает? Наведите на те же метки, что и штатив, пока не захватит.</string>
+    <string name="link_intro_hand_search">Телефон в руке: нажмите «Присоединиться» и отсканируйте код. Камера ещё не помогает? Наведите на те же Каракули, что и штатив, пока не захватит.</string>
     <string name="link_intro_hand_locked">Захват есть: эта камера теперь помогает телефону на штативе отслеживать стену. Проведите влево или вправо у верхнего края, чтобы увидеть его вид, и ещё раз, чтобы вернуться.</string>
     <string name="link_intro_skip">Пропустить</string>
     <string name="link_contributing">Эта камера помогает телефону на штативе</string>
     <string name="link_not_contributing">Эта камера пока не помогает</string>
     <string name="settings_link_contribute">Link: использовать и камеру этого телефона</string>
     <string name="settings_help_link_contribute">Камера телефона в руке тоже помогает телефону на штативе отслеживать стену, а свайп переключает вид. Выкл.: этот телефон только показывает вид со штатива.</string>
+    <string name="hint_cover_doodles">Не закрашивайте каракули все сразу и делайте это перед камерой.</string>
+    <string name="hint_place">Тяните, чтобы двигать. Щипок — размер. Два пальца — поворот. «Покраска» фиксирует.</string>
+    <string name="hint_paint">Вверх-вниз — прозрачность. От края — скрыть часть; глаз вернёт. Заморозьте до того, как взять баллон.</string>
+    <string name="hint_recapture">Повторный снимок сохранит новые Каракули. Рисунок может сместиться с краски; выровняйте в «Размещении».</string>
+    <string name="hint_practice">Это была тренировка. Снимите настоящие Каракули, чтобы закрепить рисунок.</string>
+    <string name="hint_unread">Каракули не распознаны. Рисунок размещён, но не закреплён.</string>
+    <string name="tip_on">Нажмите на что угодно, чтобы узнать, что это. ? — выход.</string>
+    <string name="tip_button">Справка</string>
+    <string name="tip_tab_picture">Выбор и настройка рисунка.</string>
+    <string name="tip_tab_place">Разместить рисунок на стене.</string>
+    <string name="tip_tab_paint">Фиксирует рисунок для покраски.</string>
+    <string name="tip_more">Открывает другие действия.</string>
+    <string name="tip_eye">Снова показывает весь рисунок.</string>
+    <string name="tip_flashlight">Включает и выключает фонарик.</string>
+    <string name="tip_torch">Проведите, чтобы задать яркость фонарика.</string>
+    <string name="tip_canvas_paint">Вверх-вниз — прозрачность. От края — скрыть часть.</string>
+    <string name="tip_canvas_move">Тяните — двигать, щипок — размер, вращение — поворот.</string>
+    <string name="tip_canvas_capture">Обведите Каракули, чтобы снять их.</string>
+    <string name="tip_canvas_edges">Наводите на каждый угол и нажимайте спуск.</string>
+    <string name="tip_doodle">Снимите Каракули, чтобы рисунок не сдвигался.</string>
+    <string name="tip_edges">Отметьте края стены или холста.</string>
+    <string name="tip_mockup">Примерить на фото стены.</string>
+    <string name="tip_opacity">Проведите, чтобы сделать рисунок ярче или прозрачнее.</string>
+    <string name="tip_light">Светлее или темнее.</string>
+    <string name="tip_contrast">Проведите для контраста.</string>
+    <string name="tip_color">Проведите для насыщенности.</string>
+    <string name="tip_invert">Меняет светлое и тёмное.</string>
+    <string name="tip_lines">Показывает только линии.</string>
+    <string name="tip_grid">Сетка на стене.</string>
+    <string name="tip_undo">Отменяет последнее изменение.</string>
+    <string name="tip_redo">Возвращает отменённое.</string>
+    <string name="tip_reset">Возвращает рисунок в начало.</string>
+    <string name="tip_last_lock">Возвращает на последнее закреплённое место.</string>
+    <string name="tip_width">Введите ширину рисунка на стене.</string>
+    <string name="tip_freeze">Блокирует экран во время покраски.</string>
+    <string name="tip_open">Выбрать рисунок.</string>
+    <string name="tip_stencil">Листы трафарета или Stencil Artist.</string>
+    <string name="tip_adjust">Тон и цвет рисунка.</string>
+    <string name="tip_blend">Меняет смешивание с фоном.</string>
+    <string name="tip_isolate">Убирает фон рисунка.</string>
+    <string name="tip_lock">Касания не двигают рисунок.</string>
+    <string name="tip_ar">Размещает рисунок на стене через камеру.</string>
+    <string name="tip_overlay">Накладывает рисунок на камеру.</string>
+    <string name="tip_trace">Показывает рисунок для обводки.</string>
+    <string name="tip_sunlight">Максимальная яркость для улицы.</string>
+    <string name="tip_timelapse">Записывает таймлапс работы.</string>
+    <string name="tip_align">Совмещает рисунок с краской на стене.</string>
+    <string name="tip_gyro">Стабилизирует рисунок на штативе.</string>
+    <string name="tip_wall_photo">Фотографирует стену.</string>
+    <string name="tip_wall_file">Выбор фото стены.</string>
+    <string name="tip_wall_clear">Убирает фото стены.</string>
+    <string name="tip_proj_new">Новый проект.</string>
+    <string name="tip_proj_save">Сохраняет проект.</string>
+    <string name="tip_export">Сохраняет плоское изображение.</string>
+    <string name="tip_share">Отправляет весь проект.</string>
+    <string name="tip_projects">Открывает ваши проекты.</string>
+    <string name="tip_settings">Открывает настройки.</string>
+    <string name="tip_coop_host">Показывает код для второго телефона.</string>
+    <string name="tip_coop_join">Сканирует код другого телефона.</string>
+    <string name="tip_coop_view">Переключает камеры двух телефонов.</string>
+    <string name="tip_coop_leave">Разрывает связь телефонов.</string>
+    <string name="tip_layer_all">Показывает все листы.</string>
+    <string name="tip_layer_one">Только этот лист.</string>
+    <string name="tip_layer_visible">Показать или скрыть лист.</string>
+    <string name="tip_recapture">Заменяет старые Каракули новыми.</string>
+    <string name="tip_shutter">Делает снимок.</string>
+    <string name="tip_cancel">Останавливает съёмку.</string>
+    <string name="tip_next">Следующий шаг.</string>
+    <string name="tip_retake">Переснимает.</string>
+    <string name="tip_keep">Сохраняет эти Каракули.</string>
+    <string name="tip_corner_undo">Убирает последний угол.</string>
+    <string name="tip_corner_clear">Убирает все углы.</string>
+    <string name="tip_corner_remove">Убирает выбранный угол.</string>
+    <string name="tip_edges_save">Сохраняет края.</string>
+    <string name="tip_corner_add">Ставит угол в перекрестии.</string>
+    <string name="tip_stop_share">Прекращает общий доступ.</string>
+    <string name="tip_search">Ищет телефон для подключения.</string>
+    <string name="tip_glasses_cancel">Отменяет подключение очков.</string>
+    <string name="tip_glasses_reconnect">Переподключает очки.</string>
+    <string name="tip_glasses_end">Отключает очки.</string>
+    <string name="tip_store">Открывает AR-сервис Google в магазине.</string>
+    <string name="tip_phone_settings">Открывает настройки приложения в телефоне.</string>
+    <string name="tip_drawn">Нажмите, когда Каракули нарисованы.</string>
+    <string name="tip_skip">Пропускает.</string>
+    <string name="tip_use_width">Сохраняет цель с измеренной шириной.</string>
+    <string name="tip_no_scale">Сохраняет цель без реального размера.</string>
+    <string name="tip_new_target">Новый снимок стены для отслеживания.</string>
+    <string name="tip_diag">Копирует отчёт об ошибках.</string>
+    <string name="tip_dev">Тестовая функция разработчика.</string>
+    <string name="tip_import">Открывает присланный проект.</string>
+    <string name="tip_proj_open">Открывает этот проект.</string>
+    <string name="tip_proj_delete">Удерживайте, чтобы удалить проект.</string>
+    <string name="tip_save_damaged">Сохраняет файлы повреждённого проекта.</string>
+    <string name="tip_close">Закрывает.</string>
+    <string name="tip_replace">Заменяет рисунок новым.</string>
+    <string name="tip_recapture_again">Снимает заново.</string>
+    <string name="tip_set_width">Задаёт эту ширину.</string>
+    <string name="tip_consent">Включает облачные привязки.</string>
+    <string name="tip_link">Открывает веб-страницу.</string>
+    <string name="tip_choose">Выбирает этот вариант.</string>
+    <string name="tip_set_value">Проведите, чтобы настроить.</string>
+    <string name="tip_type">Введите здесь.</string>
+    <string name="tip_confirm_save">Сохраняет.</string>
 </resources>

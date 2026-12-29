@@ -39,7 +39,7 @@
 
     <string name="nav_grid">らくがき</string>
 
-    <string name="nav_grid_info">らくがきを作成・管理します。壁に描いた参照マークを撮影して、投影を所定の位置に固定します。</string>
+    <string name="nav_grid_info">らくがきを撮影すると画像がずれません。</string>
 
 
 
@@ -47,7 +47,7 @@
 
     <string name="nav_create">作成</string>
 
-    <string name="nav_create_info">壁の参照マークを撮影して新しいARアンカーを作成します。アプリはこのマークを追跡して投影の配置を維持します。</string>
+    <string name="nav_create_info">らくがきを撮影すると画像がずれません。</string>
 
 
     <string name="nav_refine">調整</string>
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">らくがき</string>
 
-    <string name="doodle_creation_text">らくがきは、アプリが面を見つけ直せるように描く、いくつかの大きな印です。描いたらカメラを向けて、画面上で丸で囲みます。</string>
+    <string name="doodle_creation_text">らくがきは、アプリが面を見つけ直せるように描く、いくつかの大きな形です。描いたらカメラを向けて、画面上で丸で囲みます。</string>
 
     <string name="cancel">キャンセル</string>
 
@@ -430,7 +430,7 @@
 
     <string name="doodle_exclude">除外</string>
     <string name="doodle_include">含める</string>
-    <string name="doodle_erase_marks">マークを消去</string>
+    <string name="doodle_erase_marks">らくがきを整える</string>
     <string name="doodle_show_features">特徴を表示</string>
     <string name="reset_button">リセット</string>
 
@@ -466,7 +466,7 @@
 
 
 
-    <string name="help_create">らくがきを撮影: らくがきの印を撮影して投影を固定します。手順: 印に向けてタップします。以降はアプリが印を追跡します。</string>
+    <string name="help_create">らくがきを撮影すると画像がずれません。</string>
 
 
     <string name="help_add_img">画像のインポート: スケッチや参考写真を追加します。手順: ギャラリーから画像を選択します。それがデザインになります。</string>
@@ -636,7 +636,7 @@
     <string name="standalone_capture_wall_target">らくがきを撮影</string>
     <string name="standalone_capture_failed">らくがきを撮影できませんでした。もう一度お試しください。</string>
     <string name="standalone_rectify_failed">このターゲットを補正できませんでした。はっきりした 4 つの角を指定してください。</string>
-    <string name="standalone_target_too_weak">追跡するには細部が足りません（%1$d 点、必要数 %2$d）。はっきりした印を足すか、より細かい部分に向けてください。</string>
+    <string name="standalone_target_too_weak">追跡するには細部が足りません（%1$d 点、必要数 %2$d）。らくがきを描き足すか、より細かい部分に向けてください。</string>
     <string name="standalone_new_target">新しいらくがき</string>
     <string name="standalone_copy_diagnostics">診断情報をコピー</string>
     <string name="standalone_wall_target_lost">壁ターゲットを見失いました</string>
@@ -645,7 +645,7 @@
     <string name="standalone_failure_native_library_unavailable">このビルドでは AR 追跡を利用できません。</string>
     <string name="standalone_failure_camera_unavailable">スタンドアロン AR ではカメラを利用できません。</string>
     <string name="standalone_failure_intrinsics_unavailable">スタンドアロン AR ではカメラのキャリブレーションを利用できません。</string>
-    <string name="standalone_failure_reference_too_weak">追跡するには細部が足りません。はっきりした印を足すか、より細かい部分に向けてください。</string>
+    <string name="standalone_failure_reference_too_weak">追跡するには細部が足りません。らくがきを描き足すか、より細かい部分に向けてください。</string>
     <string name="standalone_failure_no_page_match">らくがきを画面内に入れておいてください。</string>
     <string name="standalone_failure_stale_observation">トラッキングが遅れています。スマートフォンをもっとゆっくり動かしてください。</string>
     <string name="standalone_failure_reprojection_error">壁との照合が不安定です。ターゲットを撮り直してください。</string>
@@ -658,9 +658,9 @@
     <string name="standalone_status_preparing">らくがきを準備中…</string>
     <string name="standalone_status_finding">らくがきを探しています…</string>
     <string name="standalone_quality_too_small">画面内のらくがきが小さすぎます。近づくか、広い範囲を撮影してください。</string>
-    <string name="standalone_quality_low_contrast">コントラストが低すぎて追跡できません。印を濃くするか、明るくしてください。</string>
+    <string name="standalone_quality_low_contrast">コントラストが低すぎます。らくがきを濃くするか、明るくしてください。</string>
     <string name="standalone_quality_blurry">ぶれていて追跡できません。しっかり構えて撮り直してください。</string>
-    <string name="standalone_quality_not_strong_enough">安定して追跡するには細部が足りません。はっきりした印を足してください。</string>
+    <string name="standalone_quality_not_strong_enough">安定して追跡するには細部が足りません。らくがきを描き足してください。</string>
     <string name="standalone_quality_too_dark">とても暗いため、追跡が不安定になる場合があります。</string>
     <string name="standalone_quality_too_bright">とても明るいため、追跡が不安定になる場合があります。</string>
     <string name="standalone_photosphere_no_sensor">このスマホには回転センサーがないため、AR でらくがきを配置できません。</string>
@@ -668,10 +668,10 @@
     <string name="standalone_photosphere_not_mapped">この視点はまだ認識されていません — 面の明るく細かい部分に 1 秒ほど静止して向け、撮り直してください。</string>
     <string name="doodle_rectify_title">面をまっすぐにする</string>
     <string name="doodle_rectify_text">角をドラッグして、シアンの枠を壁の平らな面に合わせてください。</string>
-    <string name="doodle_remove_marks_title">マークを削除</string>
-    <string name="doodle_erase_hint">マークをタップして削除するか、複数のマークをなぞって削除します。</string>
+    <string name="doodle_remove_marks_title">らくがきを整える</string>
+    <string name="doodle_erase_hint">らくがきでない部分をタップかなぞって消します。</string>
     <string name="doodle_cd_raw_capture">未加工の撮影画像</string>
-    <string name="doodle_cd_detected_marks">検出されたマーク</string>
+    <string name="doodle_cd_detected_marks">検出されたらくがき</string>
     <string name="doodle_cd_confirm">確認</string>
     <string name="doodle_cd_unwarp_base">角のハンドル付きで撮影した壁の写真</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -799,12 +799,12 @@
     <string name="msg_capture_incomplete">撮影が完了していません。らくがきを撮り直してください。</string>
     <string name="msg_map_not_ready">面がまだ認識されていません。カメラを向けたまま、もう一度お試しください。</string>
     <string name="msg_no_project">プロジェクトが開かれていません。先に開くか作成してください: らくがきはプロジェクトに保存されます。</string>
-    <string name="msg_doodle_low_detail_selected">残した部分の細部が足りません。らくがきの印をもっと残してください。</string>
+    <string name="msg_doodle_low_detail_selected">残した部分の細部が足りません。らくがきをもっと残してください。</string>
     <string name="msg_doodle_changed">保存中にらくがきが変わったため、保存されませんでした。もう一度お試しください。</string>
     <string name="msg_doodle_saved">らくがきを保存して固定しました</string>
     <string name="msg_doodle_save_failed">らくがきを保存できませんでした。もう一度お試しください。</string>
     <string name="msg_doodle_too_weak_kept">追跡するには細部が足りません。前のらくがきをそのまま使います。</string>
-    <string name="msg_doodle_low_detail">追跡するには細部が足りません。印を濃くするか、明るくしてください。</string>
+    <string name="msg_doodle_low_detail">追跡するには細部が足りません。らくがきを濃くするか、明るくしてください。</string>
     <string name="msg_doodle_session_only">らくがきはこのセッションのみ保存されました: 固定できなかったため、プロジェクトを開き直すと消えます。しっかり構えて撮り直してください。</string>
     <string name="msg_doodle_anchor_failed">らくがきを固定できませんでした。スマホを面に向けて静止させ、もう一度お試しください。</string>
     <string name="msg_project_switched">らくがきの保存前に別のプロジェクトが開かれたため、保存されませんでした。撮り直してください。</string>
@@ -914,7 +914,7 @@
     <string name="settings_glow_color_periwinkle">ペリウィンクル</string>
     <string name="ar_hud_cloud_more_angles">縁をクラウドに保存中：さらにいくつかの角度から壁を見てください。</string>
     <string name="doodle_circle_or_edges_hint">らくがきを丸で囲むか、面に印を付けます：</string>
-    <string name="doodle_circle_empty_hint">丸の中に印がありません。写真全体を使います。</string>
+    <string name="doodle_circle_empty_hint">丸の中にらくがきがありません。写真全体を使います。</string>
     <string name="wall_photo_clean_title">まっさらな壁の写真としても使いますか？</string>
     <string name="wall_photo_clean_text">塗った範囲の確認では、現在の壁と何もない壁の写真を比べます。この写真は、次にプロジェクトを開いたときからその基準にできます。AR 画面で撮ったものではないため、比較が大まかになることがあります。</string>
     <string name="wall_photo_clean_yes">使う</string>
@@ -945,18 +945,121 @@
     <string name="coach_build">左右に振ってから、ゆっくり回り込みます。</string>
     <string name="coach_closer">近づいてください。</string>
     <string name="coach_rise">端末を上下に動かします。</string>
-    <string name="coach_aim">目印にもう一度向けてください。</string>
-    <string name="coach_match">ホストと同じ目印に向けてください。</string>
+    <string name="coach_aim">らくがきにもう一度向けてください。</string>
+    <string name="coach_match">ホストと同じらくがきに向けてください。</string>
     <string name="coach_show">相手の端末に画面を向けてください。</string>
     <string name="coach_approach">相手の端末の近くに戻ってください。</string>
     <string name="coach_scan">相手の端末のコードにカメラを向けてください。</string>
     <string name="link_intro_setup">Linkは2台の端末を使います。1台は三脚で作業を見守り、もう1台は手に持ちます。同じWi-Fiに接続してください。</string>
     <string name="link_intro_tripod">三脚の端末：Doodleを取り込み、「ホスト」を押して、動かさずに置きます。追跡はこの端末が行います。</string>
-    <string name="link_intro_hand_search">手持ちの端末：「参加」を押してコードを読み取ります。カメラがまだ役立っていない場合は、ロックするまで三脚と同じ目印に向けます。</string>
+    <string name="link_intro_hand_search">手持ちの端末：「参加」を押してコードを読み取ります。カメラがまだ役立っていない場合は、ロックするまで三脚と同じらくがきに向けます。</string>
     <string name="link_intro_hand_locked">ロックしました。このカメラも三脚の端末のトラッキングを助けます。画面の上部を左右にスワイプすると三脚の映像に切り替わり、もう一度で戻ります。</string>
     <string name="link_intro_skip">スキップ</string>
     <string name="link_contributing">このカメラが三脚の端末を補助中</string>
     <string name="link_not_contributing">このカメラはまだ補助していません</string>
     <string name="settings_link_contribute">Link：この端末のカメラも使う</string>
     <string name="settings_help_link_contribute">手持ちの端末のカメラも三脚の端末の壁の追跡を助け、スワイプで表示を切り替えます。オフ：三脚の端末の映像だけを表示します。</string>
+    <string name="hint_cover_doodles">らくがきは一度に全部塗らず、カメラに映しながら塗ってください。</string>
+    <string name="hint_place">ドラッグで移動、ピンチで拡大縮小、2本指で回転。「ペイント」で固定します。</string>
+    <string name="hint_paint">上下ドラッグで濃さ調整。端からドラッグで一部を隠し、目のボタンで戻します。缶を持つ前にフリーズ。</string>
+    <string name="hint_recapture">再撮影すると新しいらくがきが保存されます。画像が塗った所からずれたら「配置」で合わせ直してください。</string>
+    <string name="hint_practice">今のは練習です。本番のらくがきを撮影して画像を固定してください。</string>
+    <string name="hint_unread">らくがきを読み取れませんでした。画像は配置されましたが固定されていません。</string>
+    <string name="tip_on">触れると説明が出ます。？で終了。</string>
+    <string name="tip_button">ヘルプ</string>
+    <string name="tip_tab_picture">画像を選んで調整します。</string>
+    <string name="tip_tab_place">画像を壁に置きます。</string>
+    <string name="tip_tab_paint">画像を固定して描けます。</string>
+    <string name="tip_more">ほかの操作を開きます。</string>
+    <string name="tip_eye">画像全体を再表示します。</string>
+    <string name="tip_flashlight">ライトを点灯・消灯します。</string>
+    <string name="tip_torch">ドラッグでライトの強さを調整。</string>
+    <string name="tip_canvas_paint">上下で濃さ、端からで一部を隠します。</string>
+    <string name="tip_canvas_move">ドラッグで移動、ピンチで拡大縮小、ひねって回転。</string>
+    <string name="tip_canvas_capture">らくがきを丸で囲むと撮影します。</string>
+    <string name="tip_canvas_edges">各角を狙ってシャッターを押します。</string>
+    <string name="tip_doodle">らくがきを撮影すると画像がずれません。</string>
+    <string name="tip_edges">壁やキャンバスの端を指定します。</string>
+    <string name="tip_mockup">壁の写真で仕上がりを確認。</string>
+    <string name="tip_opacity">ドラッグで画像の濃さを調整。</string>
+    <string name="tip_light">ドラッグで明るさ調整。</string>
+    <string name="tip_contrast">ドラッグでコントラスト調整。</string>
+    <string name="tip_color">ドラッグで色の濃さを調整。</string>
+    <string name="tip_invert">明暗を反転します。</string>
+    <string name="tip_lines">線だけを表示します。</string>
+    <string name="tip_grid">壁にグリッドを表示します。</string>
+    <string name="tip_undo">直前の変更を元に戻します。</string>
+    <string name="tip_redo">元に戻した変更をやり直します。</string>
+    <string name="tip_reset">画像を最初の状態に戻します。</string>
+    <string name="tip_last_lock">最後に固定した位置に戻します。</string>
+    <string name="tip_width">壁上の画像の幅を入力します。</string>
+    <string name="tip_freeze">描いている間、画面をロックします。</string>
+    <string name="tip_open">画像を選びます。</string>
+    <string name="tip_stencil">ステンシルの層か Stencil Artist を開きます。</string>
+    <string name="tip_adjust">画像の明るさと色を調整。</string>
+    <string name="tip_blend">背景との重ね方を変えます。</string>
+    <string name="tip_isolate">画像の背景を消します。</string>
+    <string name="tip_lock">触れても画像が動かないようにします。</string>
+    <string name="tip_ar">カメラで壁に画像を置きます。</string>
+    <string name="tip_overlay">カメラ映像に画像を重ねます。</string>
+    <string name="tip_trace">なぞり描き用に画像を表示。</string>
+    <string name="tip_sunlight">屋外向けに画面を最大の明るさに。</string>
+    <string name="tip_timelapse">制作過程をタイムラプス録画。</string>
+    <string name="tip_align">壁に塗った部分に画像を合わせます。</string>
+    <string name="tip_gyro">三脚使用時に画像を安定させます。</string>
+    <string name="tip_wall_photo">壁を撮影します。</string>
+    <string name="tip_wall_file">壁の写真を選びます。</string>
+    <string name="tip_wall_clear">壁の写真を消します。</string>
+    <string name="tip_proj_new">新しいプロジェクトを始めます。</string>
+    <string name="tip_proj_save">このプロジェクトを保存します。</string>
+    <string name="tip_export">1枚の画像として保存します。</string>
+    <string name="tip_share">プロジェクト全体を送ります。</string>
+    <string name="tip_projects">プロジェクト一覧を開きます。</string>
+    <string name="tip_settings">設定を開きます。</string>
+    <string name="tip_coop_host">相手の端末が読むコードを表示。</string>
+    <string name="tip_coop_join">相手のコードを読み取ります。</string>
+    <string name="tip_coop_view">2台のカメラ表示を切り替えます。</string>
+    <string name="tip_coop_leave">端末の接続を終了します。</string>
+    <string name="tip_layer_all">すべての層を表示します。</string>
+    <string name="tip_layer_one">この層だけを表示します。</string>
+    <string name="tip_layer_visible">この層を表示・非表示。</string>
+    <string name="tip_recapture">古いらくがきを新しいものに置き換えます。</string>
+    <string name="tip_shutter">写真を撮ります。</string>
+    <string name="tip_cancel">撮影を中止します。</string>
+    <string name="tip_next">次の手順へ進みます。</string>
+    <string name="tip_retake">撮り直します。</string>
+    <string name="tip_keep">このらくがきを使います。</string>
+    <string name="tip_corner_undo">最後の角を消します。</string>
+    <string name="tip_corner_clear">すべての角を消します。</string>
+    <string name="tip_corner_remove">選んだ角を消します。</string>
+    <string name="tip_edges_save">この端を保存します。</string>
+    <string name="tip_corner_add">照準の位置に角を追加します。</string>
+    <string name="tip_stop_share">共有を停止します。</string>
+    <string name="tip_search">参加する端末を探します。</string>
+    <string name="tip_glasses_cancel">グラスの接続を中止します。</string>
+    <string name="tip_glasses_reconnect">グラスを再接続します。</string>
+    <string name="tip_glasses_end">グラスを切断します。</string>
+    <string name="tip_store">ストアで Google の AR サービスを開きます。</string>
+    <string name="tip_phone_settings">端末のアプリ設定を開きます。</string>
+    <string name="tip_drawn">らくがきを描いたら押します。</string>
+    <string name="tip_skip">スキップします。</string>
+    <string name="tip_use_width">実測の幅でターゲットを保存。</string>
+    <string name="tip_no_scale">実寸なしでターゲットを保存。</string>
+    <string name="tip_new_target">追跡用に壁を撮り直します。</string>
+    <string name="tip_diag">不具合調査用の報告をコピー。</string>
+    <string name="tip_dev">開発者向けのテスト機能です。</string>
+    <string name="tip_import">共有されたプロジェクトを開きます。</string>
+    <string name="tip_proj_open">このプロジェクトを開きます。</string>
+    <string name="tip_proj_delete">長押しで削除します。</string>
+    <string name="tip_save_damaged">破損プロジェクトのファイルを保存。</string>
+    <string name="tip_close">閉じます。</string>
+    <string name="tip_replace">画像を新しいものに置き換えます。</string>
+    <string name="tip_recapture_again">撮り直します。</string>
+    <string name="tip_set_width">画像をこの幅にします。</string>
+    <string name="tip_consent">クラウドアンカーを有効にします。</string>
+    <string name="tip_link">ウェブページを開きます。</string>
+    <string name="tip_choose">この項目を選びます。</string>
+    <string name="tip_set_value">ドラッグで調整します。</string>
+    <string name="tip_type">ここに入力します。</string>
+    <string name="tip_confirm_save">保存します。</string>
 </resources>

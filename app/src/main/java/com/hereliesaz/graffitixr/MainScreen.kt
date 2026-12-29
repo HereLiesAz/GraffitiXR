@@ -1,6 +1,8 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainScreen.kt
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.systemGestureExclusion
 import com.hereliesaz.graffitixr.common.model.shown
 import com.hereliesaz.graffitixr.design.components.checkerboard
@@ -1099,6 +1101,15 @@ fun MainScreen(
         if (isCameraActive) {
             Box(
                 modifier = Modifier
+                    // "?" explains the camera view and swallows the gesture.
+                    .helped(
+                        when {
+                            isWaitingForTap -> HelpTopic.CANVAS_CAPTURE
+                            isOutlining -> HelpTopic.CANVAS_EDGES
+                            isPaintStage -> HelpTopic.CANVAS_PAINT
+                            else -> HelpTopic.CANVAS_MOVE
+                        }
+                    )
                     .fillMaxSize()
                     .then(
                         // The curtain is pulled from a side edge, which is also the system Back swipe.

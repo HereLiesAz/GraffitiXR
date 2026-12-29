@@ -1,5 +1,8 @@
 package com.hereliesaz.graffitixr
 
+import androidx.compose.ui.Modifier
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.camera.core.TorchState
 import com.hereliesaz.graffitixr.feature.ar.ArViewModel
 import com.hereliesaz.graffitixr.common.model.ArUiState
@@ -89,6 +92,7 @@ internal fun SharedCameraFields(state: ArUiState, viewModel: ArViewModel) {
 @Composable
 private fun CameraScrub(label: String, value: Int, range: IntRange, onValue: (Int) -> Unit) {
     ConveyScrubField(
+        modifier = Modifier.helped(HelpTopic.TORCH),
         value = value.toFloat(),
         onValueChange = { onValue(it.roundToInt().coerceIn(range.first, range.last)) },
         label = label,

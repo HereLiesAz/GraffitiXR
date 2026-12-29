@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.onboarding
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +98,7 @@ fun ScribbleDrawScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    com.hereliesaz.graffitixr.design.components.GxrButton(text = doneLabel, onClick = onDrawn, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary)
+                    com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.DRAWN, text = doneLabel, onClick = onDrawn, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary)
                 }
                 Text(
                     text = skipLabel,
@@ -105,6 +107,7 @@ fun ScribbleDrawScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .helped(com.hereliesaz.graffitixr.design.help.HelpTopic.SKIP)
                         .clickable(onClick = onSkip)
                         .padding(vertical = 8.dp),
                 )

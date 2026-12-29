@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -25,6 +27,8 @@ import compose.conveyance.tokens.ConveySize
 @Composable
 fun GxrChip(
     onClick: () -> Unit,
+    /** Required: what "?" says about this control. */
+    help: HelpTopic,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     role: Role = Role.Button,
@@ -45,7 +49,7 @@ fun GxrChip(
                 ProvideTextStyle(MaterialTheme.typography.labelLarge, label)
             }
         },
-        modifier = modifier,
+        modifier = modifier.helped(help),
         selected = selected,
         onClick = onClick,
         selectedColor = colors.selected,

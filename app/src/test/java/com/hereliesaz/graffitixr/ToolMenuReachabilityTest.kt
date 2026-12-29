@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import com.hereliesaz.graffitixr.common.model.EditorMode
 import compose.conveyance.foundation.ConveyMenuItem
 import org.junit.Assert.assertEquals
@@ -25,10 +26,10 @@ class ToolMenuReachabilityTest {
                 val host = RAIL_ITEM_HOST_ID[id]
                 when {
                     host == null && (id in hosts || id in modeRoutes) ->
-                        azRailHostItem(id = id, text = id, route = modeRoutes[id])
-                    host == null -> azRailHostItem(id = id, text = id, onClick = {})
-                    id in hosts -> azRailSubHostItem(id = id, hostId = host, text = id)
-                    else -> azRailSubItem(id = id, hostId = host, text = id) {}
+                        azRailHostItem(id = id, help = HelpTopic.MORE, text = id, route = modeRoutes[id])
+                    host == null -> azRailHostItem(id = id, help = HelpTopic.MORE, text = id, onClick = {})
+                    id in hosts -> azRailSubHostItem(id = id, help = HelpTopic.MORE, hostId = host, text = id)
+                    else -> azRailSubItem(id = id, help = HelpTopic.MORE, hostId = host, text = id) {}
                 }
             }
         }
@@ -41,7 +42,7 @@ class ToolMenuReachabilityTest {
     fun `every tool is reachable through the Tools menu or the stage chrome`() {
         for (mode in EditorMode.entries) {
             val tools = registry(mode)
-            val menu = toolMenu(tools, mode.name) {}
+            val menu = toolMenu(tools, mode.name, {})
             val reachable = keys(menu.items).toSet()
             val hosts = RAIL_ITEM_HOST_ID.values.toSet()
             val leaves = tools.map { it.id }.filter { it !in hosts && it !in modeRoutes }
@@ -55,11 +56,11 @@ class ToolMenuReachabilityTest {
     fun `co-op host and join sit under AR, then Co-op`() {
         var joined = 0
         val tools = buildTools {
-            azRailHostItem(id = "mode.ar", text = "AR", route = "AR")
-            azRailSubHostItem(id = "coop", hostId = "mode.ar", text = "Co-op")
-            azRailSubItem(id = "coop.join", hostId = "coop", text = "Join") { joined++ }
+            azRailHostItem(id = "mode.ar", help = HelpTopic.MORE, text = "AR", route = "AR")
+            azRailSubHostItem(id = "coop", help = HelpTopic.MORE, hostId = "mode.ar", text = "Co-op")
+            azRailSubItem(id = "coop.join", help = HelpTopic.MORE, hostId = "coop", text = "Join") { joined++ }
         }
-        val menu = toolMenu(tools, "DESIGN") {}
+        val menu = toolMenu(tools, "DESIGN", {})
         val coop = menu.items.single { it.key == "mode.ar" }.children.single()
         assertEquals("coop", coop.key)
         assertEquals("coop.join", coop.children.single().key)
@@ -70,9 +71,9 @@ class ToolMenuReachabilityTest {
     @Test
     fun `a disabled tool and a folder left empty are not listed`() {
         val tools = buildTools {
-            azRailHostItem(id = "host.design", text = "Edit")
-            azRailSubItem(id = "design.balance", hostId = "host.design", text = "Balance", disabled = true) {}
+            azRailHostItem(id = "host.design", help = HelpTopic.MORE, text = "Edit")
+            azRailSubItem(id = "design.balance", help = HelpTopic.MORE, hostId = "host.design", text = "Balance", disabled = true) {}
         }
-        assertTrue(toolMenu(tools, "DESIGN") {}.items.isEmpty())
+        assertTrue(toolMenu(tools, "DESIGN", {}).items.isEmpty())
     }
 }

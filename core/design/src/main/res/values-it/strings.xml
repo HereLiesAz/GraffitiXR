@@ -39,7 +39,7 @@
     <!-- Label for the Target/Grid management menu in AR mode. -->
     <string name="nav_grid">Scarabocchio</string>
     <!-- Description of Target management, used for anchor creation and management. -->
-    <string name="nav_grid_info">Crea e gestisci il tuo Scarabocchio. Fotografa i segni di riferimento dipinti sul muro per bloccare la proiezione in posizione.</string>
+    <string name="nav_grid_info">Cattura lo Scarabocchio perché l’immagine resti ferma.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -47,7 +47,7 @@
     <!-- Label for the action to create a new AR anchor. -->
     <string name="nav_create">Crea</string>
     <!-- Instructions for creating a new AR anchor by photographing a mark on the wall. -->
-    <string name="nav_create_info">Fotografa un segno di riferimento sul muro per creare una nuova ancora AR. L\'app traccerà questo segno per mantenere allineata la tua proiezione.</string>
+    <string name="nav_create_info">Cattura lo Scarabocchio perché l’immagine resti ferma.</string>
 
     <!-- Label for the action to refine an existing AR anchor. -->
     <string name="nav_refine">Affina</string>
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">SCARABOCCHIO</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Il tuo Scarabocchio è fatto di pochi segni grandi dipinti sulla superficie, così l\'app può ritrovarla. Dipingili, inquadrali e poi cerchiali sullo schermo.</string>
+    <string name="doodle_creation_text">Il tuo Scarabocchio è fatto di poche forme grandi dipinte sulla superficie, così l’app può ritrovarla. Dipingilo, inquadralo e poi cerchialo sullo schermo.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Annulla</string>
 
@@ -425,7 +425,7 @@
 
     <string name="doodle_exclude">Escludi</string>
     <string name="doodle_include">Includi</string>
-    <string name="doodle_erase_marks">Cancella Segni</string>
+    <string name="doodle_erase_marks">Ripulisci lo Scarabocchio</string>
     <string name="doodle_show_features">Mostra Funzionalità</string>
     <string name="reset_button">Ripristina</string>
 
@@ -461,7 +461,7 @@
     <!-- Target Management help text. -->
     <!-- Scan Resolution help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Acquisisci Scarabocchio: fotografa i segni del tuo Scarabocchio per fissare la proiezione. Istruzioni: inquadra i segni e tocca. Da quel momento l\'app li segue.</string>
+    <string name="help_create">Cattura lo Scarabocchio perché l’immagine resti ferma.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Importa Immagine: Aggiungi uno schizzo o una foto di riferimento. Istruzioni: Seleziona un\'immagine dalla tua galleria. Diventerà il design.</string>
@@ -631,7 +631,7 @@
     <string name="standalone_capture_wall_target">Acquisisci Scarabocchio</string>
     <string name="standalone_capture_failed">Impossibile acquisire lo Scarabocchio. Riprova.</string>
     <string name="standalone_rectify_failed">Impossibile raddrizzare il bersaglio. Segna quattro angoli ben visibili.</string>
-    <string name="standalone_target_too_weak">Dettagli insufficienti da seguire lì (%1$d punti; ne servono %2$d). Aggiungi qualche segno marcato o inquadra una zona più dettagliata.</string>
+    <string name="standalone_target_too_weak">Dettagli insufficienti per il tracciamento (%1$d punti; ne servono %2$d). Amplia lo Scarabocchio o inquadra una zona più ricca.</string>
     <string name="standalone_new_target">Nuovo Scarabocchio</string>
     <string name="standalone_copy_diagnostics">Copia diagnostica</string>
     <string name="standalone_wall_target_lost">Bersaglio a muro perso</string>
@@ -640,7 +640,7 @@
     <string name="standalone_failure_native_library_unavailable">Il tracciamento AR non è disponibile in questa versione.</string>
     <string name="standalone_failure_camera_unavailable">La fotocamera non è disponibile per la AR autonoma.</string>
     <string name="standalone_failure_intrinsics_unavailable">La calibrazione della fotocamera non è disponibile per la AR autonoma.</string>
-    <string name="standalone_failure_reference_too_weak">Dettagli insufficienti da seguire. Aggiungi qualche segno marcato o inquadra una zona più dettagliata.</string>
+    <string name="standalone_failure_reference_too_weak">Dettagli insufficienti per il tracciamento. Amplia lo Scarabocchio o inquadra una zona più ricca.</string>
     <string name="standalone_failure_no_page_match">Tieni lo Scarabocchio nell\'inquadratura.</string>
     <string name="standalone_failure_stale_observation">Il tracciamento è in ritardo. Muovi il telefono più lentamente.</string>
     <string name="standalone_failure_reprojection_error">La corrispondenza con il muro è instabile. Reinquadra il bersaglio.</string>
@@ -653,9 +653,9 @@
     <string name="standalone_status_preparing">Preparazione dello Scarabocchio…</string>
     <string name="standalone_status_finding">Ricerca dello Scarabocchio…</string>
     <string name="standalone_quality_too_small">Lo Scarabocchio è troppo piccolo nell\'immagine. Avvicinati o acquisisci un\'area più ampia.</string>
-    <string name="standalone_quality_low_contrast">Contrasto troppo basso per il tracciamento. Segni più marcati o più luce aiuteranno.</string>
+    <string name="standalone_quality_low_contrast">Contrasto troppo basso. Uno Scarabocchio più deciso o più luce aiutano.</string>
     <string name="standalone_quality_blurry">Troppo sfocato per il tracciamento. Tieni fermo e riprova.</string>
-    <string name="standalone_quality_not_strong_enough">Dettagli insufficienti per un tracciamento affidabile. Aggiungi qualche segno marcato.</string>
+    <string name="standalone_quality_not_strong_enough">Dettagli insufficienti per un tracciamento affidabile. Amplia lo Scarabocchio.</string>
     <string name="standalone_quality_too_dark">Molto scuro; il tracciamento potrebbe essere meno affidabile.</string>
     <string name="standalone_quality_too_bright">Molto luminoso; il tracciamento potrebbe essere meno affidabile.</string>
     <string name="standalone_photosphere_no_sensor">Questo telefono non ha un sensore di rotazione, quindi l\'AR non può posizionare qui il tuo Scarabocchio.</string>
@@ -663,10 +663,10 @@
     <string name="standalone_photosphere_not_mapped">L\'app non conosce ancora questa vista: tieni fermo per un secondo su una parte illuminata e dettagliata della superficie, poi acquisisci di nuovo.</string>
     <string name="doodle_rectify_title">Raddrizza la superficie</string>
     <string name="doodle_rectify_text">Ora trascina gli angoli per allineare la cornice ciano alla superficie piana del tuo muro.</string>
-    <string name="doodle_remove_marks_title">Rimuovi segni</string>
-    <string name="doodle_erase_hint">Tocca un segno per rimuoverlo, oppure trascina su più segni per rimuoverne diversi.</string>
+    <string name="doodle_remove_marks_title">Ripulisci lo Scarabocchio</string>
+    <string name="doodle_erase_hint">Tocca ciò che non è lo Scarabocchio per toglierlo, o trascina sopra.</string>
     <string name="doodle_cd_raw_capture">Acquisizione grezza</string>
-    <string name="doodle_cd_detected_marks">Segni rilevati</string>
+    <string name="doodle_cd_detected_marks">Scarabocchio rilevato</string>
     <string name="doodle_cd_confirm">Conferma</string>
     <string name="doodle_cd_unwarp_base">Foto del muro acquisita con maniglie agli angoli</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -794,12 +794,12 @@
     <string name="msg_capture_incomplete">Acquisizione incompleta. Acquisisci di nuovo lo Scarabocchio.</string>
     <string name="msg_map_not_ready">La superficie non è ancora riconosciuta. Tieni la fotocamera puntata e riprova.</string>
     <string name="msg_no_project">Nessun progetto aperto. Aprine o creane uno prima: lo Scarabocchio viene salvato in un progetto.</string>
-    <string name="msg_doodle_low_detail_selected">Dettagli insufficienti in ciò che hai tenuto. Tieni più segni del tuo Scarabocchio.</string>
+    <string name="msg_doodle_low_detail_selected">Dettagli insufficienti. Tieni una parte maggiore dello Scarabocchio.</string>
     <string name="msg_doodle_changed">Lo Scarabocchio è cambiato durante il salvataggio, quindi non è stato salvato. Riprova.</string>
     <string name="msg_doodle_saved">Scarabocchio salvato e agganciato</string>
     <string name="msg_doodle_save_failed">Impossibile salvare lo Scarabocchio. Riprova.</string>
     <string name="msg_doodle_too_weak_kept">Dettagli insufficienti da seguire. È stato mantenuto lo Scarabocchio precedente.</string>
-    <string name="msg_doodle_low_detail">Dettagli insufficienti da seguire. Segni più marcati o più luce aiuteranno.</string>
+    <string name="msg_doodle_low_detail">Dettagli insufficienti. Uno Scarabocchio più deciso o più luce aiutano.</string>
     <string name="msg_doodle_session_only">Scarabocchio salvato solo per questa sessione: non è stato agganciato, quindi non tornerà alla riapertura del progetto. Acquisiscilo di nuovo tenendo fermo il telefono.</string>
     <string name="msg_doodle_anchor_failed">Impossibile agganciare lo Scarabocchio. Tieni il telefono fermo sulla superficie e riprova.</string>
     <string name="msg_project_switched">Un altro progetto si è aperto prima del salvataggio dello Scarabocchio, quindi non è stato salvato. Acquisiscilo di nuovo.</string>
@@ -909,7 +909,7 @@
     <string name="settings_glow_color_periwinkle">Pervinca</string>
     <string name="ar_hud_cloud_more_angles">Salvataggio dei bordi nel cloud: guarda il muro da qualche altra angolazione.</string>
     <string name="doodle_circle_or_edges_hint">Cerchia lo Scarabocchio o segna sulla superficie i</string>
-    <string name="doodle_circle_empty_hint">Nessun segno nel cerchio. Viene usata tutta la foto.</string>
+    <string name="doodle_circle_empty_hint">Nessuno Scarabocchio nel cerchio. Si usa tutta la foto.</string>
     <string name="wall_photo_clean_title">Usarla anche come foto del muro vuoto?</string>
     <string name="wall_photo_clean_text">Il controllo dell\'area dipinta confronta il muro dal vivo con una foto del muro pulito. Questa foto può fare da riferimento dalla prossima apertura del progetto. Non è stata scattata dalla vista AR, quindi il confronto può essere impreciso.</string>
     <string name="wall_photo_clean_yes">Usala</string>
@@ -940,18 +940,121 @@
     <string name="coach_build">Muovi da un lato all’altro, poi gira attorno.</string>
     <string name="coach_closer">Avvicinati.</string>
     <string name="coach_rise">Alza e abbassa il telefono.</string>
-    <string name="coach_aim">Punta di nuovo sui tuoi segni.</string>
-    <string name="coach_match">Punta gli stessi segni dell’host.</string>
+    <string name="coach_aim">Inquadra di nuovo il tuo Scarabocchio.</string>
+    <string name="coach_match">Inquadra lo stesso Scarabocchio dell’host.</string>
     <string name="coach_show">Mostra lo schermo all’altro telefono.</string>
     <string name="coach_approach">Riavvicinati all’altro telefono.</string>
     <string name="coach_scan">Inquadra il codice sull’altro telefono.</string>
     <string name="link_intro_setup">Link usa due telefoni: uno su treppiede che osserva il lavoro, uno in mano. Collegali allo stesso Wi-Fi.</string>
     <string name="link_intro_tripod">Telefono sul treppiede: cattura il Doodle, tocca Ospita e lascialo fermo. Il tracciamento lo fa lui.</string>
-    <string name="link_intro_hand_search">Telefono in mano: tocca Unisciti e scansiona il codice. La sua fotocamera non aiuta ancora? Punta gli stessi segni del treppiede finché non si aggancia.</string>
+    <string name="link_intro_hand_search">Telefono in mano: tocca Unisciti e scansiona il codice. La fotocamera non aiuta ancora? Inquadra lo stesso Scarabocchio del treppiede finché non si aggancia.</string>
     <string name="link_intro_hand_locked">Agganciato: questa fotocamera ora aiuta il telefono sul treppiede a seguire il muro. Scorri a sinistra o destra vicino al bordo superiore per la sua vista, e di nuovo per tornare.</string>
     <string name="link_intro_skip">Salta</string>
     <string name="link_contributing">Questa fotocamera sta aiutando il telefono sul treppiede</string>
     <string name="link_not_contributing">Questa fotocamera non aiuta ancora</string>
     <string name="settings_link_contribute">Link: usa anche la fotocamera di questo telefono</string>
     <string name="settings_help_link_contribute">Sul telefono in mano, la fotocamera aiuta anche quello sul treppiede a seguire il muro, e uno scorrimento cambia vista. Disattivato: questo telefono mostra solo la vista del treppiede.</string>
+    <string name="hint_cover_doodles">Non coprire gli scarabocchi tutti insieme, e fallo davanti alla fotocamera.</string>
+    <string name="hint_place">Trascina per spostare. Pizzica per ridimensionare. Ruota con due dita. Dipingi blocca.</string>
+    <string name="hint_paint">Trascina su o giù per sfumare. Dal bordo nascondi una parte; l’occhio la riporta. Congela prima di prendere la bomboletta.</string>
+    <string name="hint_recapture">La ricattura salva un nuovo Scarabocchio. L’immagine può spostarsi dalla vernice; riallineala in Posiziona.</string>
+    <string name="hint_practice">Era una prova. Cattura il tuo vero Scarabocchio per bloccare l’immagine.</string>
+    <string name="hint_unread">Scarabocchio non letto. L’immagine è posizionata ma non bloccata.</string>
+    <string name="tip_on">Tocca qualcosa per sapere cosa fa. Tocca ? per uscire.</string>
+    <string name="tip_button">Aiuto</string>
+    <string name="tip_tab_picture">Scegli e regola l’immagine.</string>
+    <string name="tip_tab_place">Metti l’immagine sul muro.</string>
+    <string name="tip_tab_paint">Blocca l’immagine per dipingere.</string>
+    <string name="tip_more">Apre altre azioni.</string>
+    <string name="tip_eye">Mostra di nuovo tutta l’immagine.</string>
+    <string name="tip_flashlight">Accende o spegne la torcia.</string>
+    <string name="tip_torch">Trascina per l’intensità della torcia.</string>
+    <string name="tip_canvas_paint">Su o giù sfuma. Dal bordo nasconde una parte.</string>
+    <string name="tip_canvas_move">Trascina, pizzica, ruota: sposta, scala, gira.</string>
+    <string name="tip_canvas_capture">Cerchia lo Scarabocchio per catturarlo.</string>
+    <string name="tip_canvas_edges">Punta ogni angolo e scatta.</string>
+    <string name="tip_doodle">Cattura lo Scarabocchio perché l’immagine resti ferma.</string>
+    <string name="tip_edges">Indica i bordi del muro o della tela.</string>
+    <string name="tip_mockup">Anteprima su una foto del muro.</string>
+    <string name="tip_opacity">Trascina per vedere più o meno l’immagine.</string>
+    <string name="tip_light">Trascina per schiarire o scurire.</string>
+    <string name="tip_contrast">Trascina per il contrasto.</string>
+    <string name="tip_color">Trascina per l’intensità del colore.</string>
+    <string name="tip_invert">Inverte chiaro e scuro.</string>
+    <string name="tip_lines">Mostra solo le linee.</string>
+    <string name="tip_grid">Mostra una griglia sul muro.</string>
+    <string name="tip_undo">Annulla l’ultima modifica.</string>
+    <string name="tip_redo">Ripristina ciò che hai annullato.</string>
+    <string name="tip_reset">Riporta l’immagine all’inizio.</string>
+    <string name="tip_last_lock">Torna all’ultima posizione bloccata.</string>
+    <string name="tip_width">Scrivi la larghezza dell’immagine sul muro.</string>
+    <string name="tip_freeze">Blocca lo schermo mentre dipingi.</string>
+    <string name="tip_open">Scegli un’immagine.</string>
+    <string name="tip_stencil">Fogli dello stencil, o Stencil Artist.</string>
+    <string name="tip_adjust">Regola toni e colore.</string>
+    <string name="tip_blend">Cambia la fusione con lo sfondo.</string>
+    <string name="tip_isolate">Rimuove lo sfondo.</string>
+    <string name="tip_lock">I tocchi non spostano l’immagine.</string>
+    <string name="tip_ar">Mette l’immagine sul muro con la fotocamera.</string>
+    <string name="tip_overlay">Sovrappone l’immagine alla fotocamera.</string>
+    <string name="tip_trace">Mostra l’immagine da ricalcare.</string>
+    <string name="tip_sunlight">Luminosità massima per esterni.</string>
+    <string name="tip_timelapse">Registra un timelapse del lavoro.</string>
+    <string name="tip_align">Allinea l’immagine alla vernice sul muro.</string>
+    <string name="tip_gyro">Stabilizza l’immagine sul treppiede.</string>
+    <string name="tip_wall_photo">Fotografa il muro.</string>
+    <string name="tip_wall_file">Sceglie una foto del muro.</string>
+    <string name="tip_wall_clear">Rimuove la foto del muro.</string>
+    <string name="tip_proj_new">Inizia un nuovo progetto.</string>
+    <string name="tip_proj_save">Salva il progetto.</string>
+    <string name="tip_export">Salva un’immagine piatta.</string>
+    <string name="tip_share">Invia l’intero progetto.</string>
+    <string name="tip_projects">Apre i tuoi progetti.</string>
+    <string name="tip_settings">Apre le impostazioni.</string>
+    <string name="tip_coop_host">Mostra un codice per l’altro telefono.</string>
+    <string name="tip_coop_join">Scansiona il codice dell’altro telefono.</string>
+    <string name="tip_coop_view">Passa da una fotocamera all’altra.</string>
+    <string name="tip_coop_leave">Termina il collegamento.</string>
+    <string name="tip_layer_all">Mostra tutti i fogli.</string>
+    <string name="tip_layer_one">Mostra solo questo foglio.</string>
+    <string name="tip_layer_visible">Mostra o nasconde il foglio.</string>
+    <string name="tip_recapture">Sostituisce il vecchio Scarabocchio.</string>
+    <string name="tip_shutter">Scatta la foto.</string>
+    <string name="tip_cancel">Interrompe la cattura.</string>
+    <string name="tip_next">Va al passo successivo.</string>
+    <string name="tip_retake">Rifà la foto.</string>
+    <string name="tip_keep">Tiene questo Scarabocchio.</string>
+    <string name="tip_corner_undo">Toglie l’ultimo angolo.</string>
+    <string name="tip_corner_clear">Toglie tutti gli angoli.</string>
+    <string name="tip_corner_remove">Toglie l’angolo scelto.</string>
+    <string name="tip_edges_save">Salva questi bordi.</string>
+    <string name="tip_corner_add">Aggiunge un angolo al mirino.</string>
+    <string name="tip_stop_share">Interrompe la condivisione.</string>
+    <string name="tip_search">Cerca un telefono a cui unirsi.</string>
+    <string name="tip_glasses_cancel">Annulla il collegamento degli occhiali.</string>
+    <string name="tip_glasses_reconnect">Ricollega gli occhiali.</string>
+    <string name="tip_glasses_end">Scollega gli occhiali.</string>
+    <string name="tip_store">Apre il servizio AR di Google nello store.</string>
+    <string name="tip_phone_settings">Apre le impostazioni dell’app nel telefono.</string>
+    <string name="tip_drawn">Tocca quando lo Scarabocchio è dipinto.</string>
+    <string name="tip_skip">Salta.</string>
+    <string name="tip_use_width">Salva il riferimento con la larghezza misurata.</string>
+    <string name="tip_no_scale">Salva il riferimento senza misura reale.</string>
+    <string name="tip_new_target">Nuova foto del muro da seguire.</string>
+    <string name="tip_diag">Copia un rapporto per i bug.</string>
+    <string name="tip_dev">Controllo di test per sviluppatori.</string>
+    <string name="tip_import">Apre un progetto condiviso.</string>
+    <string name="tip_proj_open">Apre questo progetto.</string>
+    <string name="tip_proj_delete">Tieni premuto per eliminare.</string>
+    <string name="tip_save_damaged">Salva i file del progetto danneggiato.</string>
+    <string name="tip_close">Chiude.</string>
+    <string name="tip_replace">Sostituisce l’immagine.</string>
+    <string name="tip_recapture_again">Cattura di nuovo.</string>
+    <string name="tip_set_width">Porta l’immagine a questa larghezza.</string>
+    <string name="tip_consent">Attiva gli ancoraggi cloud.</string>
+    <string name="tip_link">Apre una pagina web.</string>
+    <string name="tip_choose">Sceglie questa opzione.</string>
+    <string name="tip_set_value">Trascina per regolare.</string>
+    <string name="tip_type">Scrivi qui.</string>
+    <string name="tip_confirm_save">Salva.</string>
 </resources>

@@ -627,6 +627,10 @@ ARDIAG perf anticipation: frames=1760 avgWorkMs=11.4 searchable=246 builtThisMin
   the anticipated views the tracker is searching, `builtThisMinute` and `renderMs` the views rendered this minute and
   the time that took (non-zero only while the build is running).
 
+### 7.3c One-time instructions and "?" help
+
+See [UI_UX.md](UI_UX.md) section 1a: instructions on first reaching Place and Paint, before the first Recapture, and after the first-run practice scribble; a square "?" at the top right that explains whatever is tapped while it is on.
+
 ### 7.4 Diagnostic overlays (editor toggles)
 
 Runtime visualization toggles for debugging tracking, each independently settable from Settings ▸ Developer.

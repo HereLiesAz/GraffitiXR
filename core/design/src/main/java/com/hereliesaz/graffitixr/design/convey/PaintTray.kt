@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,6 +106,7 @@ fun PaintTray(
         ) {
             if (showOpacity) TrayField(
                 label = labels.opacity,
+                help = HelpTopic.OPACITY,
                 value = PaintMapping.opacityToUi(values.opacity),
                 range = PaintMapping.OpacityRange,
                 onValue = { handlers.onOpacity(PaintMapping.opacityFromUi(it)) },
@@ -112,6 +115,7 @@ fun PaintTray(
             )
             TrayField(
                 label = labels.light,
+                help = HelpTopic.LIGHT,
                 value = PaintMapping.lightToUi(values.brightness),
                 range = PaintMapping.BipolarRange,
                 onValue = { handlers.onBrightness(PaintMapping.lightFromUi(it)) },
@@ -120,6 +124,7 @@ fun PaintTray(
             )
             TrayField(
                 label = labels.contrast,
+                help = HelpTopic.CONTRAST,
                 value = PaintMapping.contrastToUi(values.contrast),
                 range = PaintMapping.BipolarRange,
                 onValue = { handlers.onContrast(PaintMapping.contrastFromUi(it)) },
@@ -128,6 +133,7 @@ fun PaintTray(
             )
             TrayField(
                 label = labels.color,
+                help = HelpTopic.COLOR,
                 value = PaintMapping.colorToUi(values.saturation),
                 range = PaintMapping.BipolarRange,
                 onValue = { handlers.onSaturation(PaintMapping.colorFromUi(it)) },
@@ -140,9 +146,9 @@ fun PaintTray(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TraySwitch(labels.invert, values.invert, handlers.onInvert)
-            TraySwitch(labels.lines, values.lines, handlers.onLines)
-            if (showGrid) TraySwitch(labels.grid, values.grid, handlers.onGrid)
+            TraySwitch(labels.invert, HelpTopic.INVERT, values.invert, handlers.onInvert)
+            TraySwitch(labels.lines, HelpTopic.LINES, values.lines, handlers.onLines)
+            if (showGrid) TraySwitch(labels.grid, HelpTopic.GRID, values.grid, handlers.onGrid)
         }
     }
 }
@@ -150,6 +156,7 @@ fun PaintTray(
 @Composable
 private fun TrayField(
     label: String,
+    help: HelpTopic,
     value: Int,
     range: ClosedFloatingPointRange<Float>,
     onValue: (Float) -> Unit,
@@ -160,7 +167,7 @@ private fun TrayField(
     val finished by rememberUpdatedState(onFinished)
     // A tray that goes away mid-drag still commits what the drag changed.
     DisposableEffect(Unit) { onDispose { session.finish(finished) } }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyScrubField(
             value = value.toFloat(),
             onValueChange = {
@@ -187,10 +194,10 @@ private fun TrayField(
 }
 
 @Composable
-private fun TraySwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun TraySwitch(label: String, help: HelpTopic, checked: Boolean, onChange: (Boolean) -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.helped(help).heightIn(min = 48.dp),
     ) {
         val colors = GxrConvey.switchColors
         ConveySwitch(

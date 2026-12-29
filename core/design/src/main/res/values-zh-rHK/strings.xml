@@ -39,7 +39,7 @@
 
     <string name="nav_grid">隨手畫</string>
 
-    <string name="nav_grid_info">建立及管理你的隨手畫。為牆上繪畫的參考標記拍照，以將投影鎖定到位。</string>
+    <string name="nav_grid_info">擷取隨手畫，讓圖片固定不動。</string>
 
 
 
@@ -47,7 +47,7 @@
 
     <string name="nav_create">創造</string>
 
-    <string name="nav_create_info">拍攝牆上的參考標記以建立新的 AR 錨點。該應用程式將追蹤此標記以保持您的投影對齊。</string>
+    <string name="nav_create_info">擷取隨手畫，讓圖片固定不動。</string>
 
 
     <string name="nav_refine">精煉</string>
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">隨手畫</string>
 
-    <string name="doodle_creation_text">隨手畫就是你在表面上畫的幾個大標記，讓應用程式可以再次找到它。畫好後，將相機對準它們，再在螢幕上圈出來。</string>
+    <string name="doodle_creation_text">隨手畫就是你在表面上畫的幾個大圖形，讓應用程式可以再次找到它。畫好後，將相機對準它，再在螢幕上圈出來。</string>
 
     <string name="cancel">取消</string>
 
@@ -430,7 +430,7 @@
 
     <string name="doodle_exclude">排除</string>
     <string name="doodle_include">包括</string>
-    <string name="doodle_erase_marks">擦除標記</string>
+    <string name="doodle_erase_marks">清理隨手畫</string>
     <string name="doodle_show_features">展會特色</string>
     <string name="reset_button">重置</string>
 
@@ -466,7 +466,7 @@
 
 
 
-    <string name="help_create">拍攝隨手畫：拍下隨手畫的標記以固定投影。說明：對準標記並輕按。之後應用程式會持續追蹤它們。</string>
+    <string name="help_create">擷取隨手畫，讓圖片固定不動。</string>
 
 
     <string name="help_add_img">匯入影像：新增草圖或參考照片。說明：從您的圖庫中選擇一張圖像。它將成為您的設計。</string>
@@ -636,7 +636,7 @@
     <string name="standalone_capture_wall_target">拍攝隨手畫</string>
     <string name="standalone_capture_failed">無法拍攝隨手畫，請再試一次。</string>
     <string name="standalone_rectify_failed">無法校正該目標 — 請標出四個清晰的角位。</string>
-    <string name="standalone_target_too_weak">那裡的細節不足以追蹤（%1$d 個點；需要 %2$d 個）。再加幾個醒目的標記，或對準細節較多的位置。</string>
+    <string name="standalone_target_too_weak">那裡的細節不足以追蹤（%1$d 個點；需要 %2$d 個）。為隨手畫添幾筆，或對準細節更多的區域。</string>
     <string name="standalone_new_target">新的隨手畫</string>
     <string name="standalone_copy_diagnostics">複製診斷資料</string>
     <string name="standalone_wall_target_lost">牆壁目標已遺失</string>
@@ -645,7 +645,7 @@
     <string name="standalone_failure_native_library_unavailable">此版本不支援 AR 追蹤。</string>
     <string name="standalone_failure_camera_unavailable">獨立 AR 無法使用相機。</string>
     <string name="standalone_failure_intrinsics_unavailable">獨立 AR 無法使用相機校準。</string>
-    <string name="standalone_failure_reference_too_weak">細節不足以追蹤。再加幾個醒目的標記，或對準細節較多的位置。</string>
+    <string name="standalone_failure_reference_too_weak">細節不足以追蹤。為隨手畫添幾筆，或對準細節更多的區域。</string>
     <string name="standalone_failure_no_page_match">請讓隨手畫保持在畫面內。</string>
     <string name="standalone_failure_stale_observation">追蹤出現延遲。請更緩慢地移動手機。</string>
     <string name="standalone_failure_reprojection_error">牆壁配對不穩定。請重新取景對準目標。</string>
@@ -658,9 +658,9 @@
     <string name="standalone_status_preparing">正在準備你的隨手畫…</string>
     <string name="standalone_status_finding">正在尋找你的隨手畫…</string>
     <string name="standalone_quality_too_small">隨手畫在畫面中太小。請走近一點或拍攝更大範圍。</string>
-    <string name="standalone_quality_low_contrast">對比度太低，無法追蹤。標記更醒目或光線更充足會有幫助。</string>
+    <string name="standalone_quality_low_contrast">對比度太低。隨手畫更醒目或光線更亮會有幫助。</string>
     <string name="standalone_quality_blurry">太模糊，無法追蹤。請拿穩後重新拍攝。</string>
-    <string name="standalone_quality_not_strong_enough">細節不足，無法穩定追蹤。請再加幾個醒目的標記。</string>
+    <string name="standalone_quality_not_strong_enough">細節不足，無法穩定追蹤。請為隨手畫添幾筆。</string>
     <string name="standalone_quality_too_dark">非常暗；追蹤可能較不穩定。</string>
     <string name="standalone_quality_too_bright">非常亮；追蹤可能較不穩定。</string>
     <string name="standalone_photosphere_no_sensor">這部手機沒有旋轉感應器，AR 無法在這裡放置你的隨手畫。</string>
@@ -668,10 +668,10 @@
     <string name="standalone_photosphere_not_mapped">應用程式尚未認識這個視角 — 請對準表面上光線充足、細節豐富的部分穩住一秒，然後重新拍攝。</string>
     <string name="doodle_rectify_title">校正表面</string>
     <string name="doodle_rectify_text">現在拖曳四個角，使青色邊框對齊你牆壁上的平整表面。</string>
-    <string name="doodle_remove_marks_title">移除標記</string>
-    <string name="doodle_erase_hint">點按標記即可移除，或在多個標記上滑動以一次移除多個。</string>
+    <string name="doodle_remove_marks_title">清理隨手畫</string>
+    <string name="doodle_erase_hint">點按或劃過不屬於隨手畫的部分即可移除。</string>
     <string name="doodle_cd_raw_capture">原始拍攝影像</string>
-    <string name="doodle_cd_detected_marks">偵測到的標記</string>
+    <string name="doodle_cd_detected_marks">偵測到的隨手畫</string>
     <string name="doodle_cd_confirm">確認</string>
     <string name="doodle_cd_unwarp_base">附角位控點的牆壁相片</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -798,12 +798,12 @@
     <string name="msg_capture_incomplete">拍攝未完成。請重新拍攝你的隨手畫。</string>
     <string name="msg_map_not_ready">尚未認識表面。請將相機對準表面後再試。</string>
     <string name="msg_no_project">沒有已開啟的專案。請先開啟或建立一個：隨手畫會儲存在專案中。</string>
-    <string name="msg_doodle_low_detail_selected">保留部分的細節不足。請保留更多隨手畫標記。</string>
+    <string name="msg_doodle_low_detail_selected">保留部分的細節不足。請多保留一些隨手畫。</string>
     <string name="msg_doodle_changed">儲存時隨手畫有所改變，因此未儲存。請再試一次。</string>
     <string name="msg_doodle_saved">隨手畫已儲存並固定</string>
     <string name="msg_doodle_save_failed">無法儲存隨手畫。請再試一次。</string>
     <string name="msg_doodle_too_weak_kept">細節不足以追蹤。已保留之前的隨手畫。</string>
-    <string name="msg_doodle_low_detail">細節不足以追蹤。標記更醒目或光線更充足會有幫助。</string>
+    <string name="msg_doodle_low_detail">細節不足以追蹤。隨手畫更醒目或光線更亮會有幫助。</string>
     <string name="msg_doodle_session_only">隨手畫只儲存在本次工作階段：未能固定，重新開啟專案後不會恢復。請拿穩手機重新拍攝。</string>
     <string name="msg_doodle_anchor_failed">無法固定你的隨手畫。請將手機穩穩對準表面後再試。</string>
     <string name="msg_project_switched">隨手畫儲存前開啟了另一個專案，因此未儲存。請重新拍攝。</string>
@@ -913,7 +913,7 @@
     <string name="settings_glow_color_periwinkle">長春花藍</string>
     <string name="ar_hud_cloud_more_angles">正在把邊緣儲存到雲端：請從更多角度觀察牆面。</string>
     <string name="doodle_circle_or_edges_hint">圈出隨手畫，或在表面上標出</string>
-    <string name="doodle_circle_empty_hint">圈內沒有標記，使用整張照片。</string>
+    <string name="doodle_circle_empty_hint">圈內沒有隨手畫，使用整張照片。</string>
     <string name="wall_photo_clean_title">同時用作空白牆面照片？</string>
     <string name="wall_photo_clean_text">已畫範圍檢查會把實時牆面與空白牆面照片比較。由下次開啟項目起，這張照片可作參照。它並非透過 AR 畫面拍攝，因此比較可能不夠準確。</string>
     <string name="wall_photo_clean_yes">使用</string>
@@ -944,18 +944,121 @@
     <string name="coach_build">左右掃動，然後緩緩環繞。</string>
     <string name="coach_closer">靠近一些。</string>
     <string name="coach_rise">上下移動手機。</string>
-    <string name="coach_aim">重新對準你的標記。</string>
-    <string name="coach_match">對準與主機相同的標記。</string>
+    <string name="coach_aim">重新對準你的隨手畫。</string>
+    <string name="coach_match">對準與主機相同的隨手畫。</string>
     <string name="coach_show">將螢幕朝向另一部手機。</string>
     <string name="coach_approach">回到另一部手機附近。</string>
     <string name="coach_scan">將相機對準另一部手機上的二維碼。</string>
     <string name="link_intro_setup">Link 使用兩部手機：一部架在三腳架上看着作品，一部拿在手中。請連接同一個 Wi-Fi。</string>
     <string name="link_intro_tripod">三腳架手機：擷取 Doodle，按「主持」，然後保持不動。追蹤由它負責。</string>
-    <string name="link_intro_hand_search">手持手機：按「加入」並掃描二維碼。它的相機仍未幫上忙？對準與三腳架手機相同的標記，直至鎖定。</string>
+    <string name="link_intro_hand_search">手持手機：點「加入」並掃描二維碼。它的相機還沒幫上忙？對準與三腳架手機相同的隨手畫，直到鎖定。</string>
     <string name="link_intro_hand_locked">已鎖定：這部相機正在協助三腳架手機追蹤。在螢幕靠上位置左右滑動可查看它的畫面，再滑一次返回。</string>
     <string name="link_intro_skip">略過</string>
     <string name="link_contributing">本機相機正在協助三腳架手機</string>
     <string name="link_not_contributing">本機相機尚未協助</string>
     <string name="settings_link_contribute">Link：同時使用本機相機</string>
     <string name="settings_help_link_contribute">手持手機的相機亦協助三腳架手機追蹤牆面，滑動可切換檢視。關閉：本機只顯示三腳架手機的畫面。</string>
+    <string name="hint_cover_doodles">別一次把隨手畫全蓋住，要在鏡頭裡畫。</string>
+    <string name="hint_place">拖曳移動，雙指縮放和旋轉。「繪製」會鎖定。</string>
+    <string name="hint_paint">上下拖曳調淡。從邊緣拖入可遮住一部分，眼睛按鈕復原。拿噴罐前先凍結。</string>
+    <string name="hint_recapture">重新擷取會儲存新的隨手畫。圖片可能偏離已畫部分，請在「定位」中重新對齊。</string>
+    <string name="hint_practice">剛才只是練習。請擷取真正的隨手畫來鎖定圖片。</string>
+    <string name="hint_unread">無法讀取隨手畫。圖片已放置，但未鎖定。</string>
+    <string name="tip_on">點任意處查看說明。點 ? 結束。</string>
+    <string name="tip_button">說明</string>
+    <string name="tip_tab_picture">選擇並調整圖片。</string>
+    <string name="tip_tab_place">把圖片放到牆上。</string>
+    <string name="tip_tab_paint">鎖定圖片，開始繪製。</string>
+    <string name="tip_more">開啟更多操作。</string>
+    <string name="tip_eye">重新顯示整張圖片。</string>
+    <string name="tip_flashlight">開關手電筒。</string>
+    <string name="tip_torch">拖曳調節手電亮度。</string>
+    <string name="tip_canvas_paint">上下調淡，從邊緣拖入遮擋。</string>
+    <string name="tip_canvas_move">拖曳移動，雙指縮放旋轉。</string>
+    <string name="tip_canvas_capture">圈出隨手畫即可擷取。</string>
+    <string name="tip_canvas_edges">對準每個角按快門。</string>
+    <string name="tip_doodle">擷取隨手畫，讓圖片固定不動。</string>
+    <string name="tip_edges">標出牆面或畫布的邊緣。</string>
+    <string name="tip_mockup">在牆面照片上預覽。</string>
+    <string name="tip_opacity">拖曳調節圖片透明度。</string>
+    <string name="tip_light">拖曳調亮或調暗。</string>
+    <string name="tip_contrast">拖曳調節對比度。</string>
+    <string name="tip_color">拖曳調節色彩濃度。</string>
+    <string name="tip_invert">明暗反轉。</string>
+    <string name="tip_lines">只顯示線條。</string>
+    <string name="tip_grid">在牆上顯示網格。</string>
+    <string name="tip_undo">復原上一步。</string>
+    <string name="tip_redo">重做已復原的操作。</string>
+    <string name="tip_reset">將圖片還原到初始位置。</string>
+    <string name="tip_last_lock">回到上次鎖定的位置。</string>
+    <string name="tip_width">輸入圖片在牆上的寬度。</string>
+    <string name="tip_freeze">繪製時鎖住螢幕。</string>
+    <string name="tip_open">選擇圖片。</string>
+    <string name="tip_stencil">查看範本圖層或開啟 Stencil Artist。</string>
+    <string name="tip_adjust">調整色調和顏色。</string>
+    <string name="tip_blend">改變與背景的混合方式。</string>
+    <string name="tip_isolate">移除圖片背景。</string>
+    <string name="tip_lock">觸碰不再移動圖片。</string>
+    <string name="tip_ar">用相機把圖片放到牆上。</string>
+    <string name="tip_overlay">把圖片疊加在相機畫面上。</string>
+    <string name="tip_trace">顯示圖片用於描摹。</string>
+    <string name="tip_sunlight">螢幕最亮，適合戶外。</string>
+    <string name="tip_timelapse">錄製繪畫縮時影片。</string>
+    <string name="tip_align">與牆上已畫部分對齊。</string>
+    <string name="tip_gyro">在三腳架上穩定畫面。</string>
+    <string name="tip_wall_photo">拍攝牆面。</string>
+    <string name="tip_wall_file">選擇牆面照片。</string>
+    <string name="tip_wall_clear">移除牆面照片。</string>
+    <string name="tip_proj_new">建立新專案。</string>
+    <string name="tip_proj_save">儲存專案。</string>
+    <string name="tip_export">匯出為一張圖片。</string>
+    <string name="tip_share">傳送整個專案。</string>
+    <string name="tip_projects">開啟專案清單。</string>
+    <string name="tip_settings">開啟設定。</string>
+    <string name="tip_coop_host">顯示供另一部手機掃描的碼。</string>
+    <string name="tip_coop_join">掃描另一部手機的碼。</string>
+    <string name="tip_coop_view">切換兩部手機的畫面。</string>
+    <string name="tip_coop_leave">中斷兩部手機連線。</string>
+    <string name="tip_layer_all">顯示全部圖層。</string>
+    <string name="tip_layer_one">只顯示此圖層。</string>
+    <string name="tip_layer_visible">顯示或隱藏此圖層。</string>
+    <string name="tip_recapture">用新的隨手畫取代舊的。</string>
+    <string name="tip_shutter">拍照。</string>
+    <string name="tip_cancel">停止擷取。</string>
+    <string name="tip_next">進入下一步。</string>
+    <string name="tip_retake">重拍。</string>
+    <string name="tip_keep">使用此隨手畫。</string>
+    <string name="tip_corner_undo">刪除最後一個角。</string>
+    <string name="tip_corner_clear">刪除所有角。</string>
+    <string name="tip_corner_remove">刪除所選的角。</string>
+    <string name="tip_edges_save">儲存邊緣。</string>
+    <string name="tip_corner_add">在準星處新增一個角。</string>
+    <string name="tip_stop_share">停止分享。</string>
+    <string name="tip_search">尋找可加入的手機。</string>
+    <string name="tip_glasses_cancel">取消連接眼鏡。</string>
+    <string name="tip_glasses_reconnect">重新連接眼鏡。</string>
+    <string name="tip_glasses_end">中斷眼鏡連線。</string>
+    <string name="tip_store">在應用程式商店開啟 Google AR 服務。</string>
+    <string name="tip_phone_settings">開啟手機的應用程式設定。</string>
+    <string name="tip_drawn">畫好隨手畫後點這裡。</string>
+    <string name="tip_skip">略過。</string>
+    <string name="tip_use_width">按實測寬度儲存目標。</string>
+    <string name="tip_no_scale">不帶實際尺寸儲存目標。</string>
+    <string name="tip_new_target">重新拍攝要追蹤的牆面。</string>
+    <string name="tip_diag">複製錯誤報告。</string>
+    <string name="tip_dev">開發者測試功能。</string>
+    <string name="tip_import">開啟分享的專案檔。</string>
+    <string name="tip_proj_open">開啟此專案。</string>
+    <string name="tip_proj_delete">長按刪除此專案。</string>
+    <string name="tip_save_damaged">儲存損壞專案的檔案。</string>
+    <string name="tip_close">關閉。</string>
+    <string name="tip_replace">用新圖片取代。</string>
+    <string name="tip_recapture_again">重新擷取。</string>
+    <string name="tip_set_width">按此寬度縮放圖片。</string>
+    <string name="tip_consent">開啟雲端錨點。</string>
+    <string name="tip_link">開啟網頁。</string>
+    <string name="tip_choose">選擇此項。</string>
+    <string name="tip_set_value">拖曳進行設定。</string>
+    <string name="tip_type">在此輸入。</string>
+    <string name="tip_confirm_save">儲存。</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,13 +20,14 @@ fun GxrIconButton(
     onClick: () -> Unit,
     icon: ImageVector,
     contentDescription: String?,
+    help: HelpTopic,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     role: Role = Role.Button,
     tint: Color? = null,
 ) {
     val colors = GxrConvey.chipColors
-    GxrChip(onClick = onClick, modifier = modifier, selected = selected, role = role) {
+    GxrChip(onClick = onClick, help = help, modifier = modifier, selected = selected, role = role) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
