@@ -57,13 +57,13 @@ Full-screen bottom sheet over the main viewport. Lists saved `.gxr` projects; su
 *   Diagnostic overlay, feature points, plane grids, points perception toggles.
 *   The diagnostic overlay (shown in AR when it is on) carries the drift correction, self-grow and wall feature map switches. All three are on by default, and a choice is remembered.
 *   Crash reporting consent (opt-in, off by default).
-*   Version info, and a link that opens the GitHub releases page in the browser (the app itself never checks for updates).
+*   Version info, and a link that opens the GitHub releases page in the browser. The app also checks for a newer version each time it starts (see the privacy policy).
 
 ---
 
 ## 4. Permission Flow
 
-Camera and location permissions are requested together via `permissionLauncher` in `MainActivity`. `hasCameraPermission` state gates all camera-dependent rendering in `ArViewport`. Without camera permission, both AR and Overlay modes show no background.
+The camera permission is requested by `permissionLauncher` in `MainActivity`; `hasCameraPermission` gates all camera-dependent rendering, and without it both AR and Overlay show no background. Location is asked for separately, when a Doodle capture is first started, and capture works without it.
 
 
 ---

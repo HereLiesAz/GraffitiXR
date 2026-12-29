@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">デザインを固定し、ピンチやドラッグで動かないようにします。もう一度フリーズをタップすると解除します。</string>
+    <string name="nav_lock_info">デザインを固定し、ピンチやドラッグで動かないようにします。もう一度ロックをタップすると解除します。</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">削除</string>
     <string name="new_project_name">新規プロジェクト</string>
 
-    <string name="lock_button">フリーズ</string>
+    <string name="lock_button">ロック</string>
 
     <string name="freeze_button">フリーズ</string>
 
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">らくがき</string>
 
-    <string name="doodle_creation_text">らくがきは、アプリが面を見つけ直せるように描く、いくつかの大きな印です。描いたら、撮影ボタンで面を撮影します。</string>
+    <string name="doodle_creation_text">らくがきは、アプリが面を見つけ直せるように描く、いくつかの大きな印です。描いたらカメラを向けて、画面上で丸で囲みます。</string>
 
     <string name="cancel">キャンセル</string>
 
@@ -579,40 +579,10 @@
     <string name="settings_scan_mode_cloud_offset">クラウドオフセット</string>
     <string name="settings_reset_tutorials_label">チュートリアルをリセット</string>
     <string name="settings_reset_tutorials_value">初回ガイドを再表示する</string>
-    <string-array name="onboarding_trace">
-        <item>これはライトボックスモードです。</item>
-        <item>「開く」をタップしてデザインを追加します。追加したら、キャンバス上でピンチとドラッグを行い、サイズと位置を調整できます。</item>
-        <item>希望の位置とサイズになったら、凍結ボタンを押すと、スマートフォンが紙にトレースするためのライトボックスになります。</item>
-        <item>編集にはライトボックスモードまたはモックアップモードの使用をお勧めします。</item>
-        <item>こうしておけば画像の準備が整い、ARボタンを押したときにスマートフォンは拡張現実に集中できます。</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR — デザインを実際の面に投影し、動いてもその位置に保ちます。</item>
-        <item>らくがきを描く: 面に大きくはっきりした印をいくつか、間隔をあけ、形を変えて描きます。</item>
-        <item>らくがきをタップして印を撮影します。アプリがデザインを印に固定します。</item>
-        <item>「開く」をタップしてデザインを追加 — らくがきに支えられて面の上に表示されます。</item>
-        <item>ヒント — 無地の面だけでは追跡できるものがありません。そのためのらくがきです: 面から目立つはっきりした印を描きましょう。</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>ライブオーバーレイ — 表面をスキャンする必要なく、ライブカメラ映像の上にデザインが浮かびます。</item>
-        <item>「開く」をタップしてデザインを追加します — 写真を選ぶと、ライブカメラ映像の上に浮かんでここに表示されます。</item>
-        <item>ピンチで拡大縮小、ドラッグで移動します。オーバーレイは画面に固定されたままです — 後ろに下がって、壁にどう収まるか確認しましょう。</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>この端末は ARCore に対応していないため、AR モードでは独立した壁トラッキングを使用します。</item>
         <item>AR モードでは、まずテクスチャのある壁面を撮影し、その 4 つの角を指定します。その後、トラッキングがそのターゲットに固定されます。</item>
-        <item>ライトボックス、モックアップ、オーバーレイはいつもどおり使えます。タップして閉じます。</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>写真モックアップ — スプレー缶を手に取る前に、写真の上でデザインをプレビューできます。</item>
-        <item>「壁」をタップして、表面の写真を選択または撮影します。最初にこれを行ってください!</item>
-        <item>「開く」をタップして、壁の写真の上にデザインを配置します。ピンチとドラッグでサイズと位置を調整します。</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>これがデザイン画面です — あなたの作業スペースです。ここで作成したものは、他のすべてのモードに引き継がれます。</item>
-        <item>「開く」をタップしてデザインを追加します — ギャラリーから写真を選ぶと、作品としてここに配置されます。</item>
-        <item>「編集」ツールで、調整、反転、輪郭化、切り抜きができます。キャンバス上でピンチとドラッグを行い、サイズと位置を調整します。</item>
-        <item>仕上がりに満足したら、使い方を選びます: 「ライトボックス」でスマートフォンをライトボックスにする、「モックアップ」で写真上にプレビューする、または「AR」で壁に投影する。</item>
+        <item>ライトボックスとモックアップはいつもどおり使えます。AR で追跡できないときは、デザインをカメラ映像に重ねます。タップして閉じます。</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">ジャイロ</string>
@@ -703,10 +673,6 @@
     <string name="doodle_cd_detected_marks">検出されたマーク</string>
     <string name="doodle_cd_confirm">確認</string>
     <string name="doodle_cd_unwarp_base">角のハンドル付きで撮影した壁の写真</string>
-    <string name="guidance_open_via_design_overlay">レールの「デザイン」をタップし、続けて「開く」をタップしてデザインを追加します。写真を選ぶと、ライブカメラ映像の上に浮かんで表示されます。</string>
-    <string name="guidance_open_via_design_mockup">レールの「デザイン」をタップし、続けて「開く」をタップして、壁の写真の上にデザインを配置します。ピンチとドラッグで大きさと位置を調整します。</string>
-    <string name="guidance_open_via_design_trace">レールの「デザイン」をタップし、続けて「開く」をタップして、デザインを追加します。追加後は、キャンバス上でピンチとドラッグをして大きさと位置を決めます。</string>
-    <string name="guidance_open_via_design_ar">レールの「デザイン」をタップし、続けて「開く」をタップしてデザインを追加します。設定したばかりのアンカーを使って壁に投影されます。</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">この変更はホストと共有できません。この端末にのみ残ります</string>
     <string name="ar_feedback_host_edit_too_large">この変更は大きすぎて共有できませんでした。ゲストの画面は最新ではありません</string>
@@ -717,7 +683,7 @@
     <string name="ar_feedback_doodle_not_ready">らくがきの準備がまだできていません — 画面内に保ったまま、もう一度「ホスト」を試してください</string>
     <string name="ar_feedback_package_failed">このプロジェクトを共有用にパッケージできませんでした。先に保存してみてください</string>
     <string name="ar_feedback_host_failed">共有を開始できませんでした：%1$s</string>
-    <string name="ar_feedback_host_too_large">このプロジェクトは大きすぎて Link で共有できません（%1$d MB、上限は %2$d MB）。エクスポートして共有してください。</string>
+    <string name="ar_feedback_host_too_large">このプロジェクトは大きすぎて Link で共有できません（%1$d MB、上限は %2$d MB）。「ツール &gt; プロジェクト &gt; プロジェクトを共有」を使ってください。</string>
     <string name="ar_feedback_join_load_failed">ホストのプロジェクトを読み込めませんでした。セッションを終了しました。</string>
     <string name="ar_feedback_join_no_geometry">ホストが ARCore で位置合わせできるジオメトリを提供しませんでした。</string>
     <string name="ar_feedback_join_failed">参加できませんでした：%1$s</string>
@@ -846,7 +812,7 @@
     <string name="msg_share_failed">共有の準備ができませんでした。もう一度お試しください。</string>
     <string name="msg_export_failed">書き出しに失敗しました。もう一度お試しください。</string>
     <string name="status_preparing_tracking">AR を準備中…</string>
-    <string name="msg_locked">フリーズしました。動かすにはもう一度フリーズをタップします。</string>
+    <string name="msg_locked">ロック中。動かすには「配置」をタップします。</string>
     <string name="msg_export_timeout">書き出しがタイムアウトしました。もう一度お試しください。</string>
     <string name="msg_project_save_failed">プロジェクトを保存できませんでした。もう一度お試しください。</string>
     <string name="coop_none_title">セッションが見つかりません</string>
@@ -896,4 +862,71 @@
     <string name="google_privacy_policy">Googleプライバシーポリシー</string>
     <string name="app_privacy_policy">GraffitiXRのプライバシーポリシー</string>
     <string name="shared_project_imported">プロジェクトを読み込みました。ライブラリから開いてください。</string>
+    <string name="nav_share">プロジェクトを共有</string>
+    <string name="nav_sunlight">日なた</string>
+    <string name="msg_locked_mode">ロック中。動かすにはもう一度「ロック」をタップします。</string>
+    <string name="back_again_hint">もう一度「戻る」でライブラリへ</string>
+    <string name="paint_unlock_again">デザインを動かすには、もう一度「配置」をタップ</string>
+    <string name="place_restore_lock">前の位置</string>
+    <string name="place_width">幅 %1$s</string>
+    <string name="place_width_title">壁の上の幅（%1$s）</string>
+    <string name="place_width_set">設定</string>
+    <string name="lib_app_description">思い描いて、配置して、描こう。</string>
+    <string name="lib_no_projects_hint">「新規」をタップするか、インポートします。</string>
+    <string name="settings_help_language">アプリの表示言語です。</string>
+    <string name="settings_help_hand">主な操作を利き手側に置き、親指が届くようにします。</string>
+    <string name="settings_help_units">距離をメートルかフィートで表示します。</string>
+    <string name="settings_help_canvas">カメラが表示されていないときの、画像の背景色です。</string>
+    <string name="settings_help_tutorials">初回ガイドをもう一度表示します。</string>
+    <string name="settings_help_arcore">対応端末では Google の ARCore で壁を追跡します。オフではアプリ独自の追跡を使います。</string>
+    <string name="settings_help_glow_color">壁の塗り終えた部分を示す光の色です。</string>
+    <string name="settings_help_glow_intensity">光の強さです。</string>
+    <string name="settings_help_adaptive">画像を固定して端末が静止している間は重い追跡処理を抑え、動くとすぐに速めます。</string>
+    <string name="settings_help_crash_token">クラッシュ報告の送信に使うキーです。この端末にのみ保存されます。</string>
+    <string name="settings_help_camera_access">壁を見るためにカメラが必要です。タップするとシステム設定で変更できます。</string>
+    <string name="settings_help_arcore_depth">ARCore がカメラだけで奥行きを推定し、面を見つけやすくします。追跡が揺れる場合はオフにします。</string>
+    <string name="settings_help_mono">ARCore を使わないときに、端末内の小さなモデルで奥行きを推定し、壁の地図を鮮明にします。</string>
+    <string name="settings_help_ambient">配置の前に部屋をゆっくり見回すよう求め、追跡の手がかりを増やします。</string>
+    <string name="settings_help_change">まっさらな壁の写真からの変化でも進み具合を判定します。</string>
+    <string name="settings_help_cv">AR で、画像認識が探しているものをデザインに重ねて描きます。</string>
+    <string name="settings_help_fps">カメラが追跡に渡す1秒あたりのコマ数です。多いほど滑らかで、熱くなります。</string>
+    <string name="settings_help_speed">この端末で各 SuperPoint モデルの速度を測ります。結果はログに出ます。</string>
+    <string name="settings_help_a_distance">追加の視点が何段階のズームを扱うか。段階ごとに近づきます。</string>
+    <string name="settings_help_a_long">半球の頂点から縁まで引く線の数です。多いほど周囲の多くの方向から見ます。</string>
+    <string name="settings_help_a_lat">半球を横切る輪の数です。多いほど多くの高さから見ます。</string>
+    <string name="settings_help_a_roll">各視点を端末の何通りの回転で試すか。正立から均等に分けます。</string>
+    <string name="settings_help_a_battery">電池が減るにつれて視点の数をどれだけ減らすか。</string>
+    <string name="settings_help_a_heat">端末が熱くなるにつれて視点の数をどれだけ減らすか。</string>
+    <string name="settings_help_a_compute">端末が忙しいときに視点の数をどれだけ減らすか。</string>
+    <string name="settings_help_diag">カメラ映像に追跡の数値を表示し、調査用のスクリーンショットを保存します。</string>
+    <string name="settings_help_l_feat">ARCore が追跡できるだけの細部がある場所の点です。</string>
+    <string name="settings_help_l_plane">ARCore が見つけた平らな面の格子です。</string>
+    <string name="settings_help_l_points">カメラが見たものから作られる点群です。</string>
+    <string name="settings_canvas_grey_1">黒に近い色</string>
+    <string name="settings_canvas_grey_2">濃いグレー</string>
+    <string name="settings_canvas_grey_3">中間のグレー</string>
+    <string name="settings_canvas_grey_4">薄いグレー</string>
+    <string name="settings_canvas_checkerboard">グレーの市松模様</string>
+    <string name="settings_glow_color_lime">ライム</string>
+    <string name="settings_glow_color_orange">オレンジ</string>
+    <string name="settings_glow_color_violet">バイオレット</string>
+    <string name="settings_glow_color_periwinkle">ペリウィンクル</string>
+    <string name="ar_hud_cloud_more_angles">縁をクラウドに保存中：さらにいくつかの角度から壁を見てください。</string>
+    <string name="doodle_circle_or_edges_hint">らくがきを丸で囲むか、面に印を付けます：</string>
+    <string name="doodle_circle_empty_hint">丸の中に印がありません。写真全体を使います。</string>
+    <string name="wall_photo_clean_title">まっさらな壁の写真としても使いますか？</string>
+    <string name="wall_photo_clean_text">塗った範囲の確認では、現在の壁と何もない壁の写真を比べます。この写真は、次にプロジェクトを開いたときからその基準にできます。AR 画面で撮ったものではないため、比較が大まかになることがあります。</string>
+    <string name="wall_photo_clean_yes">使う</string>
+    <string name="wall_photo_clean_no">今はしない</string>
+    <string name="stage_place_on_wall">壁に置く</string>
+    <string name="stage_show_whole_picture">画像全体を表示</string>
+    <string name="place_existing_title">設定済みのものを使いますか？</string>
+    <string name="place_existing_doodle">%1$d 点のらくがきは</string>
+    <string name="place_existing_edges">面の縁は</string>
+    <string name="place_existing_both">%1$d 点のらくがきと面の縁は</string>
+    <string name="place_existing_text">%1$sこの壁にすでに設定されています。そのまま使うか、撮り直します。</string>
+    <string name="place_existing_use">使う</string>
+    <string name="place_existing_redo">撮り直す</string>
+    <string name="place_progress">%1$s設定しました。配置は保たれます。</string>
+    <string name="delete_hold_hint">\u2715 を長押しで削除</string>
 </resources>

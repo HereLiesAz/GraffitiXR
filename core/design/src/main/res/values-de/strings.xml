@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Fixiert das Design, damit Ziehen und Zoomen es nicht verschieben. Tippe erneut auf Einfrieren, um es zu lösen.</string>
+    <string name="nav_lock_info">Fixiert das Design, damit Ziehen und Zoomen es nicht verschieben. Tippe erneut auf Sperren, um es zu lösen.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Löschen</string>
     <string name="new_project_name">Neues Projekt</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Einfrieren</string>
+    <string name="lock_button">Sperren</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Einfrieren</string>
 
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">KRITZELEI</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Deine Kritzelei besteht aus ein paar großen Markierungen, die du auf die Fläche malst, damit die App sie wiederfindet. Male sie und fotografiere dann die Fläche mit dem Aufnahmeknopf.</string>
+    <string name="doodle_creation_text">Deine Kritzelei besteht aus ein paar großen Markierungen, die du auf die Fläche malst, damit die App sie wiederfindet. Male sie, richte die Kamera darauf und kreise sie dann auf dem Bildschirm ein.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Abbrechen</string>
 
@@ -574,40 +574,10 @@
     <string name="settings_scan_mode_cloud_offset">Wolken-Offset</string>
     <string name="settings_reset_tutorials_label">Tutorials zurücksetzen</string>
     <string name="settings_reset_tutorials_value">Einführungshinweise erneut anzeigen</string>
-    <string-array name="onboarding_trace">
-        <item>Das ist der Pause-Modus.</item>
-        <item>Tippe auf „Öffnen“, um dein Design hinzuzufügen. Sobald es eingefügt ist, kannst du es mit Ziehen und Zusammenziehen auf der Leinwand skalieren und platzieren.</item>
-        <item>Wenn es so sitzt und aussieht, wie du es willst, drücke die Einfrieren-Taste, damit dein Handy zum Leuchttisch zum Durchpausen auf Papier wird.</item>
-        <item>Wir empfehlen, zum Bearbeiten entweder den Pause- oder den Mockup-Modus zu verwenden.</item>
-        <item>So ist dein Bildmaterial startklar, und dein Handy kann sich beim Drücken der AR-Taste ganz auf die erweiterte Realität konzentrieren.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR – projiziert dein Design auf die echte Fläche und hält es dort, während du dich bewegst.</item>
-        <item>Male deine Kritzelei: ein paar große, kräftige Markierungen auf der Fläche, verteilt und nicht alle gleich geformt.</item>
-        <item>Tippe auf Kritzelei und fotografiere die Markierungen. Die App fixiert dein Design daran.</item>
-        <item>Tippe auf „Öffnen“, um dein Design hinzuzufügen – es erscheint auf der Fläche, gehalten von deiner Kritzelei.</item>
-        <item>Tipp – eine leere Fläche bietet allein nichts zum Verfolgen. Dafür ist deine Kritzelei da: kräftige Markierungen, die sich von der Fläche abheben.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Live-Overlay — dein Design schwebt über dem Live-Kamerabild, ohne dass eine Oberfläche gescannt werden muss.</item>
-        <item>Tippe auf „Öffnen“, um dein Design hinzuzufügen — wähle ein Foto, und es erscheint hier, schwebend über dem Live-Kamerabild.</item>
-        <item>Zum Skalieren zusammenziehen, zum Verschieben ziehen. Das Overlay bleibt fest auf deinem Bildschirm — tritt zurück, um zu sehen, wie es zur Wand passt.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Dieses Gerät unterstützt ARCore nicht, daher nutzt der AR-Modus stattdessen ein eigenständiges Wand-Tracking.</item>
         <item>Im AR-Modus nimmst du zuerst ein Foto eines strukturierten Wandstücks auf und markierst dessen vier Ecken. Das Tracking rastet dann auf dieses Ziel ein.</item>
-        <item>Pause, Mockup und Overlay funktionieren wie gewohnt. Tippe zum Schließen.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Foto-Mockup — sieh dir dein Design auf einem Foto an, bevor du auch nur zur Sprühdose greifst.</item>
-        <item>Tippe auf „Wand“, um ein Foto deiner Oberfläche auszuwählen oder aufzunehmen. Mach das zuerst!</item>
-        <item>Tippe auf „Öffnen“, um dein Design über das Wandfoto zu legen. Zum Skalieren und Positionieren zusammenziehen und ziehen.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Das ist Design — dein Arbeitsbereich. Was du hier erstellst, wird in jeden anderen Modus übernommen.</item>
-        <item>Tippe auf „Öffnen“, um dein Design hinzuzufügen — wähle ein Foto aus deiner Galerie, und es landet hier als dein Kunstwerk.</item>
-        <item>Nutze die Bearbeiten-Werkzeuge, um es anzupassen, umzukehren, in einen Umriss umzuwandeln oder zu isolieren. Zum Skalieren und Platzieren auf der Leinwand zusammenziehen und ziehen.</item>
-        <item>Wenn es passt, entscheide, wie du es verwenden möchtest: „Pause“, um dein Handy zum Leuchttisch zu machen, „Mockup“, um es auf einem Foto zu sehen, oder „AR“, um es auf eine Wand zu projizieren.</item>
+        <item>Pause und Mockup funktionieren wie gewohnt. Wenn AR nicht tracken kann, wird das Design stattdessen über das Kamerabild gelegt. Tippe zum Schließen.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
@@ -698,10 +668,6 @@
     <string name="doodle_cd_detected_marks">Erkannte Markierungen</string>
     <string name="doodle_cd_confirm">Bestätigen</string>
     <string name="doodle_cd_unwarp_base">Aufgenommenes Wandfoto mit Eckgriffen</string>
-    <string name="guidance_open_via_design_overlay">Tippe in der Leiste auf „Design“ und dann auf „Öffnen“, um dein Design hinzuzufügen – wähle ein Foto, und es erscheint hier und schwebt über der Live-Kameraansicht.</string>
-    <string name="guidance_open_via_design_mockup">Tippe in der Leiste auf „Design“ und dann auf „Öffnen“, um dein Design über das Wandfoto zu legen. Zum Anpassen von Größe und Position zusammenziehen und ziehen.</string>
-    <string name="guidance_open_via_design_trace">Tippe in der Leiste auf „Design“ und dann auf „Öffnen“, um dein Design hinzuzufügen. Sobald es drin ist, ziehe und zoome auf der Leinwand, um es zu skalieren und zu platzieren.</string>
-    <string name="guidance_open_via_design_ar">Tippe in der Leiste auf „Design“ und dann auf „Öffnen“, um dein Design hinzuzufügen – es wird mithilfe des gerade gesetzten Ankers auf die Wand projiziert.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Diese Änderung kann nicht mit dem Host geteilt werden – sie bleibt auf diesem Gerät</string>
     <string name="ar_feedback_host_edit_too_large">Diese Änderung war zu groß zum Teilen; die Ansicht deines Gasts ist nicht mehr aktuell</string>
@@ -712,7 +678,7 @@
     <string name="ar_feedback_doodle_not_ready">Die Kritzelei ist noch nicht bereit — halte sie im Bild und versuche es erneut mit „Hosten“</string>
     <string name="ar_feedback_package_failed">Dieses Projekt konnte nicht zum Teilen gepackt werden – speichere es zuerst</string>
     <string name="ar_feedback_host_failed">Das Teilen konnte nicht gestartet werden: %1$s</string>
-    <string name="ar_feedback_host_too_large">Dieses Projekt ist zu groß, um es über Link zu teilen (%1$d MB; Grenze %2$d MB). Exportiere es stattdessen.</string>
+    <string name="ar_feedback_host_too_large">Dieses Projekt ist zu groß, um es über Link zu teilen (%1$d MB; Grenze %2$d MB). Nutze stattdessen Tools &gt; Projekt &gt; Projekt teilen.</string>
     <string name="ar_feedback_join_load_failed">Das Projekt des Hosts konnte nicht geladen werden – die Sitzung wurde beendet.</string>
     <string name="ar_feedback_join_no_geometry">Der Host hat keine Geometrie bereitgestellt, an der ARCore sich ausrichten kann.</string>
     <string name="ar_feedback_join_failed">Beitritt nicht möglich: %1$s</string>
@@ -841,7 +807,7 @@
     <string name="msg_share_failed">Projekt konnte nicht zum Teilen vorbereitet werden. Versuch es erneut.</string>
     <string name="msg_export_failed">Export fehlgeschlagen. Versuch es erneut.</string>
     <string name="status_preparing_tracking">AR wird vorbereitet…</string>
-    <string name="msg_locked">Eingefroren. Tippe erneut auf Einfrieren, um es zu bewegen.</string>
+    <string name="msg_locked">Gesperrt. Tippe auf Platzieren, um es zu bewegen.</string>
     <string name="msg_export_timeout">Zeitüberschreitung beim Export. Versuch es erneut.</string>
     <string name="msg_project_save_failed">Projekt konnte nicht gespeichert werden. Versuch es erneut.</string>
     <string name="coop_none_title">Keine Sitzungen gefunden</string>
@@ -891,4 +857,71 @@
     <string name="google_privacy_policy">Google-Datenschutzerklärung</string>
     <string name="app_privacy_policy">Datenschutzerklärung von GraffitiXR</string>
     <string name="shared_project_imported">Projekt importiert. Öffne es in der Bibliothek.</string>
+    <string name="nav_share">Projekt teilen</string>
+    <string name="nav_sunlight">Sonnenlicht</string>
+    <string name="msg_locked_mode">Gesperrt. Tippe erneut auf Sperren, um es zu bewegen.</string>
+    <string name="back_again_hint">Noch einmal Zurück für die Bibliothek</string>
+    <string name="paint_unlock_again">Tippe noch einmal auf Platzieren, um das Design zu bewegen</string>
+    <string name="place_restore_lock">Letzte Position</string>
+    <string name="place_width">Breite %1$s</string>
+    <string name="place_width_title">Breite an der Wand (%1$s)</string>
+    <string name="place_width_set">Übernehmen</string>
+    <string name="lib_app_description">Ausdenken. Platzieren. Malen.</string>
+    <string name="lib_no_projects_hint">Tippe auf Neu oder importiere eins.</string>
+    <string name="settings_help_language">Die Sprache, in der die App angezeigt wird.</string>
+    <string name="settings_help_hand">Legt die wichtigsten Bedienelemente auf die Seite deiner starken Hand, damit der Daumen sie erreicht.</string>
+    <string name="settings_help_units">Ob Entfernungen in Metern oder in Fuß angezeigt werden.</string>
+    <string name="settings_help_canvas">Die Farbe hinter deinem Bild, wenn die Kamera nicht zu sehen ist.</string>
+    <string name="settings_help_tutorials">Zeigt die Einführungen erneut.</string>
+    <string name="settings_help_arcore">Verfolgt die Wand mit Googles ARCore, wenn dein Telefon es unterstützt. Aus nutzt stattdessen den eigenen Tracker der App.</string>
+    <string name="settings_help_glow_color">Die Farbe des Leuchtens, das zeigt, welche Teile der Wand du schon abgedeckt hast.</string>
+    <string name="settings_help_glow_intensity">Wie stark das Leuchten ist.</string>
+    <string name="settings_help_adaptive">Drosselt die aufwendige Tracking-Arbeit, solange das Telefon bei gesperrtem Bild still gehalten wird, und beschleunigt sie, sobald du dich bewegst.</string>
+    <string name="settings_help_crash_token">Der Schlüssel zum Senden von Absturzberichten. Er bleibt auf diesem Gerät.</string>
+    <string name="settings_help_camera_access">Die App braucht die Kamera, um die Wand zu sehen. Tippe, um das in den Systemeinstellungen zu ändern.</string>
+    <string name="settings_help_arcore_depth">Lässt ARCore die Tiefe allein aus der Kamera schätzen, wodurch es Flächen leichter findet. Schalte es aus, wenn das Tracking auf deinem Telefon zittert.</string>
+    <string name="settings_help_mono">Schätzt die Tiefe mit einem kleinen Modell auf dem Gerät, wenn ARCore nicht genutzt wird. Es macht die Karte der Wand schärfer.</string>
+    <string name="settings_help_ambient">Bittet vor dem Platzieren um einen langsamen Schwenk durch den Raum, damit das Tracking mit mehr Anhaltspunkten beginnt.</string>
+    <string name="settings_help_change">Bewertet deinen Fortschritt auch danach, was sich seit dem Foto der leeren Wand verändert hat.</string>
+    <string name="settings_help_cv">Zeichnet in AR über dein Design, wonach die Bilderkennung sucht.</string>
+    <string name="settings_help_fps">Wie viele Bilder pro Sekunde die Kamera dem Tracker liefert. Schneller läuft flüssiger und wird wärmer.</string>
+    <string name="settings_help_speed">Misst jedes SuperPoint-Modell auf diesem Telefon. Die Ergebnisse stehen im Log.</string>
+    <string name="settings_help_a_distance">Wie viele Zoomstufen die zusätzlichen Ansichten abdecken, mit jeder Stufe näher.</string>
+    <string name="settings_help_a_long">Wie viele Linien von der Spitze der Halbkugel bis zu ihrem Rand laufen. Mehr Linien bedeuten Ansichten aus mehr Richtungen ringsum.</string>
+    <string name="settings_help_a_lat">Wie viele Ringe die Halbkugel durchschneiden. Mehr Ringe bedeuten Ansichten aus mehr Höhen.</string>
+    <string name="settings_help_a_roll">Mit wie vielen Drehungen des Telefons jede Ansicht probiert wird, gleichmäßig ab aufrecht verteilt.</string>
+    <string name="settings_help_a_battery">Wie stark die Zahl der Ansichten sinkt, wenn der Akku leer wird.</string>
+    <string name="settings_help_a_heat">Wie stark die Zahl der Ansichten sinkt, wenn das Telefon heiß wird.</string>
+    <string name="settings_help_a_compute">Wie stark die Zahl der Ansichten sinkt, wenn das Telefon ausgelastet ist.</string>
+    <string name="settings_help_diag">Zeigt Tracking-Werte über dem Kamerabild und speichert Screenshots zur Fehlersuche.</string>
+    <string name="settings_help_l_feat">Punkte dort, wo ARCore genug Details zum Verfolgen sieht.</string>
+    <string name="settings_help_l_plane">Raster über den ebenen Flächen, die ARCore gefunden hat.</string>
+    <string name="settings_help_l_points">Die Punktwolke aus dem, was die Kamera gesehen hat.</string>
+    <string name="settings_canvas_grey_1">Fast schwarz</string>
+    <string name="settings_canvas_grey_2">Dunkelgrau</string>
+    <string name="settings_canvas_grey_3">Mittelgrau</string>
+    <string name="settings_canvas_grey_4">Hellgrau</string>
+    <string name="settings_canvas_checkerboard">Graues Schachbrett</string>
+    <string name="settings_glow_color_lime">Limette</string>
+    <string name="settings_glow_color_orange">Orange</string>
+    <string name="settings_glow_color_violet">Violett</string>
+    <string name="settings_glow_color_periwinkle">Immergrünblau</string>
+    <string name="ar_hud_cloud_more_angles">Kanten werden in der Cloud gespeichert: Sieh die Wand aus noch ein paar Winkeln an.</string>
+    <string name="doodle_circle_or_edges_hint">Kreise deine Kritzelei ein oder markiere an der Fläche die</string>
+    <string name="doodle_circle_empty_hint">Keine Markierungen in deinem Kreis. Das ganze Foto wird verwendet.</string>
+    <string name="wall_photo_clean_title">Auch als Foto der leeren Wand verwenden?</string>
+    <string name="wall_photo_clean_text">Die Prüfung der bemalten Fläche vergleicht die Wand mit einem Foto der leeren Wand. Dieses Foto kann ab dem nächsten Öffnen des Projekts diese Referenz sein. Es wurde nicht über die AR-Ansicht aufgenommen, daher kann der Vergleich ungenau sein.</string>
+    <string name="wall_photo_clean_yes">Verwenden</string>
+    <string name="wall_photo_clean_no">Jetzt nicht</string>
+    <string name="stage_place_on_wall">An die Wand setzen</string>
+    <string name="stage_show_whole_picture">Ganzes Bild zeigen</string>
+    <string name="place_existing_title">Vorhandenes verwenden?</string>
+    <string name="place_existing_doodle">Eine Kritzelei mit %1$d Punkten ist</string>
+    <string name="place_existing_edges">Die Flächenkanten sind</string>
+    <string name="place_existing_both">Eine Kritzelei mit %1$d Punkten und die Flächenkanten sind</string>
+    <string name="place_existing_text">%1$s für diese Wand schon festgelegt. Verwenden oder neu erfassen?</string>
+    <string name="place_existing_use">Verwenden</string>
+    <string name="place_existing_redo">Neu erfassen</string>
+    <string name="place_progress">%1$s festgelegt. Deine Platzierung bleibt erhalten.</string>
+    <string name="delete_hold_hint">Zum Löschen \u2715 gedrückt halten</string>
 </resources>

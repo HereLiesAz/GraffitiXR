@@ -48,7 +48,7 @@ engine" and is a no-op). There is no `VoxelMap`, `ConfidenceMap`, `PersistentVox
     against that doodle and solves the pose via `solvePnPRansac`.
 3.  **Snap-back:** on a high-confidence match, the corrected pose can realign the overlay to the wall
     after tracking loss or a screen-off event. This drift-correction consumer, and the related
-    self-growing-doodle mechanism, ship opt-in and off by default — see
+    self-growing-doodle mechanism, are on by default and can be switched off; see
     [`TELEOLOGICAL_SLAM.md`](../TELEOLOGICAL_SLAM.md).
 
 ---
@@ -60,11 +60,10 @@ the painted reference marks and what GraffitiXR's engine captures from them (for
 [SphereSLAM terminology](../SPHERESLAM_ARCORE_SIDECAR.md#terminology).
 
 ### A. The Workflow Logic
-0.  **Instructions:** the **DOODLE GRID** card: if the grid isn't painted yet, photograph the bare
-    wall with the round shutter at the bottom of the screen; otherwise press **Cancel**, which only
-    puts the card and shutter away. Tapping the painted marks works with or without the card.
+0.  **Instructions:** the first time capture is armed (outside the first-run walkthrough) a popup says
+    what a Doodle is, once. After that the screen carries only the one-line hint to circle the marks.
 1.  **Capture Phase:**
-    * **User Action:** arm "Doodle" on the rail, then tap the painted marks.
+    * **User Action:** on entering Place the capture arms itself (or tap the **Doodle** chip), then circle the painted marks on screen.
     * **Data:** captures a bitmap plus depth (when hardware stereo is available) or relies on the
       artist's step-in/step-back baseline for metric triangulation otherwise.
 2.  **Rectification Phase:**
@@ -78,14 +77,11 @@ the painted reference marks and what GraffitiXR's engine captures from them (for
 
 ---
 
-## 4. THE AZNAVRAIL (The Nervous System)
-**Definition:** The master controller managed by `AzHostActivityLayout`. See
-[`UI_UX.md`](../UI_UX.md) for the authoritative current rail hierarchy — three top-level accordion
-hosts (**Modes**, **Edit**, **Project**) plus the plain **Open** and **Help** items. The table
-below is a purpose summary, not a literal hierarchy diagram:
+## 4. STAGE BAR AND TOOLS
+There is no navigation rail. **Picture · Place · Paint** and a **Tools** menu sit at the bottom of the
+screen; see [`UI_UX.md`](../UI_UX.md) sections 0 and 1.
 
-| Group | Item | Action / Logic |
-| :--- | :--- | :--- |
+--- | :--- | :--- |
 | **Modes** | `AR` | Switch to the AR viewport, tracked via the doodle relocalizer. Dual-lens hardware depth is used when the device exposes it, but is **not mandatory** — devices without it get metric scale from step-in/step-back triangulation, not a lesser fallback. |
 | | `Overlay` | Switch to non-AR image tracing over the live camera (CameraX), fixed to the screen. |
 | | `Mockup` | Switch to compositing over a static reference photo. |

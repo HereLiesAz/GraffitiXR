@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Закрепляет дизайн, чтобы щипки и перетаскивание его не сдвигали. Нажмите «Заморозить» ещё раз, чтобы освободить.</string>
+    <string name="nav_lock_info">Закрепляет дизайн, чтобы щипки и перетаскивание его не сдвигали. Нажмите «Закрепить» ещё раз, чтобы освободить.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Удалить</string>
     <string name="new_project_name">Новый проект</string>
 
-    <string name="lock_button">Заморозить</string>
+    <string name="lock_button">Закрепить</string>
 
     <string name="freeze_button">Заморозить</string>
 
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">КАРАКУЛИ</string>
 
-    <string name="doodle_creation_text">Ваши Каракули — это несколько крупных меток, которые вы рисуете на поверхности, чтобы приложение могло снова её найти. Нарисуйте их, затем сфотографируйте поверхность кнопкой съёмки.</string>
+    <string name="doodle_creation_text">Ваши Каракули — это несколько крупных меток, которые вы рисуете на поверхности, чтобы приложение могло снова её найти. Нарисуйте их, наведите на них камеру и обведите на экране.</string>
 
     <string name="cancel">Отмена</string>
 
@@ -579,40 +579,10 @@
     <string name="settings_scan_mode_cloud_offset">Смещение облака точек</string>
     <string name="settings_reset_tutorials_label">Сбросить обучающие материалы</string>
     <string name="settings_reset_tutorials_value">Показать вводные подсказки заново</string>
-    <string-array name="onboarding_trace">
-        <item>Это режим Следа.</item>
-        <item>Нажмите «Открыть», чтобы добавить дизайн. После добавления сведите или разведите пальцы и перетащите на холсте, чтобы изменить размер и разместить его.</item>
-        <item>Когда дизайн будет на месте и таким, как вы хотите, нажмите кнопку Заморозить, чтобы превратить телефон в световой стол для перерисовки на бумагу.</item>
-        <item>Для редактирования мы рекомендуем использовать режим Следа или режим Макет.</item>
-        <item>Так ваши изображения будут готовы, и телефон сможет сосредоточиться на дополненной реальности при нажатии кнопки AR.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR — проецирует ваш дизайн на реальную поверхность и удерживает его там, пока вы двигаетесь.</item>
-        <item>Нарисуйте Каракули: несколько крупных, ярких меток на поверхности, на расстоянии друг от друга и разной формы.</item>
-        <item>Нажмите «Каракули» и сфотографируйте метки. Приложение закрепит на них ваш дизайн.</item>
-        <item>Нажмите «Открыть», чтобы добавить дизайн — он появится на поверхности и будет держаться на ваших Каракулях.</item>
-        <item>Совет — на гладкой поверхности самой по себе не за что зацепиться. Для этого и нужны Каракули: яркие метки, заметные на поверхности.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Живое наложение — ваш дизайн парит поверх изображения с камеры в реальном времени, без необходимости сканировать поверхность.</item>
-        <item>Нажмите «Открыть», чтобы добавить дизайн — выберите фото, и оно появится здесь, паря над изображением с камеры в реальном времени.</item>
-        <item>Сведите пальцы для изменения масштаба, перетаскивайте для перемещения. Наложение остаётся зафиксированным на экране — отойдите назад, чтобы увидеть, как оно вписывается в стену.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Это устройство не поддерживает ARCore, поэтому режим AR использует автономное отслеживание стены.</item>
         <item>В режиме AR сначала вы снимаете фото текстурированного участка стены и отмечаете его четыре угла. Затем отслеживание фиксируется на этой цели.</item>
-        <item>Режимы «След», «Макет» и «Наложение» работают как обычно. Нажмите, чтобы закрыть.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Фотомакет — просмотрите свой дизайн на фотографии, прежде чем вообще браться за баллончик.</item>
-        <item>Нажмите «Стена», чтобы выбрать или сделать фото своей поверхности. Сделайте это в первую очередь!</item>
-        <item>Нажмите «Открыть», чтобы разместить дизайн поверх фото стены. Сведите пальцы и перетаскивайте, чтобы изменить размер и расположение.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Это Дизайн — ваше рабочее пространство. Всё, что вы создадите здесь, перенесётся во все остальные режимы.</item>
-        <item>Нажмите «Открыть», чтобы добавить дизайн — выберите фото из галереи, и оно появится здесь как ваша работа.</item>
-        <item>С помощью инструментов «Правка» дизайн можно настроить, инвертировать, обвести контуром или изолировать. Сведите пальцы и перетаскивайте на холсте, чтобы изменить размер и разместить его.</item>
-        <item>Когда всё будет выглядеть так, как нужно, выберите, как это использовать: «След», чтобы превратить телефон в световой стол, «Макет», чтобы просмотреть на фото, или «AR», чтобы спроецировать на стену.</item>
+        <item>Режимы «След» и «Макет» работают как обычно. Если AR не может отслеживать стену, дизайн накладывается на камеру. Нажмите, чтобы закрыть.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Гиро</string>
@@ -703,10 +673,6 @@
     <string name="doodle_cd_detected_marks">Обнаруженные метки</string>
     <string name="doodle_cd_confirm">Подтвердить</string>
     <string name="doodle_cd_unwarp_base">Снимок стены с маркерами по углам</string>
-    <string name="guidance_open_via_design_overlay">Нажмите «Дизайн» на панели, затем «Открыть», чтобы добавить дизайн: выберите фото, и оно появится здесь, поверх живого изображения с камеры.</string>
-    <string name="guidance_open_via_design_mockup">Нажмите «Дизайн» на панели, затем «Открыть», чтобы разместить дизайн поверх фото стены. Сведите и разведите пальцы и перетащите, чтобы задать размер и положение.</string>
-    <string name="guidance_open_via_design_trace">Нажмите «Дизайн» на панели, затем «Открыть», чтобы добавить дизайн. Когда он появится, сводите пальцы и перетаскивайте по холсту, чтобы задать размер и положение.</string>
-    <string name="guidance_open_via_design_ar">Нажмите «Дизайн» на панели, затем «Открыть», чтобы добавить дизайн: он проецируется на стену с помощью только что заданного якоря.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Это изменение нельзя передать хосту — оно останется только на этом устройстве</string>
     <string name="ar_feedback_host_edit_too_large">Это изменение слишком велико для передачи; у гостя отображается устаревшая версия</string>
@@ -717,7 +683,7 @@
     <string name="ar_feedback_doodle_not_ready">Каракули ещё не готовы — держите их в кадре и снова нажмите «Хост»</string>
     <string name="ar_feedback_package_failed">Не удалось подготовить проект к отправке — сначала попробуйте его сохранить</string>
     <string name="ar_feedback_host_failed">Не удалось начать совместный доступ: %1$s</string>
-    <string name="ar_feedback_host_too_large">Проект слишком велик для передачи через Link (%1$d МБ; предел %2$d МБ). Экспортируйте его, чтобы поделиться.</string>
+    <string name="ar_feedback_host_too_large">Проект слишком велик для передачи через Link (%1$d МБ; предел %2$d МБ). Используйте «Инструменты &gt; Проект &gt; Поделиться проектом».</string>
     <string name="ar_feedback_join_load_failed">Не удалось загрузить проект хоста — сеанс завершён.</string>
     <string name="ar_feedback_join_no_geometry">Хост не передал геометрию, по которой ARCore мог бы выровняться.</string>
     <string name="ar_feedback_join_failed">Не удалось присоединиться: %1$s</string>
@@ -846,7 +812,7 @@
     <string name="msg_share_failed">Не удалось подготовить проект к отправке. Попробуйте снова.</string>
     <string name="msg_export_failed">Ошибка экспорта. Попробуйте снова.</string>
     <string name="status_preparing_tracking">Подготовка AR…</string>
-    <string name="msg_locked">Заморожено. Нажмите «Заморозить» ещё раз, чтобы двигать.</string>
+    <string name="msg_locked">Закреплено. Нажмите «Размещение», чтобы двигать.</string>
     <string name="msg_export_timeout">Время экспорта истекло. Попробуйте снова.</string>
     <string name="msg_project_save_failed">Не удалось сохранить проект. Попробуйте снова.</string>
     <string name="coop_none_title">Сеансы не найдены</string>
@@ -896,4 +862,71 @@
     <string name="google_privacy_policy">Политика конфиденциальности Google</string>
     <string name="app_privacy_policy">Политика конфиденциальности GraffitiXR</string>
     <string name="shared_project_imported">Проект импортирован. Откройте его из библиотеки.</string>
+    <string name="nav_share">Поделиться проектом</string>
+    <string name="nav_sunlight">Солнце</string>
+    <string name="msg_locked_mode">Закреплено. Нажмите «Закрепить» ещё раз, чтобы двигать.</string>
+    <string name="back_again_hint">Нажмите «Назад» ещё раз, чтобы выйти в Библиотеку</string>
+    <string name="paint_unlock_again">Нажмите «Размещение» ещё раз, чтобы двигать дизайн</string>
+    <string name="place_restore_lock">Прежнее место</string>
+    <string name="place_width">Ширина %1$s</string>
+    <string name="place_width_title">Ширина на стене (%1$s)</string>
+    <string name="place_width_set">Задать</string>
+    <string name="lib_app_description">Придумай. Размести. Нарисуй.</string>
+    <string name="lib_no_projects_hint">Нажмите «Новый» или импортируйте проект.</string>
+    <string name="settings_help_language">Язык приложения.</string>
+    <string name="settings_help_hand">Переносит основные кнопки на сторону ведущей руки, под большой палец.</string>
+    <string name="settings_help_units">Показывать расстояния в метрах или в футах.</string>
+    <string name="settings_help_canvas">Цвет позади картинки, когда камера не показана.</string>
+    <string name="settings_help_tutorials">Снова показывает начальные подсказки.</string>
+    <string name="settings_help_arcore">Отслеживает стену с помощью ARCore от Google, если телефон поддерживает. Если выключено, используется собственный трекер.</string>
+    <string name="settings_help_glow_color">Цвет свечения, показывающего уже закрашенные части стены.</string>
+    <string name="settings_help_glow_intensity">Яркость свечения.</string>
+    <string name="settings_help_adaptive">Замедляет тяжёлую обработку, пока телефон неподвижен, а картинка закреплена, и ускоряет, как только вы двигаетесь.</string>
+    <string name="settings_help_crash_token">Ключ для отправки отчётов о сбоях. Остаётся на устройстве.</string>
+    <string name="settings_help_camera_access">Приложению нужна камера, чтобы видеть стену. Нажмите, чтобы изменить в настройках системы.</string>
+    <string name="settings_help_arcore_depth">Позволяет ARCore оценивать глубину только по камере и легче находить поверхности. Выключите, если отслеживание дрожит.</string>
+    <string name="settings_help_mono">Оценивает глубину небольшой моделью на устройстве, когда ARCore не используется. Карта стены становится чётче.</string>
+    <string name="settings_help_ambient">Просит медленно осмотреть помещение перед размещением, чтобы отслеживанию было за что зацепиться.</string>
+    <string name="settings_help_change">Оценивает прогресс и по тому, что изменилось с фото чистой стены.</string>
+    <string name="settings_help_cv">Рисует поверх дизайна в AR то, что ищет компьютерное зрение.</string>
+    <string name="settings_help_fps">Сколько кадров в секунду камера отдаёт трекеру. Больше — плавнее и горячее.</string>
+    <string name="settings_help_speed">Замеряет каждую модель SuperPoint на этом телефоне. Результаты пишутся в журнал.</string>
+    <string name="settings_help_a_distance">Сколько ступеней увеличения охватывают дополнительные виды, всё ближе.</string>
+    <string name="settings_help_a_long">Сколько линий идёт от вершины полусферы к краю. Больше линий — виды с большего числа сторон.</string>
+    <string name="settings_help_a_lat">Сколько колец пересекает полусферу. Больше колец — виды с большего числа высот.</string>
+    <string name="settings_help_a_roll">Со сколькими поворотами телефона проверяется каждый вид, равномерно от вертикали.</string>
+    <string name="settings_help_a_battery">Насколько уменьшается число видов при разряде батареи.</string>
+    <string name="settings_help_a_heat">Насколько уменьшается число видов при нагреве телефона.</string>
+    <string name="settings_help_a_compute">Насколько уменьшается число видов, когда телефон занят.</string>
+    <string name="settings_help_diag">Показывает цифры отслеживания поверх камеры и сохраняет снимки экрана для разбора проблем.</string>
+    <string name="settings_help_l_feat">Точки там, где ARCore видит достаточно деталей.</string>
+    <string name="settings_help_l_plane">Сетки на плоских поверхностях, найденных ARCore.</string>
+    <string name="settings_help_l_points">Облако точек из того, что увидела камера.</string>
+    <string name="settings_canvas_grey_1">Почти чёрный</string>
+    <string name="settings_canvas_grey_2">Тёмно-серый</string>
+    <string name="settings_canvas_grey_3">Средне-серый</string>
+    <string name="settings_canvas_grey_4">Светло-серый</string>
+    <string name="settings_canvas_checkerboard">Серая шахматка</string>
+    <string name="settings_glow_color_lime">Лаймовый</string>
+    <string name="settings_glow_color_orange">Оранжевый</string>
+    <string name="settings_glow_color_violet">Фиолетовый</string>
+    <string name="settings_glow_color_periwinkle">Барвинковый</string>
+    <string name="ar_hud_cloud_more_angles">Края сохраняются в облако: посмотрите на стену ещё с нескольких сторон.</string>
+    <string name="doodle_circle_or_edges_hint">Обведите Каракули или отметьте на поверхности</string>
+    <string name="doodle_circle_empty_hint">Внутри круга нет меток. Используется всё фото.</string>
+    <string name="wall_photo_clean_title">Использовать и как фото чистой стены?</string>
+    <string name="wall_photo_clean_text">Проверка закрашенной площади сравнивает стену с фото чистой стены. Это фото может стать таким образцом со следующего открытия проекта. Оно снято не через AR, поэтому сравнение может быть неточным.</string>
+    <string name="wall_photo_clean_yes">Использовать</string>
+    <string name="wall_photo_clean_no">Не сейчас</string>
+    <string name="stage_place_on_wall">Поместить на стену</string>
+    <string name="stage_show_whole_picture">Показать всю картинку</string>
+    <string name="place_existing_title">Использовать уже заданное?</string>
+    <string name="place_existing_doodle">Каракули из %1$d точек:</string>
+    <string name="place_existing_edges">Края поверхности:</string>
+    <string name="place_existing_both">Каракули из %1$d точек и края поверхности:</string>
+    <string name="place_existing_text">%1$s уже задано для этой стены. Используйте это или снимите заново.</string>
+    <string name="place_existing_use">Использовать</string>
+    <string name="place_existing_redo">Снять заново</string>
+    <string name="place_progress">%1$s задано. Ваше размещение сохранено.</string>
+    <string name="delete_hold_hint">Удерживайте \u2715, чтобы удалить</string>
 </resources>

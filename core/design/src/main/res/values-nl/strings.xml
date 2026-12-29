@@ -148,7 +148,7 @@
 
 
 
-    <string name="nav_lock_info">Zet het ontwerp vast zodat knijpen en slepen het niet verplaatsen. Tik nogmaals op Bevriezen om het los te maken.</string>
+    <string name="nav_lock_info">Zet het ontwerp vast zodat knijpen en slepen het niet verplaatsen. Tik nogmaals op Vergrendelen om het los te maken.</string>
 
 
 
@@ -240,7 +240,7 @@
     <string name="delete">Verwijderen</string>
     <string name="new_project_name">Nieuw project</string>
 
-    <string name="lock_button">Bevriezen</string>
+    <string name="lock_button">Vergrendelen</string>
 
     <string name="freeze_button">Bevriezen</string>
 
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">KRABBEL</string>
 
-    <string name="doodle_creation_text">Je Krabbel bestaat uit een paar grote tekens die je op het oppervlak schildert, zodat de app het terugvindt. Schilder ze en fotografeer dan het oppervlak met de opnameknop.</string>
+    <string name="doodle_creation_text">Je Krabbel bestaat uit een paar grote tekens die je op het oppervlak schildert, zodat de app het terugvindt. Schilder ze, richt de camera erop en omcirkel ze op het scherm.</string>
 
     <string name="cancel">Annuleren</string>
 
@@ -579,40 +579,10 @@
     <string name="settings_scan_mode_cloud_offset">Wolk-offset</string>
     <string name="settings_reset_tutorials_label">Tutorials resetten</string>
     <string name="settings_reset_tutorials_value">Introductiegidsen opnieuw weergeven</string>
-    <string-array name="onboarding_trace">
-        <item>Dit is de Spoor-modus.</item>
-        <item>Tik op \'Open\' om je ontwerp toe te voegen. Zodra het is toegevoegd, kun je knijpen en slepen op het canvas om het te schalen en te plaatsen.</item>
-        <item>Wanneer het is waar en hoe je het wilt, druk je op de Bevries-knop om van je telefoon een lichtbak te maken om op papier over te trekken.</item>
-        <item>We raden aan om voor het bewerken de Spoor-modus of de Mock-up-modus te gebruiken.</item>
-        <item>Zo staat je beeldmateriaal klaar en kan je telefoon zich volledig richten op augmented reality wanneer je op de AR-knop drukt.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR – projecteert je ontwerp op het echte oppervlak en houdt het daar terwijl je beweegt.</item>
-        <item>Schilder je Krabbel: een paar grote, duidelijke tekens op het oppervlak, verspreid en niet allemaal dezelfde vorm.</item>
-        <item>Tik op Krabbel en fotografeer de tekens. De app zet je ontwerp eraan vast.</item>
-        <item>Tik op ‘Open’ om je ontwerp toe te voegen – het verschijnt op het oppervlak, op zijn plek gehouden door je Krabbel.</item>
-        <item>Tip – een effen oppervlak heeft zelf niets om te volgen. Daar is je Krabbel voor: duidelijke tekens die opvallen op het oppervlak.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Live overlay — je ontwerp zweeft boven het live camerabeeld, zonder dat een oppervlak hoeft te worden gescand.</item>
-        <item>Tik op \'Open\' om je ontwerp toe te voegen — kies een foto en deze verschijnt hier, zwevend boven het live camerabeeld.</item>
-        <item>Knijp om te schalen, sleep om te verplaatsen. De overlay blijft vast op je scherm — stap achteruit om te zien hoe hij op de muur past.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Dit apparaat ondersteunt ARCore niet, dus de AR-modus gebruikt in plaats daarvan zelfstandige muurtracking.</item>
         <item>In de AR-modus neem je eerst een foto op van een gestructureerd stuk muur en markeer je de vier hoeken. De tracking vergrendelt zich daarna op dat doel.</item>
-        <item>Spoor, Mock-up en Overlay werken zoals gewoonlijk. Tik om te sluiten.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Foto-mockup — bekijk een voorbeeld van je ontwerp op een foto voordat je ook maar een spuitbus oppakt.</item>
-        <item>Tik op \'Muur\' om een foto van je oppervlak te kiezen of te maken. Doe dit eerst!</item>
-        <item>Tik op \'Open\' om je ontwerp boven op de muurfoto te plaatsen. Knijp en sleep om te schalen en te positioneren.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Dit is Ontwerp — je werkruimte. Alles wat je hier bouwt, wordt meegenomen naar elke andere modus.</item>
-        <item>Tik op \'Open\' om je ontwerp toe te voegen — kies een foto uit je galerij en deze komt hier terecht als jouw kunstwerk.</item>
-        <item>Gebruik de Bewerken-tools om het aan te passen, om te keren, er een omtrek van te maken of het te isoleren. Knijp en sleep op het canvas om te schalen en te plaatsen.</item>
-        <item>Als het er goed uitziet, kies je hoe je het wilt gebruiken: \'Spoor\' om van je telefoon een lichtbak te maken, \'Mock-up\' om op een foto te bekijken, of \'AR\' om het op een muur te projecteren.</item>
+        <item>Spoor en Mock-up werken zoals gewoonlijk. Als AR niet kan tracken, wordt het ontwerp over de camera gelegd. Tik om te sluiten.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Gyro</string>
@@ -703,10 +673,6 @@
     <string name="doodle_cd_detected_marks">Gedetecteerde markeringen</string>
     <string name="doodle_cd_confirm">Bevestigen</string>
     <string name="doodle_cd_unwarp_base">Opgenomen muurfoto met hoekgrepen</string>
-    <string name="guidance_open_via_design_overlay">Tik in de balk op \'Ontwerp\' en dan op \'Open\' om je ontwerp toe te voegen – kies een foto en die verschijnt hier, zwevend boven het live camerabeeld.</string>
-    <string name="guidance_open_via_design_mockup">Tik in de balk op \'Ontwerp\' en dan op \'Open\' om je ontwerp boven op de muurfoto te plaatsen. Knijp en sleep om de grootte en positie aan te passen.</string>
-    <string name="guidance_open_via_design_trace">Tik in de balk op \'Ontwerp\' en dan op \'Open\' om je ontwerp toe te voegen. Zodra het erin staat, knijp en sleep je op het canvas om de grootte en plaats te bepalen.</string>
-    <string name="guidance_open_via_design_ar">Tik in de balk op \'Ontwerp\' en dan op \'Open\' om je ontwerp toe te voegen – het wordt op de muur geprojecteerd met het anker dat je net hebt gezet.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Die wijziging kan niet met de host worden gedeeld – ze blijft op dit apparaat</string>
     <string name="ar_feedback_host_edit_too_large">Die wijziging was te groot om te delen; de weergave van je gast is verouderd</string>
@@ -717,7 +683,7 @@
     <string name="ar_feedback_doodle_not_ready">Krabbel is nog niet klaar — houd hem in beeld en probeer Hosten opnieuw</string>
     <string name="ar_feedback_package_failed">Dit project kon niet worden ingepakt om te delen – sla het eerst op</string>
     <string name="ar_feedback_host_failed">Delen starten is mislukt: %1$s</string>
-    <string name="ar_feedback_host_too_large">Dit project is te groot om via Link te delen (%1$d MB; de limiet is %2$d MB). Exporteer het om het te delen.</string>
+    <string name="ar_feedback_host_too_large">Dit project is te groot om via Link te delen (%1$d MB; de limiet is %2$d MB). Gebruik Gereedschap &gt; Project &gt; Project delen.</string>
     <string name="ar_feedback_join_load_failed">Het project van de host kon niet worden geladen – de sessie is beëindigd.</string>
     <string name="ar_feedback_join_no_geometry">De host heeft geen geometrie geleverd waarop ARCore zich kan uitlijnen.</string>
     <string name="ar_feedback_join_failed">Deelnemen is mislukt: %1$s</string>
@@ -846,7 +812,7 @@
     <string name="msg_share_failed">Project kon niet worden voorbereid om te delen. Probeer het opnieuw.</string>
     <string name="msg_export_failed">Exporteren mislukt. Probeer het opnieuw.</string>
     <string name="status_preparing_tracking">AR voorbereiden…</string>
-    <string name="msg_locked">Bevroren. Tik nogmaals op Bevriezen om het te verplaatsen.</string>
+    <string name="msg_locked">Vergrendeld. Tik op Plaatsen om het te verplaatsen.</string>
     <string name="msg_export_timeout">Exporteren duurde te lang. Probeer het opnieuw.</string>
     <string name="msg_project_save_failed">Project kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="coop_none_title">Geen sessies gevonden</string>
@@ -896,4 +862,71 @@
     <string name="google_privacy_policy">Privacybeleid van Google</string>
     <string name="app_privacy_policy">Privacybeleid van GraffitiXR</string>
     <string name="shared_project_imported">Project geïmporteerd. Open het vanuit de bibliotheek.</string>
+    <string name="nav_share">Project delen</string>
+    <string name="nav_sunlight">Zonlicht</string>
+    <string name="msg_locked_mode">Vergrendeld. Tik nogmaals op Vergrendelen om het te verplaatsen.</string>
+    <string name="back_again_hint">Druk nogmaals op Terug voor de Bibliotheek</string>
+    <string name="paint_unlock_again">Tik nogmaals op Plaatsen om het ontwerp te verplaatsen</string>
+    <string name="place_restore_lock">Laatste plek</string>
+    <string name="place_width">Breedte %1$s</string>
+    <string name="place_width_title">Breedte op de muur (%1$s)</string>
+    <string name="place_width_set">Instellen</string>
+    <string name="lib_app_description">Bedenk het. Plaats het. Verf het.</string>
+    <string name="lib_no_projects_hint">Tik op Nieuw of importeer er een.</string>
+    <string name="settings_help_language">De taal waarin de app wordt getoond.</string>
+    <string name="settings_help_hand">Zet de belangrijkste knoppen aan de kant van je voorkeurshand, binnen bereik van je duim.</string>
+    <string name="settings_help_units">Of afstanden in meters of in voeten worden getoond.</string>
+    <string name="settings_help_canvas">De kleur achter je afbeelding wanneer de camera niet te zien is.</string>
+    <string name="settings_help_tutorials">Toont de startuitleg opnieuw.</string>
+    <string name="settings_help_arcore">Volgt de muur met ARCore van Google als je telefoon dat ondersteunt. Uit gebruikt de eigen tracker van de app.</string>
+    <string name="settings_help_glow_color">De kleur van de gloed die laat zien welke delen van de muur al bedekt zijn.</string>
+    <string name="settings_help_glow_intensity">Hoe sterk de gloed is.</string>
+    <string name="settings_help_adaptive">Vertraagt het zware trackwerk zolang de telefoon stil is met de afbeelding vergrendeld, en versnelt zodra je beweegt.</string>
+    <string name="settings_help_crash_token">De sleutel voor het versturen van crashrapporten. Die blijft op dit apparaat.</string>
+    <string name="settings_help_camera_access">De app heeft de camera nodig om de muur te zien. Tik om dit in de systeeminstellingen te wijzigen.</string>
+    <string name="settings_help_arcore_depth">Laat ARCore diepte schatten met alleen de camera, zodat het oppervlakken beter vindt. Zet uit als het tracken trilt.</string>
+    <string name="settings_help_mono">Schat diepte met een klein model op het apparaat als ARCore niet wordt gebruikt. De kaart van de muur wordt scherper.</string>
+    <string name="settings_help_ambient">Vraagt om een rustige zwaai door de ruimte voordat je iets plaatst, zodat het tracken met meer houvast begint.</string>
+    <string name="settings_help_change">Beoordeelt je voortgang ook op wat er veranderd is sinds de foto van de schone muur.</string>
+    <string name="settings_help_cv">Tekent in AR over je ontwerp waar de beeldherkenning naar zoekt.</string>
+    <string name="settings_help_fps">Hoeveel beelden per seconde de camera aan de tracker geeft. Sneller is vloeiender en warmer.</string>
+    <string name="settings_help_speed">Meet elk SuperPoint-model op deze telefoon. De resultaten staan in het logboek.</string>
+    <string name="settings_help_a_distance">Hoeveel zoomstappen de extra aanzichten beslaan, steeds dichterbij.</string>
+    <string name="settings_help_a_long">Hoeveel lijnen van de top van de halve bol naar de rand lopen. Meer lijnen betekent aanzichten uit meer richtingen rondom.</string>
+    <string name="settings_help_a_lat">Hoeveel ringen door de halve bol snijden. Meer ringen betekent aanzichten vanaf meer hoogtes.</string>
+    <string name="settings_help_a_roll">Bij hoeveel draaiingen van de telefoon elk aanzicht wordt geprobeerd, gelijk verdeeld vanaf rechtop.</string>
+    <string name="settings_help_a_battery">Hoeveel het aantal aanzichten daalt als de batterij leegraakt.</string>
+    <string name="settings_help_a_heat">Hoeveel het aantal aanzichten daalt als de telefoon heet wordt.</string>
+    <string name="settings_help_a_compute">Hoeveel het aantal aanzichten daalt als de telefoon druk is.</string>
+    <string name="settings_help_diag">Toont trackcijfers over de camera en bewaart schermafbeeldingen voor probleemoplossing.</string>
+    <string name="settings_help_l_feat">Stippen waar ARCore genoeg detail ziet om te volgen.</string>
+    <string name="settings_help_l_plane">Rasters over de vlakke oppervlakken die ARCore heeft gevonden.</string>
+    <string name="settings_help_l_points">De puntenwolk opgebouwd uit wat de camera heeft gezien.</string>
+    <string name="settings_canvas_grey_1">Bijna zwart</string>
+    <string name="settings_canvas_grey_2">Donkergrijs</string>
+    <string name="settings_canvas_grey_3">Middengrijs</string>
+    <string name="settings_canvas_grey_4">Lichtgrijs</string>
+    <string name="settings_canvas_checkerboard">Grijs dambord</string>
+    <string name="settings_glow_color_lime">Limoen</string>
+    <string name="settings_glow_color_orange">Oranje</string>
+    <string name="settings_glow_color_violet">Violet</string>
+    <string name="settings_glow_color_periwinkle">Maagdenpalm</string>
+    <string name="ar_hud_cloud_more_angles">Randen opslaan in de cloud: bekijk de muur vanuit nog een paar hoeken.</string>
+    <string name="doodle_circle_or_edges_hint">Omcirkel je Krabbel, of markeer op het oppervlak de</string>
+    <string name="doodle_circle_empty_hint">Geen tekens binnen je cirkel. De hele foto wordt gebruikt.</string>
+    <string name="wall_photo_clean_title">Ook gebruiken als foto van de lege muur?</string>
+    <string name="wall_photo_clean_text">De controle van het geverfde deel vergelijkt de muur met een foto van de kale muur. Deze foto kan die referentie zijn vanaf de volgende keer dat het project opent. Hij is niet via de AR-weergave genomen, dus de vergelijking kan onnauwkeurig zijn.</string>
+    <string name="wall_photo_clean_yes">Gebruiken</string>
+    <string name="wall_photo_clean_no">Niet nu</string>
+    <string name="stage_place_on_wall">Op de muur zetten</string>
+    <string name="stage_show_whole_picture">Hele afbeelding tonen</string>
+    <string name="place_existing_title">Gebruiken wat al is ingesteld?</string>
+    <string name="place_existing_doodle">Een Krabbel met %1$d punten is</string>
+    <string name="place_existing_edges">De randen van het oppervlak zijn</string>
+    <string name="place_existing_both">Een Krabbel met %1$d punten en de randen van het oppervlak zijn</string>
+    <string name="place_existing_text">%1$s al ingesteld voor deze muur. Gebruik het of leg opnieuw vast.</string>
+    <string name="place_existing_use">Gebruiken</string>
+    <string name="place_existing_redo">Opnieuw vastleggen</string>
+    <string name="place_progress">%1$s ingesteld. Je plaatsing blijft bewaard.</string>
+    <string name="delete_hold_hint">Houd \u2715 ingedrukt om te verwijderen</string>
 </resources>

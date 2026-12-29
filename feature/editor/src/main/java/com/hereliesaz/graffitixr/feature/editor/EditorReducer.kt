@@ -99,6 +99,8 @@ internal object EditorReducer {
         EditorIntent.ToggleDiagOverlay -> state.copy(showDiagOverlay = !state.showDiagOverlay)
         EditorIntent.ToggleFeaturePoints -> state.copy(showFeaturePoints = !state.showFeaturePoints)
         EditorIntent.TogglePlaneGrids -> state.copy(showPlaneGrids = !state.showPlaneGrids)
+        EditorIntent.ToggleDesignGrid -> state.copy(showDesignGrid = !state.showDesignGrid)
+        is EditorIntent.SetLastLockedPlacement -> state.copy(lastLockedPlacement = intent.adjustment)
         EditorIntent.TogglePoints -> state.copy(showPoints = !state.showPoints)
         EditorIntent.FeedbackShown -> state.copy(showRotationAxisFeedback = false)
         EditorIntent.LockedFeedbackShown -> state.copy(showLockedFeedback = false)
@@ -129,8 +131,8 @@ internal object EditorReducer {
         is EditorIntent.LoadedProject ->
             state.copy(projectId = intent.projectId, design = intent.design, transformStash = null,
                 backgroundBitmap = null, pendingReplaceUri = null, isLoading = false, activePanel = EditorPanel.NONE,
-                // A sheet index and a curtain describe the picture being left, not the one arriving.
-                selectedStencilSheet = null, paintCurtain = Curtain.NONE)
+                // A sheet index, a curtain and a locked placement describe the picture being left.
+                selectedStencilSheet = null, paintCurtain = Curtain.NONE, lastLockedPlacement = null)
         EditorIntent.ClearProject -> state.copy(
             projectId = null,
             design = null,
@@ -142,6 +144,7 @@ internal object EditorReducer {
             transformStash = null,
             selectedStencilSheet = null,
             paintCurtain = Curtain.NONE,
+            lastLockedPlacement = null,
         )
     }
 

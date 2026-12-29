@@ -106,6 +106,11 @@ class EditorViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     private val history = EditHistory()
+
+    private companion object Placement {
+        /** A lock that lasted this long was painted over, not a mistake. */
+        const val SETTLED_LOCK_MS = 30_000L
+    }
     /** Sequence of peer design ops; a peer bitmap decode applies only if still the newest. */
     private val peerDesignSeq = java.util.concurrent.atomic.AtomicLong(0)
     // Absolute paths of design files this device wrote in the current project: each local import
@@ -478,8 +483,13 @@ class EditorViewModel @Inject constructor(
     }
 
     /** Drops the AR placement from undo/redo, keeping every other step (the image, other modes). */
-    private fun forgetArAdjustmentHistory() = rewriteHistory {
-        if (it.oldMode == EditorMode.AR) it.copy(oldMode = null, oldModeAdjustment = null) else it
+    private fun forgetArAdjustmentHistory() {
+        // The frame it was measured in is gone, so it cannot be put back either.
+        dispatch(EditorIntent.SetLastLockedPlacement(null))
+        arLockedAtMs = null
+        rewriteHistory {
+            if (it.oldMode == EditorMode.AR) it.copy(oldMode = null, oldModeAdjustment = null) else it
+        }
     }
 
     private fun rewriteHistory(transform: (EditCommand) -> EditCommand) {
@@ -1447,6 +1457,8 @@ class EditorViewModel @Inject constructor(
         launchIoCatching { settingsRepository.setShowPlaneGrids(on) }
     }
 
+    fun toggleDesignGrid() = dispatch(EditorIntent.ToggleDesignGrid)
+
     fun togglePoints() {
         dispatch(EditorIntent.TogglePoints)
         val on = _uiState.value.showPoints
@@ -1550,9 +1562,52 @@ class EditorViewModel @Inject constructor(
     /** Toggle the per-mode transform lock — pins/unpins the whole-design position for [mode]. */
     fun onToggleModeTransformLocked(mode: EditorMode) {
         if (mode == EditorMode.AR) prepareArPlacementEdit()
+        if (mode == EditorMode.AR) rememberLockedPlacement()
         dispatch(EditorIntent.ToggleModeTransformLocked(mode))
         saveProject()
         emitModeTransform(mode)
+    }
+
+    private var arLockedAtMs: Long? = null
+
+    /**
+     * Keeps the AR placement as it was locked. Taken on unlock, but not over an earlier one when this
+     * lock lasted under [SETTLED_LOCK_MS]: that is someone re-locking a knocked design before noticing,
+     * and the placement worth keeping is the one from before the knock.
+     */
+    private fun rememberLockedPlacement() {
+        val current = _uiState.value.modeAdjustments[EditorMode.AR] ?: ModeAdjustment()
+        val now = System.currentTimeMillis()
+        if (!current.isTransformLocked) {
+            arLockedAtMs = now
+            return
+        }
+        val lockedAt = arLockedAtMs
+        if (_uiState.value.lastLockedPlacement == null || lockedAt == null || now - lockedAt >= SETTLED_LOCK_MS) {
+            dispatch(EditorIntent.SetLastLockedPlacement(current))
+        }
+    }
+
+    /** Puts the unlocked AR design back where it was last locked (position, size and angle), as one undo step. */
+    fun restoreLockedPlacement() {
+        prepareArPlacementEdit()
+        val last = _uiState.value.lastLockedPlacement ?: return
+        val current = _uiState.value.modeAdjustments[EditorMode.AR] ?: ModeAdjustment()
+        if (current.isTransformLocked) return
+        clearTransformStash()
+        history.pushProperty(currentDesignSnapshot(), EditorMode.AR, current)
+        updateHistoryCounts()
+        dispatch(
+            EditorIntent.SetModeAdjustment(
+                EditorMode.AR,
+                current.copy(
+                    offsetX = last.offsetX, offsetY = last.offsetY, scale = last.scale,
+                    rotation = last.rotation, rotationX = last.rotationX, rotationY = last.rotationY,
+                ),
+            ),
+        )
+        saveProject()
+        emitModeTransform(EditorMode.AR)
     }
 
     override fun onGestureStart() {

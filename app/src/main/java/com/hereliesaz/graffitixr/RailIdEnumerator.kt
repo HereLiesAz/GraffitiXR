@@ -47,7 +47,7 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
     if (mode == EditorMode.AR) {
         // mode.ar.outline registers only with an established anchor on the ARCore backend; it is
         // listed here unconditionally because this enumerates every id the AR mode CAN register.
-        ids += listOf("doodle.create", "mode.ar.light", "mode.ar.freeze", "mode.ar.outline", "mode.ar.magic")
+        ids += listOf("doodle.create", "mode.ar.light", "mode.ar.sun", "mode.ar.freeze", "mode.ar.outline", "mode.ar.magic")
         ids += listOf("coop", "coop.host", "coop.join", "coop.leave", "coop.view")
     }
     if (mode == EditorMode.OVERLAY) {
@@ -71,7 +71,7 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
 
     // Project menu
     ids += listOf(
-        "host.project", "proj.new", "proj.save", "proj.export", "proj.load", "settings",
+        "host.project", "proj.new", "proj.save", "proj.export", "proj.share", "proj.load", "settings",
     )
 
     // Global tools
@@ -106,6 +106,7 @@ internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
     "doodle.create" to "mode.ar",
     "mode.ar.light" to "mode.ar",
     "mode.ar.freeze" to "mode.ar",
+    "mode.ar.sun" to "mode.ar",
     "mode.ar.magic" to "mode.ar",
     "mode.ar.outline" to "mode.ar",
     "coop" to "mode.ar",
@@ -125,6 +126,7 @@ internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
     "proj.new" to "host.project",
     "proj.save" to "host.project",
     "proj.export" to "host.project",
+    "proj.share" to "host.project",
     "proj.load" to "host.project",
 )
 

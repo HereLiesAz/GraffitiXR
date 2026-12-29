@@ -146,7 +146,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Congela il design così pizzichi e trascinamenti non lo spostano. Tocca di nuovo Congela per sbloccarlo.</string>
+    <string name="nav_lock_info">Fissa il design così pizzichi e trascinamenti non lo spostano. Tocca di nuovo Blocca per sbloccarlo.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -238,7 +238,7 @@
     <string name="delete">Elimina</string>
     <string name="new_project_name">Nuovo Progetto</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Congela</string>
+    <string name="lock_button">Blocca</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Congela</string>
 
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">SCARABOCCHIO</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Il tuo Scarabocchio è fatto di pochi segni grandi dipinti sulla superficie, così l\'app può ritrovarla. Dipingili, poi fotografa la superficie con il pulsante di acquisizione.</string>
+    <string name="doodle_creation_text">Il tuo Scarabocchio è fatto di pochi segni grandi dipinti sulla superficie, così l\'app può ritrovarla. Dipingili, inquadrali e poi cerchiali sullo schermo.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Annulla</string>
 
@@ -574,40 +574,10 @@
     <string name="settings_scan_mode_cloud_offset">Offset nuvola</string>
     <string name="settings_reset_tutorials_label">Reimposta tutorial</string>
     <string name="settings_reset_tutorials_value">Mostra di nuovo le guide iniziali</string>
-    <string-array name="onboarding_trace">
-        <item>Questa è la modalità Ricalco.</item>
-        <item>Tocca «Apri» per aggiungere il tuo design. Una volta inserito, pizzica e trascina sulla tela per ridimensionarlo e posizionarlo.</item>
-        <item>Quando è dove e come lo vuoi, premi il pulsante Blocca per trasformare il telefono in un tavolo luminoso per ricalcare su carta.</item>
-        <item>Ti consigliamo di usare la modalità Ricalco o Mockup per la modifica.</item>
-        <item>Così le tue immagini sono pronte e il telefono può concentrarsi sulla realtà aumentata quando premi il pulsante AR.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR: proietta il tuo design sulla superficie reale e lo mantiene lì mentre ti muovi.</item>
-        <item>Dipingi il tuo Scarabocchio: pochi segni grandi e marcati sulla superficie, distanziati e non tutti della stessa forma.</item>
-        <item>Tocca Scarabocchio e fotografa i segni. L\'app vi aggancia il tuo design.</item>
-        <item>Tocca «Apri» per aggiungere il design: appare sulla superficie, tenuto in posizione dal tuo Scarabocchio.</item>
-        <item>Suggerimento: una superficie liscia da sola non offre nulla da seguire. A questo serve lo Scarabocchio: segni marcati che risaltano sulla superficie.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Overlay dal vivo — il tuo design fluttua sopra il flusso della fotocamera in diretta, senza bisogno di scansionare alcuna superficie.</item>
-        <item>Tocca «Apri» per aggiungere il tuo design — scegli una foto e apparirà qui, fluttuando sopra il flusso della fotocamera in diretta.</item>
-        <item>Pizzica per ridimensionare, trascina per riposizionare. L\'overlay resta fisso sullo schermo — allontanati per vedere come si adatta al muro.</item>
-    </string-array>
     <string-array name="onboarding_ar_unavailable">
         <item>Questo dispositivo non supporta ARCore, quindi la modalità AR usa invece un tracciamento del muro autonomo.</item>
         <item>Nella modalità AR acquisirai prima una foto di una porzione di muro con texture e ne segnerai i quattro angoli. Il tracciamento si aggancia poi a quel bersaglio.</item>
-        <item>Ricalco, Mockup e Sovrapposizione funzionano come sempre. Tocca per chiudere.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Mockup fotografico — visualizza in anteprima il tuo design su una foto prima ancora di prendere in mano una bomboletta.</item>
-        <item>Tocca «Muro» per scegliere o scattare una foto della tua superficie. Fallo per primo!</item>
-        <item>Tocca «Apri» per posizionare il tuo design sopra la foto del muro. Pizzica e trascina per ridimensionarlo e posizionarlo.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>Questo è Design — il tuo spazio di lavoro. Tutto ciò che crei qui si riporta in ogni altra modalità.</item>
-        <item>Tocca «Apri» per aggiungere il tuo design — scegli una foto dalla galleria e apparirà qui come tua opera.</item>
-        <item>Usa gli strumenti di Modifica per regolarlo, invertirlo, estrarne il contorno o isolarlo. Pizzica e trascina sulla tela per ridimensionarlo e posizionarlo.</item>
-        <item>Quando è come lo vuoi, scegli come usarlo: «Ricalco» per trasformare il telefono in un tavolo luminoso, «Mockup» per visualizzarlo su una foto, o «AR» per proiettarlo su un muro.</item>
+        <item>Ricalco e Mockup funzionano come sempre. Se l\'AR non riesce a seguire il muro, il design viene sovrapposto alla fotocamera. Tocca per chiudere.</item>
     </string-array>
     <!-- Overlay > Gyro (tripod stabilisation) -->
     <string name="nav_gyro">Giro</string>
@@ -698,10 +668,6 @@
     <string name="doodle_cd_detected_marks">Segni rilevati</string>
     <string name="doodle_cd_confirm">Conferma</string>
     <string name="doodle_cd_unwarp_base">Foto del muro acquisita con maniglie agli angoli</string>
-    <string name="guidance_open_via_design_overlay">Tocca «Design» nella barra, poi «Apri», per aggiungere il tuo design: scegli una foto e apparirà qui, sospesa sulla vista dal vivo della fotocamera.</string>
-    <string name="guidance_open_via_design_mockup">Tocca «Design» nella barra, poi «Apri», per posizionare il tuo design sopra la foto del muro. Pizzica e trascina per regolarne dimensioni e posizione.</string>
-    <string name="guidance_open_via_design_trace">Tocca «Design» nella barra, poi «Apri», per aggiungere il tuo design. Una volta inserito, pizzica e trascina sulla tela per regolarne dimensioni e posizione.</string>
-    <string name="guidance_open_via_design_ar">Tocca «Design» nella barra, poi «Apri», per aggiungere il tuo design: viene proiettato sul muro usando l\'ancora appena impostata.</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
     <string name="ar_feedback_guest_edit_dropped">Questa modifica non può essere condivisa con l\'host: resta su questo dispositivo</string>
     <string name="ar_feedback_host_edit_too_large">Questa modifica era troppo grande per essere condivisa; la vista del tuo ospite non è aggiornata</string>
@@ -712,7 +678,7 @@
     <string name="ar_feedback_doodle_not_ready">Lo Scarabocchio non è ancora pronto — tienilo inquadrato e riprova «Ospita»</string>
     <string name="ar_feedback_package_failed">Impossibile preparare questo progetto per la condivisione: prova prima a salvarlo</string>
     <string name="ar_feedback_host_failed">Impossibile avviare la condivisione: %1$s</string>
-    <string name="ar_feedback_host_too_large">Questo progetto è troppo grande per condividerlo via Link (%1$d MB; il limite è %2$d MB). Esportalo per condividerlo.</string>
+    <string name="ar_feedback_host_too_large">Questo progetto è troppo grande per condividerlo via Link (%1$d MB; il limite è %2$d MB). Usa invece Strumenti &gt; Progetto &gt; Condividi progetto.</string>
     <string name="ar_feedback_join_load_failed">Impossibile caricare il progetto dell\'host: la sessione è stata terminata.</string>
     <string name="ar_feedback_join_no_geometry">L\'host non ha fornito una geometria a cui ARCore possa allinearsi.</string>
     <string name="ar_feedback_join_failed">Impossibile partecipare: %1$s</string>
@@ -841,7 +807,7 @@
     <string name="msg_share_failed">Impossibile preparare il progetto per la condivisione. Riprova.</string>
     <string name="msg_export_failed">Esportazione non riuscita. Riprova.</string>
     <string name="status_preparing_tracking">Preparazione AR…</string>
-    <string name="msg_locked">Congelato. Tocca di nuovo Congela per spostarlo.</string>
+    <string name="msg_locked">Bloccato. Tocca Posiziona per spostarlo.</string>
     <string name="msg_export_timeout">Esportazione scaduta. Riprova.</string>
     <string name="msg_project_save_failed">Impossibile salvare il progetto. Riprova.</string>
     <string name="coop_none_title">Nessuna sessione trovata</string>
@@ -891,4 +857,71 @@
     <string name="google_privacy_policy">Norme sulla privacy di Google</string>
     <string name="app_privacy_policy">Informativa sulla privacy di GraffitiXR</string>
     <string name="shared_project_imported">Progetto importato. Aprilo dalla libreria.</string>
+    <string name="nav_share">Condividi progetto</string>
+    <string name="nav_sunlight">Luce solare</string>
+    <string name="msg_locked_mode">Bloccato. Tocca di nuovo Blocca per spostarlo.</string>
+    <string name="back_again_hint">Premi di nuovo Indietro per la Libreria</string>
+    <string name="paint_unlock_again">Tocca di nuovo Posiziona per spostare il design</string>
+    <string name="place_restore_lock">Ultima posizione</string>
+    <string name="place_width">Larghezza %1$s</string>
+    <string name="place_width_title">Larghezza sul muro (%1$s)</string>
+    <string name="place_width_set">Imposta</string>
+    <string name="lib_app_description">Immaginalo. Posizionalo. Dipingilo.</string>
+    <string name="lib_no_projects_hint">Tocca Nuovo o importane uno.</string>
+    <string name="settings_help_language">La lingua in cui viene mostrata l\'app.</string>
+    <string name="settings_help_hand">Mette i comandi principali dal lato della mano dominante, a portata di pollice.</string>
+    <string name="settings_help_units">Se le distanze sono mostrate in metri o in piedi.</string>
+    <string name="settings_help_canvas">Il colore dietro l\'immagine quando la fotocamera non è visibile.</string>
+    <string name="settings_help_tutorials">Mostra di nuovo le guide iniziali.</string>
+    <string name="settings_help_arcore">Segue il muro con ARCore di Google se il telefono lo supporta. Disattivato usa il tracciamento dell\'app.</string>
+    <string name="settings_help_glow_color">Il colore del bagliore che mostra le parti di muro già coperte.</string>
+    <string name="settings_help_glow_intensity">L\'intensità del bagliore.</string>
+    <string name="settings_help_adaptive">Rallenta il tracciamento pesante mentre il telefono è fermo con l\'immagine bloccata, e lo accelera appena ti muovi.</string>
+    <string name="settings_help_crash_token">La chiave usata per inviare i rapporti di arresto. Resta su questo dispositivo.</string>
+    <string name="settings_help_camera_access">L\'app ha bisogno della fotocamera per vedere il muro. Tocca per cambiarlo nelle impostazioni di sistema.</string>
+    <string name="settings_help_arcore_depth">Permette ad ARCore di stimare la profondità con la sola fotocamera, così trova meglio le superfici. Disattiva se il tracciamento trema.</string>
+    <string name="settings_help_mono">Stima la profondità con un piccolo modello sul dispositivo quando ARCore non è in uso. Rende più nitida la mappa del muro.</string>
+    <string name="settings_help_ambient">Chiede una lenta panoramica della stanza prima di posizionare qualcosa, così il tracciamento parte con più riferimenti.</string>
+    <string name="settings_help_change">Valuta i progressi anche in base a ciò che è cambiato dalla foto del muro pulito.</string>
+    <string name="settings_help_cv">Disegna sul design in AR ciò che la visione artificiale sta cercando.</string>
+    <string name="settings_help_fps">Quanti fotogrammi al secondo la fotocamera dà al tracciamento. Più veloce è più fluido e scalda di più.</string>
+    <string name="settings_help_speed">Cronometra ogni modello SuperPoint su questo telefono. I risultati vanno nel log.</string>
+    <string name="settings_help_a_distance">Quanti passi di zoom coprono le viste extra, sempre più vicino.</string>
+    <string name="settings_help_a_long">Quante linee vanno dalla cima della semisfera al bordo. Più linee significano viste da più direzioni intorno.</string>
+    <string name="settings_help_a_lat">Quanti anelli tagliano la semisfera. Più anelli significano viste da più altezze.</string>
+    <string name="settings_help_a_roll">Con quante rotazioni del telefono viene provata ogni vista, distribuite in modo uniforme dalla posizione dritta.</string>
+    <string name="settings_help_a_battery">Quanto diminuisce il numero di viste quando la batteria si scarica.</string>
+    <string name="settings_help_a_heat">Quanto diminuisce il numero di viste quando il telefono si scalda.</string>
+    <string name="settings_help_a_compute">Quanto diminuisce il numero di viste quando il telefono è occupato.</string>
+    <string name="settings_help_diag">Mostra i valori del tracciamento sulla fotocamera e salva schermate per la risoluzione dei problemi.</string>
+    <string name="settings_help_l_feat">Punti dove ARCore vede abbastanza dettagli da seguire.</string>
+    <string name="settings_help_l_plane">Griglie sulle superfici piane trovate da ARCore.</string>
+    <string name="settings_help_l_points">La nuvola di punti costruita da ciò che la fotocamera ha visto.</string>
+    <string name="settings_canvas_grey_1">Quasi nero</string>
+    <string name="settings_canvas_grey_2">Grigio scuro</string>
+    <string name="settings_canvas_grey_3">Grigio medio</string>
+    <string name="settings_canvas_grey_4">Grigio chiaro</string>
+    <string name="settings_canvas_checkerboard">Scacchiera grigia</string>
+    <string name="settings_glow_color_lime">Lime</string>
+    <string name="settings_glow_color_orange">Arancione</string>
+    <string name="settings_glow_color_violet">Viola</string>
+    <string name="settings_glow_color_periwinkle">Pervinca</string>
+    <string name="ar_hud_cloud_more_angles">Salvataggio dei bordi nel cloud: guarda il muro da qualche altra angolazione.</string>
+    <string name="doodle_circle_or_edges_hint">Cerchia lo Scarabocchio o segna sulla superficie i</string>
+    <string name="doodle_circle_empty_hint">Nessun segno nel cerchio. Viene usata tutta la foto.</string>
+    <string name="wall_photo_clean_title">Usarla anche come foto del muro vuoto?</string>
+    <string name="wall_photo_clean_text">Il controllo dell\'area dipinta confronta il muro dal vivo con una foto del muro pulito. Questa foto può fare da riferimento dalla prossima apertura del progetto. Non è stata scattata dalla vista AR, quindi il confronto può essere impreciso.</string>
+    <string name="wall_photo_clean_yes">Usala</string>
+    <string name="wall_photo_clean_no">Non ora</string>
+    <string name="stage_place_on_wall">Metti sul muro</string>
+    <string name="stage_show_whole_picture">Mostra tutta l\'immagine</string>
+    <string name="place_existing_title">Usare ciò che è già impostato?</string>
+    <string name="place_existing_doodle">Uno Scarabocchio di %1$d punti:</string>
+    <string name="place_existing_edges">I bordi della superficie:</string>
+    <string name="place_existing_both">Uno Scarabocchio di %1$d punti e i bordi della superficie:</string>
+    <string name="place_existing_text">%1$s già impostato per questo muro. Usalo o acquisiscilo di nuovo.</string>
+    <string name="place_existing_use">Usalo</string>
+    <string name="place_existing_redo">Acquisisci di nuovo</string>
+    <string name="place_progress">%1$s impostato. Il posizionamento è conservato.</string>
+    <string name="delete_hold_hint">Tieni premuto \u2715 per eliminare</string>
 </resources>

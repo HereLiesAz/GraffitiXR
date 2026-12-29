@@ -32,8 +32,9 @@ import androidx.compose.ui.zIndex
 import com.hereliesaz.graffitixr.design.R
 
 /**
- * Blocks every touch while frozen, except the two gestures the Paint stage already has, run through the
- * same [PaintGestureReducer] so they cannot drift apart:
+ * Blocks every touch while frozen. With [gestures] (frozen AR, where the hand holds a can, not the screen)
+ * the two gestures the Paint stage already has still work, run through the same [PaintGestureReducer] so
+ * they cannot drift apart; without them (frozen Trace, a lightbox under a hand on paper) nothing does:
  * - one finger from a screen edge pulls (or grabs and moves) the curtain, in any of the four directions;
  * - two fingers dragged vertically anywhere change opacity (300dp = 1.0).
  * [curtain] / [opacity] read the current values when a touch begins; [onCurtain] / [onOpacity] receive changes.
@@ -45,6 +46,7 @@ import com.hereliesaz.graffitixr.design.R
 @Composable
 fun TouchLockOverlay(
     isLocked: Boolean,
+    gestures: Boolean = true,
     onTouchDown: () -> Unit = {},
     curtain: () -> Curtain = { Curtain.NONE },
     opacity: () -> Float = { 1f },
@@ -54,6 +56,7 @@ fun TouchLockOverlay(
     onOpacityEnd: () -> Unit = {},
 ) {
     if (!isLocked) return
+    val currentGestures by rememberUpdatedState(gestures)
     val currentTouchDown by rememberUpdatedState(onTouchDown)
     val currentGetCurtain by rememberUpdatedState(curtain)
     val currentGetOpacity by rememberUpdatedState(opacity)
@@ -72,6 +75,15 @@ fun TouchLockOverlay(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
                     currentTouchDown()
+                    if (!currentGestures) {
+                        // Swallow the whole touch: it neither draws the curtain nor changes opacity.
+                        do {
+                            val ev = awaitPointerEvent(PointerEventPass.Main)
+                            if (ev.changes.any { it.changedToDown() }) currentTouchDown()
+                            ev.changes.forEach { it.consume() }
+                        } while (ev.changes.any { it.pressed })
+                        return@awaitEachGesture
+                    }
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
                     var g = PaintGestureState(curtain = currentGetCurtain(), opacity = currentGetOpacity())

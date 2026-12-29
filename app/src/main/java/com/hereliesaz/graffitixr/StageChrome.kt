@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.common.model.Stage
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.convey.ChipState
+import com.hereliesaz.graffitixr.design.convey.GxrConvey
+import com.hereliesaz.graffitixr.design.convey.LocalControlHeight
 import com.hereliesaz.graffitixr.design.convey.GxrConveyTheme
 import com.hereliesaz.graffitixr.design.convey.PaintTray
 import com.hereliesaz.graffitixr.design.convey.PaintTrayHandlers
@@ -77,7 +80,7 @@ internal val CHROME_OWNED_TOOLS = setOf(
 private val CHROME_OWNED_MODES = setOf("DESIGN", "AR", "MOCKUP")
 
 /** How long the Paint tray stays up after the last touch or change. */
-private const val TRAY_IDLE_HIDE_MS = 2500L
+private const val TRAY_IDLE_HIDE_MS = 4000L
 
 /**
  * The editor's whole chrome since the rail was removed: the stage switch and a Tools button at the
@@ -131,10 +134,18 @@ internal fun StageChrome(
     /** Frozen: the chrome is the flashlight (still usable) and a lock icon that answers with the unfreeze hint. */
     frozen: Boolean = false,
     onUnlockHint: () -> Unit = {},
+    /** Offered in Paint: the one tap that locks the touchscreen for painting. */
+    onFreeze: (() -> Unit)? = null,
+    /** Offered in Place when the design has moved since it was last locked. */
+    onRestoreLock: (() -> Unit)? = null,
+    /** The design's width on the wall, offered in Place when it is known; a tap types a new one. */
+    widthLabel: String? = null,
+    onWidth: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val controlHeight = if (frozen || stage == Stage.PAINT) GxrConvey.GloveControlHeight else GxrConvey.ControlHeight
     if (frozen) {
-        GxrConveyTheme {
+        GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
             Box(modifier.fillMaxSize()) {
                 Row(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
@@ -166,7 +177,7 @@ internal fun StageChrome(
                     }
                 }
             }
-        }
+        } }
         return
     }
     // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
@@ -180,7 +191,7 @@ internal fun StageChrome(
             onTrayDismiss()
         }
     }
-    GxrConveyTheme {
+    GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
         Box(modifier.fillMaxSize()) {
             Column(
                 // Above the system navigation bar: the app draws edge to edge, and the stage bar sat under its buttons.
@@ -254,18 +265,26 @@ internal fun StageChrome(
                         )
                     }
                 }
-                // History: each button shows only while it has something to do (what cannot be used is hidden).
-                if (hasPicture && stage != Stage.PLACE && (undoCount > 0 || redoCount > 0 || resetActive)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (undoCount > 0) {
+                // History and the stage's own actions: each shows only while it has something to do
+                // (what cannot be used is hidden).
+                val historyShown = hasPicture && (undoCount > 0 || redoCount > 0 || resetActive)
+                if (historyShown || onFreeze != null || onRestoreLock != null || widthLabel != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (historyShown && undoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onUndo,
                                 icon = Icons.AutoMirrored.Outlined.Undo,
                                 contentDescription = stringResource(DesignR.string.adj_undo),
                             )
                         }
-                        if (resetActive) Pill(stringResource(DesignR.string.adj_reset), true, onReset)
-                        if (redoCount > 0) {
+                        if (historyShown && resetActive) Pill(stringResource(DesignR.string.adj_reset), true, onReset)
+                        if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, onRestoreLock)
+                        if (widthLabel != null) Pill(widthLabel, false, onWidth)
+                        if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, onFreeze)
+                        if (historyShown && redoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                                 onClick = onRedo,
                                 icon = Icons.AutoMirrored.Outlined.Redo,
@@ -350,7 +369,7 @@ internal fun StageChrome(
                 }
             }
         }
-    }
+    } }
 }
 
 internal class ToolMenu(
@@ -428,6 +447,9 @@ internal fun StageChromeHost(
     onAreaMode: () -> Unit = {},
     frozen: Boolean = false,
     onUnlockHint: () -> Unit = {},
+    onFreeze: () -> Unit = {},
+    /** The design's size on the wall in metres (width, height), when the AR renderer has placed it. */
+    designSizeMeters: Pair<Float, Float>? = null,
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -469,6 +491,9 @@ internal fun StageChromeHost(
         ChipState(stringResource(DesignR.string.nav_surface_outline), if (outlining) "●" else "—", outlining)
     }
     fun enterAr() { if (mode != ar) onRoute(ar.name) }
+    // Leaving Paint for Place unlocks the placement, so one stray thumb must not do it.
+    var unlockAskedAt by remember { mutableStateOf(0L) }
+    val unlockHint = stringResource(DesignR.string.paint_unlock_again)
     // Entering Place never leaves the user wondering what to do next: it arms the capture last used (Doodle the
     // first time). When a Doodle already exists it does not skip ahead or recapture on its own: it names the Doodle
     // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
@@ -532,6 +557,41 @@ internal fun StageChromeHost(
         if ((stage == Stage.PICTURE || stage == Stage.PAINT) && (doodleCapturing || outlining)) onLeavePlace()
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCaptureHintShown(false) } }
+    // The design's width on the wall, typed as well as pinched.
+    val imperial = arUiState.isImperialUnits
+    val unit = stringResource(if (imperial) DesignR.string.unit_feet else DesignR.string.unit_meters)
+    fun inUnits(meters: Float) = String.format(java.util.Locale.getDefault(), "%.2f", inChosenUnits(meters, imperial))
+    val size = designSizeMeters?.takeIf { stage == Stage.PLACE }
+    val widthLabel = size?.let { stringResource(DesignR.string.place_width, "${inUnits(it.first)} $unit") }
+    var typingWidth by remember { mutableStateOf(false) }
+    if (typingWidth && size != null) {
+        var typed by remember { mutableStateOf("") }
+        val factor = widthScaleFactor(typed, size.first, imperial)
+        com.hereliesaz.graffitixr.design.components.GxrPopup(
+            title = stringResource(DesignR.string.place_width_title, unit),
+            confirmLabel = stringResource(DesignR.string.place_width_set),
+            confirmEnabled = factor != null,
+            onConfirm = {
+                factor?.let { editorViewModel.applyArFit(0f, 0f, 0f, it) }
+                typingWidth = false
+            },
+            onDismiss = { typingWidth = false },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                    "${inUnits(size.first)} × ${inUnits(size.second)} $unit"
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                )
+            }
+        }
+    }
     val captureHintText = if (captureHintShown) stringResource(DesignR.string.doodle_circle_or_edges_hint) else null
     StageChrome(
         stage = stage,
@@ -542,7 +602,17 @@ internal fun StageChromeHost(
         onStage = { target ->
             when (target) {
                 Stage.PICTURE -> onRoute(rules.modeFor(target).name)
-                Stage.PLACE -> { if (mode != ar) onRoute(ar.name); setLocked(false) }
+                Stage.PLACE -> {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (stage == Stage.PAINT && !confirmsSecondPress(unlockAskedAt, now)) {
+                        unlockAskedAt = now
+                        com.hereliesaz.graffitixr.design.feedback.HudMessages.show(unlockHint, long = false)
+                    } else {
+                        unlockAskedAt = 0L
+                        if (mode != ar) onRoute(ar.name)
+                        setLocked(false)
+                    }
+                }
                 Stage.PAINT -> { if (mode != ar) onRoute(ar.name); setLocked(true) }
             }
         },
@@ -562,7 +632,7 @@ internal fun StageChromeHost(
             saturation = adj.saturation,
             invert = if (sheet != null) sheet.inverted else design?.isInverted == true,
             lines = design?.isSketch == true,
-            grid = editorUiState.showPlaneGrids,
+            grid = editorUiState.showDesignGrid,
         ),
         trayTarget = sheet?.name,
         trayHandlers = PaintTrayHandlers(
@@ -572,7 +642,7 @@ internal fun StageChromeHost(
             onSaturation = { editorViewModel.onSaturationChanged(it) },
             onInvert = { if (it != (if (sheet != null) sheet.inverted else design?.isInverted == true)) editorViewModel.onToggleInvert() },
             onLines = { if (it != (design?.isSketch == true)) editorViewModel.onToggleOutline() },
-            onGrid = { if (it != editorUiState.showPlaneGrids) editorViewModel.togglePlaneGrids() },
+            onGrid = { if (it != editorUiState.showDesignGrid) editorViewModel.toggleDesignGrid() },
             // One undo step per scrub, then saved and shared when it ends.
             onStarted = { editorViewModel.onAdjustmentStart() },
             onFinished = { editorViewModel.onAdjustmentEnd() },
@@ -598,7 +668,18 @@ internal fun StageChromeHost(
         onShowWholePicture = { editorViewModel.onShowWholePicture() },
         undoCount = editorUiState.undoCount,
         redoCount = editorUiState.redoCount,
-        resetActive = editorUiState.transformStash != null,
+        // Reset appears in Place as soon as the design has been moved, and wherever its restore is pending.
+        // Never over a lock, which refuses it.
+        resetActive = !(mode == ar && locked) && (
+            editorUiState.transformStash != null ||
+                (stage == Stage.PLACE && editorUiState.modeAdjustments[ar]?.isPlaced() == true)
+            ),
+        onFreeze = onFreeze.takeIf { stage == Stage.PAINT },
+        onRestoreLock = editorUiState.lastLockedPlacement
+            ?.takeIf { stage == Stage.PLACE && editorUiState.modeAdjustments[ar]?.samePlacement(it) == false }
+            ?.let { { editorViewModel.restoreLockedPlacement() } },
+        widthLabel = widthLabel,
+        onWidth = { typingWidth = true },
         onUndo = { editorViewModel.onUndoClicked() },
         onRedo = { editorViewModel.onRedoClicked() },
         onReset = { editorViewModel.onResetClicked() },

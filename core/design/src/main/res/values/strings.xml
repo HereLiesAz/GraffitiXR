@@ -166,7 +166,7 @@
 
     <!-- Label for the touch input lock feature. -->
     <!-- Description of the touch lock, explaining how to unlock it. -->
-    <string name="nav_lock_info">Pin the design so pinches and drags don\'t move it. Tap Freeze again to release it.</string>
+    <string name="nav_lock_info">Pin the design so pinches and drags don\'t move it. Tap Lock again to release it.</string>
 
 
     <!-- Tooltip info for the brush tool. -->
@@ -266,7 +266,7 @@
     <!-- Shown when an image was shared into the app before a project is open, so it can't be added yet. -->
     <string name="shared_image_pick_project">Open or create a project to add the shared image</string>
     <!-- Label for the lock button. -->
-    <string name="lock_button">Freeze</string>
+    <string name="lock_button">Lock</string>
     <!-- Label for the freeze button. -->
     <string name="freeze_button">Freeze</string>
 
@@ -298,7 +298,7 @@
     <!-- Title for the Doodle capture overlay. -->
     <string name="doodle_creation_title">DOODLE</string>
     <!-- Instructions on the Doodle capture overlay: what a Doodle is, then one step. -->
-    <string name="doodle_creation_text">Your Doodle is a few big marks you paint on the surface, so the app can find it again. Paint them, then photograph the surface with the capture button.</string>
+    <string name="doodle_creation_text">Your Doodle is a few big marks you paint on the surface, so the app can find it again. Paint them, point the camera at them, then circle them on the screen.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Cancel</string>
 
@@ -577,43 +577,13 @@
     <!-- Abbreviation for meters. -->
     <string name="unit_meters">m</string>
     <!-- Mode onboarding scripts (chromeless tap-to-advance overlay) -->
-    <string-array name="onboarding_trace">
-        <item>This is Trace mode.</item>
-        <item>Tap \'Open\' to add your design. Once it\'s in, pinch and drag on the canvas to size and place it.</item>
-        <item>When it is where and how you want it, press the Freeze button to turn your phone into a lightbox for tracing onto paper.</item>
-        <item>We recommend using either Trace mode or Mockup mode for editing.</item>
-        <item>That way your imagery is all ready to go and your phone can focus on augmenting reality when you press the AR button.</item>
-    </string-array>
-    <string-array name="onboarding_ar">
-        <item>AR — projects your design onto the real surface and keeps it there as you move.</item>
-        <item>Paint your Doodle: a few big, bold marks on the surface, spread out, not all the same shape.</item>
-        <item>Tap Doodle and photograph the marks. The app locks your design to them.</item>
-        <item>Tap \'Open\' to add your design — it appears on the surface, held in place by your Doodle.</item>
-        <item>Tip — a plain surface has nothing to track on its own. That is what your Doodle is for: bold marks that stand out from the surface.</item>
-    </string-array>
-    <string-array name="onboarding_overlay">
-        <item>Live Overlay — your design floats over the live camera view, no surface scanning needed.</item>
-        <item>Tap \'Open\' to add your design — pick a photo and it appears here, floating over the live camera view.</item>
-        <item>Pinch to scale, drag to reposition. The overlay stays fixed to your screen — step back to see how it fits the surface.</item>
-    </string-array>
     <!-- Shown once (ArUnavailableOverlay, key "ar_unavailable_explainer") on a device without ARCore.
          It must stay true to the standalone SphereSLAM path: AR still works there, via a captured
          wall target, so this explains the difference instead of saying AR is unavailable. -->
     <string-array name="onboarding_ar_unavailable">
         <item>This device doesn\'t support ARCore, so AR mode uses standalone surface tracking instead.</item>
         <item>In AR mode you\'ll first capture a photo of a textured patch of the surface and mark its four corners. Tracking then locks onto that target.</item>
-        <item>Trace, Mockup and Overlay work as usual. Tap to dismiss.</item>
-    </string-array>
-    <string-array name="onboarding_mockup">
-        <item>Photo Mockup — preview your design on a photo before you ever pick up a can.</item>
-        <item>Tap \'Surface\' to choose or take a photo of your surface. Do this first!</item>
-        <item>Tap \'Open\' to put your design on top of the surface photo. Pinch and drag to size and position it.</item>
-    </string-array>
-    <string-array name="onboarding_design">
-        <item>This is Design — your workspace. Whatever you build here carries over into every other mode.</item>
-        <item>Tap \'Open\' to add your design — pick a photo from your gallery and it lands here as your artwork.</item>
-        <item>Use the Edit tools to adjust, invert, outline or isolate it. Pinch and drag on the canvas to size and place it.</item>
-        <item>When it looks right, choose how to use it: \'Trace\' to turn your phone into a lightbox, \'Mockup\' to preview on a photo, or \'AR\' to project it onto a surface.</item>
+        <item>Trace and Mockup work as usual. If AR can\'t track, the design is laid over the camera instead. Tap to dismiss.</item>
     </string-array>
     <!-- Guidance steps for "add the design" outside Design mode, where the rail's Open item lives
          under the Design host and is hidden until Design is opened first (expandWhen collapses
@@ -621,10 +591,6 @@
          onboarding_trace[1]/onboarding_ar[3] above, which say "Tap Open" alone and point at a
          control that isn't actually visible yet. Each locale names the two rail items with its own
          nav_design / nav_open labels so the words match what is on screen. -->
-    <string name="guidance_open_via_design_overlay">Tap \'Design\' on the rail, then \'Open\', to add your design — pick a photo and it appears here, floating over the live camera view.</string>
-    <string name="guidance_open_via_design_mockup">Tap \'Design\' on the rail, then \'Open\', to put your design on top of the surface photo. Pinch and drag to size and position it.</string>
-    <string name="guidance_open_via_design_trace">Tap \'Design\' on the rail, then \'Open\', to add your design. Once it\'s in, pinch and drag on the canvas to size and place it.</string>
-    <string name="guidance_open_via_design_ar">Tap \'Design\' on the rail, then \'Open\', to add your design — it projects onto the surface using the anchor you just set.</string>
 
     <!-- Additional Tutorial Strings from TutorialDefinitions.kt -->
     <!-- Overlay > Gyro (tripod stabilisation) -->
@@ -772,7 +738,7 @@
     <string name="ar_feedback_doodle_not_ready">Doodle is not ready yet — keep it in view and try Host again</string>
     <string name="ar_feedback_package_failed">Couldn\'t package this project to share — try saving it first</string>
     <string name="ar_feedback_host_failed">Couldn\'t start sharing: %1$s</string>
-    <string name="ar_feedback_host_too_large">This project is too big to share over Link (%1$d MB; the limit is %2$d MB). Export it to share it instead.</string>
+    <string name="ar_feedback_host_too_large">This project is too big to share over Link (%1$d MB; the limit is %2$d MB). Use Tools &gt; Project &gt; Share project instead.</string>
     <string name="ar_feedback_join_load_failed">Couldn\'t load the host\'s project — the session was ended.</string>
     <string name="ar_feedback_join_no_geometry">The host did not provide geometry ARCore can align to.</string>
     <string name="ar_feedback_join_failed">Couldn\'t join: %1$s</string>
@@ -910,7 +876,7 @@
     <string name="msg_share_failed">Couldn\'t prepare the project to share. Try again.</string>
     <string name="msg_export_failed">Export failed. Try again.</string>
     <string name="status_preparing_tracking">Preparing AR…</string>
-    <string name="msg_locked">Frozen. Tap Freeze again to move it.</string>
+    <string name="msg_locked">Locked. Tap Place to move it.</string>
     <string name="msg_export_timeout">Export timed out. Try again.</string>
     <string name="msg_project_save_failed">Couldn\'t save the project. Try again.</string>
     <string name="coop_none_title">No sessions found</string>
@@ -971,4 +937,13 @@
     <string name="google_privacy_policy">Google Privacy Policy</string>
     <string name="app_privacy_policy">GraffitiXR privacy policy</string>
     <string name="shared_project_imported">Project imported. Open it from the Library.</string>
+    <string name="nav_share">Share project</string>
+    <string name="nav_sunlight">Sunlight</string>
+    <string name="msg_locked_mode">Locked. Tap Lock again to move it.</string>
+    <string name="back_again_hint">Press Back again for the Library</string>
+    <string name="paint_unlock_again">Tap Place again to move the design</string>
+    <string name="place_restore_lock">Last lock</string>
+    <string name="place_width">Width %1$s</string>
+    <string name="place_width_title">Width on the wall (%1$s)</string>
+    <string name="place_width_set">Set</string>
 </resources>

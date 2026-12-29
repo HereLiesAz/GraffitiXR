@@ -73,6 +73,8 @@ internal sealed interface EditorIntent {
     data object ToggleDiagOverlay : EditorIntent
     data object ToggleFeaturePoints : EditorIntent
     data object TogglePlaneGrids : EditorIntent
+    data object ToggleDesignGrid : EditorIntent
+    data class SetLastLockedPlacement(val adjustment: com.hereliesaz.graffitixr.common.model.ModeAdjustment?) : EditorIntent
     data object TogglePoints : EditorIntent
     /** Dismisses the rotation-axis feedback chip (see [EditorUiState.showRotationAxisFeedback]),
      * clearing it back to hidden once the UI has shown it. */
