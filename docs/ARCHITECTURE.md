@@ -262,4 +262,4 @@ shows the stencil; v7 added the tripod stream (`VIDEO` host→guest, `VIDEO_WANT
 
 ## AR camera ownership
 
-ARCore runs on the shared camera (`SharedCameraHost`): the app opens the camera, waits for auto exposure to settle, then `Session.resume()` takes over. No UI. The call order (texture, open, repeating request, `onActive`, resume, capture callback) follows Google's shared camera sample. ARCore's own camera is used instead when dual-lens depth is on, in camera safe mode, or after the shared camera fails to open. In shared mode ARCore cannot use a hardware depth sensor.
+**Off** (`SharedCameraHost.ENABLED = false`) until checked on a phone; ARCore uses its own camera. When enabled, ARCore runs on the shared camera (`SharedCameraHost`): the app opens the camera, waits for auto exposure to settle, then `Session.resume()` takes over. No UI. The call order (texture, open, repeating request, `onActive`, resume, capture callback) follows Google's shared camera sample. ARCore's own camera is used instead when dual-lens depth is on, in camera safe mode, or after the shared camera fails to open. In shared mode ARCore cannot use a hardware depth sensor.

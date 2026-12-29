@@ -167,9 +167,12 @@ internal class SharedCameraHost private constructor(
         private const val SETTLE_TIMEOUT_MS = 1_500L
         private val hosts = WeakHashMap<Session, SharedCameraHost>()
 
+        /** Off until the shared-camera paths have been checked on a phone. */
+        const val ENABLED = false
+
         /** Whether a new session should use the shared camera. */
-        fun wanted(dualLensDepth: Boolean, safeMode: Boolean, failedBefore: Boolean): Boolean =
-            !dualLensDepth && !safeMode && !failedBefore
+        fun wanted(dualLensDepth: Boolean, safeMode: Boolean, failedBefore: Boolean, enabled: Boolean = ENABLED): Boolean =
+            enabled && !dualLensDepth && !safeMode && !failedBefore
 
         /** `CONTROL_AE_STATE` values after which exposure is as good as it will get. */
         fun isExposureSettled(aeState: Int?): Boolean =
