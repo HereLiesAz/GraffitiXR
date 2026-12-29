@@ -1506,4 +1506,18 @@ class EditorViewModelTest {
         assertEquals(before, viewModel.uiState.value.undoCount)
     }
 
+    @Test
+    fun `export while one sheet is shown alone still exports every visible sheet`() = runTest {
+        openStencilProject()
+        viewModel.onSelectStencilSheet(1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val passed = io.mockk.slot<com.hereliesaz.graffitixr.common.model.Layer>()
+        every { exportManager.composite(capture(passed), any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
+
+        viewModel.exportImage()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(passed.captured.bitmap === viewModel.uiState.value.design?.bitmap)
+    }
+
 }
