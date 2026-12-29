@@ -50,7 +50,14 @@ fun CoopHostQrOverlay(
             Text(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_scan_to_join), color = Color.White)
             // Turn the screen to the other phone (MotionCoach.kt).
             if (roomForFigure) MotionCoach(CoachMotion.SHOW, figure = 96.dp)
-            bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "link QR") }
+            bitmap?.let {
+                // Never taller than the screen: a code that is partly off it cannot be scanned.
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = "link QR",
+                    modifier = Modifier.sizeIn(maxWidth = maxWidth, maxHeight = maxHeight * 0.7f),
+                )
+            }
             GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
         }
     }
