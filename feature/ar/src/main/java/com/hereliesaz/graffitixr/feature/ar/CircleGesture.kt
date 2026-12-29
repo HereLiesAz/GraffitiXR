@@ -22,7 +22,6 @@ internal val LassoColor = Color(0xFFFF00C8)
 
 /** Stroke widths of the live lasso and of the loop highlighted once taken. */
 internal val LassoWidth = 9.dp
-internal val LassoClosingWidth = 5.dp
 internal val LoopWidth = 12.dp
 private val LoopTailWidth = 6.dp
 
@@ -91,7 +90,7 @@ suspend fun PointerInputScope.detectCircleOrTap(
     }
 }
 
-/** The live lasso: a hot-pink stroke through [points] with a closing line back to the start. Clears when empty. */
+/** The live lasso: a hot-pink stroke through [points], exactly as drawn. Clears when empty. */
 @Composable
 fun CircleLassoOverlay(points: List<Offset>, modifier: Modifier = Modifier) {
     if (points.size < 2) return
@@ -102,12 +101,6 @@ fun CircleLassoOverlay(points: List<Offset>, modifier: Modifier = Modifier) {
         }
         val style = Stroke(width = LassoWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         drawPath(path, LassoColor, style = style)
-        // The closing line, dimmer so it reads as "this is where it will close".
-        drawLine(
-            LassoColor.copy(alpha = 0.5f),
-            points.last(), points.first(),
-            strokeWidth = LassoClosingWidth.toPx(), cap = StrokeCap.Round,
-        )
     }
 }
 
