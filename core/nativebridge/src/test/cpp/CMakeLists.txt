@@ -29,6 +29,7 @@ add_executable(native_host_tests
     MobileGSRelocTest.cpp
     MobileGSTeleologicalTest.cpp
     MobileGSAuditTest.cpp
+    MobileGSImageTargetTest.cpp
     SuperPointDetectorTest.cpp
     FrameBufferGuardTest.cpp
     DepthScaleFitTest.cpp

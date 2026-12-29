@@ -583,6 +583,15 @@ class SlamManager @Inject constructor(
     fun setCaptureImage(bitmap: Bitmap, intrinsics: FloatArray) = nativeSetCaptureImage(bitmap, intrinsics)
 
     /**
+     * Brings the ARCore image target up to date and returns its revision, or 0 when there is none.
+     * Off the main and GL threads: a changed Doodle or placement re-flattens the capture photo.
+     */
+    fun getImageTargetRevision(): Int = nativeGetImageTargetRevision()
+
+    /** The ARCore image target, or null when there is none. Off the main and GL threads. */
+    fun exportImageTarget(): ImageTargetPayload? = nativeExportImageTarget()?.let(ImageTargetPayload::parse)
+
+    /**
      * Pass B. The clean-wall photo: the bare wall before it was marked or painted. It is registered to
      * the capture photo by feature matching; if that photo has not been set yet it waits for it. Returns
      * whether it is registered now. See [CleanWallStatus] for what became of it otherwise.
@@ -1215,6 +1224,8 @@ class SlamManager @Inject constructor(
     private external fun nativeClearPaintMarks()
     private external fun nativeGetPaintMarkCount(): Int
     private external fun nativeSetCaptureImage(bitmap: Bitmap, intrinsics: FloatArray)
+    private external fun nativeGetImageTargetRevision(): Int
+    private external fun nativeExportImageTarget(): ByteArray?
     private external fun nativeSetCleanWallImage(bitmap: Bitmap): Boolean
     private external fun nativeClearCleanWallImage()
     private external fun nativeRenderCvPreview(maxSide: Int): ByteArray?
