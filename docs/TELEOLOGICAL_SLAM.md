@@ -357,6 +357,23 @@ Other behaviour worth knowing:
   normal (`WallOrientationCheck`).
 
 
+## Link: views from the hand phone
+
+A second phone's camera is evidence about the same wall, from closer. `MobileGS::observeGuestFrame`
+takes a frame and its intrinsics, and nothing else: the pose is solved here, against this device's own
+doodle and paint marks, and accepted only with at least 20 RANSAC inliers at 4 px, half the matches,
+and the same spread and depth checks that let the host's own pose teach it anything.
+
+A guest view never moves the host's pose, anchor, wall points or feature counts, and never writes the
+paint colour or a bare-wall baseline. It can do two things:
+
+- **Add painted cells.** Three sightings in a row, by new features or by colour against bare wall seen
+  in the same view, and only on a cell for which this device holds a bare-wall colour, so that its own
+  camera can still take the claim back. No fill or change pass, no learned filters. A guest never
+  removes paint; a cell the host's camera then finds unpainted stays off whatever the guest says.
+- **Recognise design marks.** A design feature matched in three consecutive guest views joins the paint
+  marks at the design's placement, under the same self-grow switch as the host's.
+
 ## The surface outline mask
 
 The artist may outline the wall or canvas (Surface outline, replacing Measure). The outline is stored in

@@ -4,6 +4,7 @@ import com.hereliesaz.graffitixr.common.model.CoopSessionState
 import com.hereliesaz.graffitixr.common.model.CoopSpatialFrame
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend
 import com.hereliesaz.graffitixr.common.model.Op
+import com.hereliesaz.graffitixr.core.collaboration.GuestView
 import com.hereliesaz.graffitixr.core.collaboration.wire.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -119,6 +120,26 @@ internal class GuestSession(
             if (e is CancellationException) throw e // the read loop notices the dead socket and reconnects
         }
     }
+    // ── Protocol v12: this phone's camera, offered to the host ───────────────────────────────
+    private val _guestViewResults = MutableSharedFlow<Boolean>(extraBufferCapacity = 4)
+
+    /** One per frame the host answered: true when it verified against the host's wall and was used. */
+    val guestViewResults: SharedFlow<Boolean> get() = _guestViewResults
+
+    /** Send one camera frame. Dropped unless the connection is live with the snapshot installed. */
+    fun sendGuestView(view: GuestView) {
+        if (phase != Phase.Live || !snapshotInstalled || !view.isValid()) return
+        scope.launch {
+            val output = liveOutput ?: return@launch
+            val crypto = liveCrypto ?: return@launch
+            try {
+                writeSecure(output, crypto, FrameType.GUEST_VIEW, view.encode())
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e // the read loop notices the dead socket and reconnects
+            }
+        }
+    }
+
     // True once a host snapshot is installed locally; false again while a newer one installs. Until then the local project is
     // whatever the guest had open before joining — or, after a host restart, a baseline about to be
     // replaced — so an edit made against it must not be queued for the host.
@@ -628,6 +649,8 @@ internal class GuestSession(
                             }
                         }
                         FrameType.VIDEO -> if (wantVideo) _video.value = frame.payload
+                        FrameType.GUEST_VIEW_RESULT ->
+                            _guestViewResults.tryEmit(frame.payload.size == 1 && frame.payload[0] == 1.toByte())
                         // A reconnect's replay can fail partway, and the host then falls back to a
                         // bulk snapshot on the same connection (HostSession.adopt). The snapshot
                         // supersedes the partial replay; receiveBulk resets lastQueuedSeq.

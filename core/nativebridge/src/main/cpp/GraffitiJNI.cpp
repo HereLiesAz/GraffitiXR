@@ -1601,6 +1601,28 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetCaptureImage(
     }
 }
 
+// Link: the guest phone's camera frame. The pose is solved and verified natively against this device's wall.
+JNIEXPORT jboolean JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeObserveGuestFrame(
+        JNIEnv* env, jobject thiz, jobject bitmap, jfloatArray intrArray) {
+    if (!bitmap || !intrArray || env->GetArrayLength(intrArray) < 4) return JNI_FALSE;
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return JNI_FALSE;
+    cv::Mat img;
+    bitmapToMat(env, bitmap, img);
+    if (img.empty()) return JNI_FALSE;
+    float intr[4];
+    env->GetFloatArrayRegion(intrArray, 0, 4, intr);
+    try {
+        return gSlamEngine->observeGuestFrame(img, intr) ? JNI_TRUE : JNI_FALSE;
+    } catch (const std::exception& e) {
+        LOGE("nativeObserveGuestFrame: exception: %s", e.what());
+    } catch (...) {
+        LOGE("nativeObserveGuestFrame: unknown exception");
+    }
+    return JNI_FALSE;
+}
+
 // Pass B: the bare wall BEFORE it was marked or painted. Returns whether it is registered to the
 // capture photo now (false while waiting for that photo, or if registration failed).
 JNIEXPORT jboolean JNICALL

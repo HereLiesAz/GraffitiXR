@@ -158,7 +158,7 @@ internal fun MotionCoach(motion: CoachMotion, modifier: Modifier = Modifier, fig
     }
 }
 
-private fun DrawScope.drawPhone(pose: PhonePose, alpha: Float) {
+internal fun DrawScope.drawPhone(pose: PhonePose, alpha: Float) {
     val unit = size.minDimension / 5f
     fun project(px: Float, py: Float, pz: Float): Offset {
         val yaw = pose.yaw * PI.toFloat() / 180f

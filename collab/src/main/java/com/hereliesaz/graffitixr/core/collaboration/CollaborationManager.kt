@@ -258,6 +258,11 @@ class CollaborationManager @Inject constructor() {
 
     private val _videoWanted = MutableStateFlow(false)
     private val _video = MutableStateFlow<ByteArray?>(null)
+    // v12: the guest's camera (host side) and the host's answers (guest side).
+    private val _guestViews = kotlinx.coroutines.flow.MutableSharedFlow<GuestView>(
+        extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    private val _guestViewResults = kotlinx.coroutines.flow.MutableSharedFlow<Boolean>(extraBufferCapacity = 4)
     @Volatile private var videoJob: Job? = null
 
     /**
@@ -276,6 +281,8 @@ class CollaborationManager @Inject constructor() {
         videoJob = scope.launch {
             if (host != null) launch { host.videoWanted.collect { _videoWanted.value = it } }
             if (guest != null) launch { guest.video.collect { _video.value = it } }
+            if (host != null) launch { host.guestViews.collect { _guestViews.emit(it) } }
+            if (guest != null) launch { guest.guestViewResults.collect { _guestViewResults.emit(it) } }
         }
     }
 
@@ -284,6 +291,18 @@ class CollaborationManager @Inject constructor() {
 
     /** Guest: start or stop the host's stream. No-op when not a guest. */
     fun setVideoWanted(wanted: Boolean) { guestSession?.setVideoWanted(wanted) }
+
+    /** Host: camera frames from the connected guest, already bounds-checked. */
+    val guestViews: kotlinx.coroutines.flow.Flow<GuestView> get() = _guestViews
+
+    /** Host: tell the guest whether its frame was used. */
+    fun answerGuestView(used: Boolean) { hostSession?.answerGuestView(used) }
+
+    /** Guest: offer the host one camera frame. No-op when not a guest. */
+    fun sendGuestView(view: GuestView) { guestSession?.sendGuestView(view) }
+
+    /** Guest: the host's answer to each frame it took. */
+    val guestViewResults: kotlinx.coroutines.flow.Flow<Boolean> get() = _guestViewResults
 
     /** Guest: the latest streamed JPEG, null when none. */
     val video: StateFlow<ByteArray?> get() = _video

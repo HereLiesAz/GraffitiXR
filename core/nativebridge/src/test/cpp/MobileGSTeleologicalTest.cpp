@@ -1085,3 +1085,81 @@ TEST(MobileGSTeleological, AnOutlineAroundThePaintedPartRaisesProgressAndOneArou
     EXPECT_GT(tight, 1.15f * base) << "cells off the surface still sat in the denominator";
     EXPECT_LT(empty, 0.5f * base) << "an outline with no paint inside must not report the whole design's progress";
 }
+
+// ---- Link guest views (observeGuestFrame) --------------------------------------------------------------
+
+namespace {
+// A host that registered a wall and a design but whose own camera has not looked since: everything painted
+// comes from the guest.
+struct GuestRig {
+    MobileGS g;
+    cv::Mat bare = makeWall(800, 600, 0x51de), design = makeWall(800, 600, 0xbeef), painted;
+    float K[4] = {700.f, 700.f, 400.f, 300.f};
+    GuestRig() {
+        g.initialize(0, 0);
+        doodleFrontalWall(g, bare, K);
+        g.setCaptureImage(bare, K);
+        g.setArtworkDoodle(design, nullptr, 0, 0, 0, nullptr, nullptr);
+        const float place[16] = {1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0.0f, 0.0f, 1.0f, 1};
+        g.setDesignPlacement(place, 800.f / (2.0f * K[0]), 600.f / (2.0f * K[1]));
+        painted = bare.clone();
+        const cv::Rect mid(150, 100, 500, 400);
+        design(mid).copyTo(painted(mid));
+    }
+    ~GuestRig() { g.destroy(); }
+};
+} // namespace
+
+TEST(MobileGSGuestView, AVerifiedViewAddsPaintAndMarksWithoutMovingTheHostsLockOrCounts) {
+    GuestRig r;
+    MobileGSTestPeer::setSelfGrow(r.g, true);
+    const size_t wallPoints = MobileGSTestPeer::wallPointCount(r.g);
+    const long seq = MobileGSTestPeer::pnpSeq(r.g);
+    const auto corrob = MobileGSTestPeer::corroborated(r.g);
+    for (int i = 0; i < 4; ++i) ASSERT_TRUE(r.g.observeGuestFrame(r.painted, r.K));
+    EXPECT_GT(MobileGSTestPeer::paintedCells(r.g), 0) << "paint the guest saw was not logged";
+    EXPECT_GT(r.g.getPaintingProgress(), 0.0f);
+    EXPECT_GT(r.g.getPaintMarkCount(), 0) << "no design feature was recognised from the close view";
+    EXPECT_EQ(seq, MobileGSTestPeer::pnpSeq(r.g)) << "a guest view published a host pose";
+    EXPECT_EQ(wallPoints, MobileGSTestPeer::wallPointCount(r.g)) << "a guest view wrote into the wall set";
+    EXPECT_EQ(corrob, MobileGSTestPeer::corroborated(r.g)) << "a guest view moved the host's feature counts";
+}
+
+TEST(MobileGSGuestView, AnotherWallIsRefusedAndChangesNothing) {
+    GuestRig r;
+    MobileGSTestPeer::setSelfGrow(r.g, true);
+    const cv::Mat other = makeWall(800, 600, 0x7777);
+    for (int i = 0; i < 4; ++i) EXPECT_FALSE(r.g.observeGuestFrame(other, r.K));
+    EXPECT_FALSE(r.g.observeGuestFrame(cv::Mat(600, 800, CV_8UC3, cv::Scalar(128, 128, 128)), r.K));
+    const float bad[4] = {0.f, 0.f, 400.f, 300.f};
+    EXPECT_FALSE(r.g.observeGuestFrame(r.painted, bad));
+    EXPECT_EQ(0, MobileGSTestPeer::paintedCells(r.g));
+    EXPECT_EQ(0, r.g.getPaintMarkCount());
+}
+
+TEST(MobileGSGuestView, TheBareWallIsNotPaintAndOneViewIsNotEnough) {
+    GuestRig r;
+    for (int i = 0; i < 4; ++i) r.g.observeGuestFrame(r.bare, r.K);
+    const int onBare = MobileGSTestPeer::paintedCells(r.g);
+    GuestRig once;
+    ASSERT_TRUE(once.g.observeGuestFrame(once.painted, once.K));
+    EXPECT_EQ(0, MobileGSTestPeer::paintedCells(once.g)) << "one view latched a cell";
+    for (int i = 0; i < 3; ++i) once.g.observeGuestFrame(once.painted, once.K);
+    EXPECT_LE(onBare * 4, MobileGSTestPeer::paintedCells(once.g)) << "the bare wall counted like paint";
+}
+
+// The host's own camera outranks the guest: what it sees unpainted comes off, and stays off.
+TEST(MobileGSGuestView, TheHostsOwnViewOverrulesTheGuestOnce) {
+    GuestRig r;
+    for (int i = 0; i < 4; ++i) r.g.observeGuestFrame(r.painted, r.K);
+    const int claimed = MobileGSTestPeer::paintedCells(r.g);
+    ASSERT_GT(claimed, 0);
+    r.g.setLiveIntrinsics(r.K);
+    r.g.setEvalSyncReloc(true, 1);
+    for (int i = 0; i < 6; ++i) r.g.scheduleRelocCheck(r.bare);
+    const int left = MobileGSTestPeer::paintedCells(r.g);
+    EXPECT_LT(left * 4, claimed) << "the host's view did not overrule the guest";
+    for (int i = 0; i < 4; ++i) r.g.observeGuestFrame(r.painted, r.K);
+    EXPECT_LT(MobileGSTestPeer::paintedCells(r.g) * 2, claimed) << "the guest put back what the host overruled";
+    r.g.setEvalSyncReloc(false, 1);
+}

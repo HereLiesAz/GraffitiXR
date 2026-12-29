@@ -1,6 +1,10 @@
 // FILE: feature/ar/src/main/java/com/hereliesaz/graffitixr/feature/ar/ArViewModel.kt
 package com.hereliesaz.graffitixr.feature.ar
 
+import kotlinx.coroutines.flow.collectLatest
+import com.hereliesaz.graffitixr.feature.ar.link.Nv21Frame
+import com.hereliesaz.graffitixr.feature.ar.link.LinkViewFeed
+import com.hereliesaz.graffitixr.feature.ar.link.LinkFeedSession
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -254,6 +258,78 @@ class ArViewModel @Inject constructor(
                 _uiState.update { if (it.tripodView) it.copy(tripodFrame = frame) else it }
             }
         }
+        // Link host: the hand phone's camera, one frame at a time (the guest waits for each answer).
+        viewModelScope.launch(Dispatchers.Default) {
+            collaborationManager.guestViews.collect { view ->
+                collaborationManager.answerGuestView(useGuestView(view))
+            }
+        }
+        // Link guest: the host's answers drive the "helping" line, which lapses when they stop.
+        viewModelScope.launch {
+            collaborationManager.guestViewResults.collectLatest { used ->
+                LinkViewFeed.session?.answered()
+                _uiState.update { it.copy(linkContributing = used && it.linkContributeEnabled) }
+                delay(LINK_CONTRIBUTING_HOLD_MS)
+                _uiState.update { it.copy(linkContributing = false) }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.linkContributeEnabled.collect { on ->
+                _uiState.update { it.copy(linkContributeEnabled = on, linkContributing = on && it.linkContributing) }
+                if (!on) showTripodIfViewOnly()
+            }
+        }
+    }
+
+    private fun useGuestView(view: com.hereliesaz.graffitixr.core.collaboration.GuestView): Boolean {
+        // The header was bounds-checked; the image must be what it says before it is decoded in full.
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(view.jpeg, 0, view.jpeg.size, bounds)
+        if (bounds.outWidth != view.width || bounds.outHeight != view.height) return false
+        val bitmap = android.graphics.BitmapFactory.decodeByteArray(view.jpeg, 0, view.jpeg.size) ?: return false
+        return try {
+            slamManager.observeGuestFrame(bitmap, view.intrinsics())
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    fun setLinkContributeEnabled(on: Boolean) {
+        viewModelScope.launch { settingsRepository.setLinkContributeEnabled(on) }
+    }
+
+    /** View-only Link: a joined hand phone shows the tripod's view and nothing else. */
+    private fun showTripodIfViewOnly() {
+        val s = _uiState.value
+        if (s.coopRole != com.hereliesaz.graffitixr.common.model.CoopRole.GUEST || s.linkContributeEnabled) return
+        collaborationManager.setVideoWanted(true)
+        _uiState.update { it.copy(tripodView = true) }
+    }
+
+    private fun startLinkFeed() {
+        LinkViewFeed.session = LinkFeedSession(
+            contributeMode = { _uiState.value.linkContributeEnabled },
+            connected = {
+                _uiState.value.coopSessionState is com.hereliesaz.graffitixr.common.model.CoopSessionState.Connected
+            },
+            send = ::sendLinkFrame,
+            clock = android.os.SystemClock::elapsedRealtime,
+        )
+    }
+
+    /** Called on a camera or GL thread with a private copy of the frame: only the JPEG work is handed off. */
+    private fun sendLinkFrame(frame: Nv21Frame) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val out = java.io.ByteArrayOutputStream()
+            android.graphics.YuvImage(frame.bytes, android.graphics.ImageFormat.NV21, frame.width, frame.height, null)
+                .compressToJpeg(android.graphics.Rect(0, 0, frame.width, frame.height), LINK_JPEG_QUALITY, out)
+            val k = frame.intrinsics
+            collaborationManager.sendGuestView(
+                com.hereliesaz.graffitixr.core.collaboration.GuestView(
+                    out.toByteArray(), frame.width, frame.height, k[0], k[1], k[2], k[3],
+                ),
+            )
+        }
     }
 
     /**
@@ -262,6 +338,7 @@ class ArViewModel @Inject constructor(
      */
     fun toggleTripodView() {
         if (_uiState.value.coopRole != com.hereliesaz.graffitixr.common.model.CoopRole.GUEST) return
+        if (!_uiState.value.linkContributeEnabled) return // view-only: the tripod's view is all there is
         val show = !_uiState.value.tripodView
         collaborationManager.setVideoWanted(show)
         _uiState.update { it.copy(tripodView = show, tripodFrame = null) }
@@ -394,8 +471,10 @@ class ArViewModel @Inject constructor(
         reportedGuestEditDrop = false
         hostedCoopSpatialFrame = null
         arCorePeerDoodle = null
+        LinkViewFeed.session = null
         _uiState.update {
             it.copy(
+                linkContributing = false,
                 coopRole = com.hereliesaz.graffitixr.common.model.CoopRole.NONE,
                 coopSessionState = sessionState,
                 coopPeerSpatialFrame = null,
@@ -719,6 +798,8 @@ class ArViewModel @Inject constructor(
                 observeCoopState(stateBefore)
                 reportedGuestEditDrop = false
                 observeDroppedGuestEdits()
+                startLinkFeed()
+                showTripodIfViewOnly()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 val managerTerminal =
@@ -7414,6 +7495,10 @@ class ArViewModel @Inject constructor(
         /** A close target becomes far again only beyond this, so focus doesn't flip at the edge. */
         const val CLOSE_TARGET_EXIT_M = 1.3f
 
+        /** Link: how long one used frame keeps the hand phone marked as helping, and its JPEG quality. */
+        private const val LINK_CONTRIBUTING_HOLD_MS = 6_000L
+        private const val LINK_JPEG_QUALITY = 70
+
         /** Tripod stream (Link): longest edge and JPEG quality of each streamed frame. */
         const val TRIPOD_MAX_EDGE_PX = 960
         const val TRIPOD_JPEG_QUALITY = 70
@@ -7827,6 +7912,7 @@ class ArViewModel @Inject constructor(
 
     override fun onCleared() {
         isCleared = true
+        LinkViewFeed.session = null
         super.onCleared()
         // SlamManager is a singleton: left running, glasses frames and IMU samples would keep feeding
         // native MobileGS for the life of the process after this screen is gone.

@@ -945,4 +945,13 @@
     <string name="coach_show">Mostra lo schermo all’altro telefono.</string>
     <string name="coach_approach">Riavvicinati all’altro telefono.</string>
     <string name="coach_scan">Inquadra il codice sull’altro telefono.</string>
+    <string name="link_intro_setup">Link usa due telefoni: uno su treppiede che osserva il lavoro, uno in mano. Collegali allo stesso Wi-Fi.</string>
+    <string name="link_intro_tripod">Telefono sul treppiede: cattura il Doodle, tocca Ospita e lascialo fermo. Il tracciamento lo fa lui.</string>
+    <string name="link_intro_hand_search">Telefono in mano: tocca Unisciti e scansiona il codice. La sua fotocamera non aiuta ancora? Punta gli stessi segni del treppiede finché non si aggancia.</string>
+    <string name="link_intro_hand_locked">Agganciato: questa fotocamera ora aiuta il telefono sul treppiede a seguire il muro. Scorri a sinistra o destra vicino al bordo superiore per la sua vista, e di nuovo per tornare.</string>
+    <string name="link_intro_skip">Salta</string>
+    <string name="link_contributing">Questa fotocamera sta aiutando il telefono sul treppiede</string>
+    <string name="link_not_contributing">Questa fotocamera non aiuta ancora</string>
+    <string name="settings_link_contribute">Link: usa anche la fotocamera di questo telefono</string>
+    <string name="settings_help_link_contribute">Sul telefono in mano, la fotocamera aiuta anche quello sul treppiede a seguire il muro, e uno scorrimento cambia vista. Disattivato: questo telefono mostra solo la vista del treppiede.</string>
 </resources>

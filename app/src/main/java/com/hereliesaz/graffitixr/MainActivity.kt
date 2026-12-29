@@ -1,6 +1,8 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainActivity.kt
 package com.hereliesaz.graffitixr
 
+import androidx.compose.ui.layout.boundsInRoot
+import com.hereliesaz.graffitixr.ui.coop.linkViewSwipe
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import com.hereliesaz.graffitixr.common.util.StencilTones
 import android.Manifest
@@ -689,7 +691,8 @@ class MainActivity : AppCompatActivity() {
                     timelapse.start(editorViewModel.uiState.value.editorMode.name)
                 }
                 val coopState = arUiState.coopSessionState
-                var showJoinScanner by remember { mutableStateOf(false) }
+                // Saveable: a pending Join survives the activity being recreated during the tutorial.
+                var showJoinScanner by rememberSaveable { mutableStateOf(false) }
                 var showStencilLayers by rememberSaveable { mutableStateOf(false) }
                 // Standalone overlay ↔ host: its status/actions render in onscreen (AzNavRail safe
                 // zones). The rail's Target action opens the shared capture flow directly.
@@ -1209,7 +1212,19 @@ class MainActivity : AppCompatActivity() {
                 }
                 // The Tools sheet over the stage chrome (StageChromeHost).
                 var toolsOpen by rememberSaveable { mutableStateOf(false) }
-                Box(Modifier.fillMaxSize()) {
+                // Where the stencil layer bar ends, for the Link swipe to start below it.
+                var layerBarBottomPx by remember { mutableStateOf(0f) }
+                var layerBarShown by remember { mutableStateOf(false) }
+                val linkSwipeEnabled = arUiState.coopRole == CoopRole.GUEST && arUiState.linkContributeEnabled &&
+                    !showLibrary && !showSettings && !showJoinScanner && !showSaveDialog &&
+                    !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
+                Box(
+                    Modifier.fillMaxSize().linkViewSwipe(
+                        enabled = linkSwipeEnabled,
+                        topInset = { if (layerBarShown) layerBarBottomPx else 0f },
+                        onSwipe = { arViewModel.toggleTripodView() },
+                    ),
+                ) {
 
                     // The Export rail action, run now or - on API 26-28 - after the storage permission
                     // grant (see withGalleryWritePermission / galleryExportToRun).
@@ -1470,6 +1485,8 @@ class MainActivity : AppCompatActivity() {
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
                         val layerBarHeight =
                             if (showLayerBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
+
+                        androidx.compose.runtime.SideEffect { layerBarShown = showLayerBar }
 
                         if (
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
@@ -1988,7 +2005,8 @@ class MainActivity : AppCompatActivity() {
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .padding(top = 8.dp)
-                                        .onSizeChanged { layerBarHeightPx = it.height },
+                                        .onSizeChanged { layerBarHeightPx = it.height }
+                                        .onGloballyPositioned { layerBarBottomPx = it.boundsInRoot().bottom },
                                 )
                             }
 
@@ -2449,6 +2467,8 @@ class MainActivity : AppCompatActivity() {
                                     onPowerSavingChanged = { arViewModel.setPowerSaving(it) },
                                     adaptiveRateEnabled = arUiState.adaptiveRateEnabled,
                                     onAdaptiveRateEnabledChanged = { arViewModel.setAdaptiveRateEnabled(it) },
+                                    linkContributeEnabled = arUiState.linkContributeEnabled,
+                                    onLinkContributeChanged = { arViewModel.setLinkContributeEnabled(it) },
                                     sharedCameraEnabled = arUiState.sharedCameraEnabled,
                                     onSharedCameraEnabledChanged = { on ->
                                         val apply = { arViewModel.setSharedCameraAndRestart(on) { this@MainActivity.restartApp() } }
@@ -2486,13 +2506,19 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
 
-                            if (hostQr != null && coopState is CoopSessionState.WaitingForGuest) {
+                            // The first Host or Join shows the two-phone tutorial (LinkIntro.kt) before the
+                            // code or the scanner.
+                            val linkSeen by mainViewModel.completedTutorials.collectAsState()
+                            val linkSeenLoaded by mainViewModel.completedTutorialsLoaded.collectAsState()
+                            val hostWaiting = hostQr != null && coopState is CoopSessionState.WaitingForGuest
+                            val linkIntroDue = linkSeenLoaded && LINK_INTRO_KEY !in linkSeen
+                            if (hostWaiting && !linkIntroDue) {
                                 CoopHostQrOverlay(
                                     qrPayload = hostQr!!,
                                     onStopSharing = { arViewModel.leaveSession() },
                                 )
                             }
-                            if (showJoinScanner) {
+                            if (showJoinScanner && linkSeenLoaded && !linkIntroDue) {
                                 CoopJoinQrScannerOverlay(
                                     onScanned = { qr ->
                                         showJoinScanner = false
@@ -2541,6 +2567,7 @@ class MainActivity : AppCompatActivity() {
                                     CoopSpectatorBanner(
                                         peerName = (coopState as? CoopSessionState.Connected)?.peerName ?: "host",
                                         isReconnecting = coopState is CoopSessionState.Reconnecting,
+                                        contributing = arUiState.linkContributing.takeIf { arUiState.linkContributeEnabled },
                                         onLeave = { arViewModel.leaveSession() },
                                     )
                                 }
@@ -2666,6 +2693,13 @@ class MainActivity : AppCompatActivity() {
                             if (arUiState.outline.active) arViewModel.cancelOutline()
                         },
                     )
+                    // Drawn after the stage chrome, which would otherwise sit over its buttons.
+                    val tutorialsDone by mainViewModel.completedTutorials.collectAsState()
+                    val tutorialsRead by mainViewModel.completedTutorialsLoaded.collectAsState()
+                    val linkWanted = showJoinScanner || (hostQr != null && coopState is CoopSessionState.WaitingForGuest)
+                    if (linkWanted && tutorialsRead && LINK_INTRO_KEY !in tutorialsDone) {
+                        LinkIntro(onDone = { mainViewModel.markTutorialCompletePersistent(LINK_INTRO_KEY) })
+                    }
                 }
 
                 // In the active AR editor, block touches while the proximity sensor is covered
@@ -3226,7 +3260,8 @@ class MainActivity : AppCompatActivity() {
                             },
                         )
                     }
-                    if (arUiState.coopRole == CoopRole.GUEST) {
+                    // View-only Link has nothing to switch to.
+                    if (arUiState.coopRole == CoopRole.GUEST && arUiState.linkContributeEnabled) {
                         val linkViews = listOf(navStrings.linkViewOwn, navStrings.linkViewTripod)
                         azRailSubCycler(
                             id = "coop.view",

@@ -967,4 +967,13 @@
     <string name="coach_show">Turn your screen to the other phone.</string>
     <string name="coach_approach">Move back toward the other phone.</string>
     <string name="coach_scan">Point the camera at the code on the other phone.</string>
+    <string name="link_intro_setup">Link uses two phones: one on a tripod watching your work, one in your hand. Put both on the same Wi-Fi.</string>
+    <string name="link_intro_tripod">Tripod phone: capture your Doodle, tap Host, then leave it still. It does the tracking.</string>
+    <string name="link_intro_hand_search">Hand phone: tap Join and scan the code. Its camera is not helping yet? Point it at the same marks as the tripod until it locks on.</string>
+    <string name="link_intro_hand_locked">Locked on: this camera now helps the tripod phone track. Swipe left or right near the top to see its view, and again to come back.</string>
+    <string name="link_intro_skip">Skip</string>
+    <string name="link_contributing">This camera is helping the tripod phone</string>
+    <string name="link_not_contributing">This camera is not helping yet</string>
+    <string name="settings_link_contribute">Link: use this phone’s camera too</string>
+    <string name="settings_help_link_contribute">On the hand phone, its camera also helps the tripod phone track the wall, and a swipe switches views. Off: this phone only shows the tripod phone’s view.</string>
 </resources>

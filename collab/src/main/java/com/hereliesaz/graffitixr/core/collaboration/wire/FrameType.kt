@@ -21,6 +21,10 @@ internal enum class FrameType(val code: Byte) {
     // v10: host→guest, a leading slice of a DELTA too large for one frame; the DELTA frame that
     // follows carries the last slice.
     DELTA_CHUNK(0x36),
+    // v12: guest→host camera frame for the host's tracking and paint detection (see GuestView), and the
+    // host's one-byte answer: 1 when the frame verified against its wall.
+    GUEST_VIEW(0x37),
+    GUEST_VIEW_RESULT(0x38),
     PING(0x40),
     PONG(0x41),
     BYE(0x50),

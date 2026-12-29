@@ -949,4 +949,13 @@
     <string name="coach_show">將螢幕朝向另一部手機。</string>
     <string name="coach_approach">回到另一部手機附近。</string>
     <string name="coach_scan">將相機對準另一部手機上的二維碼。</string>
+    <string name="link_intro_setup">Link 使用兩部手機：一部架在三腳架上看着作品，一部拿在手中。請連接同一個 Wi-Fi。</string>
+    <string name="link_intro_tripod">三腳架手機：擷取 Doodle，按「主持」，然後保持不動。追蹤由它負責。</string>
+    <string name="link_intro_hand_search">手持手機：按「加入」並掃描二維碼。它的相機仍未幫上忙？對準與三腳架手機相同的標記，直至鎖定。</string>
+    <string name="link_intro_hand_locked">已鎖定：這部相機正在協助三腳架手機追蹤。在螢幕靠上位置左右滑動可查看它的畫面，再滑一次返回。</string>
+    <string name="link_intro_skip">略過</string>
+    <string name="link_contributing">本機相機正在協助三腳架手機</string>
+    <string name="link_not_contributing">本機相機尚未協助</string>
+    <string name="settings_link_contribute">Link：同時使用本機相機</string>
+    <string name="settings_help_link_contribute">手持手機的相機亦協助三腳架手機追蹤牆面，滑動可切換檢視。關閉：本機只顯示三腳架手機的畫面。</string>
 </resources>

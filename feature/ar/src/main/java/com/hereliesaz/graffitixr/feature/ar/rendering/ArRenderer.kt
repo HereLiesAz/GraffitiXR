@@ -1,6 +1,7 @@
 // FILE: feature/ar/src/main/java/com/hereliesaz/graffitixr/feature/ar/rendering/ArRenderer.kt
 package com.hereliesaz.graffitixr.feature.ar.rendering
 
+import com.hereliesaz.graffitixr.feature.ar.link.offerPlanes
 import com.hereliesaz.graffitixr.feature.ar.anchor.EdgeCloudAnchor
 import android.content.Context
 import android.graphics.Bitmap
@@ -3960,6 +3961,22 @@ class ArRenderer(
                             frame.timestamp,
                             cvRotateCode
                         )
+                        // Link hand phone: offer this frame to the tripod phone while joined.
+                        com.hereliesaz.graffitixr.feature.ar.link.LinkViewFeed.session?.let { link ->
+                            link.offerPlanes(
+                                tracking = isTracking,
+                                locked = link.isNewRelocLock(slamManager.getRelocResultInto(relocBuf)),
+                                y = planes[0].buffer, u = planes[1].buffer, v = planes[2].buffer,
+                                width = image.width, height = image.height,
+                                yRowStride = planes[0].rowStride, uvRowStride = planes[1].rowStride,
+                                uvPixelStride = planes[1].pixelStride,
+                                rotationDeg = (sensorOrientation - displayRotation * 90 + 360) % 360,
+                                sensorIntrinsics = floatArrayOf(
+                                    intrinsics.focalLength[0], intrinsics.focalLength[1],
+                                    intrinsics.principalPoint[0], intrinsics.principalPoint[1],
+                                ),
+                            )
+                        }
                         // KPM is deliberately lower-rate and asynchronous. ARCore still updates
                         // every render frame; SphereSLAM gets a luma snapshot only often enough to
                         // relocalize without turning the GL thread into a photocopier.

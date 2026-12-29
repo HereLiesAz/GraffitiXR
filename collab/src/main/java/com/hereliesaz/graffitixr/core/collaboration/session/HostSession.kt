@@ -5,6 +5,7 @@ import android.util.Log
 import com.hereliesaz.graffitixr.common.model.CoopSessionState
 import com.hereliesaz.graffitixr.common.model.CoopSpatialFrame
 import com.hereliesaz.graffitixr.common.model.Op
+import com.hereliesaz.graffitixr.core.collaboration.GuestView
 import com.hereliesaz.graffitixr.core.collaboration.ProjectSnapshot
 import com.hereliesaz.graffitixr.core.collaboration.wire.BulkAckPayload
 import com.hereliesaz.graffitixr.core.collaboration.wire.BulkBeginPayload
@@ -103,6 +104,41 @@ internal class HostSession(
                 return
             }
         }
+    }
+
+    // ── Protocol v12: the guest's camera ─────────────────────────────────────────────────────
+    // Latest wins: a frame the owner hasn't taken yet is replaced, never queued behind.
+    private val _guestViews = kotlinx.coroutines.flow.MutableSharedFlow<GuestView>(
+        extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    val guestViews: kotlinx.coroutines.flow.SharedFlow<GuestView> get() = _guestViews
+    private val guestViewResults = kotlinx.coroutines.channels.Channel<Boolean>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    @Volatile private var lastGuestViewNanos = 0L
+
+    /** Tell the guest whether its last frame was used. Dropped unless a guest is live. */
+    fun answerGuestView(used: Boolean) {
+        if (phase == Phase.Live) guestViewResults.trySend(used)
+    }
+
+    private suspend fun guestViewResultLoop(output: OutputStream, crypto: SessionCrypto) {
+        for (used in guestViewResults) {
+            try {
+                writeSecure(output, crypto, FrameType.GUEST_VIEW_RESULT, byteArrayOf(if (used) 1 else 0))
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                enterReconnecting(crypto)
+                return
+            }
+        }
+    }
+
+    /** Validate and hand on one frame; a peer sending faster than [MIN_GUEST_VIEW_NANOS] is ignored. */
+    private fun handleGuestView(payload: ByteArray) {
+        val now = System.nanoTime()
+        if (lastGuestViewNanos != 0L && now - lastGuestViewNanos < MIN_GUEST_VIEW_NANOS) return
+        lastGuestViewNanos = now
+        val view = GuestView.decode(payload)
+        if (view == null) guestViewResults.trySend(false) else _guestViews.tryEmit(view)
     }
 
     /** Spatial identity fixed for the lifetime of this host session. */
@@ -577,6 +613,7 @@ internal class HostSession(
         // A new connection never inherits the last one's stream request; the guest asks again.
         _videoWanted.value = false
         videoFrames.tryReceive()
+        guestViewResults.tryReceive()
         _state.value = CoopSessionState.Connected(peerName = hello.deviceName)
         phase = Phase.Live
         liveGeneration++
@@ -590,6 +627,7 @@ internal class HostSession(
                 launch { inboundLoop(input, output, crypto) }
                 launch { heartbeatLoop(output, crypto) }
                 launch { videoLoop(output, crypto) }
+                launch { guestViewResultLoop(output, crypto) }
             }
         }
     }
@@ -799,6 +837,7 @@ internal class HostSession(
                     FrameType.VIDEO_WANT -> {
                         _videoWanted.value = OpCodec.decode<VideoWantPayload>(frame.payload).wanted
                     }
+                    FrameType.GUEST_VIEW -> handleGuestView(frame.payload)
                     FrameType.GUEST_OP -> {
                         val guestOp = OpCodec.decode<GuestOpPayload>(frame.payload)
                         handleGuestOp(guestOp)
@@ -980,6 +1019,9 @@ internal class HostSession(
         private const val BYE_LOCK_TIMEOUT_MS = 1_000L
 
         private const val TAG = "HostSession"
+
+        /** A guest frame arriving sooner than this after the last is ignored unread. */
+        private const val MIN_GUEST_VIEW_NANOS = 500_000_000L
 
         // Guests ack every 1s and answer 5s PINGs, so 15s of read silence means a dead or
         // half-open peer.

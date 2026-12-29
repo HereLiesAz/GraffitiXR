@@ -950,4 +950,13 @@
     <string name="coach_show">Draai je scherm naar de andere telefoon.</string>
     <string name="coach_approach">Ga weer naar de andere telefoon toe.</string>
     <string name="coach_scan">Richt de camera op de code op de andere telefoon.</string>
+    <string name="link_intro_setup">Link gebruikt twee telefoons: één op een statief die je werk bekijkt, één in je hand. Zet beide op hetzelfde wifi.</string>
+    <string name="link_intro_tripod">Statieftelefoon: leg je Doodle vast, tik op Hosten en laat hem stilstaan. Hij doet de tracking.</string>
+    <string name="link_intro_hand_search">Handtelefoon: tik op Deelnemen en scan de code. Helpt de camera nog niet? Richt op dezelfde markeringen als het statief tot hij vastzit.</string>
+    <string name="link_intro_hand_locked">Vast: deze camera helpt de statieftelefoon nu met volgen. Veeg bovenaan het scherm naar links of rechts voor diens beeld, en nog eens om terug te gaan.</string>
+    <string name="link_intro_skip">Overslaan</string>
+    <string name="link_contributing">Deze camera helpt de statieftelefoon</string>
+    <string name="link_not_contributing">Deze camera helpt nog niet</string>
+    <string name="settings_link_contribute">Link: ook de camera van deze telefoon gebruiken</string>
+    <string name="settings_help_link_contribute">Op de handtelefoon helpt de camera de statieftelefoon de muur te volgen, en vegen wisselt van beeld. Uit: deze telefoon toont alleen het beeld van de statieftelefoon.</string>
 </resources>

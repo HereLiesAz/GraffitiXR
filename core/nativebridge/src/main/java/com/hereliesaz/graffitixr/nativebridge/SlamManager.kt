@@ -583,6 +583,12 @@ class SlamManager @Inject constructor(
     fun setCaptureImage(bitmap: Bitmap, intrinsics: FloatArray) = nativeSetCaptureImage(bitmap, intrinsics)
 
     /**
+     * Link host: a camera frame from the guest phone (ARGB_8888, upright) with its fx,fy,cx,cy. Verified
+     * against this device's wall natively; see MobileGS::observeGuestFrame. Slow: call off the main thread.
+     */
+    fun observeGuestFrame(bitmap: Bitmap, intrinsics: FloatArray): Boolean = nativeObserveGuestFrame(bitmap, intrinsics)
+
+    /**
      * Brings the ARCore image target up to date and returns its revision, or 0 when there is none.
      * Off the main and GL threads: a changed Doodle or placement re-flattens the capture photo.
      */
@@ -1224,6 +1230,7 @@ class SlamManager @Inject constructor(
     private external fun nativeClearPaintMarks()
     private external fun nativeGetPaintMarkCount(): Int
     private external fun nativeSetCaptureImage(bitmap: Bitmap, intrinsics: FloatArray)
+    private external fun nativeObserveGuestFrame(bitmap: Bitmap, intrinsics: FloatArray): Boolean
     private external fun nativeGetImageTargetRevision(): Int
     private external fun nativeExportImageTarget(): ByteArray?
     private external fun nativeSetCleanWallImage(bitmap: Bitmap): Boolean

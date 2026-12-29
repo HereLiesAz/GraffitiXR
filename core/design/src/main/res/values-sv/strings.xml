@@ -949,4 +949,13 @@
     <string name="coach_show">Visa skärmen för den andra telefonen.</string>
     <string name="coach_approach">Gå närmare den andra telefonen igen.</string>
     <string name="coach_scan">Rikta kameran mot koden på den andra telefonen.</string>
+    <string name="link_intro_setup">Link använder två telefoner: en på stativ som bevakar arbetet, en i handen. Anslut båda till samma Wi-Fi.</string>
+    <string name="link_intro_tripod">Stativtelefonen: fånga din Doodle, tryck Vara värd och låt den stå stilla. Den sköter spårningen.</string>
+    <string name="link_intro_hand_search">Handtelefonen: tryck Gå med och skanna koden. Hjälper inte kameran än? Rikta mot samma märken som stativet tills den låser.</string>
+    <string name="link_intro_hand_locked">Låst: den här kameran hjälper nu stativtelefonen att spåra. Svep åt vänster eller höger nära överkanten för att se dess vy, och igen för att gå tillbaka.</string>
+    <string name="link_intro_skip">Hoppa över</string>
+    <string name="link_contributing">Den här kameran hjälper stativtelefonen</string>
+    <string name="link_not_contributing">Den här kameran hjälper inte än</string>
+    <string name="settings_link_contribute">Link: använd även den här telefonens kamera</string>
+    <string name="settings_help_link_contribute">På handtelefonen hjälper kameran stativtelefonen att spåra väggen, och ett svep byter vy. Av: den här telefonen visar bara stativtelefonens vy.</string>
 </resources>

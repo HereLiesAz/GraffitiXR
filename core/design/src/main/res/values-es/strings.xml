@@ -945,4 +945,13 @@
     <string name="coach_show">Muestra tu pantalla al otro teléfono.</string>
     <string name="coach_approach">Vuelve a acercarte al otro teléfono.</string>
     <string name="coach_scan">Apunta la cámara al código del otro teléfono.</string>
+    <string name="link_intro_setup">Link usa dos teléfonos: uno en un trípode vigilando tu obra y otro en tu mano. Ambos en la misma Wi-Fi.</string>
+    <string name="link_intro_tripod">Teléfono del trípode: captura tu Doodle, toca Anfitrión y déjalo quieto. Él hace el seguimiento.</string>
+    <string name="link_intro_hand_search">Teléfono de mano: toca Unirse y escanea el código. ¿Su cámara aún no ayuda? Apúntala a las mismas marcas que el trípode hasta que se fije.</string>
+    <string name="link_intro_hand_locked">Fijado: esta cámara ya ayuda al teléfono del trípode a seguir la pared. Desliza a izquierda o derecha cerca del borde superior para ver su vista, y otra vez para volver.</string>
+    <string name="link_intro_skip">Omitir</string>
+    <string name="link_contributing">Esta cámara está ayudando al teléfono del trípode</string>
+    <string name="link_not_contributing">Esta cámara aún no ayuda</string>
+    <string name="settings_link_contribute">Link: usar también la cámara de este teléfono</string>
+    <string name="settings_help_link_contribute">En el teléfono de mano, su cámara también ayuda al del trípode a seguir la pared, y un deslizamiento cambia de vista. Desactivado: este teléfono solo muestra la vista del trípode.</string>
 </resources>
