@@ -129,6 +129,8 @@ fun SettingsScreen(
     onPowerSavingChanged: (Boolean) -> Unit,
     adaptiveRateEnabled: Boolean,
     onAdaptiveRateEnabledChanged: (Boolean) -> Unit,
+    linkContributeEnabled: Boolean = true,
+    onLinkContributeChanged: (Boolean) -> Unit = {},
     sharedCameraEnabled: Boolean = false,
     onSharedCameraEnabledChanged: (Boolean) -> Unit = {},
     ambientScanEnabled: Boolean,
@@ -392,6 +394,12 @@ fun SettingsScreen(
                                 sharedCameraEnabled,
                                 onSharedCameraEnabledChanged,
                                 description = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_shared_camera),
+                            )
+                            SettingsSwitch(
+                                stringResource(DesignR.string.settings_link_contribute),
+                                linkContributeEnabled,
+                                onLinkContributeChanged,
+                                description = stringResource(DesignR.string.settings_help_link_contribute),
                             )
                         }
 

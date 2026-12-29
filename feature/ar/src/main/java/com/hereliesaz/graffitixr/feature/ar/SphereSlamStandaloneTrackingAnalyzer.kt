@@ -2,6 +2,8 @@
 
 package com.hereliesaz.graffitixr.feature.ar
 
+import com.hereliesaz.graffitixr.feature.ar.link.LinkViewFeed
+import com.hereliesaz.graffitixr.feature.ar.link.offerPlanes
 import com.hereliesaz.sphereslam.AnticipatedView
 import com.hereliesaz.graffitixr.feature.ar.anticipation.AnticipationFeeder
 import com.hereliesaz.graffitixr.feature.ar.anticipation.AndroidDevicePressure
@@ -718,6 +720,18 @@ internal class SphereSlamStandaloneTrackingAnalyzer(
                 ),
             )
             currentFrameIntrinsics = null
+            LinkViewFeed.session?.let { link ->
+                if (planes.size >= 3) link.offerPlanes(
+                    tracking = true,
+                    locked = result.visualAccepted && result.acceptedCameraFromFingerprint != null,
+                    y = y.buffer, u = planes[1].buffer, v = planes[2].buffer,
+                    width = rawWidth, height = rawHeight,
+                    yRowStride = y.rowStride, uvRowStride = planes[1].rowStride,
+                    uvPixelStride = planes[1].pixelStride,
+                    rotationDeg = rotationDeg,
+                    sensorIntrinsics = floatArrayOf(rawIntrinsics.fx, rawIntrinsics.fy, rawIntrinsics.cx, rawIntrinsics.cy),
+                )
+            }
             // Views for the camera KPM matches (known once the matcher is built), as allowed now.
             anticipationSettings().let { if (it != anticipation.settings) anticipation.settings = it }
             anticipation.onFrame(

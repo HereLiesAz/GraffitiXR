@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.ar
 
+import com.hereliesaz.graffitixr.feature.ar.link.LinkViewFeed
+import com.hereliesaz.graffitixr.feature.ar.link.offerPlanes
 import android.content.Context
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -141,7 +143,21 @@ internal class CoopPeerDoodleAnalyzer(
             buffer.flip()
             slam.feedLumaFrame(buffer, rotated.width, rotated.height, image.imageInfo.timestamp)
 
-            val solved = CoopPeerWallPoseSolver.solve(slam.getRelocResult(), spatialFrame)
+            val reloc = slam.getRelocResult()
+            val solved = CoopPeerWallPoseSolver.solve(reloc, spatialFrame)
+            LinkViewFeed.session?.let { link ->
+                val planes = image.planes
+                link.offerPlanes(
+                    tracking = true,
+                    locked = link.isNewRelocLock(reloc),
+                    y = planes[0].buffer, u = planes[1].buffer, v = planes[2].buffer,
+                    width = rawWidth, height = rawHeight,
+                    yRowStride = planes[0].rowStride, uvRowStride = planes[1].rowStride,
+                    uvPixelStride = planes[1].pixelStride,
+                    rotationDeg = rotationDeg,
+                    sensorIntrinsics = floatArrayOf(rawIntrinsics.fx, rawIntrinsics.fy, rawIntrinsics.cx, rawIntrinsics.cy),
+                )
+            }
             if (solved != null && solved.seq != lastSeq) {
                 lastSeq = solved.seq
                 val projection = ProjectionMatrix.buildFrom(intrinsics)

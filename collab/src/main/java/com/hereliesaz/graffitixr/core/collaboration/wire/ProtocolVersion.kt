@@ -40,7 +40,10 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  *
  * v11 adds [com.hereliesaz.graffitixr.common.model.Op.DesignCleared], which a v10 peer cannot
  * decode, and lets the QR's `h` list several host addresses, which a v10 guest would dial as one name.
+ *
+ * v12 adds GUEST_VIEW and GUEST_VIEW_RESULT: the hand phone's camera contributes on the host. A v11
+ * host ignores unknown frame types, so the guest would send frames nothing uses or answers.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 11
+    const val CURRENT: Int = 12
 }

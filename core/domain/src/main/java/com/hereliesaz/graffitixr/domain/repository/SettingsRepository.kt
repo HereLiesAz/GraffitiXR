@@ -213,6 +213,10 @@ interface SettingsRepository {
     val sharedCameraEnabled: Flow<Boolean>
     suspend fun setSharedCameraEnabled(on: Boolean)
 
+    /** Link, hand phone: its camera also feeds the tripod phone's tracking. Default on; off = view-only. */
+    val linkContributeEnabled: Flow<Boolean>
+    suspend fun setLinkContributeEnabled(on: Boolean)
+
     /**
      * Set of completed-tutorial/explainer keys. Caller-defined: any string identifying a
      * completed tutorial or one-time explainer (e.g. "first_run_ar_doodle", "ar_unavailable_explainer").

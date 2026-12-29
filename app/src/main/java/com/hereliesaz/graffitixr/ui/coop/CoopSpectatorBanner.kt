@@ -16,6 +16,8 @@ fun CoopSpectatorBanner(
     isReconnecting: Boolean,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether this phone's camera is helping the host; null when view-only, which says nothing. */
+    contributing: Boolean? = null,
 ) {
     Row(
         modifier = modifier
@@ -24,12 +26,22 @@ fun CoopSpectatorBanner(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Column(Modifier.weight(1f)) {
         Text(
             // "Painting with", not "Spectating": since co-op v4 the guest's edits reach the host.
             text = if (isReconnecting) "Reconnecting to $peerName…" else "Painting with $peerName",
             color = Color.White,
-            modifier = Modifier.weight(1f),
         )
+        if (contributing != null && !isReconnecting) {
+            Text(
+                text = androidx.compose.ui.res.stringResource(
+                    if (contributing) com.hereliesaz.graffitixr.design.R.string.link_contributing
+                    else com.hereliesaz.graffitixr.design.R.string.link_not_contributing,
+                ),
+                color = Color.White.copy(alpha = if (contributing) 1f else 0.6f),
+            )
+        }
+        }
         GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_leave), onClick = onLeave)
     }
 }

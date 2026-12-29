@@ -947,7 +947,11 @@
     <string name="coach_scan">Aponte a câmera para o código no outro telefone.</string>
     <string name="link_intro_setup">O Link usa dois telefones: um no tripé observando o trabalho e outro na mão. Deixe os dois no mesmo Wi-Fi.</string>
     <string name="link_intro_tripod">Telefone no tripé: capture seu Doodle, toque em Hospedar e deixe-o parado. Ele faz o rastreamento.</string>
-    <string name="link_intro_hand_search">Telefone na mão: toque em Entrar e leia o código. Ainda não travou? Aponte para as mesmas marcas do tripé.</string>
-    <string name="link_intro_hand_locked">Travou? Edite o desenho aqui e o telefone do tripé acompanha. A Vista do tripé mostra o que ele vê.</string>
+    <string name="link_intro_hand_search">Telefone na mão: toque em Entrar e leia o código. A câmera ainda não está ajudando? Aponte para as mesmas marcas do tripé até travar.</string>
+    <string name="link_intro_hand_locked">Travou: esta câmera agora ajuda o telefone do tripé a acompanhar a parede. Deslize para a esquerda ou direita perto do topo para ver a vista dele, e de novo para voltar.</string>
     <string name="link_intro_skip">Pular</string>
+    <string name="link_contributing">Esta câmera está ajudando o telefone do tripé</string>
+    <string name="link_not_contributing">Esta câmera ainda não está ajudando</string>
+    <string name="settings_link_contribute">Link: usar também a câmera deste telefone</string>
+    <string name="settings_help_link_contribute">No telefone na mão, a câmera também ajuda o do tripé a acompanhar a parede, e um deslize troca de vista. Desligado: este telefone mostra apenas a vista do tripé.</string>
 </resources>

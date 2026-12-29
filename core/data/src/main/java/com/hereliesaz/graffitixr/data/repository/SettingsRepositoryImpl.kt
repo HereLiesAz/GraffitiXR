@@ -84,6 +84,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val THROTTLE_ON_LAG = booleanPreferencesKey("throttle_on_lag")
     private val ADAPTIVE_RATE_ENABLED = booleanPreferencesKey("adaptive_rate_enabled")
     private val SHARED_CAMERA_ENABLED = booleanPreferencesKey("shared_camera_enabled")
+    private val LINK_CONTRIBUTE_ENABLED = booleanPreferencesKey("link_contribute_enabled")
     private val COMPLETED_TUTORIALS = stringSetPreferencesKey("completed_tutorials")
     private val SHOW_DIAG_OVERLAY = booleanPreferencesKey("show_diag_overlay")
     private val SHOW_FEATURE_POINTS = booleanPreferencesKey("show_feature_points")
@@ -380,6 +381,12 @@ class SettingsRepositoryImpl @Inject constructor(
         context.dataStore.data.map { it[SHARED_CAMERA_ENABLED] ?: false }.distinctUntilChanged()
     override suspend fun setSharedCameraEnabled(on: Boolean) {
         context.dataStore.edit { it[SHARED_CAMERA_ENABLED] = on }
+    }
+
+    override val linkContributeEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[LINK_CONTRIBUTE_ENABLED] ?: true }.distinctUntilChanged()
+    override suspend fun setLinkContributeEnabled(on: Boolean) {
+        context.dataStore.edit { it[LINK_CONTRIBUTE_ENABLED] = on }
     }
 
     override val anticipationSettings: Flow<AnticipationSettings> = context.dataStore.data

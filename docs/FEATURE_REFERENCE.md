@@ -667,8 +667,9 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   handshake, **no token ever on the wire**, and HKDF key derivation. Protocol **v3** keeps that
   transport and adds an explicit host wall-frame/backend/scale descriptor so cross-backend peers
   cannot silently treat unrelated coordinates as equivalent. Protocol **v10** derives a separate HMAC key
-  for each handshake proof. **v11** (the current version; older peers are rejected) adds
-  `Op.DesignCleared` (an undone first import leaves the guest's screen too) and the multi-address QR.
+  for each handshake proof. **v11** adds `Op.DesignCleared` (an undone first import leaves the guest's
+  screen too) and the multi-address QR. **v12** (the current version; older peers are rejected) adds
+  `GUEST_VIEW` / `GUEST_VIEW_RESULT`, the hand phone's camera.
 - **Sharing lasts until the artist stops it:** a guest who leaves, or misses the 30 s reconnect window,
   puts the host back to waiting on the same QR/token. Only the artist (or a change of project or wall
   frame) ends it. There is no foreground service or Wi-Fi lock, so a pocketed host phone can still drop.
@@ -683,9 +684,23 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   pre-handler spectator-op buffering. Import/spectator load is hardened against Zip-Slip.
 - **Ops:** design replace/transform/props/bitmap, per-mode adjustments and the measured wall width
   (`Op.WallWidth`, protocol v5; `Op.SurfaceOutline`, protocol v9) stream as `Op`s and apply with no active-layer side effects.
-- **Tripod stream (protocol v7):** the host is the camera device (tripod) and keeps all tracking and
-  progress detection. A guest can act as its display: Link ▸ view (rail cycler, guest only) switches
-  between the guest's own AR view and the tripod's. Choosing the tripod sends `VIDEO_WANT(true)`; the
+- **Two modes, chosen on the hand phone (Settings ▸ "Link: use this phone's camera too"):** by
+  default both phones contribute. The hand phone works as it does outside Link, a one-finger swipe left
+  or right switches between its view and the tripod's, and its camera also helps the tripod phone,
+  including while the tripod view is showing. Off is view-only: the hand phone shows the tripod's view,
+  sends nothing from its camera, and has no swipe or view cycler.
+- **The swipe:** it must start in a band a quarter of the screen tall at the top (below the stencil
+  layer bar when shown) and be clearly horizontal (`ui/coop/LinkViewSwipe.kt`); everything else
+  reaches the design.
+- **Hand phone camera (protocol v12):** sent only while the default mode, a live connection, this
+  phone's tracking and a lock onto the shared marks in the last 5 s all hold (the single function
+  `handPhoneContributes`, `feature/ar/link/LinkViewFeed.kt`). At most one frame a second and one in
+  flight: a raw camera image (no overlays), upright, at most 960 px, JPEG q70 and 256 KiB, with its
+  intrinsics and **no pose**. The host bounds-checks every field, solves the pose itself against its own
+  wall (`MobileGS::observeGuestFrame`, see `docs/TELEOLOGICAL_SLAM.md`) and answers whether it used
+  the frame; the hand phone's banner says whether its camera is helping.
+- **Tripod stream (protocol v7):** the host is the camera device (tripod). The guest can show its view
+  (the swipe above, or Link ▸ view, the rail cycler). Choosing the tripod sends `VIDEO_WANT(true)`; the
   host's renderer then reads its composited framebuffer back about five times a second
   (`ArRenderer.streamSink`), `ArViewModel` downscales it to 960 px and JPEG-encodes it (q70) on a worker
   (one frame in flight, latest wins) and `HostSession.offerVideo` sends it as a `VIDEO` frame. Nothing

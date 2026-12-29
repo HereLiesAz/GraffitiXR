@@ -683,7 +683,11 @@
     <string name="coach_scan">Visez le code sur l’autre téléphone.</string>
     <string name="link_intro_setup">Link utilise deux téléphones : un sur trépied qui surveille votre travail, un en main. Mettez-les sur le même Wi-Fi.</string>
     <string name="link_intro_tripod">Téléphone sur trépied : capturez votre Doodle, touchez Héberger, puis ne le bougez plus. Il assure le suivi.</string>
-    <string name="link_intro_hand_search">Téléphone en main : touchez Rejoindre et scannez le code. Pas encore calé ? Visez les mêmes repères que le trépied.</string>
-    <string name="link_intro_hand_locked">Calé ? Modifiez le dessin ici, le téléphone sur trépied suit. La vue trépied montre ce qu’il voit.</string>
+    <string name="link_intro_hand_search">Téléphone en main : touchez Rejoindre et scannez le code. Sa caméra n’aide pas encore ? Visez les mêmes repères que le trépied jusqu’à ce qu’il se cale.</string>
+    <string name="link_intro_hand_locked">Calé : cette caméra aide maintenant le téléphone sur trépied à suivre le mur. Balayez vers la gauche ou la droite près du haut pour voir sa vue, puis de nouveau pour revenir.</string>
     <string name="link_intro_skip">Passer</string>
+    <string name="link_contributing">Cette caméra aide le téléphone sur trépied</string>
+    <string name="link_not_contributing">Cette caméra n’aide pas encore</string>
+    <string name="settings_link_contribute">Link : utiliser aussi la caméra de ce téléphone</string>
+    <string name="settings_help_link_contribute">Sur le téléphone en main, sa caméra aide aussi celui sur trépied à suivre le mur, et un balayage change de vue. Désactivé : ce téléphone affiche seulement la vue du trépied.</string>
 </resources>

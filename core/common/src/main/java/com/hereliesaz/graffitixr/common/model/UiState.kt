@@ -350,6 +350,10 @@ data class ArUiState(
     val tripodView: Boolean = false,
     /** Guest only: the latest frame the tripod streamed; null until the first arrives. */
     val tripodFrame: Bitmap? = null,
+    /** Link hand phone setting: its camera also feeds the tripod phone (default). Off is view-only. */
+    val linkContributeEnabled: Boolean = true,
+    /** Guest only: the host used one of this phone's camera frames just now. */
+    val linkContributing: Boolean = false,
     /**
      * Transient v3 co-op geometry for a guest. Never persisted into the local project: the project
      * archive contains the host's durable assets, while these bytes/metadata describe the active

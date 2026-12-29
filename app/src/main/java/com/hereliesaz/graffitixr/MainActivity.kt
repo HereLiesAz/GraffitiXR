@@ -1,6 +1,8 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainActivity.kt
 package com.hereliesaz.graffitixr
 
+import androidx.compose.ui.layout.boundsInRoot
+import com.hereliesaz.graffitixr.ui.coop.linkViewSwipe
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import com.hereliesaz.graffitixr.common.util.StencilTones
 import android.Manifest
@@ -1210,7 +1212,19 @@ class MainActivity : AppCompatActivity() {
                 }
                 // The Tools sheet over the stage chrome (StageChromeHost).
                 var toolsOpen by rememberSaveable { mutableStateOf(false) }
-                Box(Modifier.fillMaxSize()) {
+                // Where the stencil layer bar ends, for the Link swipe to start below it.
+                var layerBarBottomPx by remember { mutableStateOf(0f) }
+                var layerBarShown by remember { mutableStateOf(false) }
+                val linkSwipeEnabled = arUiState.coopRole == CoopRole.GUEST && arUiState.linkContributeEnabled &&
+                    !showLibrary && !showSettings && !showJoinScanner && !showSaveDialog &&
+                    !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
+                Box(
+                    Modifier.fillMaxSize().linkViewSwipe(
+                        enabled = linkSwipeEnabled,
+                        topInset = { if (layerBarShown) layerBarBottomPx else 0f },
+                        onSwipe = { arViewModel.toggleTripodView() },
+                    ),
+                ) {
 
                     // The Export rail action, run now or - on API 26-28 - after the storage permission
                     // grant (see withGalleryWritePermission / galleryExportToRun).
@@ -1471,6 +1485,8 @@ class MainActivity : AppCompatActivity() {
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
                         val layerBarHeight =
                             if (showLayerBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
+
+                        androidx.compose.runtime.SideEffect { layerBarShown = showLayerBar }
 
                         if (
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
@@ -1989,7 +2005,8 @@ class MainActivity : AppCompatActivity() {
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .padding(top = 8.dp)
-                                        .onSizeChanged { layerBarHeightPx = it.height },
+                                        .onSizeChanged { layerBarHeightPx = it.height }
+                                        .onGloballyPositioned { layerBarBottomPx = it.boundsInRoot().bottom },
                                 )
                             }
 
@@ -2450,6 +2467,8 @@ class MainActivity : AppCompatActivity() {
                                     onPowerSavingChanged = { arViewModel.setPowerSaving(it) },
                                     adaptiveRateEnabled = arUiState.adaptiveRateEnabled,
                                     onAdaptiveRateEnabledChanged = { arViewModel.setAdaptiveRateEnabled(it) },
+                                    linkContributeEnabled = arUiState.linkContributeEnabled,
+                                    onLinkContributeChanged = { arViewModel.setLinkContributeEnabled(it) },
                                     sharedCameraEnabled = arUiState.sharedCameraEnabled,
                                     onSharedCameraEnabledChanged = { on ->
                                         val apply = { arViewModel.setSharedCameraAndRestart(on) { this@MainActivity.restartApp() } }
@@ -2548,6 +2567,7 @@ class MainActivity : AppCompatActivity() {
                                     CoopSpectatorBanner(
                                         peerName = (coopState as? CoopSessionState.Connected)?.peerName ?: "host",
                                         isReconnecting = coopState is CoopSessionState.Reconnecting,
+                                        contributing = arUiState.linkContributing.takeIf { arUiState.linkContributeEnabled },
                                         onLeave = { arViewModel.leaveSession() },
                                     )
                                 }
@@ -3240,7 +3260,8 @@ class MainActivity : AppCompatActivity() {
                             },
                         )
                     }
-                    if (arUiState.coopRole == CoopRole.GUEST) {
+                    // View-only Link has nothing to switch to.
+                    if (arUiState.coopRole == CoopRole.GUEST && arUiState.linkContributeEnabled) {
                         val linkViews = listOf(navStrings.linkViewOwn, navStrings.linkViewTripod)
                         azRailSubCycler(
                             id = "coop.view",
