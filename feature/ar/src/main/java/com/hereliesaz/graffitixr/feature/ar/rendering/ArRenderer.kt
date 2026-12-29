@@ -905,6 +905,45 @@ class ArRenderer(
 
     private val anchorOrchestrator = AnchorOrchestrator()
     private val poseFusion = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion()
+
+    /** The image database configured into the current session (see [installImageTarget]), or null. */
+    @Volatile
+    var imageTarget: com.hereliesaz.graffitixr.feature.ar.anchor.InstalledImageTarget? = null
+        private set
+
+    /**
+     * Configures [database] into the running session, between frames. False when the session is no
+     * longer [target]'s, the GL thread did not let go in time, or ARCore refused the configuration.
+     */
+    fun installImageTarget(
+        target: com.hereliesaz.graffitixr.feature.ar.anchor.InstalledImageTarget,
+        database: com.google.ar.core.AugmentedImageDatabase,
+    ): Boolean = withLockedSession { s ->
+        if (s !== target.session) return@withLockedSession false
+        runCatching {
+            val config = s.config
+            config.augmentedImageDatabase = database
+            s.configure(config)
+            imageTarget = target
+        }.onFailure { Timber.e(it, "Failed to configure the image database") }.isSuccess
+    } ?: false
+
+    /**
+     * The anchor pose ARCore's image tracking measures on this frame, or null: no database, one made
+     * for another Doodle, or no picture of it fully tracked.
+     */
+    private fun imageAnchorFix(activeSession: Session, captureAnchorCam: FloatArray): FloatArray? {
+        val target = imageTarget ?: return null
+        if (target.session !== activeSession || target.doodleGeneration != slamManager.getDoodleGeneration()) return null
+        val image = activeSession.getAllTrackables(com.google.ar.core.AugmentedImage::class.java)
+            .firstOrNull {
+                it.name in target.names && it.trackingState == TrackingState.TRACKING &&
+                    it.trackingMethod == com.google.ar.core.AugmentedImage.TrackingMethod.FULL_TRACKING
+            } ?: return null
+        val worldFromImage = FloatArray(16).also { image.centerPose.toMatrix(it, 0) }
+        return com.hereliesaz.graffitixr.feature.ar.anchor.ImageTargetPose
+            .correctedAnchor(worldFromImage, target.fpFromImage, captureAnchorCam)
+    }
     // Decides which correction source (hybrid KPM vs MobileGS reloc) drives poseFusion on a frame, so
     // the two never alternate frame by frame. GL thread only. See CorrectionSourceArbiter.
     private val correctionArbiter = com.hereliesaz.graffitixr.feature.ar.anchor.CorrectionSourceArbiter()
@@ -1747,6 +1786,8 @@ class ArRenderer(
     fun attachSession(session: Session?) {
         sessionLock.withLock {
             this.session = session
+            // A database is configured into one session; another has none.
+            if (imageTarget?.session !== session) imageTarget = null
             if (session != null) {
                 // Reset so the per-frame startup heartbeat fires on every (re)attach/resume, not just
                 // the first session — resume is a common spot for camera/GL init stalls.
@@ -2966,8 +3007,21 @@ class ArRenderer(
                         hybridConfidence = hybridAccepted?.confidence ?: 1f,
                     )
                 }
+            // ARCore's image tracking of the SLAM-fed target takes the reloc path's turn while it
+            // sees the picture; the sidecar's turns (HYBRID, HOLD) stay its own. Null without a database.
+            val imageFix = if (
+                fusionEnabled && anchorEstablished && isTracking && captureAnchorCam != null && !relocGated &&
+                correctionSource != com.hereliesaz.graffitixr.feature.ar.anchor.CorrectionSourceArbiter.Source.HYBRID &&
+                correctionSource != com.hereliesaz.graffitixr.feature.ar.anchor.CorrectionSourceArbiter.Source.HOLD
+            ) imageAnchorFix(activeSession, captureAnchorCam) else null
             val anchorMatrix: FloatArray = when {
                 !fusionEnabled || !anchorEstablished -> backbone
+                imageFix != null -> poseFusion.currentAnchorFromImage(
+                    backbone = backbone,
+                    corrected = imageFix,
+                    timestampNs = frame.timestamp,
+                    consumedRelocSeq = slamManager.getRelocResultInto(relocBuf)[18],
+                )
                 correctionSource == com.hereliesaz.graffitixr.feature.ar.anchor.CorrectionSourceArbiter.Source.HYBRID &&
                     hybridAccepted != null ->
                     poseFusion.currentAnchorFromHybridObservation(

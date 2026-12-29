@@ -401,8 +401,19 @@ corroboration counts and the paint grid. So the target is composed from pixels:
   pose (feedback loop, drift). Unpainted cells, hands and ladders never overwrite the base.
 - Capture-camera doodle frame only (not the standalone page frame).
 
-- [ ] Native target composer + host tests
-- [ ] Engine state, revision number, JNI export
-- [ ] ARCore Augmented Images database (original + latest), built off the GL thread; low quality keeps the old one
-- [ ] Image pose into PoseFusion as a second source; SLAM relocalizes when the image is lost
+- [x] Native target composer + host tests
+- [x] Engine state, revision number, JNI export
+- [x] ARCore Augmented Images database (original + latest), built off the GL thread; low quality keeps the old one
+- [x] Image pose into PoseFusion as a second source; SLAM relocalizes when the image is lost
 - [ ] Device measurement: time to lock, hiccup on database swap
+
+# Fix every 2026-12-28 audit finding (2026-12-29)
+
+Max 3 agents. Each works in its own worktree; merged, built and tested here before a PR.
+
+- [ ] Wave 1: editor, data, Link
+- [ ] Wave 1: security, privacy, release, docs, tests
+- [ ] Wave 2 (after image tracking lands): AR paths
+- [ ] Wave 2: teleological SLAM
+- [ ] Wave 3: artist needs and broken promises in the UI
+- [ ] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo)

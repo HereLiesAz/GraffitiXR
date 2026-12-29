@@ -8,6 +8,7 @@
 #include "DistortionHead.h"
 #include "LowLightEnhancer.h"
 #include "PassEvidence.h"
+#include "TargetComposer.h"
 #include <cmath>
 #include <limits>
 #include <mutex>
@@ -705,6 +706,22 @@ public:
         return mCorroborationConfidence.load(std::memory_order_relaxed);
     }
 
+    /**
+     * The ARCore image target (TargetComposer.h, docs/TELEOLOGICAL_SLAM.md): the capture photo
+     * flattened onto the wall plane, painted cells refreshed from trusted locks. Brings it up to date
+     * with the current Doodle, photo and placement and returns its revision, which changes whenever
+     * the pictures do; 0 when there is none (no capture photo of this Doodle, or a page-frame Doodle).
+     * Off the GL thread.
+     */
+    int imageTargetRevision();
+    /**
+     * The target as a little-endian blob; empty when there is none. int32 revision, width, height,
+     * hasLatest; int64 doodle generation; float physical width (m); float[16] column-major Doodle
+     * frame <- ARCore image frame; width*height*4 bytes RGBA of the original; the same of the latest
+     * when hasLatest is 1.
+     */
+    std::vector<uint8_t> exportImageTarget();
+
     // Collaboration methods
     std::vector<uint8_t> exportDoodle();
     /**
@@ -905,6 +922,13 @@ private:
     void tryUpdateDoodle(const cv::Mat& grayClean,
                               const std::vector<cv::KeyPoint>* preKps = nullptr,
                               const cv::Mat* preDescs = nullptr);
+    // Refreshes the image target's painted cells from [colorFrame], the frame [camFromFp] was just
+    // solved on with intrinsics [K]. Does nothing unless THAT solve passes growTrusted: a wrong lock
+    // that wrote its own picture into the target would go on confirming itself.
+    void updateImageTarget(const cv::Mat& colorFrame, const float* camFromFp, const float* K,
+                           int inliers, int matches, float spread);
+    // Rebuilds mTarget when its inputs changed. Takes mMutex inside; mTargetMutex held.
+    void syncImageTargetLocked();
     // Area progress (see PaintGrid). Runs after tryUpdateDoodle on a frame whose reloc succeeded.
     void updatePaintGrid(const cv::Mat& colorFrame);
     // Builds the grid from the registered design composite; caller holds mMutex.
@@ -1044,6 +1068,7 @@ private:
         std::vector<uint8_t> hasBase;              // 1 = capture photo, 2 = first AR sighting
         std::vector<int> baseGroup;                // cluster of bare-wall colours, -1 = none yet
         std::vector<uint8_t> painted, pending;
+        std::vector<uint8_t> seenNow;              // 1 = the last tick saw paint there
         std::vector<cv::Vec3f> paintSum;           // per design cluster: learned paint colour
         std::vector<int> paintN;
         bool baseGroupsBuilt = false;
@@ -1120,6 +1145,16 @@ private:
     void evictLeastSeenGrownLocked(size_t count);
     void cleanWallExclusionLocked(cv::Mat& descs, std::vector<cv::Point3f>& pts);
     float mCaptureIntr[4] = {0,0,0,0};
+    // Which photo mCaptureRgb is, and the first wall points of the Doodle it was given beside: the
+    // image target is built only while the stored Doodle still begins with them.
+    uint64_t mCaptureSeq = 0;
+    std::vector<cv::Point3f> mCaptureDoodleHead;
+    // The image target. mTargetMutex guards these four and is always taken BEFORE mMutex.
+    std::mutex mTargetMutex;
+    imagetarget::Composer mTarget;
+    std::vector<float> mTargetKey;
+    uint64_t mTargetDoodleGeneration = 0;
+    int mTargetRevision = 0;
     std::vector<uint8_t> mPendingGridRestore;      // applied when a grid of matching shape is built
     /**
      * Saved per-feature confirmation counts (the paint-grid blob's tail), waiting for the same design

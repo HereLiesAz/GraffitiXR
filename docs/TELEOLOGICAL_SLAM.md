@@ -401,3 +401,38 @@ position by linear least squares. It is accepted only with at least two corners,
 15 m of the guess and, with all of four or more corners in frame, agreement with a quad PnP within 0.5 m. Otherwise
 the prior stays as it was. The diagnostics line reads "compass + outline" when it fired. A corner has no descriptor:
 this proposes and validates a position, and the ratio test and PnP still decide the lock. Unproven on a device.
+
+## The ARCore image target
+
+ARCore's Augmented Images tracks a picture. The engine keeps no changing picture of its own (the map is
+3D points, descriptors, corroboration counts and the paint grid), so one is composed from pixels
+(`TargetComposer.h`, held by `MobileGS`):
+
+- **Original.** The capture photo warped onto the wall plane fitted to the Doodle's captured points, over
+  the box of those points and the design (10 % margin, cut to the photo's footprint). Its physical width
+  is known from the metric Doodle. Capture-camera Doodle frame only, and only the photo given beside the
+  stored Doodle.
+- **Latest.** The original with painted cells replaced by live pixels. Written only from a relock that
+  passes `growTrusted` itself, warped by that solve's PnP pose, never by a pose from ARCore's image
+  tracking. A cell is taken only while the paint grid holds it painted, this frame's passes saw paint in
+  it, it lies wholly in view, and two sightings at least 1 s apart agree (a moving hand does not). Exposure
+  is matched over the unpainted wall. A cell that stops reading painted goes back to the photo.
+  **Limit:** something that stays still over the wall and that the grid reads as paint (a leaning ladder,
+  a flat patch of another colour) is copied until the grid reads the cell unpainted again. The original
+  stays in the database beside it.
+- **Database.** `ImageTargetFeeder` (`feature/ar/.../anchor/ImageTarget.kt`) polls the revision every 2 s
+  while an anchor is established, builds a database holding the original and, when it differs, the latest
+  off the GL thread, and configures it into the running session between frames. A standing database is
+  rebuilt at most every 15 s. If ARCore rejects either picture for too few features, a standing database
+  stays. Pictures are added under the renderer's session lock. When only the design moves, refreshed wall
+  pixels are carried to the new rectangle.
+- **Pose.** `AugmentedImage.centerPose` is at the picture's centre with the picture in its local X-Z plane
+  (+X right, +Z down, +Y out of the wall). `fpFromImage` maps that frame into the Doodle frame, so the
+  anchor is `centerPose · inverse(fpFromImage) · captureAnchorCam`. Only `FULL_TRACKING` counts.
+- **Fusion.** `PoseFusion.currentAnchorFromImage` takes the reloc path's turn while a picture is tracked
+  (the sidecar's turns stay its own): fixes 200 ms apart, eased in at `BASE_ALPHA`, a diverged one only
+  after three agree. The image pose writes nothing into native. When the picture is lost, relocalization
+  drives as before; with no database nothing changes.
+
+Unmeasured on a device: the time to lock, the cost of a database swap, and every threshold above.
+

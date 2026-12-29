@@ -1545,6 +1545,41 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetArtworkDoodle(
     }
 }
 
+// The ARCore image target (MobileGS::imageTargetRevision / exportImageTarget).
+JNIEXPORT jint JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetImageTargetRevision(JNIEnv* env, jobject thiz) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return 0;
+    try {
+        return (jint)gSlamEngine->imageTargetRevision();
+    } catch (const std::exception& e) {
+        LOGE("nativeGetImageTargetRevision: exception: %s", e.what());
+    } catch (...) {
+        LOGE("nativeGetImageTargetRevision: unknown exception");
+    }
+    return 0;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeExportImageTarget(JNIEnv* env, jobject thiz) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return nullptr;
+    std::vector<uint8_t> blob;
+    try {
+        blob = gSlamEngine->exportImageTarget();
+    } catch (const std::exception& e) {
+        LOGE("nativeExportImageTarget: exception: %s", e.what());
+        return nullptr;
+    } catch (...) {
+        return nullptr;
+    }
+    if (blob.empty()) return nullptr;
+    jbyteArray out = env->NewByteArray((jsize)blob.size());
+    if (!out) return nullptr;
+    env->SetByteArrayRegion(out, 0, (jsize)blob.size(), reinterpret_cast<const jbyte*>(blob.data()));
+    return out;
+}
+
 // Area progress: the capture photo supplies bare-wall colours (MobileGS::PaintGrid).
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetCaptureImage(

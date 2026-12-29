@@ -1954,6 +1954,7 @@ class ArViewModel @Inject constructor(
     private val lastSavedWallRows = AtomicInteger(0)
     @Volatile private var lastSavedProgress = 0f
     private var autoSaveJob: kotlinx.coroutines.Job? = null
+    private var imageTargetJob: kotlinx.coroutines.Job? = null
     private var loadedProjectId: String? = null
 
     // Whose state native MobileGS holds. `loadedProjectId` flips on emission, but native keeps the
@@ -4014,11 +4015,13 @@ class ArViewModel @Inject constructor(
                     SharedCameraHost.of(s)?.onResumed()
                     isSessionResumed = true
                     startAutoSave()
+                    startImageTargetFeed()
                 }
                 is SessionLifecycleOutcome.Applied -> {
                     SharedCameraHost.of(s)?.onResumed()
                     isSessionResumed = true
                     startAutoSave()
+                    startImageTargetFeed()
                 }
                 is SessionLifecycleOutcome.LockTimeout -> {
                     Timber.e(
@@ -5261,7 +5264,35 @@ class ArViewModel @Inject constructor(
         }
     }
 
+    /**
+     * While the session runs, keeps ARCore's image database matching the target native holds. Under
+     * [sessionMutex], so the session cannot be closed while a database is built on it.
+     */
+    private fun startImageTargetFeed() {
+        imageTargetJob?.cancel()
+        val feeder = com.hereliesaz.graffitixr.feature.ar.anchor.ImageTargetFeeder(slamManager)
+        // Not the injected dispatcher: a test's virtual clock would run this poll for ever.
+        imageTargetJob = viewModelScope.launch(Dispatchers.Default) {
+            while (isActive) {
+                kotlinx.coroutines.delay(com.hereliesaz.graffitixr.feature.ar.anchor.ImageTargetFeeder.POLL_MS)
+                sessionMutex.withLock {
+                    val s = session ?: return@withLock
+                    val r = renderer ?: return@withLock
+                    if (isDestroying || !r.fusionEnabled || !_uiState.value.isAnchorEstablished) return@withLock
+                    try {
+                        feeder.tick(s, r, android.os.SystemClock.elapsedRealtime())
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Timber.e(e, "Image target update failed")
+                    }
+                }
+            }
+        }
+    }
+
     private fun stopAutoSave() {
+        imageTargetJob?.cancel()
+        imageTargetJob = null
         autoSaveJob?.cancel()
         autoSaveJob = null
     }

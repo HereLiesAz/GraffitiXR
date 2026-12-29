@@ -1009,6 +1009,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     bool hasWallNormal = false;
     cv::Vec3d wallNormal;
     uint64_t solveDoodleGeneration = 0;
+    bool publishedThisPass = false;   // for updateImageTarget: the latched pose is of THIS frame
     const bool hasAttitude = relocAttitude != nullptr;
     cv::Matx33d earthFromCam = cv::Matx33d::eye();
     if (hasAttitude) for (int i = 0; i < 9; ++i) earthFromCam.val[i] = relocAttitude[i];
@@ -1779,6 +1780,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         // code, and must not be overwritten by this solve's.
                         mLastRelocReject.store(kRelocOk, std::memory_order_relaxed);
                         published = true;
+                        publishedThisPass = true;
                     }
                 }
                 if (!published) {
@@ -1861,6 +1863,23 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     const auto matchStart = std::chrono::steady_clock::now();
     tryUpdateDoodle(gray, &baseKps, &baseDescs);
     updatePaintGrid(frame);
+    if (publishedThisPass) {
+        // The published solve's own pose, camera and evidence, read together.
+        float pose[16], K[4], spread;
+        int inliers, matches;
+        uint64_t generation;
+        {
+            std::lock_guard<std::mutex> lock(mMutex);
+            memcpy(pose, mPnpCamFromFpWorld, sizeof(pose));
+            memcpy(K, mPnpIntrinsics, sizeof(K));
+            spread = mPnpInlierSpread;
+            inliers = mPnpInlierCount.load(std::memory_order_relaxed);
+            matches = mPnpMatchCount.load(std::memory_order_relaxed);
+            generation = mDoodleGeneration;
+        }
+        // A Doodle replaced since the publish leaves a pose that is not of the stored wall.
+        if (generation == solveDoodleGeneration) updateImageTarget(frame, pose, K, inliers, matches, spread);
+    }
     gRelocPerf.matchUs.fetch_add(std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - matchStart).count(), std::memory_order_relaxed);
     gRelocPerf.gate.store(mCorrobGate.load(std::memory_order_relaxed), std::memory_order_relaxed);
@@ -4549,6 +4568,9 @@ void MobileGS::setCaptureImage(const cv::Mat& img, const float* intr4) {
     std::lock_guard<std::mutex> lock(mMutex);
     mCaptureRgb = rgb;
     memcpy(mCaptureIntr, k, 4 * sizeof(float));
+    ++mCaptureSeq;
+    mCaptureDoodleHead.assign(mWallKeypoints3D.begin(),
+                              mWallKeypoints3D.begin() + (long)std::min<size_t>(8, mWallKeypoints3D.size()));
     registerCleanWallLocked();   // a clean-wall photo given first was waiting for this
     // Bare-wall colours already latched stay: they are design-relative, and a photo taken later in
     // the job (a re-capture mid-mural) shows paint where the earlier one showed bare wall. The new
@@ -4698,6 +4720,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
     std::lock_guard<std::mutex> lock(mMutex);
     PaintGrid& g = mGrid;
     const int n = g.cols * g.rows;
+    g.seenNow.assign((size_t)n, 0);
     if (n == 0 || !mHasDesignPlacement || !(mDesignHalfW > 0) || !(mDesignHalfH > 0)) return;
     // The camera the current PnP pose was solved with (the live frame's) -- the same pairing every
     // other consumer of mPnpCamFromFpWorld uses. Zero when that solve had no real intrinsics.
@@ -5024,6 +5047,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         bool anyVote = false;
         for (int pidx = 0; pidx < passes::kPassCount; ++pidx) if (votes[pidx] != passes::kNoData) { anyVote = true; break; }
         if (passes::combineVotes(votes, passes::kPassCount)) {
+            g.seenNow[i] = 1;
             g.gone[i] = 0;
             if (++g.pending[i] >= kGridConfirm && !g.painted[i]) {
                 g.painted[i] = 1;
@@ -5050,6 +5074,121 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         total += g.weight[i]; if (g.painted[i]) done += g.weight[i];
     }
     if (total > 0) mPaintingProgress.store(done / total, std::memory_order_relaxed);
+}
+
+void MobileGS::syncImageTargetLocked() {
+    std::vector<float> key;
+    std::vector<cv::Point3f> doodle, design;
+    cv::Mat photo;
+    float K[4];
+    uint64_t generation = 0;
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        generation = mDoodleGeneration;
+        const size_t base = std::min(mDoodleBaseCount, mWallKeypoints3D.size());
+        const bool samePhoto = !mCaptureRgb.empty() && !mCaptureDoodleHead.empty() &&
+            mCaptureDoodleHead.size() <= base &&
+            std::equal(mCaptureDoodleHead.begin(), mCaptureDoodleHead.end(), mWallKeypoints3D.begin());
+        if (samePhoto) {
+            doodle.assign(mWallKeypoints3D.begin(), mWallKeypoints3D.begin() + (long)base);
+            photo = mCaptureRgb;   // replaced, never written in place
+            memcpy(K, mCaptureIntr, sizeof(K));
+            key = {(float)generation, (float)mCaptureSeq, (float)mGrid.cols, (float)mGrid.rows};
+            if (mHasDesignPlacement && mDesignHalfW > 0 && mDesignHalfH > 0) {
+                key.insert(key.end(), mDesignFpFromDesign, mDesignFpFromDesign + 16);
+                key.push_back(mDesignHalfW); key.push_back(mDesignHalfH);
+                const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
+                for (int i = 0; i < 4; ++i) {
+                    const glm::vec4 p = fpFromDesign * glm::vec4((i & 1) ? mDesignHalfW : -mDesignHalfW,
+                                                                 (i & 2) ? mDesignHalfH : -mDesignHalfH, 0.f, 1.f);
+                    design.emplace_back(p.x, p.y, p.z);
+                }
+            }
+        }
+    }
+    if (key == mTargetKey) return;
+    // Same Doodle and same photo (key[0], key[1]): the wall did not change, only where the design lies.
+    const bool samePicture = key.size() >= 2 && mTargetKey.size() >= 2 && key[0] == mTargetKey[0] && key[1] == mTargetKey[1];
+    mTargetKey = key;
+    if (!samePicture) mTarget.reset();
+    mTargetDoodleGeneration = generation;
+    ++mTargetRevision;
+    // Capture-camera frame only: a centred page frame has no camera the photo was taken from.
+    if (!key.empty() && doodleFrameIsCaptureCamera(doodle))
+        mTarget.build(imagetarget::plan(doodle, design, photo.size(), K), photo, K, samePicture);
+    else
+        mTarget.reset();
+}
+
+void MobileGS::updateImageTarget(const cv::Mat& colorFrame, const float* camFromFp, const float* K,
+                                 int inliers, int matches, float spread) {
+    if (!(K[0] > 0) || !(K[1] > 0) || !growTrusted(inliers, matches, spread)) return;
+    std::lock_guard<std::mutex> targetLock(mTargetMutex);
+    syncImageTargetLocked();
+    if (!mTarget.ready()) return;
+    std::vector<imagetarget::Cell> cells;
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        const PaintGrid& g = mGrid;
+        const int n = g.cols * g.rows;
+        if (mDoodleGeneration != mTargetDoodleGeneration || n == 0 || !mHasDesignPlacement ||
+            (int)g.seenNow.size() != n || (int)g.painted.size() != n) return;
+        const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
+        cells.resize((size_t)n);
+        for (int i = 0; i < n; ++i) {
+            imagetarget::Cell& cell = cells[(size_t)i];
+            cell.painted = g.painted[(size_t)i] != 0;
+            cell.seen = g.seenNow[(size_t)i] != 0;
+            const int c = i % g.cols, r = i / g.cols;
+            const int order[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+            for (const auto& o : order) {
+                const glm::vec4 p = fpFromDesign * glm::vec4(
+                    mDesignHalfW * (2.0f * (c + o[0]) / g.cols - 1.0f),
+                    mDesignHalfH * (1.0f - 2.0f * (r + o[1]) / g.rows), 0.f, 1.f);
+                cell.quad.push_back(mTarget.geometry().pixelOf(cv::Vec3d(p.x, p.y, p.z)));
+            }
+        }
+    }
+    const long long nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (mTarget.update(colorFrame, camFromFp, K, cells, nowMs)) ++mTargetRevision;
+}
+
+int MobileGS::imageTargetRevision() {
+    std::lock_guard<std::mutex> targetLock(mTargetMutex);
+    syncImageTargetLocked();
+    return mTarget.ready() ? mTargetRevision : 0;
+}
+
+std::vector<uint8_t> MobileGS::exportImageTarget() {
+    std::lock_guard<std::mutex> targetLock(mTargetMutex);
+    syncImageTargetLocked();
+    std::vector<uint8_t> out;
+    if (!mTarget.ready()) return out;
+    const imagetarget::Geometry& g = mTarget.geometry();
+    const int32_t head[4] = {mTargetRevision, g.width, g.height, mTarget.hasLatest() ? 1 : 0};
+    const int64_t generation = (int64_t)mTargetDoodleGeneration;
+    const float width = g.widthMeters();
+    float fpFromImage[16];
+    g.fpFromImage(fpFromImage);
+    auto put = [&out](const void* p, size_t n) {
+        const uint8_t* b = static_cast<const uint8_t*>(p);
+        out.insert(out.end(), b, b + n);
+    };
+    auto putImage = [&](const cv::Mat& rgb) {
+        cv::Mat rgba;
+        cv::cvtColor(rgb, rgba, cv::COLOR_RGB2RGBA);
+        put(rgba.data, rgba.total() * rgba.elemSize());
+    };
+    out.reserve(sizeof(head) + sizeof(generation) + sizeof(width) + sizeof(fpFromImage) +
+                (size_t)g.width * g.height * 4 * (head[3] ? 2 : 1));
+    put(head, sizeof(head));
+    put(&generation, sizeof(generation));
+    put(&width, sizeof(width));
+    put(fpFromImage, sizeof(fpFromImage));
+    putImage(mTarget.original());
+    if (head[3]) putImage(mTarget.latest());
+    return out;
 }
 
 bool MobileGS::getPassStats(int pass, long out5[5]) const {

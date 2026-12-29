@@ -142,6 +142,19 @@ struct MobileGSTestPeer {
         std::lock_guard<std::mutex> lock(g.mMutex);
         return (int)std::count(g.mGrid.painted.begin(), g.mGrid.painted.end(), 1);
     }
+    static void setImageTargetSettleMs(MobileGS& g, long long ms) { g.mTarget.settleMs = ms; }
+    static void updateImageTarget(MobileGS& g, const cv::Mat& frame, const float* camFromFp, const float* K,
+                                  int inliers, int matches, float spread) {
+        g.updateImageTarget(frame, camFromFp, K, inliers, matches, spread);
+    }
+    // The paint grid's verdict on one design cell, as updatePaintGrid leaves it.
+    static int gridCells(MobileGS& g) { std::lock_guard<std::mutex> l(g.mMutex); return g.mGrid.cols * g.mGrid.rows; }
+    static void markCells(MobileGS& g, bool painted, bool seen) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        const size_t n = (size_t)(g.mGrid.cols * g.mGrid.rows);
+        g.mGrid.painted.assign(n, painted ? 1 : 0);
+        g.mGrid.seenNow.assign(n, seen ? 1 : 0);
+    }
     static void setFeatureProgress(MobileGS& g, float v) { g.mFeatureProgress.store(v); }
     static std::vector<cv::Point2f> targetPoints(MobileGS& g, int filter) {
         std::lock_guard<std::mutex> lock(g.mMutex);

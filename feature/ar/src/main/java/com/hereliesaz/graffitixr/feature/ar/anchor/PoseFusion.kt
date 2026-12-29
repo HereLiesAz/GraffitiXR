@@ -59,6 +59,12 @@ class PoseFusion {
     private val hybrid = HybridAnchorFusion()
     private var hybridInSync = true
 
+    // The ARCore image source (currentAnchorFromImage): when a fix was last taken, and the diverged one
+    // waiting for agreement. Its own, so the reloc path's pending fix and this one cannot reset each other.
+    private var lastImageNs = Long.MIN_VALUE
+    private var pendingImage: FloatArray? = null
+    private var imageAgree = 0
+
     /** A copy of the standing anchor-local correction, null before the first trusted fix. */
     fun correctionCopy(): FloatArray? = correction?.copyOf()
 
@@ -79,6 +85,7 @@ class PoseFusion {
     /** Re-arm the cold (hard) snap — call on session resume / tracking loss so the next relock is instant. */
     fun markRelocalizing() {
         coldStart = true
+        pendingImage = null
         hybrid.markRelocalizing()
     }
 
@@ -107,6 +114,8 @@ class PoseFusion {
         divergentAgree = 0
         lastSeq = consumedRelocSeq
         lastHybridTimestampNs = Long.MIN_VALUE
+        lastImageNs = Long.MIN_VALUE
+        pendingImage = null
         lastState = FusionState.WAITING_FOR_LOCK
         lastAlpha = -1f
         lastInlierRatio = -1f
@@ -182,6 +191,11 @@ class PoseFusion {
         const val MIN_SNAP_SPREAD = 0.04f
         /** Consecutive agreeing fixes needed before a diverged, not-high-confidence fix is believed. */
         const val DIVERGED_AGREEMENT = 3
+
+        /** ARCore tracks a picture every frame; fixes are taken no closer together than this. */
+        const val IMAGE_FIX_INTERVAL_NS = 200_000_000L
+        /** A pending diverged image fix older than this no longer counts towards agreement. */
+        const val IMAGE_AGREEMENT_WINDOW_NS = 1_000_000_000L
 
         private fun identity() = floatArrayOf(1f,0f,0f,0f, 0f,1f,0f,0f, 0f,0f,1f,0f, 0f,0f,0f,1f)
 
@@ -380,6 +394,53 @@ class PoseFusion {
         }
         lastSeq = seq
         // fused = backbone ∘ L, re-applied every frame (identity until the first trusted snap).
+        return RigidMath.multiply(backbone, correction ?: identity())
+    }
+
+    /**
+     * The second source: an anchor pose measured by ARCore's image tracking of the SLAM-fed target
+     * (`ImageTargetPose.correctedAnchor`), in the current world frame. A fix that agrees with what is
+     * drawn is eased in at [BASE_ALPHA]; one that does not must be repeated by [DIVERGED_AGREEMENT]
+     * spaced fixes before it moves the overlay, then applies whole. It never touches the native map.
+     *
+     * @param consumedRelocSeq `reloc[18]` now: results published while the image drives are taken
+     *   as seen, so an old one is not applied when the image is lost.
+     */
+    fun currentAnchorFromImage(
+        backbone: FloatArray,
+        corrected: FloatArray,
+        timestampNs: Long,
+        consumedRelocSeq: Float,
+    ): FloatArray {
+        lastSeq = consumedRelocSeq
+        val since = if (lastImageNs == Long.MIN_VALUE) Long.MAX_VALUE else timestampNs - lastImageNs
+        if (since in 0 until IMAGE_FIX_INTERVAL_NS) {
+            return RigidMath.multiply(backbone, correction ?: identity())
+        }
+        lastImageNs = timestampNs
+        if (since !in 0..IMAGE_AGREEMENT_WINDOW_NS) pendingImage = null
+        val applied = RigidMath.multiply(backbone, correction ?: identity())
+        val newLocal = RigidMath.multiply(RigidMath.rigidInverse(backbone), corrected)
+        if (diverged(applied, corrected)) {
+            val pending = pendingImage
+            if (pending != null && !diverged(pending, corrected)) imageAgree++
+            else { pendingImage = corrected.copyOf(); imageAgree = 1 }
+            if (imageAgree < DIVERGED_AGREEMENT) {
+                lastState = FusionState.RELOCK_REFUSED
+                return applied
+            }
+            correction = newLocal
+            lastState = FusionState.COLD_SNAP
+            lastAlpha = -1f
+        } else {
+            correction = blend(correction ?: identity(), newLocal, BASE_ALPHA)
+            lastState = FusionState.BLENDING
+            lastAlpha = BASE_ALPHA
+        }
+        pendingImage = null
+        coldStart = false
+        hybridInSync = false
+        snapsAccepted++
         return RigidMath.multiply(backbone, correction ?: identity())
     }
 
