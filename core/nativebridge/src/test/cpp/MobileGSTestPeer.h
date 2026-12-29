@@ -110,6 +110,7 @@ struct MobileGSTestPeer {
         std::lock_guard<std::mutex> lock(g.mMutex);
         return g.mMapObs;
     }
+    static void setSelfGrow(MobileGS& g, bool on) { g.mSelfGrowEnabled.store(on); }
     static void setPnpSpread(MobileGS& g, float v) {
         std::lock_guard<std::mutex> lock(g.mMutex);
         g.mPnpInlierSpread = v;

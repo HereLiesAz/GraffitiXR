@@ -4715,20 +4715,204 @@ void MobileGS::clearCleanWallImage() {
     std::fill(mGrid.hasBaseClean.begin(), mGrid.hasBaseClean.end(), 0);
 }
 
-void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
-    if (colorFrame.empty() || mLastRelocReject.load(std::memory_order_relaxed) != kRelocOk) return;
+namespace {
+// A guest's pose is used only above these: more inliers than any other gate here asks for, a tighter
+// reprojection than the live solve, and one more consecutive sighting than the live view needs.
+constexpr int   kGuestMinInliers = 20;
+constexpr float kGuestReprojPx = 4.0f;
+constexpr int   kGuestConfirm = 3;
+}
+
+bool MobileGS::observeGuestFrame(const cv::Mat& frame, const float* intr4) {
+    if (frame.empty() || !intr4 || !(intr4[0] > 0) || !(intr4[1] > 0)) return false;
+    cv::Mat wallDescs, paintDescs, artDescs, bareDescs;
+    std::vector<cv::Point3f> wallPts, paintPts, barePts;
+    std::vector<cv::Point2f> artPts2d;
+    int artImgW = 0, artImgH = 0;
+    bool havePlacement = false;
+    float fpFromDesign[16], halfW = 0.0f, halfH = 0.0f;
+    GuestView view;
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        if (mWallDescriptors.empty() || mWallKeypoints3D.size() != (size_t)mWallDescriptors.rows) return false;
+        wallDescs = mWallDescriptors.clone();
+        wallPts = mWallKeypoints3D;
+        paintDescs = mPaintDescriptors.clone();
+        paintPts = mPaintPoints3D;
+        artDescs = mArtworkDescriptors;
+        artPts2d = mArtworkKeypoints2D;
+        artImgW = mArtworkImageW;
+        artImgH = mArtworkImageH;
+        cleanWallExclusionLocked(bareDescs, barePts);
+        havePlacement = mHasDesignPlacement;
+        memcpy(fpFromDesign, mDesignFpFromDesign, 16 * sizeof(float));
+        halfW = mDesignHalfW;
+        halfH = mDesignHalfH;
+        view.doodleGeneration = mDoodleGeneration;
+        view.artworkGeneration = mArtworkGeneration;
+    }
+    // The paint marks are part of the reference set, as they are for the live relocalizer.
+    if (!paintDescs.empty() && paintDescs.type() == wallDescs.type() && paintDescs.cols == wallDescs.cols &&
+        paintPts.size() == (size_t)paintDescs.rows) {
+        wallDescs.push_back(paintDescs);
+        wallPts.insert(wallPts.end(), paintPts.begin(), paintPts.end());
+    }
+
+    cv::Mat rgb;
+    if (frame.channels() == 4) cv::cvtColor(frame, rgb, cv::COLOR_RGBA2RGB);
+    else if (frame.channels() == 3) rgb = frame;
+    else return false;
+    cv::Mat gray;
+    cv::cvtColor(rgb, gray, cv::COLOR_RGB2GRAY);
+    normalizeForFeatures(gray);
+    std::vector<cv::KeyPoint> kps; cv::Mat descs;
+    bool sp = mSuperPoint.isLoaded() && wallDescs.type() == CV_32F;
+    if (sp && !mSuperPoint.detect(gray, kps, descs)) sp = false;
+    // Its own detector: the reloc thread is using mFeatureDetector.
+    if (!sp) cv::ORB::create(1500)->detectAndCompute(gray, cv::noArray(), kps, descs);
+    if (descs.rows < kGuestMinInliers || descs.type() != wallDescs.type() || descs.cols != wallDescs.cols) return false;
+
+    cv::BFMatcher matcher(descs.type() == CV_32F ? cv::NORM_L2 : cv::NORM_HAMMING);
+    std::vector<std::vector<cv::DMatch>> knn;
+    matcher.knnMatch(descs, wallDescs, knn, 2);
+    std::vector<int> best(wallPts.size(), -1);
+    std::vector<float> bestDist(wallPts.size(), 0.0f);
+    const float ratio = relocLoweRatioFor(descs);
+    for (const auto& m : knn) {
+        if (m.size() < 2 || !(m[0].distance < ratio * m[1].distance)) continue;
+        const size_t w = (size_t)m[0].trainIdx;
+        if (w >= best.size() || (best[w] >= 0 && bestDist[w] <= m[0].distance)) continue;
+        best[w] = m[0].queryIdx; bestDist[w] = m[0].distance;
+    }
+    std::vector<cv::Point3f> obj; std::vector<cv::Point2f> img;
+    for (size_t w = 0; w < best.size(); ++w)
+        if (best[w] >= 0) { obj.push_back(wallPts[w]); img.push_back(kps[(size_t)best[w]].pt); }
+    if ((int)obj.size() < kGuestMinInliers) return false;
+    const double K[9] = {intr4[0], 0, intr4[2], 0, intr4[1], intr4[3], 0, 0, 1};
+    const cv::Mat Km(3, 3, CV_64F, const_cast<double*>(K));
+    cv::Mat rvec, tvec;
+    std::vector<int> inliers;
+    if (!cv::solvePnPRansac(obj, img, Km, cv::Mat(), rvec, tvec, false, kPnpRansacIterations, kGuestReprojPx,
+                            kPnpRansacConfidence, inliers)) return false;
+    if ((int)inliers.size() < kGuestMinInliers || inliers.size() * 2 < obj.size()) return false;
+    cv::Mat R;
+    cv::Rodrigues(rvec, R);
+    std::vector<cv::Point2f> inImg, reproj;
+    std::vector<cv::Point3f> inObj;
+    for (int i : inliers) { inObj.push_back(obj[(size_t)i]); inImg.push_back(img[(size_t)i]); }
+    for (const auto& p : inObj) {
+        const double z = R.at<double>(2, 0) * p.x + R.at<double>(2, 1) * p.y + R.at<double>(2, 2) * p.z + tvec.at<double>(2);
+        if (!(z > 1e-4)) return false;
+    }
+    if (!growTrusted((int)inliers.size(), (int)obj.size(),
+                     inlierSpreadOf(inImg, (float)gray.cols, (float)gray.rows))) return false;
+    cv::projectPoints(inObj, rvec, tvec, Km, cv::Mat(), reproj);
+    float reprojPx = 0.0f;
+    for (size_t i = 0; i < inImg.size(); ++i) reprojPx += (float)cv::norm(inImg[i] - reproj[i]);
+    reprojPx /= (float)inImg.size();
+
+    glm::mat4 pose(1.0f);   // column-major camera_from_doodle
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) pose[j][i] = (float)R.at<double>(i, j);
+        pose[3][i] = (float)tvec.at<double>(i);
+    }
+    memcpy(view.camFromFp, glm::value_ptr(pose), 16 * sizeof(float));
+    for (int i = 0; i < 4; ++i) view.K[i] = intr4[i];
+
+    // Mark recognition: the design's features, looked for where this pose says they are (the same gated
+    // match, baseline margin and bare-wall exclusion as the live view's).
+    GatedMatch art;
+    const bool canMatch = havePlacement && !artDescs.empty() && (int)artPts2d.size() == artDescs.rows &&
+        artImgW > 0 && artImgH > 0 && artDescs.type() == descs.type() && artDescs.cols == descs.cols &&
+        halfW > 0 && halfH > 0;
+    if (canMatch) {
+        const glm::mat4 camFromDesign = pose * glm::make_mat4(fpFromDesign);
+        const float wallDist = camFromDesign[3][2];
+        const float focal = 0.5f * (intr4[0] + intr4[1]);
+        const float radiusPx = searchradius::pixels(searchradius::kRho, halfW, halfH, wallDist, focal,
+                                                    searchradius::kNotMeasured, reprojPx);
+        KeypointGrid grid;
+        grid.build(kps, radiusPx);
+        WallExclusion wallList;
+        const bool haveBare = bareDescs.rows > 0 && bareDescs.type() == descs.type() &&
+            bareDescs.cols == descs.cols && (int)barePts.size() == bareDescs.rows;
+        if (haveBare) {
+            wallList.descs = bareDescs;
+            for (int r = 0; r < bareDescs.rows; ++r) {
+                const glm::vec4 pc = pose * glm::vec4(barePts[(size_t)r].x, barePts[(size_t)r].y, barePts[(size_t)r].z, 1.0f);
+                if (!(pc.z > 1e-4f)) continue;
+                const float u = intr4[0] * pc.x / pc.z + intr4[2], v = intr4[1] * pc.y / pc.z + intr4[3];
+                if (!std::isfinite(u) || !std::isfinite(v) || u < 0 || v < 0 || u > (float)gray.cols || v > (float)gray.rows) continue;
+                wallList.uv.emplace_back(u, v);
+                wallList.row.push_back(r);
+            }
+        }
+        const float radiusM = radiusPx * std::max(wallDist, 0.05f) / focal;
+        gatedMatchWithBaseline(artDescs, artPts2d, artImgW, artImgH, kps, descs, grid, camFromDesign,
+                               halfW, halfH, intr4[0], intr4[1], intr4[2], intr4[3], radiusPx,
+                               (float)gray.cols, (float)gray.rows, kCorrobLoweRatio,
+                               std::max(0.3f * halfW, 3.0f * radiusM), std::max(0.3f * halfH, 3.0f * radiusM),
+                               art, nullptr, haveBare ? &wallList : nullptr);
+        view.featureHit = art.hit;
+        std::lock_guard<std::mutex> lock(mMutex);
+        if (mDoodleGeneration != view.doodleGeneration || mArtworkGeneration != view.artworkGeneration) return false;
+        const size_t rows = (size_t)artDescs.rows;
+        if (mGuestCorrobGeneration != mArtworkGeneration || mGuestCorrob.size() != rows) {
+            mGuestCorrob.assign(rows, 0);
+            mGuestCorrobGeneration = mArtworkGeneration;
+        }
+        if (mArtworkPromoted.size() != rows) mArtworkPromoted.assign(rows, 0);
+        // Promotion answers to the self-grow switch, like the live view's (the trust gate passed above).
+        const bool canPromote = mSelfGrowEnabled.load(std::memory_order_relaxed) && (mPaintDescriptors.empty() ||
+            (mPaintDescriptors.type() == descs.type() && mPaintDescriptors.cols == descs.cols));
+        const glm::mat4 fpFromDesignM = glm::make_mat4(fpFromDesign);
+        for (size_t a = 0; a < rows; ++a) {
+            uint8_t& c = mGuestCorrob[a];
+            if (art.hit[a]) { if (c < kGuestConfirm) ++c; }
+            else if (art.observed[a]) c = 0;
+            if (c < kGuestConfirm || !art.hit[a] || mArtworkPromoted[a] || !canPromote ||
+                mPaintPoints3D.size() >= kMaxPaintMarks) continue;
+            const cv::Point2f& ap = artPts2d[a];
+            const float lx = halfW * (2.0f * ap.x / (float)artImgW - 1.0f);
+            const float ly = halfH * (1.0f - 2.0f * ap.y / (float)artImgH);
+            const glm::vec4 X = fpFromDesignM * glm::vec4(lx, ly, 0.0f, 1.0f);
+            const bool dup = std::any_of(mPaintPoints3D.begin(), mPaintPoints3D.end(), [&](const cv::Point3f& q) {
+                return std::abs(q.x - X.x) < 0.005f && std::abs(q.y - X.y) < 0.005f && std::abs(q.z - X.z) < 0.005f;
+            });
+            const int q = art.hitQuery[a];
+            if (!dup && q >= 0 && q < descs.rows && std::isfinite(X.x) && std::isfinite(X.y) && std::isfinite(X.z)) {
+                mPaintPoints3D.emplace_back(X.x, X.y, X.z);
+                mPaintDescriptors.push_back(descs.row(q));
+            }
+            mArtworkPromoted[a] = 1;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        if (mDoodleGeneration != view.doodleGeneration) return false;
+    }
+    updatePaintGrid(rgb, &view);
+    return true;
+}
+
+void MobileGS::updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest) {
+    if (colorFrame.empty() || (!guest && mLastRelocReject.load(std::memory_order_relaxed) != kRelocOk)) return;
     std::lock_guard<std::mutex> lock(mMutex);
+    if (guest && (guest->doodleGeneration != mDoodleGeneration || guest->artworkGeneration != mArtworkGeneration)) return;
     PaintGrid& g = mGrid;
     const int n = g.cols * g.rows;
-    g.seenNow.assign((size_t)n, 0);
+    if (!guest) g.seenNow.assign((size_t)n, 0);
+    if ((int)g.guestLatched.size() != n) {
+        g.guestPending.assign((size_t)n, 0); g.guestLatched.assign((size_t)n, 0); g.guestDisputed.assign((size_t)n, 0);
+    }
     if (n == 0 || !mHasDesignPlacement || !(mDesignHalfW > 0) || !(mDesignHalfH > 0)) return;
     // The camera the current PnP pose was solved with (the live frame's) -- the same pairing every
     // other consumer of mPnpCamFromFpWorld uses. Zero when that solve had no real intrinsics.
     float K[4];
-    memcpy(K, mPnpIntrinsics, sizeof(K));
+    memcpy(K, guest ? guest->K : mPnpIntrinsics, sizeof(K));
     if (!(K[0] > 0) || !(K[1] > 0)) return;
     const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
-    const glm::mat4 camFromDesign = glm::make_mat4(mPnpCamFromFpWorld) * fpFromDesign;
+    const glm::mat4 camFromDesign = glm::make_mat4(guest ? guest->camFromFp : mPnpCamFromFpWorld) * fpFromDesign;
 
     // Sample points live on an EXTENDED grid: the design's cells plus a one-cell ring around it.
     // Ring cells and transparent design cells are bare wall that is never painted — the steadiest
@@ -4870,7 +5054,8 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
     // 3. AR fallback: a point the capture photo never covered takes its first unpainted sighting.
     for (size_t j = 0; j < vis.size(); ++j) {
         const int e = vis[j]; const int d = designIdx(e);
-        if (!g.hasBase[e] && !(d >= 0 && g.painted[d])) {
+        // Never from a guest: another camera's colours must not become the bare-wall baseline.
+        if (!guest && !g.hasBase[e] && !(d >= 0 && g.painted[d])) {
             g.base[e] = cur[j]; g.hasBase[e] = 2; g.baseGroupsBuilt = false;
         }
     }
@@ -4905,6 +5090,8 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
             if (p != e && g.baseGroup[p] == g.baseGroup[e] && !isDesign(p)) peers.push_back(cur[q]);
         }
         cv::Vec3f ref = g.base[e];
+        // A guest's camera renders colour its own way, so it is compared only with bare wall it can see now.
+        if (guest && peers.empty()) continue;
         if (!peers.empty()) {
             for (int ch = 0; ch < 3; ++ch) {
                 std::vector<float> v; for (auto& c : peers) v.push_back(c[ch]);
@@ -4956,7 +5143,9 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
     // hand over one cell reads as paint there for as long as it stays, and stops counting when it goes.
     std::vector<float> lumaVis(vis.size(), -1.0f);
     float wallNow = -1.0f, gain = -1.0f;   // the wall's level now; now over the photo's, for lighting
-    if (g.hasPaper) {
+    // No fill pass for a guest: it reads anything dark in front of the wall (a hand, a can) as paint,
+    // and a close view is exactly where those are.
+    if (g.hasPaper && !guest) {
         std::vector<float> paperLuma, ringLuma, paperBase;
         for (size_t j = 0; j < vis.size(); ++j) {
             const int e = vis[j];
@@ -4985,10 +5174,12 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         // Feature evidence: at least half of the cell's design features confirmed on the wall.
         bool byFeatures = false;
         uint8_t featureVote = passes::kNoData;
-        if (!g.features[i].empty() && mArtworkCorroborated.size() == (size_t)mArtworkDescriptors.rows) {
+        if (!g.features[i].empty() && (guest ? !guest->featureHit.empty()
+                                             : mArtworkCorroborated.size() == (size_t)mArtworkDescriptors.rows)) {
             int ok = 0;
             for (int a : g.features[i])
-                if (a < (int)mArtworkCorroborated.size() && mArtworkCorroborated[a] >= kCorrobConfirmations) ++ok;
+                if (guest ? (a < (int)guest->featureHit.size() && guest->featureHit[(size_t)a])
+                          : (a < (int)mArtworkCorroborated.size() && mArtworkCorroborated[a] >= kCorrobConfirmations)) ++ok;
             byFeatures = ok * 2 >= (int)g.features[i].size();
             featureVote = byFeatures ? passes::kPresent : passes::kAbsent;
         }
@@ -5004,7 +5195,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
                 byColour = dk < kGridMatch;
                 for (int o = 0; o < g.k && byColour; ++o)
                     if (o != k && g.paintN[o] > 0 && colourDist(cur[j], paintMean[o]) < dk) byColour = false;
-            } else {
+            } else if (!guest) {
                 for (size_t q = 0; q < vis.size() && !byColour; ++q) {
                     const int qd = designIdx(vis[q]);
                     if (q != j && changed[q] && qd >= 0 && g.cluster[qd] == k && colourDist(cur[j], cur[q]) < kGridMatch)
@@ -5016,7 +5207,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         votes[passes::kPassFeatures] = featureVote;
         // Filter passes: same rule as features -- at least half of the target's rows in this cell
         // confirmed on the wall. A cell with no row of a filter's gets no verdict from it.
-        for (size_t si = 0; si < mTargetSets.size() && si < (size_t)designfilters::kCount; ++si) {
+        for (size_t si = 0; !guest && si < mTargetSets.size() && si < (size_t)designfilters::kCount; ++si) {
             const TargetSet& ts = mTargetSets[si];
             if (i >= (int)ts.cellRows.size() || ts.cellRows[i].empty() || ts.corrob.size() != ts.pts.size()) continue;
             int ok = 0;
@@ -5046,7 +5237,23 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
         // reference) changes nothing. Progress is what the wall shows now, not what it once showed.
         bool anyVote = false;
         for (int pidx = 0; pidx < passes::kPassCount; ++pidx) if (votes[pidx] != passes::kNoData) { anyVote = true; break; }
-        if (passes::combineVotes(votes, passes::kPassCount)) {
+        if (guest) {
+            // Adds only. This device's own camera stays the judge of what is NOT painted.
+            if (passes::combineVotes(votes, passes::kPassCount)) {
+                if (g.guestPending[i] < kGuestConfirm) ++g.guestPending[i];
+                // Only where this device holds a bare-wall colour: without one its own camera could never
+                // judge the cell, and the guest's word could not be taken back.
+                if (g.guestPending[i] >= kGuestConfirm && g.hasBase[e] && !g.painted[i] && !g.guestDisputed[i]) {
+                    g.painted[i] = 1;
+                    g.guestLatched[i] = 1;
+                    g.gone[i] = 0;
+                }
+            } else if (anyVote) {
+                g.guestPending[i] = 0;
+            }
+        } else if (passes::combineVotes(votes, passes::kPassCount)) {
+            g.guestLatched[i] = 0;
+            g.guestDisputed[i] = 0;
             g.seenNow[i] = 1;
             g.gone[i] = 0;
             if (++g.pending[i] >= kGridConfirm && !g.painted[i]) {
@@ -5055,11 +5262,14 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame) {
             }
         } else if (anyVote) {
             g.pending[i] = 0;
-            if (g.painted[i] && ++g.gone[i] >= kGridConfirm) { g.painted[i] = 0; g.gone[i] = 0; }
+            if (g.painted[i] && ++g.gone[i] >= kGridConfirm) {
+                g.painted[i] = 0; g.gone[i] = 0;
+                if (g.guestLatched[i]) { g.guestLatched[i] = 0; g.guestDisputed[i] = 1; g.guestPending[i] = 0; }
+            }
         }
     }
 
-    for (int pidx = 0; pidx < passes::kPassCount; ++pidx) {
+    for (int pidx = 0; !guest && pidx < passes::kPassCount; ++pidx) {
         passes::Stats& st = mPassStats[pidx];
         if (judged[pidx] > 0) ++st.ticks;
         st.observed += judged[pidx];

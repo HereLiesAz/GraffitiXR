@@ -689,6 +689,16 @@ public:
     float getPaintingProgress() const { return mPaintingProgress.load(std::memory_order_relaxed); }
 
     /**
+     * Link: a camera frame from the guest phone (RGB or RGBA, display-upright) with its intrinsics
+     * fx,fy,cx,cy. The pose is solved here against this device's own wall; the peer's pose is never
+     * used, and nothing this does moves this device's latched pose, anchor, wall map or feature counts.
+     * A frame that verifies may (a) mark design cells painted, never unpainted, and (b) add confirmed
+     * design features to the paint marks, at the place the DESIGN puts them. Returns whether the frame
+     * verified against the wall. Slow (feature detection + PnP): call off the UI and GL threads.
+     */
+    bool observeGuestFrame(const cv::Mat& frame, const float* intr4);
+
+    /**
      * How much the wall corroborates the design RIGHT NOW: a per-attempt CONFIDENCE, on the
      * timescale of frames, moving in both directions. This is what PoseFusion should scale its
      * correction strength by.
@@ -929,8 +939,19 @@ private:
                            int inliers, int matches, float spread);
     // Rebuilds mTarget when its inputs changed. Takes mMutex inside; mTargetMutex held.
     void syncImageTargetLocked();
-    // Area progress (see PaintGrid). Runs after tryUpdateDoodle on a frame whose reloc succeeded.
-    void updatePaintGrid(const cv::Mat& colorFrame);
+    // A Link guest's frame after observeGuestFrame has solved and verified its pose against THIS engine's
+    // wall. Everything here was computed on this device; the peer supplied only pixels and intrinsics.
+    struct GuestView {
+        float camFromFp[16];
+        float K[4];
+        std::vector<char> featureHit;   // per artwork row: matched at its predicted place in this frame
+        uint64_t doodleGeneration = 0;
+        long artworkGeneration = 0;
+    };
+    // Area progress (see PaintGrid). Runs after tryUpdateDoodle on a frame whose reloc succeeded, or, with
+    // [guest], for a Link guest's verified frame: then it can only ADD painted cells, and never touches
+    // baselines, learned paint colours, seenNow or the pass statistics.
+    void updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest = nullptr);
     // Builds the grid from the registered design composite; caller holds mMutex.
     void buildPaintGridLocked(const cv::Mat& composite, const std::vector<cv::Point2f>& featurePts);
     // Plane-guided rectification: homography (current-image <-> doodle-image) from the wall plane
@@ -1007,6 +1028,10 @@ private:
     std::vector<cv::Point3f> mPaintPoints3D;
     // Per artwork row, for the current generation: already promoted into the paint set.
     std::vector<uint8_t> mArtworkPromoted;
+    // Consecutive Link guest views that matched each artwork row. Kept apart from mArtworkCorroborated so
+    // a guest never moves this device's own feature counts. Guarded by mMutex.
+    std::vector<uint8_t> mGuestCorrob;
+    long mGuestCorrobGeneration = -1;
     /**
      * Pass targets (docs/PASSES.md): one per design filter. A filter chooses WHERE to look (corner
      * places on the filtered design); the descriptors are the UNFILTERED design's at those places,
@@ -1073,6 +1098,10 @@ private:
         std::vector<int> paintN;
         bool baseGroupsBuilt = false;
         std::vector<cv::Vec3f> designRgb;          // mean design colour per cell, to recognise the same design
+        // Link guest evidence (see updatePaintGrid), per design cell. Not persisted.
+        std::vector<uint8_t> guestPending;         // consecutive guest views seeing paint
+        std::vector<uint8_t> guestLatched;         // painted on the guest's word; this camera has not seen it
+        std::vector<uint8_t> guestDisputed;        // this camera overruled the guest: it may not re-latch
     };
     PaintGrid mGrid;
     // Whether [a] and [b] (same shape) were built from the same picture, allowing for tone edits.
