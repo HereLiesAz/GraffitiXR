@@ -1,6 +1,8 @@
 // FILE: feature/ar/src/main/java/com/hereliesaz/graffitixr/feature/ar/DoodleCreationFlow.kt
 package com.hereliesaz.graffitixr.feature.ar
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -156,7 +158,8 @@ fun DoodleCreationUi(
                                 Spacer(Modifier.height(16.dp))
                             }
                             GxrButton(
-                                text = strings.common.cancel.uppercase(),
+                                help = HelpTopic.CAPTURE_CANCEL,
+                text = strings.common.cancel.uppercase(),
                                 onClick = onCancel,
                             )
                         }
@@ -221,11 +224,13 @@ private fun DoodleInstructionCard(
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             GxrButton(
+                help = HelpTopic.CAPTURE_CANCEL,
                 text = strings.common.cancel.uppercase(),
                 onClick = onCancel,
             )
             if (onNext != null) {
                 GxrButton(
+                    help = HelpTopic.CAPTURE_NEXT,
                     text = strings.common.next.uppercase(),
                     onClick = onNext,
                 )
@@ -260,6 +265,7 @@ fun ShutterButton(
     saved: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    help: HelpTopic = HelpTopic.SHUTTER,
     /** Spoken label; null = the doodle capture's own ("Capture" / "Retake"). */
     label: String? = null,
 ) {
@@ -272,6 +278,7 @@ fun ShutterButton(
             .clip(CircleShape)
             .semantics { contentDescription = label }
             // The whole 76 dp circle is the touch target, not just the inner disc.
+            .helped(help)
             .clickable(role = Role.Button, onClick = onClick)
             .border(4.dp, Color.White, CircleShape)
             .padding(8.dp)
@@ -471,11 +478,13 @@ private fun FeatureSelectionReview(
         ) {
             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                 onClick = onRetake,
+                help = HelpTopic.RETAKE,
                 icon = Icons.Default.Refresh,
                 contentDescription = strings.common.retake,
             )
             com.hereliesaz.graffitixr.design.components.GxrIconButton(
                 onClick = onConfirm,
+                help = HelpTopic.KEEP_DOODLE,
                 icon = Icons.Default.Check,
                 contentDescription = stringResource(DesignR.string.doodle_cd_confirm),
                 selected = true,

@@ -39,7 +39,7 @@
     <!-- Label for the Target/Grid management menu in AR mode. -->
     <string name="nav_grid">Kritzelei</string>
     <!-- Description of Target management, used for anchor creation and management. -->
-    <string name="nav_grid_info">Erstellen und verwalten Sie Ihre Kritzelei. Fotografieren Sie die gemalten Referenzmarken an der Wand, um die Projektion an Ort und Stelle zu arretieren.</string>
+    <string name="nav_grid_info">Erfasse deine Kritzelei, damit das Bild an Ort bleibt.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -47,7 +47,7 @@
     <!-- Label for the action to create a new AR anchor. -->
     <string name="nav_create">Erstellen</string>
     <!-- Instructions for creating a new AR anchor by photographing a mark on the wall. -->
-    <string name="nav_create_info">Fotografieren Sie eine Referenzmarke an der Wand, um einen neuen AR-Anker zu erstellen. Die App verfolgt diese Marke, um Ihre Projektion ausgerichtet zu halten.</string>
+    <string name="nav_create_info">Erfasse deine Kritzelei, damit das Bild an Ort bleibt.</string>
 
     <!-- Label for the action to refine an existing AR anchor. -->
     <string name="nav_refine">Verfeinern</string>
@@ -268,7 +268,7 @@
     <!-- Title for target creation overlay. -->
     <string name="doodle_creation_title">KRITZELEI</string>
     <!-- Instructions for creating a target by tapping on reference marks. -->
-    <string name="doodle_creation_text">Deine Kritzelei besteht aus ein paar großen Markierungen, die du auf die Fläche malst, damit die App sie wiederfindet. Male sie, richte die Kamera darauf und kreise sie dann auf dem Bildschirm ein.</string>
+    <string name="doodle_creation_text">Deine Kritzelei sind ein paar große Formen, die du auf die Fläche malst, damit die App sie wiederfindet. Male sie, richte die Kamera darauf und kreise sie dann auf dem Bildschirm ein.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Abbrechen</string>
 
@@ -425,7 +425,7 @@
 
     <string name="doodle_exclude">Ausschließen</string>
     <string name="doodle_include">Einschließen</string>
-    <string name="doodle_erase_marks">Markierungen löschen</string>
+    <string name="doodle_erase_marks">Kritzelei bereinigen</string>
     <string name="doodle_show_features">Merkmale anzeigen</string>
     <string name="reset_button">Zurücksetzen</string>
 
@@ -461,7 +461,7 @@
     <!-- Target Management help text. -->
     <!-- Scan Resolution help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Kritzelei aufnehmen: Fotografiere deine Kritzelei-Markierungen, um die Projektion zu fixieren. Anleitung: Auf die Markierungen richten und tippen. Ab dann verfolgt die App sie.</string>
+    <string name="help_create">Erfasse deine Kritzelei, damit das Bild an Ort bleibt.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Bild importieren: Fügen Sie eine Skizze oder ein Referenzfoto hinzu. Anweisungen: Wählen Sie ein Bild aus Ihrer Galerie. Es wird zum Design.</string>
@@ -631,7 +631,7 @@
     <string name="standalone_capture_wall_target">Kritzelei aufnehmen</string>
     <string name="standalone_capture_failed">Kritzelei konnte nicht aufgenommen werden – versuch es erneut.</string>
     <string name="standalone_rectify_failed">Das Ziel konnte nicht entzerrt werden – markiere vier klare Ecken.</string>
-    <string name="standalone_target_too_weak">Zu wenig Details zum Verfolgen (%1$d Punkte; benötigt %2$d). Füge ein paar kräftige Markierungen hinzu oder richte auf eine detailreichere Stelle.</string>
+    <string name="standalone_target_too_weak">Zu wenig Details zum Verfolgen (%1$d Punkte; benötigt %2$d). Ergänze deine Kritzelei oder richte auf eine detailreichere Stelle.</string>
     <string name="standalone_new_target">Neue Kritzelei</string>
     <string name="standalone_copy_diagnostics">Diagnose kopieren</string>
     <string name="standalone_wall_target_lost">Wandziel verloren</string>
@@ -640,7 +640,7 @@
     <string name="standalone_failure_native_library_unavailable">AR-Verfolgung ist in dieser Version nicht verfügbar.</string>
     <string name="standalone_failure_camera_unavailable">Die Kamera ist für Standalone-AR nicht verfügbar.</string>
     <string name="standalone_failure_intrinsics_unavailable">Die Kamerakalibrierung ist für Standalone-AR nicht verfügbar.</string>
-    <string name="standalone_failure_reference_too_weak">Zu wenig Details zum Verfolgen. Füge ein paar kräftige Markierungen hinzu oder richte auf eine detailreichere Stelle.</string>
+    <string name="standalone_failure_reference_too_weak">Zu wenig Details zum Verfolgen. Ergänze deine Kritzelei oder richte auf eine detailreichere Stelle.</string>
     <string name="standalone_failure_no_page_match">Behalte deine Kritzelei im Bild.</string>
     <string name="standalone_failure_stale_observation">Das Tracking hinkt hinterher. Bewege das Telefon langsamer.</string>
     <string name="standalone_failure_reprojection_error">Der Wandabgleich ist instabil. Richte das Ziel neu aus.</string>
@@ -653,9 +653,9 @@
     <string name="standalone_status_preparing">Kritzelei wird vorbereitet…</string>
     <string name="standalone_status_finding">Suche nach deiner Kritzelei…</string>
     <string name="standalone_quality_too_small">Die Kritzelei ist im Bild zu klein. Geh näher heran oder nimm einen größeren Bereich auf.</string>
-    <string name="standalone_quality_low_contrast">Zu wenig Kontrast zum Verfolgen. Kräftigere Markierungen oder mehr Licht helfen.</string>
+    <string name="standalone_quality_low_contrast">Zu wenig Kontrast zum Verfolgen. Eine kräftigere Kritzelei oder mehr Licht hilft.</string>
     <string name="standalone_quality_blurry">Zu unscharf zum Verfolgen. Ruhig halten und erneut aufnehmen.</string>
-    <string name="standalone_quality_not_strong_enough">Zu wenig Details für zuverlässiges Verfolgen. Füge ein paar kräftige Markierungen hinzu.</string>
+    <string name="standalone_quality_not_strong_enough">Zu wenig Details für zuverlässiges Verfolgen. Ergänze deine Kritzelei.</string>
     <string name="standalone_quality_too_dark">Sehr dunkel; die Verfolgung kann unzuverlässiger sein.</string>
     <string name="standalone_quality_too_bright">Sehr hell; die Verfolgung kann unzuverlässiger sein.</string>
     <string name="standalone_photosphere_no_sensor">Dieses Handy hat keinen Drehsensor, daher kann AR deine Kritzelei hier nicht platzieren.</string>
@@ -663,10 +663,10 @@
     <string name="standalone_photosphere_not_mapped">Die App kennt diese Ansicht noch nicht – halte eine Sekunde ruhig auf einen hellen, detailreichen Teil der Fläche und nimm dann erneut auf.</string>
     <string name="doodle_rectify_title">Fläche begradigen</string>
     <string name="doodle_rectify_text">Ziehe nun die Ecken, bis der cyanfarbene Rahmen an der ebenen Fläche deiner Wand ausgerichtet ist.</string>
-    <string name="doodle_remove_marks_title">Markierungen entfernen</string>
-    <string name="doodle_erase_hint">Tippe auf eine Markierung, um sie zu entfernen, oder wische über mehrere Markierungen.</string>
+    <string name="doodle_remove_marks_title">Kritzelei bereinigen</string>
+    <string name="doodle_erase_hint">Tippe auf alles, was nicht zur Kritzelei gehört, oder wische darüber.</string>
     <string name="doodle_cd_raw_capture">Rohaufnahme</string>
-    <string name="doodle_cd_detected_marks">Erkannte Markierungen</string>
+    <string name="doodle_cd_detected_marks">Erkannte Kritzelei</string>
     <string name="doodle_cd_confirm">Bestätigen</string>
     <string name="doodle_cd_unwarp_base">Aufgenommenes Wandfoto mit Eckgriffen</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -794,12 +794,12 @@
     <string name="msg_capture_incomplete">Aufnahme unvollständig. Nimm deine Kritzelei neu auf.</string>
     <string name="msg_map_not_ready">Die Fläche ist noch nicht erfasst. Halte die Kamera darauf und versuch es erneut.</string>
     <string name="msg_no_project">Kein Projekt geöffnet. Öffne oder erstelle zuerst eines: Eine Kritzelei wird in einem Projekt gespeichert.</string>
-    <string name="msg_doodle_low_detail_selected">Zu wenig Details in deiner Auswahl. Behalte mehr von den Markierungen deiner Kritzelei.</string>
+    <string name="msg_doodle_low_detail_selected">Zu wenig Details in deiner Auswahl. Behalte mehr von deiner Kritzelei.</string>
     <string name="msg_doodle_changed">Deine Kritzelei hat sich beim Speichern geändert und wurde nicht gespeichert. Versuch es erneut.</string>
     <string name="msg_doodle_saved">Kritzelei gespeichert und fixiert</string>
     <string name="msg_doodle_save_failed">Kritzelei konnte nicht gespeichert werden. Versuch es erneut.</string>
     <string name="msg_doodle_too_weak_kept">Zu wenig Details zum Verfolgen. Deine vorherige Kritzelei wurde behalten.</string>
-    <string name="msg_doodle_low_detail">Zu wenig Details zum Verfolgen. Kräftigere Markierungen oder mehr Licht helfen.</string>
+    <string name="msg_doodle_low_detail">Zu wenig Details zum Verfolgen. Eine kräftigere Kritzelei oder mehr Licht hilft.</string>
     <string name="msg_doodle_session_only">Kritzelei nur für diese Sitzung gespeichert: Sie konnte nicht fixiert werden und ist beim erneuten Öffnen des Projekts weg. Nimm sie neu auf und halte dabei ruhig.</string>
     <string name="msg_doodle_anchor_failed">Deine Kritzelei konnte nicht fixiert werden. Halte das Handy ruhig auf die Fläche und versuch es erneut.</string>
     <string name="msg_project_switched">Ein anderes Projekt wurde geöffnet, bevor die Kritzelei gespeichert war, daher wurde sie nicht gespeichert. Nimm sie neu auf.</string>
@@ -909,7 +909,7 @@
     <string name="settings_glow_color_periwinkle">Immergrünblau</string>
     <string name="ar_hud_cloud_more_angles">Kanten werden in der Cloud gespeichert: Sieh die Wand aus noch ein paar Winkeln an.</string>
     <string name="doodle_circle_or_edges_hint">Kreise deine Kritzelei ein oder markiere an der Fläche die</string>
-    <string name="doodle_circle_empty_hint">Keine Markierungen in deinem Kreis. Das ganze Foto wird verwendet.</string>
+    <string name="doodle_circle_empty_hint">Keine Kritzelei in deinem Kreis. Das ganze Foto wird verwendet.</string>
     <string name="wall_photo_clean_title">Auch als Foto der leeren Wand verwenden?</string>
     <string name="wall_photo_clean_text">Die Prüfung der bemalten Fläche vergleicht die Wand mit einem Foto der leeren Wand. Dieses Foto kann ab dem nächsten Öffnen des Projekts diese Referenz sein. Es wurde nicht über die AR-Ansicht aufgenommen, daher kann der Vergleich ungenau sein.</string>
     <string name="wall_photo_clean_yes">Verwenden</string>
@@ -940,18 +940,121 @@
     <string name="coach_build">Schwenke seitwärts, dann langsam kreisen.</string>
     <string name="coach_closer">Geh näher heran.</string>
     <string name="coach_rise">Heb und senk das Handy.</string>
-    <string name="coach_aim">Richte es wieder auf deine Markierungen.</string>
-    <string name="coach_match">Ziele auf dieselben Markierungen wie der Host.</string>
+    <string name="coach_aim">Richte es wieder auf deine Kritzelei.</string>
+    <string name="coach_match">Ziele auf dieselbe Kritzelei wie der Host.</string>
     <string name="coach_show">Zeig dem anderen Handy deinen Bildschirm.</string>
     <string name="coach_approach">Geh wieder näher zum anderen Handy.</string>
     <string name="coach_scan">Richte die Kamera auf den Code am anderen Handy.</string>
     <string name="link_intro_setup">Link nutzt zwei Handys: eines auf dem Stativ, das die Arbeit beobachtet, eines in der Hand. Beide ins selbe WLAN.</string>
     <string name="link_intro_tripod">Stativ-Handy: Doodle erfassen, Hosten antippen, dann ruhig stehen lassen. Es übernimmt das Tracking.</string>
-    <string name="link_intro_hand_search">Hand-Handy: Beitreten antippen und Code scannen. Die Kamera hilft noch nicht? Auf dieselben Markierungen wie das Stativ zielen, bis sie einrastet.</string>
+    <string name="link_intro_hand_search">Hand-Handy: Beitreten antippen und Code scannen. Die Kamera hilft noch nicht? Auf dieselbe Kritzelei wie das Stativ zielen, bis sie einrastet.</string>
     <string name="link_intro_hand_locked">Eingerastet: Diese Kamera hilft jetzt dem Stativ-Handy beim Tracking. Nahe am oberen Rand nach links oder rechts wischen, um dessen Ansicht zu sehen, und erneut, um zurückzukehren.</string>
     <string name="link_intro_skip">Überspringen</string>
     <string name="link_contributing">Diese Kamera hilft dem Stativ-Handy</string>
     <string name="link_not_contributing">Diese Kamera hilft noch nicht</string>
     <string name="settings_link_contribute">Link: auch die Kamera dieses Handys nutzen</string>
     <string name="settings_help_link_contribute">Auf dem Hand-Handy hilft seine Kamera dem Stativ-Handy beim Verfolgen der Wand, und Wischen wechselt die Ansicht. Aus: Dieses Handy zeigt nur die Ansicht des Stativ-Handys.</string>
+    <string name="hint_cover_doodles">Übermale die Kritzeleien nicht alle auf einmal, und tu es vor der Kamera.</string>
+    <string name="hint_place">Ziehen: verschieben. Zwei Finger: Größe ändern und drehen. „Malen“ fixiert.</string>
+    <string name="hint_paint">Hoch/runter ziehen: ein- und ausblenden. Vom Rand ziehen: Teil verbergen; das Auge zeigt alles. Vor dem Sprühen einfrieren.</string>
+    <string name="hint_recapture">Neu erfassen speichert eine neue Kritzelei. Das Bild kann neben der Farbe liegen; richte es unter „Platzieren“ neu aus.</string>
+    <string name="hint_practice">Das war nur Übung. Erfasse deine echte Kritzelei, um das Bild zu fixieren.</string>
+    <string name="hint_unread">Die Kritzelei war nicht lesbar. Das Bild ist platziert, aber nicht fixiert.</string>
+    <string name="tip_on">Tippe auf etwas, um es erklärt zu bekommen. ? beendet.</string>
+    <string name="tip_button">Hilfe</string>
+    <string name="tip_tab_picture">Bild wählen und anpassen.</string>
+    <string name="tip_tab_place">Bild an die Wand setzen.</string>
+    <string name="tip_tab_paint">Fixiert das Bild zum Malen.</string>
+    <string name="tip_more">Öffnet weitere Aktionen.</string>
+    <string name="tip_eye">Zeigt wieder das ganze Bild.</string>
+    <string name="tip_flashlight">Taschenlampe ein/aus.</string>
+    <string name="tip_torch">Ziehen: Helligkeit der Lampe.</string>
+    <string name="tip_canvas_paint">Hoch/runter: ausblenden. Vom Rand: Teil verbergen.</string>
+    <string name="tip_canvas_move">Ziehen: verschieben. Zwei Finger: Größe und Drehen.</string>
+    <string name="tip_canvas_capture">Kreise deine Kritzelei ein, um sie zu erfassen.</string>
+    <string name="tip_canvas_edges">Auf jede Ecke zielen und auslösen.</string>
+    <string name="tip_doodle">Erfasse deine Kritzelei, damit das Bild an Ort bleibt.</string>
+    <string name="tip_edges">Kanten von Wand oder Leinwand markieren.</string>
+    <string name="tip_mockup">Vorschau auf einem Wandfoto.</string>
+    <string name="tip_opacity">Ziehen: Bild stärker oder schwächer.</string>
+    <string name="tip_light">Ziehen: heller oder dunkler.</string>
+    <string name="tip_contrast">Ziehen: Kontrast.</string>
+    <string name="tip_color">Ziehen: Farbstärke.</string>
+    <string name="tip_invert">Vertauscht hell und dunkel.</string>
+    <string name="tip_lines">Zeigt nur die Linien.</string>
+    <string name="tip_grid">Raster auf der Wand.</string>
+    <string name="tip_undo">Macht die letzte Änderung rückgängig.</string>
+    <string name="tip_redo">Stellt Rückgängiges wieder her.</string>
+    <string name="tip_reset">Setzt das Bild auf den Anfang zurück.</string>
+    <string name="tip_last_lock">Zurück zur zuletzt fixierten Position.</string>
+    <string name="tip_width">Breite des Bildes an der Wand eingeben.</string>
+    <string name="tip_freeze">Sperrt den Bildschirm beim Malen.</string>
+    <string name="tip_open">Ein Bild wählen.</string>
+    <string name="tip_stencil">Schablonenblätter oder Stencil Artist.</string>
+    <string name="tip_adjust">Ton und Farbe des Bildes.</string>
+    <string name="tip_blend">Wie sich das Bild mit dem Hintergrund mischt.</string>
+    <string name="tip_isolate">Entfernt den Bildhintergrund.</string>
+    <string name="tip_lock">Berührungen bewegen das Bild nicht mehr.</string>
+    <string name="tip_ar">Setzt das Bild per Kamera an die Wand.</string>
+    <string name="tip_overlay">Legt das Bild über das Kamerabild.</string>
+    <string name="tip_trace">Bild auf dem Schirm zum Durchpausen.</string>
+    <string name="tip_sunlight">Volle Helligkeit für draußen.</string>
+    <string name="tip_timelapse">Zeitraffer deiner Malerei.</string>
+    <string name="tip_align">Richtet das Bild an vorhandener Farbe aus.</string>
+    <string name="tip_gyro">Stabilisiert das Bild auf dem Stativ.</string>
+    <string name="tip_wall_photo">Fotografiert die Wand.</string>
+    <string name="tip_wall_file">Wählt ein Wandfoto.</string>
+    <string name="tip_wall_clear">Entfernt das Wandfoto.</string>
+    <string name="tip_proj_new">Neues Projekt.</string>
+    <string name="tip_proj_save">Speichert das Projekt.</string>
+    <string name="tip_export">Speichert ein fertiges Bild.</string>
+    <string name="tip_share">Sendet das ganze Projekt.</string>
+    <string name="tip_projects">Öffnet deine Projekte.</string>
+    <string name="tip_settings">Öffnet die Einstellungen.</string>
+    <string name="tip_coop_host">Zeigt einen Code für das andere Handy.</string>
+    <string name="tip_coop_join">Scannt den Code des anderen Handys.</string>
+    <string name="tip_coop_view">Wechselt zwischen beiden Kameras.</string>
+    <string name="tip_coop_leave">Beendet die Verbindung.</string>
+    <string name="tip_layer_all">Zeigt alle Schablonenblätter.</string>
+    <string name="tip_layer_one">Zeigt nur dieses Blatt.</string>
+    <string name="tip_layer_visible">Blatt ein- oder ausblenden.</string>
+    <string name="tip_recapture">Ersetzt die alte Kritzelei durch eine neue.</string>
+    <string name="tip_shutter">Macht das Foto.</string>
+    <string name="tip_cancel">Bricht die Aufnahme ab.</string>
+    <string name="tip_next">Weiter zum nächsten Schritt.</string>
+    <string name="tip_retake">Neues Foto.</string>
+    <string name="tip_keep">Übernimmt diese Kritzelei.</string>
+    <string name="tip_corner_undo">Entfernt die letzte Ecke.</string>
+    <string name="tip_corner_clear">Entfernt alle Ecken.</string>
+    <string name="tip_corner_remove">Entfernt die gewählte Ecke.</string>
+    <string name="tip_edges_save">Speichert die Kanten.</string>
+    <string name="tip_corner_add">Setzt eine Ecke am Fadenkreuz.</string>
+    <string name="tip_stop_share">Beendet das Teilen.</string>
+    <string name="tip_search">Sucht ein Handy zum Beitreten.</string>
+    <string name="tip_glasses_cancel">Bricht die Brillenkopplung ab.</string>
+    <string name="tip_glasses_reconnect">Verbindet die Brille neu.</string>
+    <string name="tip_glasses_end">Trennt die Brille.</string>
+    <string name="tip_store">Googles AR-Dienst im Store öffnen.</string>
+    <string name="tip_phone_settings">Öffnet die App-Einstellungen des Handys.</string>
+    <string name="tip_drawn">Tippen, wenn die Kritzelei gemalt ist.</string>
+    <string name="tip_skip">Überspringt das.</string>
+    <string name="tip_use_width">Ziel mit gemessener Breite speichern.</string>
+    <string name="tip_no_scale">Ziel ohne reale Größe speichern.</string>
+    <string name="tip_new_target">Neues Wandfoto zum Verfolgen.</string>
+    <string name="tip_diag">Kopiert einen Fehlerbericht.</string>
+    <string name="tip_dev">Testfunktion für Entwickler.</string>
+    <string name="tip_import">Öffnet eine geteilte Projektdatei.</string>
+    <string name="tip_proj_open">Öffnet dieses Projekt.</string>
+    <string name="tip_proj_delete">Halten, um das Projekt zu löschen.</string>
+    <string name="tip_save_damaged">Sichert die Dateien des defekten Projekts.</string>
+    <string name="tip_close">Schließt das.</string>
+    <string name="tip_replace">Ersetzt dein Bild durch das neue.</string>
+    <string name="tip_recapture_again">Erfasst erneut.</string>
+    <string name="tip_set_width">Setzt das Bild auf diese Breite.</string>
+    <string name="tip_consent">Schaltet Cloud-Anker ein.</string>
+    <string name="tip_link">Öffnet eine Webseite.</string>
+    <string name="tip_choose">Wählt diese Option.</string>
+    <string name="tip_set_value">Zum Einstellen ziehen.</string>
+    <string name="tip_type">Hier eingeben.</string>
+    <string name="tip_confirm_save">Speichert.</string>
 </resources>

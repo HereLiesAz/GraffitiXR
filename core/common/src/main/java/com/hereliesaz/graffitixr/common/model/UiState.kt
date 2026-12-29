@@ -70,6 +70,8 @@ data class ArUiState(
     // First-run walkthrough only: latches true once the marks the user drew have been detected (or the
     // phase timed out), which is what ends the walkthrough and places the artwork.
     val doodleLocked: Boolean = false,
+    /** Set with [doodleLocked]: the Doodle was read. False when the walkthrough gave up on a timeout. */
+    val doodleRead: Boolean = false,
     // Wall stats from the doodle capture, used to auto-tune the artwork's adjustments on the swap.
     val doodleWallStats: com.hereliesaz.graffitixr.common.util.ImageStats? = null,
     val isFlashlightOn: Boolean = false,

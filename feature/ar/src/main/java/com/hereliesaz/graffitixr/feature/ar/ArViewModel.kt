@@ -7483,7 +7483,7 @@ class ArViewModel @Inject constructor(
 
     /** Doodle demo (GL thread): the overlay has held one spot long enough — trigger the artwork swap. */
     fun onDoodleLocked() {
-        _uiState.update { if (it.doodleLocked) it else it.copy(doodleLocked = true) }
+        _uiState.update { if (it.doodleLocked) it else it.copy(doodleLocked = true, doodleRead = doodleBuilt) }
     }
 
     // --- Doodle demo: headless doodle build ---

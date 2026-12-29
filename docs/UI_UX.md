@@ -23,14 +23,28 @@ The editor is organised as three stages, **Picture · Place · Paint**, plus **T
 * **Tools:** a sheet listing every mode (Design, AR, Mockup, Trace; Overlay only when AR tracking has failed or Overlay is active), each mode's own actions (Doodle, Light, Sunlight, Lock, Freeze, Outline, Align, Link, wall photo, Gyro), design edits (Open, Stencil, Adjust, Balance, Invert, Blend, Outline, Isolate, Lock) and project actions (New, Save, Export, Share project, Load, Settings; **Share project** sends the editable `.gxr`, without locations, through the system share sheet — Export saves only a flat picture). The actions are registered through `ToolsScope` in `ConfigureRailItems` (MainActivity.kt); `StageChrome.kt` renders them.
 * **Retired:** the AzNavRail host, its reactive guidance graph and its help overlay. The first-run walkthrough (draw a scribble, detect it) is independent of them and remains.
 
+## 1a. One-time instructions and "?" help
+
+Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutorials replays it), as a `GxrPopup`, never over another popup or a running capture (`Instructions.kt`, `nextInstruction`):
+
+| When | Says |
+|---|---|
+| First time in Place with a picture | drag, pinch, twist; Paint locks it |
+| First time in Paint | drag to fade; drag from an edge hides part, the eye restores; Freeze before painting |
+| Then, with a Doodle | "Don't cover doodles all at once, and do it on camera." |
+| First Recapture Doodle tap | what Recapture keeps and what may move; Cancel or Recapture |
+| End of the first-run walkthrough | the scribble was practice; or, on timeout, the Doodle couldn't be read |
+
+**"?" help:** a square "?" top right, on every screen (not while touch is frozen). Outlined is off; filled is on. While on, a tap shows what the control does and does **not** do it. Controls that only reveal more (stage switch, Tools, expanders, Settings, Back/Close/Next) still act. The camera view is explained and its gestures swallowed. `HelpTopic` is the list; `Modifier.helped(topic)` applies it. The app's button, chip, popup, dialog, Tools-entry and settings-row components require a topic, so a new one won't compile without help; `HelpCoverageTest` catches hand-built clickables and missing translations. Not covered: folder rows inside the Tools menu, system dialogs and pickers, and screen-reader activation (it acts as usual).
+
 ## 2. The Viewport & Gestures
 
 The screen is divided into two layers: The **AR World** (Camera) and the **Overlay** (Image).
 
 ### AR Mode (Scan & Project)
 * **Move Device:** Translates the camera in 3D space.
-* **Terminology:** **Doodle** is the painted reference marks and what GraffitiXR's own engine captures from them (formerly "target" / "fingerprint"). **Target** and **fingerprint** now belong to SphereSLAM, where they mean different things; see [SphereSLAM terminology](SPHERESLAM_ARCORE_SIDECAR.md#terminology).
-* **Tap Wall:** Places the "Anchor" (Origin point). A plain tap on its own does **not** start Doodle capture — first select **Doodle** in Tools (under AR) to arm tap-to-place, then tap the marks to capture and lock the anchor.
+* **Terminology:** **Doodle** is what the artist paints on the wall for the app to find, and what GraffitiXR's own engine captures from them (formerly "target" / "fingerprint"). **Target** and **fingerprint** now belong to SphereSLAM, where they mean different things; see [SphereSLAM terminology](SPHERESLAM_ARCORE_SIDECAR.md#terminology).
+* **Tap Wall:** Places the "Anchor" (Origin point). A plain tap on its own does **not** start Doodle capture — first select **Doodle** in Tools (under AR) to arm tap-to-place, then tap the Doodle to capture and lock the anchor.
 * **Align (Modes ▸ AR):** matches the design against paint already on the wall, in the Doodle's capture photo (ignoring the wall's own texture when a clean-wall photo was taken) and in the Doodle itself once paint covers it, using the same design features the Doodle builder makes (the artwork's own, every design filter's target set, and the inverted design), so paint that only resembles a stencilled, posterized or sketched version of the design still aligns. It then moves, turns and scales the design onto that paint (`MobileGS::autoFitDesign`, also run once automatically after a new Doodle or design). Asked for, it takes any fit that is possible: three or more matches agreeing on one move, with no limit on how far it moves, turns or scales the design (the automatic fit, which nobody asked for, still waits for a confident one). With no possible match it moves nothing and says so; with nothing to match yet (no design, Doodle photo or placement) it says that instead. A tap while it is matching is ignored, a design still being registered is waited for, and a fit is dropped if the design, Doodle, capture photo or placement changed meanwhile (a tone edit does not count). Align and the automatic fit never run at once, and Align waits for the design's filter sets to finish building. A pinned placement is never moved (pinned during the match shows the locked notice), and Align never changes the design's tone. Align is off in standalone (its Doodle is a page frame the paint match cannot fit) and while no design is visible.
 * **Doodle explainer:** the first time capture is armed outside the first-run walkthrough, a popup says what a Doodle is, once. The capture button is a round, unlabelled shutter at the bottom of the screen (filled cyan once a bare-wall photo is kept; pressing again retakes it). Leave Doodle capture with Back.
 * **Standalone (no ARCore):** **Doodle** in Tools opens the shared capture flow, the same one ARCore uses; the current wall target keeps tracking until the new one is saved, so backing out changes nothing. **New Target** (while a loaded target is not yet tracking) and **Recapture** do the same. A Link guest keeps the session's wall frame and gets none of these. The tracking status and its actions (Copy Diagnostics, Recapture / New Target, the sweep hint) render on screen, never in the camera background.

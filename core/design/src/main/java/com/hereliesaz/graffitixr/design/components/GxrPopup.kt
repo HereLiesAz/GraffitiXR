@@ -1,5 +1,8 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.LocalHelp
+import com.hereliesaz.graffitixr.design.help.HelpCard
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,11 +34,14 @@ fun GxrPopup(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    confirmHelp: HelpTopic,
     modifier: Modifier = Modifier,
     dismissLabel: String? = null,
     secondaryLabel: String? = null,
     onSecondary: () -> Unit = {},
     confirmEnabled: Boolean = true,
+    dismissHelp: HelpTopic = HelpTopic.CLOSE,
+    secondaryHelp: HelpTopic = HelpTopic.CHOOSE,
     content: @Composable () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = true)) {
@@ -51,20 +57,22 @@ fun GxrPopup(
             ) {
                 Text(title, color = BrandColors.Bone, style = MaterialTheme.typography.titleMedium)
                 content()
+                // A dialog is its own window, over the screen's help card: it says its own.
+                HelpCard(LocalHelp.current)
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (dismissLabel != null) {
-                        GxrButton(text = dismissLabel, onClick = onDismiss, kind = GxrButtonKind.Secondary)
+                        GxrButton(text = dismissLabel, onClick = onDismiss, help = dismissHelp, kind = GxrButtonKind.Secondary)
                     }
                     // A second choice that is not 'dismiss' (a tap outside must not run it).
                     if (secondaryLabel != null) {
-                        GxrButton(text = secondaryLabel, onClick = onSecondary, kind = GxrButtonKind.Secondary)
+                        GxrButton(text = secondaryLabel, onClick = onSecondary, help = secondaryHelp, kind = GxrButtonKind.Secondary)
                     }
                     if (confirmEnabled) {
-                        GxrButton(text = confirmLabel, onClick = onConfirm, kind = GxrButtonKind.Primary)
+                        GxrButton(text = confirmLabel, onClick = onConfirm, help = confirmHelp, kind = GxrButtonKind.Primary)
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.ar
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Bitmap
@@ -617,7 +619,7 @@ fun SphereSlamStandaloneOverlay(
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = if (isImperialUnits) KeyboardType.Text else KeyboardType.Decimal,
                             ),
-                            modifier = Modifier.padding(top = 12.dp),
+                            modifier = Modifier.helped(HelpTopic.TYPE).padding(top = 12.dp),
                         )
                         if (referenceWidthInput.isNotBlank() && measuredWidth == null) {
                             val (rangeMin, rangeMax) = StandaloneReferenceScale.rangeLabels(isImperialUnits)
@@ -635,6 +637,7 @@ fun SphereSlamStandaloneOverlay(
                             )
                         }
                         GxrButton(
+                            help = HelpTopic.TARGET_WIDTH,
                             text = stringResource(DesignR.string.standalone_use_measured_width),
                             kind = GxrButtonKind.Primary,
                             onClick = { acceptReference(pending, measuredWidth!!, true) },
@@ -642,12 +645,14 @@ fun SphereSlamStandaloneOverlay(
                             modifier = Modifier.padding(top = 16.dp),
                         )
                         GxrButton(
+                            help = HelpTopic.TARGET_NO_SCALE,
                             text = stringResource(DesignR.string.standalone_continue_without_scale),
                             kind = GxrButtonKind.Secondary,
                             onClick = { acceptReference(pending, 1f, false) },
                             modifier = Modifier.padding(top = 4.dp),
                         )
                         GxrButton(
+                            help = HelpTopic.TARGET_NEW,
                             text = stringResource(DesignR.string.standalone_recapture),
                             kind = GxrButtonKind.Secondary,
                             onClick = {
@@ -677,6 +682,7 @@ fun SphereSlamStandaloneOverlay(
                             )
                         }
                         GxrButton(
+                            help = HelpTopic.TARGET_NEW,
                             text = stringResource(DesignR.string.standalone_capture_wall_target),
                             kind = GxrButtonKind.Primary,
                             onClick = {
@@ -1550,6 +1556,7 @@ fun SphereSlamStandaloneOverlay(
                     // a new one is always one tap away.
                     if (referenceImage != null && newTargetAvailable) {
                         GxrButton(
+                            help = HelpTopic.TARGET_NEW,
                             text = stringResource(DesignR.string.standalone_new_target),
                             kind = GxrButtonKind.Primary,
                             onClick = { requestNewTarget() },
@@ -1558,6 +1565,7 @@ fun SphereSlamStandaloneOverlay(
                     }
                     if (currentFailure != null) {
                         GxrButton(
+                            help = HelpTopic.TARGET_DIAGNOSTICS,
                             text = stringResource(DesignR.string.standalone_copy_diagnostics),
                             onClick = { copyDiagnostics() },
                         )
@@ -1588,6 +1596,7 @@ fun SphereSlamStandaloneOverlay(
                     )
                     if (trackingState == StandaloneTrackingState.LOST && newTargetAvailable) {
                         GxrButton(
+                            help = HelpTopic.TARGET_NEW,
                             text = stringResource(DesignR.string.standalone_recapture_target),
                             kind = GxrButtonKind.Primary,
                             onClick = { requestNewTarget() },
@@ -1595,6 +1604,7 @@ fun SphereSlamStandaloneOverlay(
                         )
                     }
                     GxrButton(
+                        help = HelpTopic.TARGET_DIAGNOSTICS,
                         text = stringResource(DesignR.string.standalone_copy_diagnostics),
                         onClick = { copyDiagnostics() },
                     )
@@ -1654,6 +1664,7 @@ fun SphereSlamStandaloneOverlay(
                     Text(message.resolve(), color = Color.White)
                     if (newTargetAvailable) {
                         GxrButton(
+                            help = HelpTopic.TARGET_NEW,
                             text = stringResource(DesignR.string.standalone_recapture_target),
                             kind = GxrButtonKind.Primary,
                             onClick = { requestNewTarget() },
@@ -1661,6 +1672,7 @@ fun SphereSlamStandaloneOverlay(
                         )
                     }
                     GxrButton(
+                        help = HelpTopic.TARGET_DIAGNOSTICS,
                         text = stringResource(DesignR.string.standalone_copy_diagnostics),
                         onClick = { copyDiagnostics() },
                     )

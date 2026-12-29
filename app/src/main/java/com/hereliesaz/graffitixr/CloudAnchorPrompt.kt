@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -29,6 +31,7 @@ internal fun CloudAnchorPrompt(consent: CloudAnchorConsent, gate: CloudAnchorGat
     if (!CloudAnchorPolicy.shouldPrompt(state, edgesMarked)) return
     val uriHandler = LocalUriHandler.current
     GxrDialog(
+        confirmHelp = HelpTopic.CLOUD_CONSENT,
         title = stringResource(DesignR.string.cloud_anchors_title),
         confirmLabel = stringResource(DesignR.string.cloud_anchors_allow),
         onConfirm = { consent.set(true) },
@@ -42,6 +45,7 @@ internal fun CloudAnchorPrompt(consent: CloudAnchorConsent, gate: CloudAnchorGat
                 style = MaterialTheme.typography.bodyMedium,
                 textDecoration = TextDecoration.Underline,
                 modifier = Modifier
+                    .helped(HelpTopic.WEB_LINK)
                     .clickable { runCatching { uriHandler.openUri(ARCORE_DATA_URL) } }
                     .padding(vertical = 12.dp),
             )

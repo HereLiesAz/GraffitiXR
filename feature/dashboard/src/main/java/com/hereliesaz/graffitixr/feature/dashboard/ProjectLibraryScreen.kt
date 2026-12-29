@@ -1,6 +1,8 @@
 // FILE: feature/dashboard/src/main/java/com/hereliesaz/graffitixr/feature/dashboard/ProjectLibraryScreen.kt
 package com.hereliesaz.graffitixr.feature.dashboard
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -147,18 +149,21 @@ fun ProjectLibraryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GxrButton(
+                    help = HelpTopic.PROJECT_NEW,
                     text = strings.lib.newProject,
                     onClick = onNewProject,
                     kind = GxrButtonKind.Primary,
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 GxrButton(
+                    help = HelpTopic.IMPORT,
                     text = strings.lib.importProject,
                     onClick = { importLauncher.launch("*/*") },
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 // The only route to Settings before a project exists — see onOpenSettings' doc.
                 com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                    help = HelpTopic.SETTINGS,
                     onClick = onOpenSettings,
                     icon = Icons.Filled.Settings,
                     contentDescription = "Settings",
@@ -178,6 +183,7 @@ fun ProjectLibraryScreen(
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
                                 .gxrOutline()
+                                .helped(HelpTopic.PROJECT_OPEN)
                                 .clickable { onLoadProject(project) },
                         ) {
                             // The project's design imagery fills the whole box (full-bleed); the
@@ -268,6 +274,7 @@ fun ProjectLibraryScreen(
                                         if (project.isDamaged) {
                                             Spacer(Modifier.height(8.dp))
                                             GxrButton(
+                                                help = HelpTopic.PROJECT_SAVE_DAMAGED,
                                                 text = androidx.compose.ui.res.stringResource(
                                                     com.hereliesaz.graffitixr.design.R.string.lib_save_damaged_files
                                                 ),
@@ -285,6 +292,7 @@ fun ProjectLibraryScreen(
                                         onConfirm = { onDeleteProject(project.id) },
                                         labels = ConveyLabels(rest = "\u2715"),
                                         width = 56.dp,
+                                        modifier = Modifier.helped(HelpTopic.PROJECT_DELETE),
                                         confirmActionLabel = strings.lib.deleteProjectDesc(project.name),
                                         // A tap or an early release says how it works, once per press.
                                         onCancel = {

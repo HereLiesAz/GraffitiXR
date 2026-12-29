@@ -1,6 +1,14 @@
 // FILE: app/src/main/java/com/hereliesaz/graffitixr/MainActivity.kt
 package com.hereliesaz.graffitixr
 
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import com.hereliesaz.graffitixr.design.help.HelpToggle
+import com.hereliesaz.graffitixr.design.help.HelpCard
+import com.hereliesaz.graffitixr.design.help.LocalHelp
+import com.hereliesaz.graffitixr.design.help.HelpState
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.ui.layout.boundsInRoot
 import com.hereliesaz.graffitixr.ui.coop.linkViewSwipe
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
@@ -218,6 +226,9 @@ private enum class FirstRunStage { NONE, DRAW, DETECT }
 
 /** Persisted key for the one-shot "this device has no ARCore" explainer (ArUnavailableOverlay). */
 private const val AR_UNAVAILABLE_EXPLAINER_KEY = "ar_unavailable_explainer"
+/** Width the top-right "?" toggle takes; top-row HUD items end before it. */
+private val HELP_TOGGLE_CLEARANCE = 48.dp
+
 private const val DOODLE_EXPLAINER_KEY = "doodle_explainer"
 
 @AndroidEntryPoint
@@ -552,11 +563,14 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             GraffitiXRTheme {
+                val help = remember { HelpState() }
+                CompositionLocalProvider(LocalHelp provides help) {
                 // Transient messages (formerly platform Toasts), drawn in the brand's HUD style.
                 com.hereliesaz.graffitixr.design.feedback.HudMessageHost()
                 val pendingUpdate by mainViewModel.pendingUpdate.collectAsState()
                 pendingUpdate?.let { offer ->
                     com.hereliesaz.graffitixr.design.components.GxrDialog(
+                        confirmHelp = HelpTopic.WEB_LINK,
                         title = stringResource(DesignR.string.update_title),
                         confirmLabel = stringResource(
                             if (offer is UpdateOffer.Play) DesignR.string.update_go_play else DesignR.string.update_go_github
@@ -579,6 +593,7 @@ class MainActivity : AppCompatActivity() {
                 pendingCrashReport?.let { report ->
                     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                     com.hereliesaz.graffitixr.design.components.GxrDialog(
+                        confirmHelp = HelpTopic.TARGET_DIAGNOSTICS,
                         title = stringResource(DesignR.string.crash_title),
                         confirmLabel = stringResource(if (BuildConfig.DEBUG) DesignR.string.crash_copy else DesignR.string.crash_share),
                         onConfirm = {
@@ -1032,6 +1047,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (askWallPhotoAsCleanWall) {
                     com.hereliesaz.graffitixr.design.components.GxrDialog(
+                        confirmHelp = HelpTopic.CHOOSE,
                         title = stringResource(DesignR.string.wall_photo_clean_title),
                         confirmLabel = stringResource(DesignR.string.wall_photo_clean_yes),
                         onConfirm = {
@@ -1188,9 +1204,12 @@ class MainActivity : AppCompatActivity() {
 
                 // Detected: the doodle latched onto the drawn marks, so the artwork is ready to
                 // place. Tune it to the wall we just measured and never show onboarding again.
+                // The walkthrough's scribble was practice: say so, or say it could not be read.
+                var practiceRead by rememberSaveable { mutableStateOf<Boolean?>(null) }
                 LaunchedEffect(arUiState.doodleLocked) {
                     if (firstRunStage == FirstRunStage.DETECT && arUiState.doodleLocked) {
                         firstRunStage = FirstRunStage.NONE
+                        practiceRead = arUiState.doodleRead
                         editorViewModel.autoTuneActiveLayer(arUiState.doodleWallStats)
                         mainViewModel.markTutorialCompletePersistent(firstRunDoodleKey)
                     }
@@ -1454,7 +1473,7 @@ class MainActivity : AppCompatActivity() {
                             )
                             if (!hasCameraPermission) {
                                 CameraPermissionDeniedBanner(
-                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp),
+                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp, start = HELP_TOGGLE_CLEARANCE, end = HELP_TOGGLE_CLEARANCE),
                                 )
                             }
                             return@onscreen
@@ -1534,6 +1553,7 @@ class MainActivity : AppCompatActivity() {
                         // every subsequent cold launch.
                         if (showFirstRunPhotoExplainer && showLibrary && !showSettings) {
                             com.hereliesaz.graffitixr.design.components.GxrDialog(
+                                confirmHelp = HelpTopic.OPEN,
                                 title = stringResource(DesignR.string.first_run_photo_title),
                                 confirmLabel = stringResource(DesignR.string.first_run_choose_photo),
                                 onConfirm = {
@@ -1751,7 +1771,7 @@ class MainActivity : AppCompatActivity() {
                                 CameraPermissionDeniedBanner(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .padding(top = 16.dp + layerBarHeight)
+                                        .padding(top = 16.dp + layerBarHeight, start = HELP_TOGGLE_CLEARANCE, end = HELP_TOGGLE_CLEARANCE)
                                 )
                             }
 
@@ -1876,7 +1896,7 @@ class MainActivity : AppCompatActivity() {
                                 // 1. Distance (start) and relocalization badge (end), one row.
                                 if (showDistance || showRelocBadge) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().padding(end = HELP_TOGGLE_CLEARANCE),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         if (showDistance) {
@@ -1944,7 +1964,7 @@ class MainActivity : AppCompatActivity() {
                                     CvPreviewLegend(
                                         title = strings.nav.cvLegendTitle,
                                         rows = arUiState.cvPassLegend,
-                                        modifier = Modifier.align(Alignment.End)
+                                        modifier = Modifier.align(Alignment.End).padding(end = HELP_TOGGLE_CLEARANCE)
                                     )
                                 }
 
@@ -2004,7 +2024,7 @@ class MainActivity : AppCompatActivity() {
                                     onSelect = { editorViewModel.onSelectStencilSheet(it) },
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
-                                        .padding(top = 8.dp)
+                                        .padding(top = 8.dp, end = HELP_TOGGLE_CLEARANCE)
                                         .onSizeChanged { layerBarHeightPx = it.height }
                                         .onGloballyPositioned { layerBarBottomPx = it.boundsInRoot().bottom },
                                 )
@@ -2334,6 +2354,7 @@ class MainActivity : AppCompatActivity() {
                             // placement work.
                             if (editorUiState.pendingReplaceUri != null) {
                                 com.hereliesaz.graffitixr.design.components.GxrDialog(
+                                    confirmHelp = HelpTopic.REPLACE_PICTURE,
                                     title = stringResource(DesignR.string.replace_design_title),
                                     confirmLabel = stringResource(DesignR.string.replace_design_confirm),
                                     onConfirm = { editorViewModel.confirmReplaceDesign() },
@@ -2347,6 +2368,7 @@ class MainActivity : AppCompatActivity() {
                             if (showStencilLayers && editorUiState.design?.isStencil == true) {
                                 val stencil = editorUiState.design!!
                                 com.hereliesaz.graffitixr.design.components.GxrDialog(
+                                    confirmHelp = HelpTopic.CLOSE,
                                     title = "Stencil layers",
                                     confirmLabel = "Done",
                                     onConfirm = { showStencilLayers = false },
@@ -2362,6 +2384,7 @@ class MainActivity : AppCompatActivity() {
                                                         modifier = Modifier.fillMaxWidth(),
                                                     ) {
                                                         compose.conveyance.foundation.ConveySwitch(
+                                                            modifier = Modifier.helped(HelpTopic.LAYER_VISIBLE),
                                                             checked = sheet.visible,
                                                             onCheckedChange = { editorViewModel.onToggleImportedStencilSheet(index) },
                                                             affordance = compose.conveyance.ConveyAffordance.None,
@@ -2382,6 +2405,7 @@ class MainActivity : AppCompatActivity() {
                                                             modifier = Modifier
                                                                 .weight(1f)
                                                                 .heightIn(min = 48.dp)
+                                                                .helped(HelpTopic.LAYER_ONE)
                                                                 .clickable { editorViewModel.onSelectStencilSheet(if (picked) null else index) }
                                                                 .wrapContentHeight(Alignment.CenterVertically),
                                                         )
@@ -2403,6 +2427,7 @@ class MainActivity : AppCompatActivity() {
                                                         modifier = Modifier.fillMaxWidth(),
                                                     ) {
                                                         compose.conveyance.foundation.ConveySwitch(
+                                                            modifier = Modifier.helped(HelpTopic.LAYER_VISIBLE),
                                                             checked = visible and StencilTones.visibleMask(sheet) != 0,
                                                             onCheckedChange = { editorViewModel.onToggleStencilSheet(sheet) },
                                                             affordance = compose.conveyance.ConveyAffordance.None,
@@ -2541,6 +2566,34 @@ class MainActivity : AppCompatActivity() {
                                 horizontalAlignment = if (editorUiState.isRightHanded) Alignment.Start else Alignment.End,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                var askRecapture by remember { mutableStateOf(false) }
+                                val recapture: () -> Unit = {
+                                    // Same effect as the rail's Target item.
+                                    arViewModel.clearCaptureForRetry()
+                                    arViewModel.cancelOutline()
+                                    // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
+                                    arViewModel.prepareCloseRangeBackend()
+                                    mainViewModel.startDoodleCapture()
+                                }
+                                val seenTutorials by mainViewModel.completedTutorials.collectAsState()
+                                if (askRecapture) {
+                                    val answered = {
+                                        askRecapture = false
+                                        mainViewModel.markTutorialCompletePersistent(RECAPTURE_KEY)
+                                    }
+                                    com.hereliesaz.graffitixr.design.components.GxrPopup(
+                                        title = strings.ar.relocRecapture,
+                                        confirmLabel = strings.ar.relocRecapture,
+                                        onConfirm = { answered(); recapture() },
+                                        onDismiss = answered,
+                                        dismissLabel = strings.common.cancel,
+                                        confirmHelp = HelpTopic.RECAPTURE,
+                                    ) {
+                                        com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                                            stringResource(DesignR.string.hint_recapture)
+                                        )
+                                    }
+                                }
                                 if (showDoodleSearch) {
                                     // A saved target exists but is not matched: say so, point the
                                     // artist the way the saved compass attitude says, and after a
@@ -2552,12 +2605,7 @@ class MainActivity : AppCompatActivity() {
                                         canRecapture = !mainUiState.isConfirmingDoodle &&
                                             !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap,
                                         onRecapture = {
-                                            // Same effect as the rail's Target item.
-                                            arViewModel.clearCaptureForRetry()
-                                            arViewModel.cancelOutline()
-                                            // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
-                                            arViewModel.prepareCloseRangeBackend()
-                                            mainViewModel.startDoodleCapture()
+                                            if (RECAPTURE_KEY in seenTutorials) recapture() else askRecapture = true
                                         },
                                         strings = strings
                                     )
@@ -2623,6 +2671,7 @@ class MainActivity : AppCompatActivity() {
                     val savedDoodle = backendHasDoodle(
                         arUiState, mainUiState.hasArCoreDoodle, mainUiState.hasSphereSlamTarget,
                     )
+                    var chromePrompt by remember { mutableStateOf(false) }
                     if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
                         // A confirmation sheet is a full-screen layer of its own: the chrome would draw over its
                         // buttons (the first-run photo sheet showed no way to choose a photo).
@@ -2641,6 +2690,7 @@ class MainActivity : AppCompatActivity() {
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
                         onCaptureHintShown = { chromeCaptureHint = it },
+                        onPromptShown = { chromePrompt = it },
                         frozen = mainUiState.isTouchLocked,
                         onUnlockHint = { unlockHintTick++ },
                         onFreeze = {
@@ -2700,6 +2750,41 @@ class MainActivity : AppCompatActivity() {
                     if (linkWanted && tutorialsRead && LINK_INTRO_KEY !in tutorialsDone) {
                         LinkIntro(onDone = { mainViewModel.markTutorialCompletePersistent(LINK_INTRO_KEY) })
                     }
+                    // One-time instructions, never over another popup or a running capture.
+                    val covered = showLibrary || showSettings || firstRunStage != FirstRunStage.NONE || linkWanted ||
+                        showFirstRunPhotoExplainer || editorUiState.pendingReplaceUri != null || showStencilLayers ||
+                        askWallPhotoAsCleanWall || showSaveDialog || dashboardUiState.showNewProjectDialog ||
+                        pendingCrashReport != null || pendingUpdate != null || mainUiState.isTouchLocked
+                    val practice = practiceRead
+                    if (practice != null && !covered && tutorialsRead) {
+                        if (PRACTICE_RESULT_KEY in tutorialsDone) {
+                            practiceRead = null
+                        } else {
+                            OneTimePopup(
+                                stringResource(DesignR.string.nav_grid),
+                                stringResource(if (practice) DesignR.string.hint_practice else DesignR.string.hint_unread),
+                            ) {
+                                mainViewModel.markTutorialCompletePersistent(PRACTICE_RESULT_KEY)
+                                practiceRead = null
+                            }
+                        }
+                    }
+                    InstructionPopup(
+                        nextInstruction(
+                            stage = com.hereliesaz.graffitixr.common.model.StageRules.stageFor(
+                                editorUiState.editorMode,
+                                editorUiState.design != null,
+                                editorUiState.modeAdjustments[EditorMode.AR]?.isTransformLocked == true,
+                            ),
+                            hasPicture = editorUiState.design != null,
+                            hasDoodle = savedDoodle == true,
+                            busy = covered || !tutorialsRead || practice != null || chromePrompt ||
+                                mainUiState.isWaitingForTap || mainUiState.isCapturingDoodle ||
+                                mainUiState.isConfirmingDoodle || arUiState.outline.active,
+                            completed = tutorialsDone,
+                        ),
+                        onSeen = { mainViewModel.markTutorialCompletePersistent(it.key) },
+                    )
                 }
 
                 // In the active AR editor, block touches while the proximity sensor is covered
@@ -2795,11 +2880,12 @@ class MainActivity : AppCompatActivity() {
                 // (which teaches it by having the artist draw one).
                 val tutorialsSeen by mainViewModel.completedTutorials.collectAsState()
                 val tutorialsLoaded by mainViewModel.completedTutorialsLoaded.collectAsState()
-                if (mainUiState.isWaitingForTap && tutorialsLoaded && !markingFirstWall &&
+                if (mainUiState.isWaitingForTap && tutorialsLoaded && !markingFirstWall && practiceRead == null &&
                     DOODLE_EXPLAINER_KEY !in tutorialsSeen
                 ) {
                     val seen = { mainViewModel.markTutorialCompletePersistent(DOODLE_EXPLAINER_KEY) }
                     com.hereliesaz.graffitixr.design.components.GxrPopup(
+                        confirmHelp = HelpTopic.CLOSE,
                         title = stringResource(DesignR.string.nav_grid),
                         confirmLabel = stringResource(DesignR.string.done_button),
                         onConfirm = seen,
@@ -2843,6 +2929,16 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                     )
+                }
+
+                // "?": tap it, then tap anything to learn what it does. Drawn last, over every screen.
+                if (!mainUiState.isTouchLocked) {
+                    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                        HelpToggle(help, Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp))
+                        HelpCard(help, Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp))
+                    }
+                }
+                LaunchedEffect(mainUiState.isTouchLocked) { if (mainUiState.isTouchLocked && help.on) help.toggle() }
                 }
             }
         }
@@ -2983,6 +3079,7 @@ class MainActivity : AppCompatActivity() {
             // first, since onAddLayer silently no-ops without one.
             azRailHostItem(
                 id = "item.open",
+                help = HelpTopic.OPEN,
                 text = navStrings.open,
                 disabled = showLibrary,
                 onClick = {
@@ -2994,6 +3091,7 @@ class MainActivity : AppCompatActivity() {
             // Without a stencil loaded, it opens the separate Stencil Artist app: its Play listing for a Play install, else its project page.
             azRailHostItem(
                 id = "design.stencil",
+                help = HelpTopic.STENCIL,
                 text = navStrings.stencil,
                 disabled = showLibrary,
                 onClick = {
@@ -3017,36 +3115,43 @@ class MainActivity : AppCompatActivity() {
             // invert had no control at all.
             azRailHostItem(
                 id = "host.design",
+                help = HelpTopic.MORE,
                 text = navStrings.edit,
                 disabled = showLibrary,
             )
             azRailSubItem(
                 id = "design.adjust", hostId = railHostOf("design.adjust"), text = navStrings.adjust,
+                help = HelpTopic.ADJUST,
                 disabled = noPicture,
                 onClick = { editorViewModel.onAdjustClicked() },
             )
             azRailSubItem(
                 id = "design.balance", hostId = railHostOf("design.balance"), text = navStrings.balance,
+                help = HelpTopic.ADJUST,
                 disabled = noPicture,
                 onClick = { editorViewModel.onBalanceClicked() },
             )
             azRailSubItem(
                 id = "design.invert", hostId = railHostOf("design.invert"), text = navStrings.invert,
+                help = HelpTopic.INVERT,
                 disabled = noPicture,
                 onClick = { editorViewModel.onToggleInvert() },
             )
             azRailSubItem(
                 id = "design.blend", hostId = railHostOf("design.blend"), text = navStrings.blend,
+                help = HelpTopic.BLEND,
                 disabled = noPicture,
                 onClick = { editorViewModel.onCycleBlendMode() },
             )
             azRailSubItem(
                 id = "design.outline", hostId = railHostOf("design.outline"), text = navStrings.outline,
+                help = HelpTopic.LINES,
                 disabled = noPicture,
                 onClick = { editorViewModel.onToggleOutline() },
             )
             azRailSubItem(
                 id = "design.isolate", hostId = railHostOf("design.isolate"), text = navStrings.isolate,
+                help = HelpTopic.ISOLATE,
                 disabled = noPicture,
                 onClick = { editorViewModel.onToggleSubjectIsolation() },
             )
@@ -3056,6 +3161,7 @@ class MainActivity : AppCompatActivity() {
             // rail entry, so it could never actually be reached from the UI.
             azRailSubItem(
                 id = "design.lock", hostId = railHostOf("design.lock"), text = strings.editor.lock,
+                help = HelpTopic.IMAGE_LOCK,
                 disabled = noPicture,
                 onClick = { editorViewModel.toggleImageLock() },
             )
@@ -3073,6 +3179,7 @@ class MainActivity : AppCompatActivity() {
                 // AR navigates to AR mode and contains its tools.
                 azRailHostItem(
                     id = "mode.ar",
+                    help = HelpTopic.AR,
                     text = navStrings.arMode,
                     route = EditorMode.AR.name,
                     disabled = showLibrary,
@@ -3091,6 +3198,7 @@ class MainActivity : AppCompatActivity() {
                     if (arRailPolicy.doodleRailEnabled && !standaloneGuest) azRailSubItem(
                         id = "doodle.create",
                         hostId = railHostOf("doodle.create"),
+                        help = HelpTopic.DOODLE,
                         text = navStrings.grid,
                         // Not while a confirmed target is still saving: a second capture would race it.
                         disabled = showLibrary || isConfirmingDoodle,
@@ -3119,6 +3227,7 @@ class MainActivity : AppCompatActivity() {
                     azRailSubItem(
                         id = "mode.ar.light",
                         hostId = railHostOf("mode.ar.light"),
+                        help = HelpTopic.FLASHLIGHT,
                         text = navStrings.light,
                         disabled = showLibrary,
                         onClick = { arViewModel.toggleFlashlight() },
@@ -3127,6 +3236,7 @@ class MainActivity : AppCompatActivity() {
                     azRailSubItem(
                         id = "mode.ar.sun",
                         hostId = railHostOf("mode.ar.sun"),
+                        help = HelpTopic.SUNLIGHT,
                         text = navStrings.sunlight,
                         disabled = showLibrary,
                         onClick = {
@@ -3140,6 +3250,7 @@ class MainActivity : AppCompatActivity() {
                     azRailSubItem(
                         id = "mode.ar.freeze",
                         hostId = railHostOf("mode.ar.freeze"),
+                        help = HelpTopic.FREEZE,
                         text = strings.editor.freeze,
                         disabled = showLibrary,
                         onClick = {
@@ -3166,6 +3277,7 @@ class MainActivity : AppCompatActivity() {
                     ) azRailSubItem(
                         id = "mode.ar.outline",
                         hostId = railHostOf("mode.ar.outline"),
+                        help = HelpTopic.EDGES,
                         text = navStrings.surfaceOutline,
                         disabled = showLibrary,
                         onClick = {
@@ -3176,6 +3288,7 @@ class MainActivity : AppCompatActivity() {
                     if (timelapseOffered) azRailSubItem(
                         id = "mode.ar.timelapse",
                         hostId = railHostOf("mode.ar.timelapse"),
+                        help = HelpTopic.TIMELAPSE,
                         text = if (timelapseRecording) navStrings.timelapseStop else navStrings.timelapse,
                         disabled = showLibrary,
                         onClick = onToggleTimelapse,
@@ -3184,6 +3297,7 @@ class MainActivity : AppCompatActivity() {
                     azRailSubItem(
                         id = "mode.ar.magic",
                         hostId = railHostOf("mode.ar.magic"),
+                        help = HelpTopic.ALIGN,
                         text = navStrings.magic,
                         // Standalone's Doodle is a centred page frame, which the paint match
                         // cannot fit (MobileGS::autoFitDesign refuses it), so Align is off there.
@@ -3241,17 +3355,20 @@ class MainActivity : AppCompatActivity() {
                         azRailSubHostItem(
                             id = "coop",
                             hostId = railHostOf("coop"),
+                            help = HelpTopic.MORE,
                             text = navStrings.coop,
                             disabled = showLibrary,
                         )
                         azRailSubItem(
                             id = "coop.host", hostId = railHostOf("coop.host"), text = navStrings.hostCoop,
+                            help = HelpTopic.COOP_HOST,
                             disabled = showLibrary || coopBackendBlocked ||
                                 (!coopHostReady && arUiState.coopRole != CoopRole.HOST),
                             onClick = { if (arUiState.coopRole != CoopRole.HOST) arViewModel.startHosting() },
                         )
                         azRailSubItem(
                             id = "coop.join", hostId = railHostOf("coop.join"), text = navStrings.joinCoop,
+                            help = HelpTopic.COOP_JOIN,
                             disabled = showLibrary || coopBackendBlocked,
                             onClick = {
                                 if (arUiState.coopRole != CoopRole.GUEST) {
@@ -3266,6 +3383,7 @@ class MainActivity : AppCompatActivity() {
                         azRailSubCycler(
                             id = "coop.view",
                             hostId = railHostOf("coop.view"),
+                            help = HelpTopic.COOP_VIEW,
                             options = linkViews,
                             selectedOption = linkViews[if (arUiState.tripodView) 1 else 0],
                             disabled = showLibrary,
@@ -3276,6 +3394,7 @@ class MainActivity : AppCompatActivity() {
                         azRailSubItem(
                             id = "coop.leave",
                             hostId = railHostOf("coop.leave"),
+                            help = HelpTopic.COOP_LEAVE,
                             text = navStrings.leaveCoop,
                             disabled = showLibrary,
                             onClick = { arViewModel.leaveSession() },
@@ -3288,6 +3407,7 @@ class MainActivity : AppCompatActivity() {
             if (editorUiState.editorMode == EditorMode.OVERLAY || arUiState.offersOverlay) {
             azRailHostItem(
                 id = "mode.overlay",
+                help = HelpTopic.OVERLAY,
                 text = navStrings.overlay,
                 route = EditorMode.OVERLAY.name,
                 disabled = showLibrary,
@@ -3297,6 +3417,7 @@ class MainActivity : AppCompatActivity() {
                 azRailSubItem(
                     id = "mode.overlay.light",
                     hostId = railHostOf("mode.overlay.light"),
+                    help = HelpTopic.FLASHLIGHT,
                     text = navStrings.light,
                     disabled = showLibrary,
                     onClick = { arViewModel.toggleFlashlight() },
@@ -3304,6 +3425,7 @@ class MainActivity : AppCompatActivity() {
                 azRailSubItem(
                     id = "mode.overlay.lock",
                     hostId = railHostOf("mode.overlay.lock"),
+                    help = HelpTopic.IMAGE_LOCK,
                     text = strings.editor.lock,
                     disabled = showLibrary,
                     onClick = { editorViewModel.onToggleModeTransformLocked(EditorMode.OVERLAY) },
@@ -3314,6 +3436,7 @@ class MainActivity : AppCompatActivity() {
                 azRailSubItem(
                     id = "mode.overlay.gyro",
                     hostId = railHostOf("mode.overlay.gyro"),
+                    help = HelpTopic.GYRO,
                     text = navStrings.gyro,
                     disabled = showLibrary,
                     // Gyro stabilises the camera view, so without the camera there is nothing to
@@ -3327,6 +3450,7 @@ class MainActivity : AppCompatActivity() {
                 if (timelapseOffered) azRailSubItem(
                     id = "mode.overlay.timelapse",
                     hostId = railHostOf("mode.overlay.timelapse"),
+                    help = HelpTopic.TIMELAPSE,
                     text = if (timelapseRecording) navStrings.timelapseStop else navStrings.timelapse,
                     disabled = showLibrary,
                     onClick = onToggleTimelapse,
@@ -3343,15 +3467,17 @@ class MainActivity : AppCompatActivity() {
 
             azRailHostItem(
                 id = "mode.mockup",
+                help = HelpTopic.MOCKUP,
                 text = navStrings.mockup,
                 route = EditorMode.MOCKUP.name,
                 disabled = showLibrary,
             )
             if (editorUiState.editorMode == EditorMode.MOCKUP) {
-                azRailSubHostItem(id = "mockup.wall", hostId = railHostOf("mockup.wall"), text = navStrings.wall, disabled = showLibrary)
+                azRailSubHostItem(id = "mockup.wall", hostId = railHostOf("mockup.wall"), help = HelpTopic.MORE, text = navStrings.wall, disabled = showLibrary)
                 azRailSubItem(
                     id = "wall.photo",
                     hostId = railHostOf("wall.photo"),
+                    help = HelpTopic.WALL_PHOTO,
                     text = navStrings.photo,
                     disabled = showLibrary,
                     onClick = { onWallPhoto() },
@@ -3359,6 +3485,7 @@ class MainActivity : AppCompatActivity() {
                 azRailSubItem(
                     id = "wall.file",
                     hostId = railHostOf("wall.file"),
+                    help = HelpTopic.WALL_FILE,
                     text = navStrings.file,
                     disabled = showLibrary,
                     onClick = { backgroundPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -3368,6 +3495,7 @@ class MainActivity : AppCompatActivity() {
                     azRailSubItem(
                         id = "wall.clear",
                         hostId = railHostOf("wall.clear"),
+                        help = HelpTopic.WALL_CLEAR,
                         text = navStrings.wallClear,
                         disabled = showLibrary,
                         onClick = { editorViewModel.clearBackgroundImage() },
@@ -3376,6 +3504,7 @@ class MainActivity : AppCompatActivity() {
                 azRailSubItem(
                     id = "mode.mockup.lock",
                     hostId = railHostOf("mode.mockup.lock"),
+                    help = HelpTopic.IMAGE_LOCK,
                     text = strings.editor.lock,
                     disabled = showLibrary,
                     onClick = { editorViewModel.onToggleModeTransformLocked(EditorMode.MOCKUP) },
@@ -3388,6 +3517,7 @@ class MainActivity : AppCompatActivity() {
             // isTouchLocked effect below, and brightness/keep-awake/immersive bars follow suit.
             azRailHostItem(
                 id = "mode.trace",
+                help = HelpTopic.TRACE,
                 text = navStrings.trace,
                 route = EditorMode.TRACE.name,
                 disabled = showLibrary,
@@ -3396,6 +3526,7 @@ class MainActivity : AppCompatActivity() {
                 azRailSubItem(
                     id = "mode.trace.freeze",
                     hostId = railHostOf("mode.trace.freeze"),
+                    help = HelpTopic.FREEZE,
                     text = strings.editor.freeze,
                     disabled = showLibrary,
                     onClick = {
@@ -3409,12 +3540,14 @@ class MainActivity : AppCompatActivity() {
 
             azRailHostItem(
                 id = "host.project",
+                help = HelpTopic.MORE,
                 text = navStrings.project,
                 disabled = showLibrary,
             )
             azRailSubItem(
                 id = "proj.new",
                 hostId = railHostOf("proj.new"),
+                help = HelpTopic.PROJECT_NEW,
                 text = navStrings.new,
                 disabled = showLibrary,
                 onClick = { dashboardViewModel.onNewProjectTriggered() },
@@ -3422,6 +3555,7 @@ class MainActivity : AppCompatActivity() {
             azRailSubItem(
                 id = "proj.save",
                 hostId = railHostOf("proj.save"),
+                help = HelpTopic.PROJECT_SAVE,
                 text = navStrings.save,
                 disabled = showLibrary,
                 onClick = { showSettings = false; showSaveDialog = true },
@@ -3433,6 +3567,7 @@ class MainActivity : AppCompatActivity() {
             azRailSubItem(
                 id = "proj.export",
                 hostId = railHostOf("proj.export"),
+                help = HelpTopic.EXPORT,
                 text = navStrings.export,
                 disabled = showLibrary || exportUnavailable,
                 // Mode-dispatched by the caller, which has the CameraX controller (Overlay stills)
@@ -3444,6 +3579,7 @@ class MainActivity : AppCompatActivity() {
             azRailSubItem(
                 id = "proj.share",
                 hostId = railHostOf("proj.share"),
+                help = HelpTopic.SHARE,
                 text = navStrings.share,
                 disabled = showLibrary || editorUiState.projectId == null,
                 onClick = { editorViewModel.shareProject() },
@@ -3451,6 +3587,7 @@ class MainActivity : AppCompatActivity() {
             azRailSubItem(
                 id = "proj.load",
                 hostId = railHostOf("proj.load"),
+                help = HelpTopic.PROJECTS,
                 text = navStrings.load,
                 disabled = showLibrary,
                 onClick = onLoadRequested,
@@ -3458,6 +3595,7 @@ class MainActivity : AppCompatActivity() {
             // Settings: its own entry, last, so it sits at the bottom of the menu (nearest the trigger).
             azRailHostItem(
                 id = "settings",
+                help = HelpTopic.SETTINGS,
                 text = navStrings.settings,
                 disabled = showLibrary,
                 onClick = { showSettings = true },
@@ -3543,6 +3681,7 @@ private fun ArCoreUnavailableOverlay(modifier: Modifier = Modifier) {
                 textAlign = TextAlign.Center
             )
             ConveyActionButton(
+                help = HelpTopic.STORE,
                 text = stringResource(DesignR.string.install_arcore),
                 onClick = {
                     try {
@@ -3580,6 +3719,7 @@ private fun CameraPermissionDeniedBanner(modifier: Modifier = Modifier) {
                 textAlign = TextAlign.Center
             )
             ConveyActionButton(
+                help = HelpTopic.PHONE_SETTINGS,
                 text = stringResource(DesignR.string.open_settings),
                 onClick = {
                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -3605,6 +3745,7 @@ private fun android.content.Context.restartApp() {
 private fun ConveyActionButton(
     text: String,
     onClick: () -> Unit,
+    help: HelpTopic,
     modifier: Modifier = Modifier,
     selected: Boolean = true,
     selectedColor: Color = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors.selected,
@@ -3613,7 +3754,7 @@ private fun ConveyActionButton(
     val colors = com.hereliesaz.graffitixr.design.convey.GxrConvey.chipColors
     // The colours differ per caller, so it is built here rather than through GxrChip.
     compose.conveyance.foundation.ConveyChip(
-        modifier = modifier,
+        modifier = modifier.helped(help),
         outline = androidx.compose.foundation.BorderStroke(
             com.hereliesaz.graffitixr.design.convey.GxrConvey.OutlineWidth,
             com.hereliesaz.graffitixr.design.theme.BrandColors.Accent,
@@ -3663,6 +3804,7 @@ private fun DiagPopup(
                     offsetY = (offsetY + dragAmount.y).coerceIn(0f, screenHeightPx - 200f)
                 }
             }
+            .helped(HelpTopic.DEVELOPER)
             .pointerInput(diagLog) {
                 detectTapGestures {
                     val text = diagLog ?: return@detectTapGestures
@@ -3708,7 +3850,7 @@ private fun DiagPopup(
                         "COPY",
                         color = if (copied) Color.Green else Color.Cyan,
                         fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.pointerInput(diagLog) {
+                        modifier = Modifier.helped(HelpTopic.DEVELOPER).pointerInput(diagLog) {
                             detectTapGestures {
                                 val text = diagLog ?: return@detectTapGestures
                                 val cm = context.getSystemService(AndroidClipboardManager::class.java)
@@ -3753,6 +3895,7 @@ private fun CoopNotFoundDialog(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.5f))
+            .helped(HelpTopic.CLOSE)
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null
@@ -3785,12 +3928,14 @@ private fun CoopNotFoundDialog(
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ConveyActionButton(
+                        help = HelpTopic.COOP_HOST,
                         text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_host),
                         onClick = { if (canHost) onHost() },
                         selected = canHost,
                         modifier = Modifier.weight(1f)
                     )
                     ConveyActionButton(
+                        help = HelpTopic.SEARCH,
                         text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_search),
                         onClick = onSearch,
                         modifier = Modifier.weight(1f)
@@ -3930,7 +4075,7 @@ private fun RelocDiagnosticsOverlay(
             "${d.matches}/8 MATCHES" to if (d.detected < FEW_FEATURES_IN_FRAME) {
                 "only ${d.detected} features in frame — more light, or a more detailed patch"
             } else {
-                "${d.detected} features but few match — aim at the registered marks, closer and squarer"
+                "${d.detected} features but few match — aim at the Doodle, closer and squarer"
             }
         RelocReject.PNP_FAILED ->
             "NO POSE" to "${d.matches} matches, none geometrically consistent"
@@ -4217,6 +4362,7 @@ private fun RelocDiagnosticsOverlay(
         // tracking does; on means each accepted relocalization pulls it back. The `Fusion` row above
         // reports what it is actually doing, so the pair reads as control-then-consequence.
         com.hereliesaz.graffitixr.design.components.GxrButton(
+            help = HelpTopic.DEVELOPER,
             text = if (fusionEnabled) "Drift correction: ON" else "Drift correction: OFF",
             onClick = { onToggleFusion(!fusionEnabled) },
             kind = if (fusionEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
@@ -4232,6 +4378,7 @@ private fun RelocDiagnosticsOverlay(
         // bounded to one target and is undone by an action the app already asks for when the overlay
         // misbehaves. Recoverable, then, but not free, and the colour should say so.
         com.hereliesaz.graffitixr.design.components.GxrButton(
+            help = HelpTopic.DEVELOPER,
             text = if (selfGrowEnabled) "Self-grow: ON (writes the map)" else "Self-grow: OFF",
             onClick = { onToggleSelfGrow(!selfGrowEnabled) },
             kind = if (selfGrowEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
@@ -4248,12 +4395,14 @@ private fun RelocDiagnosticsOverlay(
         // live session, so the two can be compared on the same wall without re-entering AR. Cyan,
         // not amber: unlike the two below it writes no persistent state.
         com.hereliesaz.graffitixr.design.components.GxrButton(
+            help = HelpTopic.DEVELOPER,
             text = if (autoFocusEnabled) "Focus: AUTO" else "Focus: FIXED (infinity)",
             onClick = { onToggleAutoFocus(!autoFocusEnabled) },
             kind = if (autoFocusEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
         )
 
         com.hereliesaz.graffitixr.design.components.GxrButton(
+            help = HelpTopic.DEVELOPER,
             text = if (featureMapEnabled) "Feature map: ON (builds + matches)" else "Feature map: OFF",
             onClick = { onToggleFeatureMap(!featureMapEnabled) },
             kind = if (featureMapEnabled) com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary else com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary,
@@ -4266,6 +4415,7 @@ private fun RelocDiagnosticsOverlay(
         // the overlay, because the person who can reproduce a field failure is the artist, and until
         // now the only way to get anything back from them was a photograph of a phone screen.
         com.hereliesaz.graffitixr.design.components.GxrButton(
+            help = HelpTopic.TARGET_DIAGNOSTICS,
             text = if (captureCount > 0) "Copy + share report ($captureCount shots)" else "Copy + share report",
             onClick = onShareReport,
             kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary,
@@ -4287,7 +4437,7 @@ private fun EvalOverlay(
             .background(com.hereliesaz.graffitixr.design.theme.HudScrim)
             .padding(8.dp)
     ) {
-        DiagnosticRow("Err", if (metrics.errMm >= 0) "%.0fmm / %.1f°".format(metrics.errMm, metrics.errDeg) else "no marks", androidx.compose.ui.graphics.Color.Cyan)
+        DiagnosticRow("Err", if (metrics.errMm >= 0) "%.0fmm / %.1f°".format(metrics.errMm, metrics.errDeg) else "no Doodle", androidx.compose.ui.graphics.Color.Cyan)
         DiagnosticRow("Jitter", "%.1fmm".format(metrics.jitterMm), androidx.compose.ui.graphics.Color.White)
         DiagnosticRow("Avail", "%.0f%%".format(metrics.availability * 100), androidx.compose.ui.graphics.Color.White)
         DiagnosticRow("Recovery", metrics.recoveryMs?.let { "${it}ms" } ?: "—", androidx.compose.ui.graphics.Color.White)
@@ -4304,11 +4454,11 @@ private fun EvalOverlay(
             DiagnosticRow("Batt", "%.0fmA".format(metrics.batteryMa), androidx.compose.ui.graphics.Color.White)
         }
         androidx.compose.foundation.layout.Row {
-            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_log_start), onClick = onStartLog)
-            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_log_stop), onClick = onStopLog)
-            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_induce_loss), onClick = onInduceLoss)
-            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_rec_start), onClick = onStartRecord)
-            com.hereliesaz.graffitixr.design.components.GxrButton(text = stringResource(DesignR.string.diag_rec_stop), onClick = onStopRecord)
+            com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.DEVELOPER, text = stringResource(DesignR.string.diag_log_start), onClick = onStartLog)
+            com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.DEVELOPER, text = stringResource(DesignR.string.diag_log_stop), onClick = onStopLog)
+            com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.DEVELOPER, text = stringResource(DesignR.string.diag_induce_loss), onClick = onInduceLoss)
+            com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.DEVELOPER, text = stringResource(DesignR.string.diag_rec_start), onClick = onStartRecord)
+            com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.DEVELOPER, text = stringResource(DesignR.string.diag_rec_stop), onClick = onStopRecord)
             // Fusion and self-grow used to live here. They are on RelocDiagnosticsOverlay now,
             // which renders in release behind the same Diagnostic Overlay setting — and which
             // renders in debug too, so this panel loses nothing by not duplicating them. Two
@@ -4391,6 +4541,7 @@ private fun DoodleIncompleteOverlay(onRecapture: () -> Unit, modifier: Modifier 
             Spacer(Modifier.height(16.dp))
             // Not a dead end: the one fix is one tap away.
             com.hereliesaz.graffitixr.design.components.GxrButton(
+                help = HelpTopic.RECAPTURE,
                 text = stringResource(DesignR.string.doodle_recapture),
                 onClick = onRecapture,
                 kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary,
@@ -4576,14 +4727,15 @@ private fun OutlinePanel(
                 )
             }
             androidx.compose.foundation.layout.Row {
-                if (count > 0) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineUndo, onClick = onUndo, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
-                if (count > 0) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineClear, onClick = onClear, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
-                if (outline.grabbed >= 0) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineRemove, onClick = onRemove, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
-                if (outline.canSave) com.hereliesaz.graffitixr.design.components.GxrButton(text = nav.outlineSave, onClick = onSave, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary)
+                if (count > 0) com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.CORNER_UNDO, text = nav.outlineUndo, onClick = onUndo, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
+                if (count > 0) com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.CORNER_CLEAR, text = nav.outlineClear, onClick = onClear, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
+                if (outline.grabbed >= 0) com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.CORNER_REMOVE, text = nav.outlineRemove, onClick = onRemove, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Secondary)
+                if (outline.canSave) com.hereliesaz.graffitixr.design.components.GxrButton(help = HelpTopic.EDGES_SAVE, text = nav.outlineSave, onClick = onSave, kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary)
             }
         }
         // The capture button from the doodle capture, reused: the whole press is the shutter.
         com.hereliesaz.graffitixr.feature.ar.ShutterButton(
+            help = HelpTopic.CORNER_ADD,
             saved = outline.grabbed >= 0,
             onClick = onShutter,
             label = nav.outlinePlaceCd,
@@ -4690,6 +4842,7 @@ private fun SavedDoodleSearchStatus(
         if (phase == DoodleSearchPhase.OFFER_RECAPTURE && canRecapture) {
             // The only way out of a lost track: a full-size (48 dp) button, not a small text link.
             com.hereliesaz.graffitixr.design.components.GxrButton(
+                help = HelpTopic.RECAPTURE,
                 text = strings.ar.relocRecapture,
                 onClick = onRecapture,
                 kind = com.hereliesaz.graffitixr.design.components.GxrButtonKind.Primary,

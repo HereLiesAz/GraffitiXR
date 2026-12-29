@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +49,7 @@ fun Knob(
     @Suppress("UNUSED_PARAMETER") valueFormatter: (Float) -> String = { "%.2f".format(it) },
 ) {
     var dragging by remember { mutableStateOf(false) }
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.helped(HelpTopic.SET_VALUE), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyScrubField(
             value = (value * 100f).roundToInt().toFloat(),
             onValueChange = {

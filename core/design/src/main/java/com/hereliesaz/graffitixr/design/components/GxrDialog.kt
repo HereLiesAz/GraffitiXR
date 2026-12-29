@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ fun GxrDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    confirmHelp: HelpTopic,
     modifier: Modifier = Modifier,
     dismissLabel: String? = null,
     confirmEnabled: Boolean = true,
@@ -37,6 +39,7 @@ fun GxrDialog(
         confirmLabel = confirmLabel,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
+        confirmHelp = confirmHelp,
         modifier = modifier,
         dismissLabel = dismissLabel,
         confirmEnabled = confirmEnabled,

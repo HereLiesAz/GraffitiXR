@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +71,7 @@ fun UndoRedoRow(
                 color = if (canUndo) HotPink else DisabledContainer,
                 shadowElevation = 4.dp
             ) {
-                IconButton(onClick = onUndo, enabled = canUndo) {
+                IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.helped(HelpTopic.UNDO)) {
                     Icon(
                         Icons.AutoMirrored.Filled.Undo,
                         contentDescription = strings.adj.undo,
@@ -93,7 +95,7 @@ fun UndoRedoRow(
             color = if (canReset) HotPink else DisabledContainer,
             shadowElevation = 4.dp
         ) {
-            IconButton(onClick = onReset, enabled = canReset) {
+            IconButton(onClick = onReset, enabled = canReset, modifier = Modifier.helped(HelpTopic.RESET)) {
                 Icon(
                     if (isResetActive) Icons.Filled.SettingsBackupRestore else Icons.Filled.RestartAlt,
                     contentDescription = if (isResetActive) strings.adj.restorePlacement else strings.adj.reset,
@@ -119,7 +121,7 @@ fun UndoRedoRow(
                 color = if (canRedo) HotPink else DisabledContainer,
                 shadowElevation = 4.dp
             ) {
-                IconButton(onClick = onRedo, enabled = canRedo) {
+                IconButton(onClick = onRedo, enabled = canRedo, modifier = Modifier.helped(HelpTopic.REDO)) {
                     Icon(
                         Icons.AutoMirrored.Filled.Redo,
                         contentDescription = strings.adj.redo,

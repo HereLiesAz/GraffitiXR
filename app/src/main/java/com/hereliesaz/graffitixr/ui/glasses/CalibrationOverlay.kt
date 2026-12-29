@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.ui.glasses
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import android.graphics.PointF
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -28,6 +30,7 @@ fun CalibrationOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.4f))
+            .helped(HelpTopic.CHOOSE)
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { offset ->
                     onTap(PointF(offset.x, offset.y))

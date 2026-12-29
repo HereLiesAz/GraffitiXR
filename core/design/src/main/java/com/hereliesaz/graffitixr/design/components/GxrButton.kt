@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.components
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ enum class GxrButtonKind { Primary, Secondary }
 fun GxrButton(
     text: String,
     onClick: () -> Unit,
+    help: HelpTopic,
     modifier: Modifier = Modifier,
     kind: GxrButtonKind = GxrButtonKind.Secondary,
     enabled: Boolean = true,
@@ -30,6 +32,7 @@ fun GxrButton(
     val primary = kind == GxrButtonKind.Primary
     GxrChip(
         onClick = if (enabled) onClick else ({}),
+        help = help,
         modifier = modifier,
         selected = primary,
     ) {

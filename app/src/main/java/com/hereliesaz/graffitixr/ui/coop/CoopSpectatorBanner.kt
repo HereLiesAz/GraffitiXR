@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.ui.coop
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import com.hereliesaz.graffitixr.design.components.GxrButton
@@ -42,6 +43,6 @@ fun CoopSpectatorBanner(
             )
         }
         }
-        GxrButton(text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_leave), onClick = onLeave)
+        GxrButton(help = HelpTopic.COOP_LEAVE, text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_leave), onClick = onLeave)
     }
 }

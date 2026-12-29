@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 /**
  * One action the editor offers outside the three stages: a mode, a project command, a design toggle.
  * Replaces the rail's item registry. [hostId] groups a sub-item under its host; [route] makes a host a
@@ -8,6 +9,7 @@ package com.hereliesaz.graffitixr
 data class ToolEntry(
     val id: String,
     val text: String,
+    val help: HelpTopic,
     val hostId: String? = null,
     val route: String? = null,
     val disabled: Boolean = false,
@@ -31,32 +33,35 @@ class ToolsScope {
     fun azRailHostItem(
         id: String,
         text: String,
+        help: HelpTopic,
         route: String? = null,
         disabled: Boolean = false,
         /** A top-level entry that is an action, not a folder or a route (Settings). */
         onClick: (() -> Unit)? = null,
-    ) = put(ToolEntry(id, text, route = route, disabled = disabled, onClick = onClick))
+    ) = put(ToolEntry(id, text, help, route = route, disabled = disabled, onClick = onClick))
 
-    fun azRailSubHostItem(id: String, hostId: String, text: String, disabled: Boolean = false) =
-        put(ToolEntry(id, text, hostId = hostId, disabled = disabled))
+    fun azRailSubHostItem(id: String, hostId: String, text: String, help: HelpTopic, disabled: Boolean = false) =
+        put(ToolEntry(id, text, help, hostId = hostId, disabled = disabled))
 
     fun azRailSubItem(
         id: String,
         hostId: String,
         text: String,
+        help: HelpTopic,
         disabled: Boolean = false,
         onClick: () -> Unit,
-    ) = put(ToolEntry(id, text, hostId = hostId, disabled = disabled, onClick = onClick))
+    ) = put(ToolEntry(id, text, help, hostId = hostId, disabled = disabled, onClick = onClick))
 
     fun azRailSubCycler(
         id: String,
         hostId: String,
         options: List<String>,
         selectedOption: String,
+        help: HelpTopic,
         disabled: Boolean = false,
         onClick: () -> Unit,
     ) = put(
-        ToolEntry(id, selectedOption, hostId = hostId, disabled = disabled,
+        ToolEntry(id, selectedOption, help, hostId = hostId, disabled = disabled,
             options = options, selectedOption = selectedOption, onClick = onClick)
     )
 

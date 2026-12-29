@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.feature.dashboard
 
+import com.hereliesaz.graffitixr.design.help.helped
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ fun SaveProjectDialog(
 
     GxrPopup(
         title = stringResource(DesignR.string.save_project_title),
+        confirmHelp = HelpTopic.CONFIRM_SAVE,
         confirmLabel = strings.common.save,
         onConfirm = save,
         confirmEnabled = !isBusy && name.isNotBlank(),
@@ -46,7 +49,7 @@ fun SaveProjectDialog(
             value = name,
             onValueChange = { name = it },
             label = strings.editor.saveProjectHint,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.helped(HelpTopic.TYPE).fillMaxWidth(),
             state = if (isBusy) ConveyState.Yielding else ConveyState.Rest,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onSubmit = { save() },

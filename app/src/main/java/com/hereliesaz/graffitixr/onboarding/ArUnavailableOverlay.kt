@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.onboarding
 
+import com.hereliesaz.graffitixr.design.help.helped
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -70,6 +71,7 @@ fun ArUnavailableOverlay(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .helped(com.hereliesaz.graffitixr.design.help.HelpTopic.SKIP)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

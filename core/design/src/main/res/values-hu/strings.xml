@@ -39,7 +39,7 @@
 
     <string name="nav_grid">Firka</string>
 
-    <string name="nav_grid_info">A Firkád létrehozása és kezelése. Fényképezd le a festett referenciajelöléseket a falon, hogy a vetítést a helyére rögzítsd.</string>
+    <string name="nav_grid_info">Rögzítsd a Firkát, hogy a kép a helyén maradjon.</string>
 
 
 
@@ -47,7 +47,7 @@
 
     <string name="nav_create">Létrehozás</string>
 
-    <string name="nav_create_info">Fényképezz le egy referenciajelölést a falon egy új AR horgony létrehozásához. Az alkalmazás követni fogja ezt a jelölést, hogy a vetítés egyvonalban maradjon.</string>
+    <string name="nav_create_info">Rögzítsd a Firkát, hogy a kép a helyén maradjon.</string>
 
 
     <string name="nav_refine">Finomítás</string>
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">FIRKA</string>
 
-    <string name="doodle_creation_text">A Firkád néhány nagy jel, amit a felületre festesz, hogy az app újra megtalálja. Fesd fel őket, irányítsd rájuk a kamerát, majd karikázd be őket a képernyőn.</string>
+    <string name="doodle_creation_text">A Firkád néhány nagy forma, amit a felületre festesz, hogy az app újra megtalálja. Fesd fel, irányítsd rá a kamerát, majd karikázd be a képernyőn.</string>
 
     <string name="cancel">Mégse</string>
 
@@ -430,7 +430,7 @@
 
     <string name="doodle_exclude">Kizárás</string>
     <string name="doodle_include">Belefoglalás</string>
-    <string name="doodle_erase_marks">Jelölések törlése</string>
+    <string name="doodle_erase_marks">Firka tisztítása</string>
     <string name="doodle_show_features">Funkciók megjelenítése</string>
     <string name="reset_button">Visszaállítás</string>
 
@@ -466,7 +466,7 @@
 
 
 
-    <string name="help_create">Firka rögzítése: fotózd le a Firkád jeleit a vetítés rögzítéséhez. Utasítások: célozz a jelekre és koppints. Ettől kezdve az app követi őket.</string>
+    <string name="help_create">Rögzítsd a Firkát, hogy a kép a helyén maradjon.</string>
 
 
     <string name="help_add_img">Kép Importálása: Vázlat vagy referenciafotó hozzáadása. Utasítások: Válassz egy képet a galériádból. Ez lesz a terv.</string>
@@ -636,7 +636,7 @@
     <string name="standalone_capture_wall_target">Firka rögzítése</string>
     <string name="standalone_capture_failed">Nem sikerült rögzíteni a Firkát – próbáld újra.</string>
     <string name="standalone_rectify_failed">A célpontot nem sikerült kiegyenesíteni – jelölj meg négy jól látható sarkot.</string>
-    <string name="standalone_target_too_weak">Ott nincs elég részlet a követéshez (%1$d pont; %2$d kell). Adj hozzá néhány erős jelet, vagy célozz egy részletesebb területre.</string>
+    <string name="standalone_target_too_weak">Itt kevés a követhető részlet (%1$d pont; %2$d kell). Egészítsd ki a Firkát, vagy célozz részletesebb foltra.</string>
     <string name="standalone_new_target">Új Firka</string>
     <string name="standalone_copy_diagnostics">Diagnosztika másolása</string>
     <string name="standalone_wall_target_lost">Falcélpont elveszett</string>
@@ -645,7 +645,7 @@
     <string name="standalone_failure_native_library_unavailable">Az AR-követés nem érhető el ebben a verzióban.</string>
     <string name="standalone_failure_camera_unavailable">A kamera nem érhető el az önálló AR-hez.</string>
     <string name="standalone_failure_intrinsics_unavailable">A kamerakalibráció nem érhető el az önálló AR-hez.</string>
-    <string name="standalone_failure_reference_too_weak">Nincs elég részlet a követéshez. Adj hozzá néhány erős jelet, vagy célozz egy részletesebb területre.</string>
+    <string name="standalone_failure_reference_too_weak">Kevés a követhető részlet. Egészítsd ki a Firkát, vagy célozz részletesebb foltra.</string>
     <string name="standalone_failure_no_page_match">Tartsd a Firkádat a képben.</string>
     <string name="standalone_failure_stale_observation">A követés késik. Mozgasd lassabban a telefont.</string>
     <string name="standalone_failure_reprojection_error">A falillesztés instabil. Igazítsd újra a célpontot.</string>
@@ -658,9 +658,9 @@
     <string name="standalone_status_preparing">A Firkád előkészítése…</string>
     <string name="standalone_status_finding">A Firkád keresése…</string>
     <string name="standalone_quality_too_small">A Firka túl kicsi a képen. Menj közelebb, vagy rögzíts nagyobb területet.</string>
-    <string name="standalone_quality_low_contrast">Túl kevés a kontraszt a követéshez. Erősebb jelek vagy több fény segít.</string>
+    <string name="standalone_quality_low_contrast">Túl kicsi a kontraszt. Erősebb Firka vagy több fény segít.</string>
     <string name="standalone_quality_blurry">Túl elmosódott a követéshez. Tartsd stabilan, és rögzítsd újra.</string>
-    <string name="standalone_quality_not_strong_enough">Nincs elég részlet a megbízható követéshez. Adj hozzá néhány erős jelet.</string>
+    <string name="standalone_quality_not_strong_enough">Kevés a részlet a megbízható követéshez. Egészítsd ki a Firkát.</string>
     <string name="standalone_quality_too_dark">Nagyon sötét; a követés kevésbé lehet megbízható.</string>
     <string name="standalone_quality_too_bright">Nagyon világos; a követés kevésbé lehet megbízható.</string>
     <string name="standalone_photosphere_no_sensor">Ennek a telefonnak nincs forgásérzékelője, így az AR nem tudja ide helyezni a Firkádat.</string>
@@ -668,10 +668,10 @@
     <string name="standalone_photosphere_not_mapped">Az app még nem ismeri ezt a nézetet – tartsd egy másodpercig stabilan a felület egy világos, részletes része felé, majd rögzíts újra.</string>
     <string name="doodle_rectify_title">Felület kiegyenesítése</string>
     <string name="doodle_rectify_text">Most húzd a sarkokat úgy, hogy a ciánkék keret illeszkedjen a fal sík felületéhez.</string>
-    <string name="doodle_remove_marks_title">Jelölések eltávolítása</string>
-    <string name="doodle_erase_hint">Koppints egy jelölésre az eltávolításához, vagy húzd át az ujjad több jelölésen.</string>
+    <string name="doodle_remove_marks_title">Firka tisztítása</string>
+    <string name="doodle_erase_hint">Koppints arra, ami nem a Firka része, vagy húzd át az ujjad.</string>
     <string name="doodle_cd_raw_capture">Nyers felvétel</string>
-    <string name="doodle_cd_detected_marks">Észlelt jelölések</string>
+    <string name="doodle_cd_detected_marks">Észlelt Firka</string>
     <string name="doodle_cd_confirm">Megerősítés</string>
     <string name="doodle_cd_unwarp_base">Rögzített falfotó sarokfogantyúkkal</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -799,12 +799,12 @@
     <string name="msg_capture_incomplete">A rögzítés nem teljes. Rögzítsd újra a Firkádat.</string>
     <string name="msg_map_not_ready">A felület még nincs felismerve. Tartsd rajta a kamerát, és próbáld újra.</string>
     <string name="msg_no_project">Nincs megnyitott projekt. Előbb nyiss meg vagy hozz létre egyet: a Firka egy projektbe mentődik.</string>
-    <string name="msg_doodle_low_detail_selected">Nincs elég részlet abban, amit megtartottál. Tarts meg többet a Firkád jeleiből.</string>
+    <string name="msg_doodle_low_detail_selected">Kevés részlet maradt. Tarts meg többet a Firkából.</string>
     <string name="msg_doodle_changed">A Firkád mentés közben megváltozott, ezért nem lett mentve. Próbáld újra.</string>
     <string name="msg_doodle_saved">Firka mentve és rögzítve</string>
     <string name="msg_doodle_save_failed">Nem sikerült menteni a Firkát. Próbáld újra.</string>
     <string name="msg_doodle_too_weak_kept">Nincs elég részlet a követéshez. Az előző Firkád megmaradt.</string>
-    <string name="msg_doodle_low_detail">Nincs elég részlet a követéshez. Erősebb jelek vagy több fény segít.</string>
+    <string name="msg_doodle_low_detail">Kevés a részlet. Erősebb Firka vagy több fény segít.</string>
     <string name="msg_doodle_session_only">A Firka csak erre a munkamenetre mentve: nem sikerült rögzíteni, ezért a projekt újranyitásakor nem lesz meg. Rögzítsd újra, stabilan tartva a telefont.</string>
     <string name="msg_doodle_anchor_failed">Nem sikerült rögzíteni a Firkádat. Tartsd stabilan a telefont a felület felé, és próbáld újra.</string>
     <string name="msg_project_switched">Egy másik projekt nyílt meg a Firka mentése előtt, ezért nem lett mentve. Rögzítsd újra.</string>
@@ -914,7 +914,7 @@
     <string name="settings_glow_color_periwinkle">Télizöldkék</string>
     <string name="ar_hud_cloud_more_angles">A szélek mentése a felhőbe: nézd meg a falat még néhány szögből.</string>
     <string name="doodle_circle_or_edges_hint">Karikázd be a Firkád, vagy jelöld a felületen:</string>
-    <string name="doodle_circle_empty_hint">Nincs jel a körön belül. A teljes fotót használjuk.</string>
+    <string name="doodle_circle_empty_hint">Nincs Firka a körben. A teljes fotót használjuk.</string>
     <string name="wall_photo_clean_title">Legyen ez az üres fal fotója is?</string>
     <string name="wall_photo_clean_text">A lefestett terület ellenőrzése a falat az üres fal fotójával veti össze. Ez a fotó lehet ez a hivatkozás a projekt következő megnyitásától. Nem az AR nézeten át készült, ezért az összevetés pontatlan lehet.</string>
     <string name="wall_photo_clean_yes">Használom</string>
@@ -945,18 +945,121 @@
     <string name="coach_build">Söpörj oldalra, majd kerüld meg lassan.</string>
     <string name="coach_closer">Menj közelebb.</string>
     <string name="coach_rise">Emeld és engedd a telefont.</string>
-    <string name="coach_aim">Irányítsd vissza a jeleidre.</string>
-    <string name="coach_match">Célozd ugyanazokat a jeleket, mint a gazda.</string>
+    <string name="coach_aim">Irányítsd vissza a Firkára.</string>
+    <string name="coach_match">Célozz ugyanarra a Firkára, mint a gazda.</string>
     <string name="coach_show">Fordítsd a képernyőt a másik telefon felé.</string>
     <string name="coach_approach">Menj vissza a másik telefon közelébe.</string>
     <string name="coach_scan">Irányítsd a kamerát a másik telefon kódjára.</string>
     <string name="link_intro_setup">A Link két telefont használ: egy állványon figyeli a munkát, egy a kezedben van. Mindkettő legyen ugyanazon a Wi-Fin.</string>
     <string name="link_intro_tripod">Állványos telefon: rögzítsd a Doodle-t, koppints a Hoszt gombra, majd ne mozdítsd. Ez végzi a követést.</string>
-    <string name="link_intro_hand_search">Kézi telefon: koppints a Csatlakozásra, és olvasd be a kódot. A kamerája még nem segít? Célozd ugyanazokat a jeleket, mint az állványos, amíg nem rögzül.</string>
+    <string name="link_intro_hand_search">Kézi telefon: koppints a Csatlakozásra, és olvasd be a kódot. A kamerája még nem segít? Irányítsd ugyanarra a Firkára, mint az állványon lévőt, amíg rá nem áll.</string>
     <string name="link_intro_hand_locked">Rögzült: ez a kamera már segíti az állványos telefon követését. Húzz balra vagy jobbra a képernyő teteje közelében a nézetéhez, majd újra a visszatéréshez.</string>
     <string name="link_intro_skip">Kihagyás</string>
     <string name="link_contributing">Ez a kamera segíti az állványos telefont</string>
     <string name="link_not_contributing">Ez a kamera még nem segít</string>
     <string name="settings_link_contribute">Link: ennek a telefonnak a kameráját is használd</string>
     <string name="settings_help_link_contribute">A kézi telefon kamerája is segíti az állványost a fal követésében, és egy húzás vált a nézetek között. Kikapcsolva: ez a telefon csak az állványos nézetét mutatja.</string>
+    <string name="hint_cover_doodles">Ne fesd le egyszerre a firkákat, és kamera előtt csináld.</string>
+    <string name="hint_place">Húzd a mozgatáshoz. Csípd a méretezéshez. Két ujjal forgasd. A Festés rögzíti.</string>
+    <string name="hint_paint">Húzd fel-le a halványításhoz. A szélről húzva elrejtesz egy részt; a szem visszahozza. Fagyassz, mielőtt a flakont megfogod.</string>
+    <string name="hint_recapture">Az újrarögzítés új Firkát ment. A kép elcsúszhat a festéstől; igazítsd vissza az Elhelyezés fülön.</string>
+    <string name="hint_practice">Ez gyakorlás volt. Rögzítsd az igazi Firkádat, hogy a kép a helyén maradjon.</string>
+    <string name="hint_unread">A Firkát nem sikerült beolvasni. A kép a helyén van, de nincs rögzítve.</string>
+    <string name="tip_on">Koppints bármire, hogy megtudd, mit csinál. A ? leállítja.</string>
+    <string name="tip_button">Súgó</string>
+    <string name="tip_tab_picture">Kép választása és hangolása.</string>
+    <string name="tip_tab_place">A kép elhelyezése a falon.</string>
+    <string name="tip_tab_paint">Rögzíti a képet a festéshez.</string>
+    <string name="tip_more">További műveletek.</string>
+    <string name="tip_eye">Újra a teljes képet mutatja.</string>
+    <string name="tip_flashlight">Zseblámpa be/ki.</string>
+    <string name="tip_torch">Húzva állítod a lámpa erejét.</string>
+    <string name="tip_canvas_paint">Fel-le: halványít. Szélről: részt rejt el.</string>
+    <string name="tip_canvas_move">Húzás mozgat, csípés méretez, csavarás forgat.</string>
+    <string name="tip_canvas_capture">Karikázd be a Firkát a rögzítéshez.</string>
+    <string name="tip_canvas_edges">Célozz minden sarokra, és nyomd meg a gombot.</string>
+    <string name="tip_doodle">Rögzítsd a Firkát, hogy a kép a helyén maradjon.</string>
+    <string name="tip_edges">Jelöld a fal vagy vászon széleit.</string>
+    <string name="tip_mockup">Előnézet egy fal fotóján.</string>
+    <string name="tip_opacity">Húzva a kép erősebb vagy halványabb.</string>
+    <string name="tip_light">Húzva világosít vagy sötétít.</string>
+    <string name="tip_contrast">Húzva állítod a kontrasztot.</string>
+    <string name="tip_color">Húzva állítod a színerőt.</string>
+    <string name="tip_invert">Felcseréli a világost és sötétet.</string>
+    <string name="tip_lines">Csak a vonalakat mutatja.</string>
+    <string name="tip_grid">Rácsot mutat a falon.</string>
+    <string name="tip_undo">Visszavonja az utolsó módosítást.</string>
+    <string name="tip_redo">Visszaállítja a visszavontat.</string>
+    <string name="tip_reset">Visszaállítja a képet a kiindulásra.</string>
+    <string name="tip_last_lock">Vissza a legutóbb rögzített helyre.</string>
+    <string name="tip_width">Írd be a kép szélességét a falon.</string>
+    <string name="tip_freeze">Lezárja a képernyőt festés közben.</string>
+    <string name="tip_open">Válassz képet.</string>
+    <string name="tip_stencil">Sablonlapok vagy a Stencil Artist.</string>
+    <string name="tip_adjust">A kép tónusa és színe.</string>
+    <string name="tip_blend">A háttérrel való keveredést váltja.</string>
+    <string name="tip_isolate">Eltávolítja a kép hátterét.</string>
+    <string name="tip_lock">Érintés nem mozdítja a képet.</string>
+    <string name="tip_ar">Kamerával a falra helyezi a képet.</string>
+    <string name="tip_overlay">A képet a kameraképre teszi.</string>
+    <string name="tip_trace">A képet átrajzoláshoz mutatja.</string>
+    <string name="tip_sunlight">Teljes fényerő kültérre.</string>
+    <string name="tip_timelapse">Időzített felvétel a festésről.</string>
+    <string name="tip_align">A meglévő festéshez igazítja a képet.</string>
+    <string name="tip_gyro">Állványon stabilizálja a képet.</string>
+    <string name="tip_wall_photo">Lefotózza a falat.</string>
+    <string name="tip_wall_file">Falfotó választása.</string>
+    <string name="tip_wall_clear">Eltávolítja a falfotót.</string>
+    <string name="tip_proj_new">Új projektet kezd.</string>
+    <string name="tip_proj_save">Menti a projektet.</string>
+    <string name="tip_export">Egy kész képet ment.</string>
+    <string name="tip_share">Elküldi a teljes projektet.</string>
+    <string name="tip_projects">Megnyitja a projektjeidet.</string>
+    <string name="tip_settings">Megnyitja a beállításokat.</string>
+    <string name="tip_coop_host">Kódot mutat a másik telefonnak.</string>
+    <string name="tip_coop_join">Beolvassa a másik telefon kódját.</string>
+    <string name="tip_coop_view">Váltás a két kamera között.</string>
+    <string name="tip_coop_leave">Bontja a kapcsolatot.</string>
+    <string name="tip_layer_all">Minden lapot mutat.</string>
+    <string name="tip_layer_one">Csak ezt a lapot mutatja.</string>
+    <string name="tip_layer_visible">A lap megjelenítése vagy elrejtése.</string>
+    <string name="tip_recapture">Új Firkát ment a régi helyett.</string>
+    <string name="tip_shutter">Elkészíti a fotót.</string>
+    <string name="tip_cancel">Leállítja a rögzítést.</string>
+    <string name="tip_next">A következő lépés.</string>
+    <string name="tip_retake">Újrafotóz.</string>
+    <string name="tip_keep">Megtartja ezt a Firkát.</string>
+    <string name="tip_corner_undo">Törli az utolsó sarkot.</string>
+    <string name="tip_corner_clear">Minden sarkot töröl.</string>
+    <string name="tip_corner_remove">Törli a kijelölt sarkot.</string>
+    <string name="tip_edges_save">Menti a széleket.</string>
+    <string name="tip_corner_add">Sarkot tesz a célkeresztnél.</string>
+    <string name="tip_stop_share">Leállítja a megosztást.</string>
+    <string name="tip_search">Telefont keres a csatlakozáshoz.</string>
+    <string name="tip_glasses_cancel">Megszakítja a szemüveg csatlakozását.</string>
+    <string name="tip_glasses_reconnect">Újracsatlakoztatja a szemüveget.</string>
+    <string name="tip_glasses_end">Leválasztja a szemüveget.</string>
+    <string name="tip_store">A Google AR-szolgáltatást nyitja meg az áruházban.</string>
+    <string name="tip_phone_settings">A telefon alkalmazásbeállításait nyitja meg.</string>
+    <string name="tip_drawn">Koppints, ha kész a Firka.</string>
+    <string name="tip_skip">Kihagyja.</string>
+    <string name="tip_use_width">Menti a célt a mért szélességgel.</string>
+    <string name="tip_no_scale">Menti a célt valós méret nélkül.</string>
+    <string name="tip_new_target">Új falfotó a követéshez.</string>
+    <string name="tip_diag">Hibajelentést másol.</string>
+    <string name="tip_dev">Fejlesztői tesztvezérlő.</string>
+    <string name="tip_import">Megosztott projektfájlt nyit meg.</string>
+    <string name="tip_proj_open">Megnyitja ezt a projektet.</string>
+    <string name="tip_proj_delete">Tartsd nyomva a törléshez.</string>
+    <string name="tip_save_damaged">A sérült projekt fájljait menti.</string>
+    <string name="tip_close">Bezárja.</string>
+    <string name="tip_replace">Lecseréli a képet az újra.</string>
+    <string name="tip_recapture_again">Újra rögzít.</string>
+    <string name="tip_set_width">Erre a szélességre méretez.</string>
+    <string name="tip_consent">Bekapcsolja a felhőhorgonyokat.</string>
+    <string name="tip_link">Weboldalt nyit meg.</string>
+    <string name="tip_choose">Ezt választja.</string>
+    <string name="tip_set_value">Húzva állítható.</string>
+    <string name="tip_type">Ide írj.</string>
+    <string name="tip_confirm_save">Menti.</string>
 </resources>

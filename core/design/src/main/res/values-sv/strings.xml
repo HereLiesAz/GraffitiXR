@@ -39,7 +39,7 @@
 
     <string name="nav_grid">Krumelur</string>
 
-    <string name="nav_grid_info">Skapa och hantera din Krumelur. Fotografera de målade referensmärkena på väggen för att låsa projektionen på plats.</string>
+    <string name="nav_grid_info">Fånga Krumeluren så bilden ligger kvar.</string>
 
 
 
@@ -47,7 +47,7 @@
 
     <string name="nav_create">Skapa</string>
 
-    <string name="nav_create_info">Fotografera ett referensmärke på väggen för att skapa ett nytt AR-ankare. Appen kommer att spåra detta märke för att hålla din projektion justerad.</string>
+    <string name="nav_create_info">Fånga Krumeluren så bilden ligger kvar.</string>
 
 
     <string name="nav_refine">Förfina</string>
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">KRUMELUR</string>
 
-    <string name="doodle_creation_text">Din Krumelur är några stora märken du målar på ytan så att appen kan hitta den igen. Måla dem, rikta kameran mot dem och ringa in dem på skärmen.</string>
+    <string name="doodle_creation_text">Din Krumelur är några stora former du målar på ytan så att appen kan hitta den igen. Måla den, rikta kameran mot den och ringa in den på skärmen.</string>
 
     <string name="cancel">Avbryt</string>
 
@@ -430,7 +430,7 @@
 
     <string name="doodle_exclude">Utesluta</string>
     <string name="doodle_include">Omfatta</string>
-    <string name="doodle_erase_marks">Radera märken</string>
+    <string name="doodle_erase_marks">Rensa Krumeluren</string>
     <string name="doodle_show_features">Visa funktioner</string>
     <string name="reset_button">Återställa</string>
 
@@ -466,7 +466,7 @@
 
 
 
-    <string name="help_create">Fota Krumelur: Fotografera din Krumelurs märken för att låsa projektionen. Instruktioner: Rikta mot märkena och tryck. Appen följer dem sedan.</string>
+    <string name="help_create">Fånga Krumeluren så bilden ligger kvar.</string>
 
 
     <string name="help_add_img">Importera bild: Lägg till en skiss eller referensfoto. Instruktioner: Välj en bild från ditt galleri. Den blir din design.</string>
@@ -636,7 +636,7 @@
     <string name="standalone_capture_wall_target">Fota Krumelur</string>
     <string name="standalone_capture_failed">Kunde inte fota Krumeluren – försök igen.</string>
     <string name="standalone_rectify_failed">Det gick inte att räta upp målet – markera fyra tydliga hörn.</string>
-    <string name="standalone_target_too_weak">För lite detaljer att följa där (%1$d punkter; behöver %2$d). Lägg till några fler tydliga märken, eller rikta mot ett mer detaljerat parti.</string>
+    <string name="standalone_target_too_weak">För lite detaljer att spåra där (%1$d punkter; %2$d behövs). Bygg ut Krumeluren eller sikta på en mer detaljerad yta.</string>
     <string name="standalone_new_target">Ny Krumelur</string>
     <string name="standalone_copy_diagnostics">Kopiera diagnostik</string>
     <string name="standalone_wall_target_lost">Väggmålet tappades</string>
@@ -645,7 +645,7 @@
     <string name="standalone_failure_native_library_unavailable">AR-spårning är inte tillgänglig i den här versionen.</string>
     <string name="standalone_failure_camera_unavailable">Kameran är inte tillgänglig för fristående AR.</string>
     <string name="standalone_failure_intrinsics_unavailable">Kamerakalibrering är inte tillgänglig för fristående AR.</string>
-    <string name="standalone_failure_reference_too_weak">För lite detaljer att följa. Lägg till några fler tydliga märken, eller rikta mot ett mer detaljerat parti.</string>
+    <string name="standalone_failure_reference_too_weak">För lite detaljer att spåra. Bygg ut Krumeluren eller sikta på en mer detaljerad yta.</string>
     <string name="standalone_failure_no_page_match">Håll din Krumelur i bild.</string>
     <string name="standalone_failure_stale_observation">Spårningen hänger efter. Rör telefonen långsammare.</string>
     <string name="standalone_failure_reprojection_error">Väggmatchningen är instabil. Rama in målet igen.</string>
@@ -658,9 +658,9 @@
     <string name="standalone_status_preparing">Förbereder din Krumelur…</string>
     <string name="standalone_status_finding">Letar efter din Krumelur…</string>
     <string name="standalone_quality_too_small">Krumeluren är för liten i bilden. Gå närmare eller fota ett större område.</string>
-    <string name="standalone_quality_low_contrast">För lite kontrast att följa. Tydligare märken eller mer ljus hjälper.</string>
+    <string name="standalone_quality_low_contrast">För lite kontrast. En tydligare Krumelur eller mer ljus hjälper.</string>
     <string name="standalone_quality_blurry">För suddigt att följa. Håll stilla och fota igen.</string>
-    <string name="standalone_quality_not_strong_enough">För lite detaljer för pålitlig spårning. Lägg till några fler tydliga märken.</string>
+    <string name="standalone_quality_not_strong_enough">För lite detaljer för säker spårning. Bygg ut Krumeluren.</string>
     <string name="standalone_quality_too_dark">Mycket mörkt; spårningen kan bli mindre pålitlig.</string>
     <string name="standalone_quality_too_bright">Mycket ljust; spårningen kan bli mindre pålitlig.</string>
     <string name="standalone_photosphere_no_sensor">Den här telefonen saknar rotationssensor, så AR kan inte placera din Krumelur här.</string>
@@ -668,10 +668,10 @@
     <string name="standalone_photosphere_not_mapped">Appen har inte lärt sig den här vyn än – håll stilla mot en upplyst, detaljerad del av ytan en sekund och fota sedan igen.</string>
     <string name="doodle_rectify_title">Räta upp ytan</string>
     <string name="doodle_rectify_text">Dra nu i hörnen så att den cyanfärgade ramen ligger längs väggens plana yta.</string>
-    <string name="doodle_remove_marks_title">Ta bort markeringar</string>
-    <string name="doodle_erase_hint">Tryck på en markering för att ta bort den, eller dra över flera markeringar.</string>
+    <string name="doodle_remove_marks_title">Rensa Krumeluren</string>
+    <string name="doodle_erase_hint">Tryck på det som inte är Krumeluren, eller dra över flera.</string>
     <string name="doodle_cd_raw_capture">Råbild</string>
-    <string name="doodle_cd_detected_marks">Upptäckta markeringar</string>
+    <string name="doodle_cd_detected_marks">Hittad Krumelur</string>
     <string name="doodle_cd_confirm">Bekräfta</string>
     <string name="doodle_cd_unwarp_base">Fångat väggfoto med hörnhandtag</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -798,12 +798,12 @@
     <string name="msg_capture_incomplete">Fotot är ofullständigt. Fota din Krumelur igen.</string>
     <string name="msg_map_not_ready">Ytan är inte inlärd än. Håll kameran mot den och försök igen.</string>
     <string name="msg_no_project">Inget projekt är öppet. Öppna eller skapa ett först: en Krumelur sparas i ett projekt.</string>
-    <string name="msg_doodle_low_detail_selected">För lite detaljer i det du behöll. Behåll fler av din Krumelurs märken.</string>
+    <string name="msg_doodle_low_detail_selected">För lite detaljer kvar. Behåll mer av Krumeluren.</string>
     <string name="msg_doodle_changed">Din Krumelur ändrades medan den sparades, så den sparades inte. Försök igen.</string>
     <string name="msg_doodle_saved">Krumelur sparad och låst</string>
     <string name="msg_doodle_save_failed">Kunde inte spara Krumeluren. Försök igen.</string>
     <string name="msg_doodle_too_weak_kept">För lite detaljer att följa. Din tidigare Krumelur behölls.</string>
-    <string name="msg_doodle_low_detail">För lite detaljer att följa. Tydligare märken eller mer ljus hjälper.</string>
+    <string name="msg_doodle_low_detail">För lite detaljer. En tydligare Krumelur eller mer ljus hjälper.</string>
     <string name="msg_doodle_session_only">Krumelur sparad bara för den här sessionen: den kunde inte låsas, så den kommer inte tillbaka när du öppnar projektet igen. Fota den igen och håll stilla.</string>
     <string name="msg_doodle_anchor_failed">Kunde inte låsa din Krumelur. Håll telefonen stilla mot ytan och försök igen.</string>
     <string name="msg_project_switched">Ett annat projekt öppnades innan Krumeluren sparades, så den sparades inte. Fota den igen.</string>
@@ -913,7 +913,7 @@
     <string name="settings_glow_color_periwinkle">Vintergrönsblå</string>
     <string name="ar_hud_cloud_more_angles">Sparar kanterna i molnet: titta på väggen från några fler vinklar.</string>
     <string name="doodle_circle_or_edges_hint">Ringa in din Krumelur, eller markera på ytan</string>
-    <string name="doodle_circle_empty_hint">Inga märken inne i ringen. Hela fotot används.</string>
+    <string name="doodle_circle_empty_hint">Ingen Krumelur i ringen. Hela fotot används.</string>
     <string name="wall_photo_clean_title">Använda även som foto av den tomma väggen?</string>
     <string name="wall_photo_clean_text">Kontrollen av målad yta jämför väggen med ett foto av den bara väggen. Det här fotot kan bli den referensen nästa gång projektet öppnas. Det togs inte genom AR-vyn, så jämförelsen kan bli inexakt.</string>
     <string name="wall_photo_clean_yes">Använd det</string>
@@ -944,18 +944,121 @@
     <string name="coach_build">Svep i sidled, cirkla sedan sakta.</string>
     <string name="coach_closer">Gå närmare.</string>
     <string name="coach_rise">Höj och sänk telefonen.</string>
-    <string name="coach_aim">Rikta mot dina märken igen.</string>
-    <string name="coach_match">Rikta mot samma märken som värden.</string>
+    <string name="coach_aim">Rikta mot din Krumelur igen.</string>
+    <string name="coach_match">Rikta mot samma Krumelur som värden.</string>
     <string name="coach_show">Visa skärmen för den andra telefonen.</string>
     <string name="coach_approach">Gå närmare den andra telefonen igen.</string>
     <string name="coach_scan">Rikta kameran mot koden på den andra telefonen.</string>
     <string name="link_intro_setup">Link använder två telefoner: en på stativ som bevakar arbetet, en i handen. Anslut båda till samma Wi-Fi.</string>
     <string name="link_intro_tripod">Stativtelefonen: fånga din Doodle, tryck Vara värd och låt den stå stilla. Den sköter spårningen.</string>
-    <string name="link_intro_hand_search">Handtelefonen: tryck Gå med och skanna koden. Hjälper inte kameran än? Rikta mot samma märken som stativet tills den låser.</string>
+    <string name="link_intro_hand_search">Telefonen i handen: tryck Anslut och skanna koden. Hjälper inte kameran än? Rikta mot samma Krumelur som stativet tills den låser.</string>
     <string name="link_intro_hand_locked">Låst: den här kameran hjälper nu stativtelefonen att spåra. Svep åt vänster eller höger nära överkanten för att se dess vy, och igen för att gå tillbaka.</string>
     <string name="link_intro_skip">Hoppa över</string>
     <string name="link_contributing">Den här kameran hjälper stativtelefonen</string>
     <string name="link_not_contributing">Den här kameran hjälper inte än</string>
     <string name="settings_link_contribute">Link: använd även den här telefonens kamera</string>
     <string name="settings_help_link_contribute">På handtelefonen hjälper kameran stativtelefonen att spåra väggen, och ett svep byter vy. Av: den här telefonen visar bara stativtelefonens vy.</string>
+    <string name="hint_cover_doodles">Täck inte krumelurerna på en gång, och gör det framför kameran.</string>
+    <string name="hint_place">Dra för att flytta. Nyp för storlek. Vrid med två fingrar. Måla låser.</string>
+    <string name="hint_paint">Dra upp eller ner för att tona. Dra in från kanten för att dölja; ögat visar allt. Frys innan du tar burken.</string>
+    <string name="hint_recapture">Ny fångst sparar en ny Krumelur. Bilden kan hamna vid sidan av färgen; passa in den under Placera.</string>
+    <string name="hint_practice">Det var övning. Fånga din riktiga Krumelur för att låsa bilden.</string>
+    <string name="hint_unread">Krumeluren kunde inte läsas. Bilden är placerad men inte låst.</string>
+    <string name="tip_on">Tryck på något för att se vad det gör. ? avslutar.</string>
+    <string name="tip_button">Hjälp</string>
+    <string name="tip_tab_picture">Välj och justera bilden.</string>
+    <string name="tip_tab_place">Placera bilden på väggen.</string>
+    <string name="tip_tab_paint">Låser bilden så du kan måla.</string>
+    <string name="tip_more">Öppnar fler val.</string>
+    <string name="tip_eye">Visar hela bilden igen.</string>
+    <string name="tip_flashlight">Tänder eller släcker ficklampan.</string>
+    <string name="tip_torch">Dra för lampans styrka.</string>
+    <string name="tip_canvas_paint">Upp/ner tonar. Från kanten döljer en del.</string>
+    <string name="tip_canvas_move">Dra flyttar, nyp skalar, vrid roterar.</string>
+    <string name="tip_canvas_capture">Ringa in Krumeluren för att fånga den.</string>
+    <string name="tip_canvas_edges">Sikta på varje hörn och tryck av.</string>
+    <string name="tip_doodle">Fånga Krumeluren så bilden ligger kvar.</string>
+    <string name="tip_edges">Ange väggens eller dukens kanter.</string>
+    <string name="tip_mockup">Förhandsvisa på ett väggfoto.</string>
+    <string name="tip_opacity">Dra för mer eller mindre av bilden.</string>
+    <string name="tip_light">Dra för ljusare eller mörkare.</string>
+    <string name="tip_contrast">Dra för kontrast.</string>
+    <string name="tip_color">Dra för färgstyrka.</string>
+    <string name="tip_invert">Byter ljust och mörkt.</string>
+    <string name="tip_lines">Visar bara linjerna.</string>
+    <string name="tip_grid">Visar rutnät på väggen.</string>
+    <string name="tip_undo">Ångrar senaste ändringen.</string>
+    <string name="tip_redo">Gör om det du ångrade.</string>
+    <string name="tip_reset">Återställer bilden till början.</string>
+    <string name="tip_last_lock">Tillbaka till senast låsta läget.</string>
+    <string name="tip_width">Skriv bildens bredd på väggen.</string>
+    <string name="tip_freeze">Låser skärmen medan du målar.</string>
+    <string name="tip_open">Välj en bild.</string>
+    <string name="tip_stencil">Schablonark, eller Stencil Artist.</string>
+    <string name="tip_adjust">Justerar ton och färg.</string>
+    <string name="tip_blend">Ändrar blandning mot bakgrunden.</string>
+    <string name="tip_isolate">Tar bort bakgrunden.</string>
+    <string name="tip_lock">Beröring flyttar inte bilden.</string>
+    <string name="tip_ar">Placerar bilden på väggen med kameran.</string>
+    <string name="tip_overlay">Lägger bilden över kameravyn.</string>
+    <string name="tip_trace">Visar bilden att kalkera.</string>
+    <string name="tip_sunlight">Full ljusstyrka utomhus.</string>
+    <string name="tip_timelapse">Spelar in en timelapse.</string>
+    <string name="tip_align">Passar in bilden mot färgen.</string>
+    <string name="tip_gyro">Stadgar bilden på stativ.</string>
+    <string name="tip_wall_photo">Fotar väggen.</string>
+    <string name="tip_wall_file">Väljer ett väggfoto.</string>
+    <string name="tip_wall_clear">Tar bort väggfotot.</string>
+    <string name="tip_proj_new">Startar ett nytt projekt.</string>
+    <string name="tip_proj_save">Sparar projektet.</string>
+    <string name="tip_export">Sparar en platt bild.</string>
+    <string name="tip_share">Skickar hela projektet.</string>
+    <string name="tip_projects">Öppnar dina projekt.</string>
+    <string name="tip_settings">Öppnar inställningar.</string>
+    <string name="tip_coop_host">Visar en kod för den andra telefonen.</string>
+    <string name="tip_coop_join">Skannar den andra telefonens kod.</string>
+    <string name="tip_coop_view">Växlar mellan kamerorna.</string>
+    <string name="tip_coop_leave">Avslutar länken.</string>
+    <string name="tip_layer_all">Visar alla ark.</string>
+    <string name="tip_layer_one">Visar bara detta ark.</string>
+    <string name="tip_layer_visible">Visar eller döljer arket.</string>
+    <string name="tip_recapture">Ersätter den gamla Krumeluren.</string>
+    <string name="tip_shutter">Tar fotot.</string>
+    <string name="tip_cancel">Avbryter fångsten.</string>
+    <string name="tip_next">Går till nästa steg.</string>
+    <string name="tip_retake">Tar om fotot.</string>
+    <string name="tip_keep">Behåller Krumeluren.</string>
+    <string name="tip_corner_undo">Tar bort sista hörnet.</string>
+    <string name="tip_corner_clear">Tar bort alla hörn.</string>
+    <string name="tip_corner_remove">Tar bort valt hörn.</string>
+    <string name="tip_edges_save">Sparar kanterna.</string>
+    <string name="tip_corner_add">Lägger ett hörn i siktet.</string>
+    <string name="tip_stop_share">Slutar dela.</string>
+    <string name="tip_search">Söker en telefon att ansluta till.</string>
+    <string name="tip_glasses_cancel">Avbryter glasögonanslutningen.</string>
+    <string name="tip_glasses_reconnect">Ansluter glasögonen igen.</string>
+    <string name="tip_glasses_end">Kopplar från glasögonen.</string>
+    <string name="tip_store">Öppnar Googles AR-tjänst i butiken.</string>
+    <string name="tip_phone_settings">Öppnar appinställningarna i telefonen.</string>
+    <string name="tip_drawn">Tryck när Krumeluren är målad.</string>
+    <string name="tip_skip">Hoppar över.</string>
+    <string name="tip_use_width">Sparar målet med uppmätt bredd.</string>
+    <string name="tip_no_scale">Sparar målet utan verklig storlek.</string>
+    <string name="tip_new_target">Nytt väggfoto att spåra.</string>
+    <string name="tip_diag">Kopierar en felrapport.</string>
+    <string name="tip_dev">Testreglage för utvecklare.</string>
+    <string name="tip_import">Öppnar en delad projektfil.</string>
+    <string name="tip_proj_open">Öppnar projektet.</string>
+    <string name="tip_proj_delete">Håll för att radera.</string>
+    <string name="tip_save_damaged">Sparar filerna från det skadade projektet.</string>
+    <string name="tip_close">Stänger.</string>
+    <string name="tip_replace">Byter ut bilden.</string>
+    <string name="tip_recapture_again">Fångar igen.</string>
+    <string name="tip_set_width">Sätter bilden till denna bredd.</string>
+    <string name="tip_consent">Slår på molnankare.</string>
+    <string name="tip_link">Öppnar en webbsida.</string>
+    <string name="tip_choose">Väljer detta.</string>
+    <string name="tip_set_value">Dra för att ställa in.</string>
+    <string name="tip_type">Skriv här.</string>
+    <string name="tip_confirm_save">Sparar.</string>
 </resources>

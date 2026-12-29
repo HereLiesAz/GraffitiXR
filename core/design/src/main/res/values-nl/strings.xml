@@ -39,7 +39,7 @@
 
     <string name="nav_grid">Krabbel</string>
 
-    <string name="nav_grid_info">Maak en beheer je Krabbel. Fotografeer de geschilderde referentiemarkeringen op de muur om de projectie op zijn plaats te vergrendelen.</string>
+    <string name="nav_grid_info">Leg je Krabbel vast zodat het beeld blijft staan.</string>
 
 
 
@@ -47,7 +47,7 @@
 
     <string name="nav_create">Creëren</string>
 
-    <string name="nav_create_info">Fotografeer een referentiemarkering op de muur om een ​​nieuw AR-anker te creëren. De app volgt deze markering om uw projectie uitgelijnd te houden.</string>
+    <string name="nav_create_info">Leg je Krabbel vast zodat het beeld blijft staan.</string>
 
 
     <string name="nav_refine">Verfijnen</string>
@@ -270,7 +270,7 @@
 
     <string name="doodle_creation_title">KRABBEL</string>
 
-    <string name="doodle_creation_text">Je Krabbel bestaat uit een paar grote tekens die je op het oppervlak schildert, zodat de app het terugvindt. Schilder ze, richt de camera erop en omcirkel ze op het scherm.</string>
+    <string name="doodle_creation_text">Je Krabbel bestaat uit een paar grote vormen die je op het oppervlak schildert, zodat de app het terugvindt. Schilder hem, richt de camera erop en omcirkel hem op het scherm.</string>
 
     <string name="cancel">Annuleren</string>
 
@@ -430,7 +430,7 @@
 
     <string name="doodle_exclude">Uitsluiten</string>
     <string name="doodle_include">Erbij betrekken</string>
-    <string name="doodle_erase_marks">Wis markeringen</string>
+    <string name="doodle_erase_marks">Krabbel opschonen</string>
     <string name="doodle_show_features">Kenmerken tonen</string>
     <string name="reset_button">Opnieuw instellen</string>
 
@@ -466,7 +466,7 @@
 
 
 
-    <string name="help_create">Krabbel vastleggen: fotografeer de tekens van je Krabbel om de projectie vast te zetten. Instructies: richt op de tekens en tik. Daarna volgt de app ze.</string>
+    <string name="help_create">Leg je Krabbel vast zodat het beeld blijft staan.</string>
 
 
     <string name="help_add_img">Afbeelding importeren: Voeg een schets- of referentiefoto toe. Instructies: Selecteer een afbeelding uit uw galerij. Die wordt het ontwerp.</string>
@@ -636,7 +636,7 @@
     <string name="standalone_capture_wall_target">Krabbel vastleggen</string>
     <string name="standalone_capture_failed">Krabbel vastleggen mislukt – probeer het opnieuw.</string>
     <string name="standalone_rectify_failed">Dat doel kon niet worden rechtgezet – markeer vier duidelijke hoeken.</string>
-    <string name="standalone_target_too_weak">Te weinig detail om daar te volgen (%1$d punten; %2$d nodig). Voeg een paar duidelijke tekens toe of richt op een gedetailleerder stuk.</string>
+    <string name="standalone_target_too_weak">Te weinig detail om daar te volgen (%1$d punten; %2$d nodig). Vul je Krabbel aan of richt op een detailrijker stuk.</string>
     <string name="standalone_new_target">Nieuwe Krabbel</string>
     <string name="standalone_copy_diagnostics">Diagnose kopiëren</string>
     <string name="standalone_wall_target_lost">Muurdoel kwijt</string>
@@ -645,7 +645,7 @@
     <string name="standalone_failure_native_library_unavailable">AR-tracking is niet beschikbaar in deze versie.</string>
     <string name="standalone_failure_camera_unavailable">De camera is niet beschikbaar voor standalone AR.</string>
     <string name="standalone_failure_intrinsics_unavailable">Camerakalibratie is niet beschikbaar voor standalone AR.</string>
-    <string name="standalone_failure_reference_too_weak">Te weinig detail om te volgen. Voeg een paar duidelijke tekens toe of richt op een gedetailleerder stuk.</string>
+    <string name="standalone_failure_reference_too_weak">Te weinig detail om te volgen. Vul je Krabbel aan of richt op een detailrijker stuk.</string>
     <string name="standalone_failure_no_page_match">Houd je Krabbel in beeld.</string>
     <string name="standalone_failure_stale_observation">De tracking loopt achter. Beweeg de telefoon langzamer.</string>
     <string name="standalone_failure_reprojection_error">De muurmatch is onstabiel. Kader het doel opnieuw in.</string>
@@ -658,9 +658,9 @@
     <string name="standalone_status_preparing">Je Krabbel voorbereiden…</string>
     <string name="standalone_status_finding">Je Krabbel zoeken…</string>
     <string name="standalone_quality_too_small">De Krabbel is te klein in beeld. Kom dichterbij of leg een groter gebied vast.</string>
-    <string name="standalone_quality_low_contrast">Te weinig contrast om te volgen. Duidelijkere tekens of meer licht helpen.</string>
+    <string name="standalone_quality_low_contrast">Te weinig contrast. Een fellere Krabbel of meer licht helpt.</string>
     <string name="standalone_quality_blurry">Te wazig om te volgen. Houd stil en leg opnieuw vast.</string>
-    <string name="standalone_quality_not_strong_enough">Te weinig detail om betrouwbaar te volgen. Voeg een paar duidelijke tekens toe.</string>
+    <string name="standalone_quality_not_strong_enough">Te weinig detail om betrouwbaar te volgen. Vul je Krabbel aan.</string>
     <string name="standalone_quality_too_dark">Erg donker; tracking kan minder betrouwbaar zijn.</string>
     <string name="standalone_quality_too_bright">Erg fel; tracking kan minder betrouwbaar zijn.</string>
     <string name="standalone_photosphere_no_sensor">Deze telefoon heeft geen rotatiesensor, dus AR kan je Krabbel hier niet plaatsen.</string>
@@ -668,10 +668,10 @@
     <string name="standalone_photosphere_not_mapped">De app kent dit beeld nog niet – houd een seconde stil op een verlicht, gedetailleerd deel van het oppervlak en leg dan opnieuw vast.</string>
     <string name="doodle_rectify_title">Oppervlak rechtzetten</string>
     <string name="doodle_rectify_text">Sleep nu de hoeken om het cyaan kader uit te lijnen met het vlakke oppervlak van je muur.</string>
-    <string name="doodle_remove_marks_title">Markeringen verwijderen</string>
-    <string name="doodle_erase_hint">Tik op een markering om die te verwijderen, of sleep over meerdere markeringen.</string>
+    <string name="doodle_remove_marks_title">Krabbel opschonen</string>
+    <string name="doodle_erase_hint">Tik op wat niet bij je Krabbel hoort, of veeg eroverheen.</string>
     <string name="doodle_cd_raw_capture">Ruwe opname</string>
-    <string name="doodle_cd_detected_marks">Gedetecteerde markeringen</string>
+    <string name="doodle_cd_detected_marks">Gevonden Krabbel</string>
     <string name="doodle_cd_confirm">Bevestigen</string>
     <string name="doodle_cd_unwarp_base">Opgenomen muurfoto met hoekgrepen</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -799,12 +799,12 @@
     <string name="msg_capture_incomplete">Opname onvolledig. Leg je Krabbel opnieuw vast.</string>
     <string name="msg_map_not_ready">Het oppervlak is nog niet herkend. Houd de camera erop en probeer het opnieuw.</string>
     <string name="msg_no_project">Geen project geopend. Open of maak er eerst een: een Krabbel wordt in een project opgeslagen.</string>
-    <string name="msg_doodle_low_detail_selected">Te weinig detail in wat je hebt bewaard. Bewaar meer tekens van je Krabbel.</string>
+    <string name="msg_doodle_low_detail_selected">Te weinig detail over. Houd meer van je Krabbel.</string>
     <string name="msg_doodle_changed">Je Krabbel veranderde tijdens het opslaan en is niet opgeslagen. Probeer het opnieuw.</string>
     <string name="msg_doodle_saved">Krabbel opgeslagen en vastgezet</string>
     <string name="msg_doodle_save_failed">Krabbel kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="msg_doodle_too_weak_kept">Te weinig detail om te volgen. Je vorige Krabbel is behouden.</string>
-    <string name="msg_doodle_low_detail">Te weinig detail om te volgen. Duidelijkere tekens of meer licht helpen.</string>
+    <string name="msg_doodle_low_detail">Te weinig detail. Een fellere Krabbel of meer licht helpt.</string>
     <string name="msg_doodle_session_only">Krabbel alleen voor deze sessie opgeslagen: hij kon niet worden vastgezet en komt niet terug als je het project opnieuw opent. Leg hem opnieuw vast en houd stil.</string>
     <string name="msg_doodle_anchor_failed">Je Krabbel kon niet worden vastgezet. Houd de telefoon stil op het oppervlak en probeer het opnieuw.</string>
     <string name="msg_project_switched">Er werd een ander project geopend voordat de Krabbel was opgeslagen, dus hij is niet opgeslagen. Leg hem opnieuw vast.</string>
@@ -914,7 +914,7 @@
     <string name="settings_glow_color_periwinkle">Maagdenpalm</string>
     <string name="ar_hud_cloud_more_angles">Randen opslaan in de cloud: bekijk de muur vanuit nog een paar hoeken.</string>
     <string name="doodle_circle_or_edges_hint">Omcirkel je Krabbel, of markeer op het oppervlak de</string>
-    <string name="doodle_circle_empty_hint">Geen tekens binnen je cirkel. De hele foto wordt gebruikt.</string>
+    <string name="doodle_circle_empty_hint">Geen Krabbel in je cirkel. De hele foto wordt gebruikt.</string>
     <string name="wall_photo_clean_title">Ook gebruiken als foto van de lege muur?</string>
     <string name="wall_photo_clean_text">De controle van het geverfde deel vergelijkt de muur met een foto van de kale muur. Deze foto kan die referentie zijn vanaf de volgende keer dat het project opent. Hij is niet via de AR-weergave genomen, dus de vergelijking kan onnauwkeurig zijn.</string>
     <string name="wall_photo_clean_yes">Gebruiken</string>
@@ -945,18 +945,121 @@
     <string name="coach_build">Zwaai heen en weer en cirkel dan langzaam.</string>
     <string name="coach_closer">Kom dichterbij.</string>
     <string name="coach_rise">Beweeg de telefoon op en neer.</string>
-    <string name="coach_aim">Richt weer op je markeringen.</string>
-    <string name="coach_match">Richt op dezelfde markeringen als de host.</string>
+    <string name="coach_aim">Richt weer op je Krabbel.</string>
+    <string name="coach_match">Richt op dezelfde Krabbel als de host.</string>
     <string name="coach_show">Draai je scherm naar de andere telefoon.</string>
     <string name="coach_approach">Ga weer naar de andere telefoon toe.</string>
     <string name="coach_scan">Richt de camera op de code op de andere telefoon.</string>
     <string name="link_intro_setup">Link gebruikt twee telefoons: één op een statief die je werk bekijkt, één in je hand. Zet beide op hetzelfde wifi.</string>
     <string name="link_intro_tripod">Statieftelefoon: leg je Doodle vast, tik op Hosten en laat hem stilstaan. Hij doet de tracking.</string>
-    <string name="link_intro_hand_search">Handtelefoon: tik op Deelnemen en scan de code. Helpt de camera nog niet? Richt op dezelfde markeringen als het statief tot hij vastzit.</string>
+    <string name="link_intro_hand_search">Telefoon in de hand: tik op Deelnemen en scan de code. Helpt de camera nog niet? Richt op dezelfde Krabbel als het statief tot hij vastklikt.</string>
     <string name="link_intro_hand_locked">Vast: deze camera helpt de statieftelefoon nu met volgen. Veeg bovenaan het scherm naar links of rechts voor diens beeld, en nog eens om terug te gaan.</string>
     <string name="link_intro_skip">Overslaan</string>
     <string name="link_contributing">Deze camera helpt de statieftelefoon</string>
     <string name="link_not_contributing">Deze camera helpt nog niet</string>
     <string name="settings_link_contribute">Link: ook de camera van deze telefoon gebruiken</string>
     <string name="settings_help_link_contribute">Op de handtelefoon helpt de camera de statieftelefoon de muur te volgen, en vegen wisselt van beeld. Uit: deze telefoon toont alleen het beeld van de statieftelefoon.</string>
+    <string name="hint_cover_doodles">Schilder de krabbels niet in één keer dicht, en doe het in beeld.</string>
+    <string name="hint_place">Sleep om te verplaatsen. Knijp om te schalen. Draai met twee vingers. Verven zet vast.</string>
+    <string name="hint_paint">Sleep omhoog of omlaag om te vervagen. Vanaf de rand verberg je een deel; het oog haalt het terug. Bevries vóór je de bus pakt.</string>
+    <string name="hint_recapture">Opnieuw vastleggen bewaart een nieuwe Krabbel. Het beeld kan naast je verf liggen; lijn het uit in Plaatsen.</string>
+    <string name="hint_practice">Dat was oefenen. Leg je echte Krabbel vast om het beeld vast te zetten.</string>
+    <string name="hint_unread">De Krabbel kon niet worden gelezen. Het beeld staat, maar is niet vastgezet.</string>
+    <string name="tip_on">Tik iets aan voor uitleg. Tik ? om te stoppen.</string>
+    <string name="tip_button">Help</string>
+    <string name="tip_tab_picture">Kies en stel je beeld af.</string>
+    <string name="tip_tab_place">Zet het beeld op de muur.</string>
+    <string name="tip_tab_paint">Zet het beeld vast om te verven.</string>
+    <string name="tip_more">Opent meer acties.</string>
+    <string name="tip_eye">Toont het hele beeld weer.</string>
+    <string name="tip_flashlight">Zaklamp aan of uit.</string>
+    <string name="tip_torch">Sleep voor de lampsterkte.</string>
+    <string name="tip_canvas_paint">Omhoog/omlaag vervaagt. Vanaf de rand verbergt.</string>
+    <string name="tip_canvas_move">Sleep, knijp, draai: verplaatsen, schalen, draaien.</string>
+    <string name="tip_canvas_capture">Omcirkel je Krabbel om hem vast te leggen.</string>
+    <string name="tip_canvas_edges">Richt op elke hoek en druk af.</string>
+    <string name="tip_doodle">Leg je Krabbel vast zodat het beeld blijft staan.</string>
+    <string name="tip_edges">Geef de randen van muur of doek aan.</string>
+    <string name="tip_mockup">Bekijk het beeld op een muurfoto.</string>
+    <string name="tip_opacity">Sleep voor meer of minder beeld.</string>
+    <string name="tip_light">Sleep voor lichter of donkerder.</string>
+    <string name="tip_contrast">Sleep voor contrast.</string>
+    <string name="tip_color">Sleep voor kleursterkte.</string>
+    <string name="tip_invert">Wisselt licht en donker.</string>
+    <string name="tip_lines">Toont alleen de lijnen.</string>
+    <string name="tip_grid">Toont een raster op de muur.</string>
+    <string name="tip_undo">Maakt de laatste wijziging ongedaan.</string>
+    <string name="tip_redo">Herstelt wat je ongedaan maakte.</string>
+    <string name="tip_reset">Zet het beeld terug naar het begin.</string>
+    <string name="tip_last_lock">Terug naar de laatst vastgezette plek.</string>
+    <string name="tip_width">Typ hoe breed het beeld op de muur is.</string>
+    <string name="tip_freeze">Vergrendelt het scherm tijdens het verven.</string>
+    <string name="tip_open">Kies een beeld.</string>
+    <string name="tip_stencil">Sjabloonvellen, of Stencil Artist.</string>
+    <string name="tip_adjust">Stelt toon en kleur af.</string>
+    <string name="tip_blend">Verandert de menging met de achtergrond.</string>
+    <string name="tip_isolate">Verwijdert de achtergrond.</string>
+    <string name="tip_lock">Aanraken verplaatst het beeld niet.</string>
+    <string name="tip_ar">Zet het beeld met de camera op de muur.</string>
+    <string name="tip_overlay">Legt het beeld over de camera.</string>
+    <string name="tip_trace">Toont het beeld om over te trekken.</string>
+    <string name="tip_sunlight">Volle helderheid voor buiten.</string>
+    <string name="tip_timelapse">Neemt een timelapse van je werk op.</string>
+    <string name="tip_align">Lijnt het beeld uit op de verf.</string>
+    <string name="tip_gyro">Houdt het beeld stil op statief.</string>
+    <string name="tip_wall_photo">Maakt een foto van de muur.</string>
+    <string name="tip_wall_file">Kiest een muurfoto.</string>
+    <string name="tip_wall_clear">Verwijdert de muurfoto.</string>
+    <string name="tip_proj_new">Start een nieuw project.</string>
+    <string name="tip_proj_save">Bewaart dit project.</string>
+    <string name="tip_export">Bewaart een platte afbeelding.</string>
+    <string name="tip_share">Verstuurt het hele project.</string>
+    <string name="tip_projects">Opent je projecten.</string>
+    <string name="tip_settings">Opent instellingen.</string>
+    <string name="tip_coop_host">Toont een code voor de andere telefoon.</string>
+    <string name="tip_coop_join">Scant de code van de andere telefoon.</string>
+    <string name="tip_coop_view">Wisselt tussen beide camera’s.</string>
+    <string name="tip_coop_leave">Verbreekt de koppeling.</string>
+    <string name="tip_layer_all">Toont alle vellen.</string>
+    <string name="tip_layer_one">Toont alleen dit vel.</string>
+    <string name="tip_layer_visible">Toont of verbergt dit vel.</string>
+    <string name="tip_recapture">Vervangt de oude Krabbel.</string>
+    <string name="tip_shutter">Neemt de foto.</string>
+    <string name="tip_cancel">Stopt het vastleggen.</string>
+    <string name="tip_next">Naar de volgende stap.</string>
+    <string name="tip_retake">Neemt de foto opnieuw.</string>
+    <string name="tip_keep">Houdt deze Krabbel.</string>
+    <string name="tip_corner_undo">Verwijdert de laatste hoek.</string>
+    <string name="tip_corner_clear">Verwijdert alle hoeken.</string>
+    <string name="tip_corner_remove">Verwijdert de gekozen hoek.</string>
+    <string name="tip_edges_save">Bewaart deze randen.</string>
+    <string name="tip_corner_add">Zet een hoek op het vizier.</string>
+    <string name="tip_stop_share">Stopt met delen.</string>
+    <string name="tip_search">Zoekt een telefoon om mee te doen.</string>
+    <string name="tip_glasses_cancel">Stopt het koppelen van de bril.</string>
+    <string name="tip_glasses_reconnect">Koppelt de bril opnieuw.</string>
+    <string name="tip_glasses_end">Ontkoppelt de bril.</string>
+    <string name="tip_store">Opent Googles AR-dienst in de store.</string>
+    <string name="tip_phone_settings">Opent de app-instellingen van de telefoon.</string>
+    <string name="tip_drawn">Tik zodra je Krabbel klaar is.</string>
+    <string name="tip_skip">Slaat dit over.</string>
+    <string name="tip_use_width">Bewaart het doel met gemeten breedte.</string>
+    <string name="tip_no_scale">Bewaart het doel zonder echte maat.</string>
+    <string name="tip_new_target">Nieuwe muurfoto om te volgen.</string>
+    <string name="tip_diag">Kopieert een foutrapport.</string>
+    <string name="tip_dev">Testknop voor ontwikkelaars.</string>
+    <string name="tip_import">Opent een gedeeld projectbestand.</string>
+    <string name="tip_proj_open">Opent dit project.</string>
+    <string name="tip_proj_delete">Houd vast om te verwijderen.</string>
+    <string name="tip_save_damaged">Redt de bestanden van het beschadigde project.</string>
+    <string name="tip_close">Sluit dit.</string>
+    <string name="tip_replace">Vervangt je beeld.</string>
+    <string name="tip_recapture_again">Legt opnieuw vast.</string>
+    <string name="tip_set_width">Zet het beeld op deze breedte.</string>
+    <string name="tip_consent">Zet cloudankers aan.</string>
+    <string name="tip_link">Opent een webpagina.</string>
+    <string name="tip_choose">Kiest deze optie.</string>
+    <string name="tip_set_value">Sleep om in te stellen.</string>
+    <string name="tip_type">Typ hier.</string>
+    <string name="tip_confirm_save">Bewaart het.</string>
 </resources>

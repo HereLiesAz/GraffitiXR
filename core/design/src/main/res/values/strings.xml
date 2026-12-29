@@ -34,7 +34,7 @@
     <!-- Label for the Doodle menu in AR mode. -->
     <string name="nav_grid">Doodle</string>
     <!-- Description of the Doodle menu: capturing and managing the marks AR tracks. -->
-    <string name="nav_grid_info">Create and manage your Doodle. Photograph the painted reference marks on the surface to lock the projection in place.</string>
+    <string name="nav_grid_info">Capture your Doodle so the picture stays put.</string>
 
     <!-- Label for the wall survey tool, used to improve AR tracking. -->
     <!-- Description of the Survey tool, explaining its role in tracking accuracy. -->
@@ -42,7 +42,7 @@
     <!-- Label for the action to create a new AR anchor. -->
     <string name="nav_create">Create</string>
     <!-- Instructions for creating a new AR anchor by photographing a mark on the wall. -->
-    <string name="nav_create_info">Photograph a reference mark on the surface to create a new AR anchor. The app will track this mark to keep your projection aligned.</string>
+    <string name="nav_create_info">Capture your Doodle so the picture stays put.</string>
 
     <string name="nav_coop">Link</string>
     <string name="nav_host_coop">Host</string>
@@ -298,7 +298,7 @@
     <!-- Title for the Doodle capture overlay. -->
     <string name="doodle_creation_title">DOODLE</string>
     <!-- Instructions on the Doodle capture overlay: what a Doodle is, then one step. -->
-    <string name="doodle_creation_text">Your Doodle is a few big marks you paint on the surface, so the app can find it again. Paint them, point the camera at them, then circle them on the screen.</string>
+    <string name="doodle_creation_text">Your Doodle is a few big shapes you paint on the surface, so the app can find it again. Paint it, point the camera at it, then circle it on the screen.</string>
     <!-- Generic cancel action. -->
     <string name="cancel">Cancel</string>
 
@@ -481,7 +481,7 @@
 
     <string name="doodle_exclude">Exclude</string>
     <string name="doodle_include">Include</string>
-    <string name="doodle_erase_marks">Erase Marks</string>
+    <string name="doodle_erase_marks">Clean up Doodle</string>
     <string name="doodle_show_features">Show Features</string>
     <string name="reset_button">Reset</string>
 
@@ -518,7 +518,7 @@
     <!-- Scan Resolution help text. -->
     <!-- Cloud Offset help text. -->
     <!-- Create Anchor help text. -->
-    <string name="help_create">Capture Doodle: Photograph your Doodle marks to lock the projection. Instructions: Point at the marks and tap. The app tracks them from then on.</string>
+    <string name="help_create">Capture your Doodle so the picture stays put.</string>
     <!-- Layer Management help text. -->
     <!-- Import Image help text. -->
     <string name="help_add_img">Import Image: Add a sketch or reference photo. Instructions: Select an image from your gallery. It becomes the design.</string>
@@ -691,7 +691,7 @@
     <string name="standalone_capture_wall_target">Capture Doodle</string>
     <string name="standalone_capture_failed">Couldn\'t capture the Doodle — try again.</string>
     <string name="standalone_rectify_failed">Couldn\'t rectify that target — mark four clear corners.</string>
-    <string name="standalone_target_too_weak">Not enough detail to track there (%1$d points; need %2$d). Add a few more bold marks, or aim at a more detailed patch.</string>
+    <string name="standalone_target_too_weak">Not enough detail to track there (%1$d points; need %2$d). Add to your Doodle, or aim at a more detailed patch.</string>
     <string name="standalone_new_target">New Doodle</string>
     <string name="standalone_copy_diagnostics">Copy Diagnostics</string>
     <string name="standalone_wall_target_lost">Surface target lost</string>
@@ -700,7 +700,7 @@
     <string name="standalone_failure_native_library_unavailable">AR tracking isn\'t available in this build.</string>
     <string name="standalone_failure_camera_unavailable">Camera isn\'t available for standalone AR.</string>
     <string name="standalone_failure_intrinsics_unavailable">Camera calibration is unavailable for standalone AR.</string>
-    <string name="standalone_failure_reference_too_weak">Not enough detail to track. Add a few more bold marks, or aim at a more detailed patch.</string>
+    <string name="standalone_failure_reference_too_weak">Not enough detail to track. Add to your Doodle, or aim at a more detailed patch.</string>
     <string name="standalone_failure_no_page_match">Keep your Doodle in view.</string>
     <string name="standalone_failure_stale_observation">Tracking is lagging. Move the phone more slowly.</string>
     <string name="standalone_failure_reprojection_error">Surface match is unstable. Reframe the target.</string>
@@ -713,9 +713,9 @@
     <string name="standalone_status_preparing">Preparing your Doodle…</string>
     <string name="standalone_status_finding">Looking for your Doodle…</string>
     <string name="standalone_quality_too_small">The Doodle is too small in the picture. Step closer or capture a larger area.</string>
-    <string name="standalone_quality_low_contrast">Too little contrast to track. Bolder marks, or more light, will help.</string>
+    <string name="standalone_quality_low_contrast">Too little contrast to track. A bolder Doodle, or more light, will help.</string>
     <string name="standalone_quality_blurry">Too blurry to track. Hold steady and capture again.</string>
-    <string name="standalone_quality_not_strong_enough">Not enough detail to track reliably. Add a few more bold marks.</string>
+    <string name="standalone_quality_not_strong_enough">Not enough detail to track reliably. Add to your Doodle.</string>
     <string name="standalone_quality_too_dark">Very dark; tracking may be less reliable.</string>
     <string name="standalone_quality_too_bright">Very bright; tracking may be less reliable.</string>
     <string name="standalone_photosphere_no_sensor">This phone has no rotation sensor, so AR can\'t place your Doodle here.</string>
@@ -723,10 +723,10 @@
     <string name="standalone_photosphere_not_mapped">The app hasn\'t learned this view yet — hold steady on a lit, detailed part of the surface for a second, then capture again.</string>
     <string name="doodle_rectify_title">Straighten the surface</string>
     <string name="doodle_rectify_text">Now, drag the corners to align the cyan frame with the edges of the surface you\'re painting.</string>
-    <string name="doodle_remove_marks_title">Remove marks</string>
-    <string name="doodle_erase_hint">Tap a mark to remove it, or drag across marks to remove several.</string>
+    <string name="doodle_remove_marks_title">Clean up Doodle</string>
+    <string name="doodle_erase_hint">Tap anything that isn\'t your Doodle to remove it, or drag across several.</string>
     <string name="doodle_cd_raw_capture">Raw capture</string>
-    <string name="doodle_cd_detected_marks">Detected marks</string>
+    <string name="doodle_cd_detected_marks">Detected Doodle</string>
     <string name="doodle_cd_confirm">Confirm</string>
     <string name="doodle_cd_unwarp_base">Captured surface photo with corner handles</string>
     <!-- ArViewModel user-facing feedback (errors and toasts), resolved at emit time. -->
@@ -801,7 +801,7 @@
     <!-- Doodle grid screen: each line sits above the thing it explains. Over the middle of the screen: -->
     <string name="doodle_tap_grid_hint">Circle your Doodle to capture it.</string>
     <string name="doodle_circle_or_edges_hint">Circle your Doodle, or mark the surface\'s</string>
-    <string name="doodle_circle_empty_hint">No marks inside your circle. Using the whole photo.</string>
+    <string name="doodle_circle_empty_hint">No Doodle inside your circle. Using the whole photo.</string>
     <!-- Above the shutter, before and after the bare-wall photo is kept. -->
     <string name="doodle_blank_wall_hint">If the surface is blank, take a picture.</string>
     <string name="doodle_blank_wall_saved_hint">Blank surface saved. Now tap your Doodle.</string>
@@ -863,12 +863,12 @@
     <string name="msg_capture_incomplete">Capture incomplete. Capture your Doodle again.</string>
     <string name="msg_map_not_ready">The surface isn\'t learned yet. Keep the camera on it and try again.</string>
     <string name="msg_no_project">No project open. Open or create one first: a Doodle is saved into a project.</string>
-    <string name="msg_doodle_low_detail_selected">Not enough detail in what you kept. Keep more of your Doodle\'s marks.</string>
+    <string name="msg_doodle_low_detail_selected">Not enough detail in what you kept. Keep more of your Doodle.</string>
     <string name="msg_doodle_changed">Your Doodle changed while saving, so it wasn\'t saved. Try again.</string>
     <string name="msg_doodle_saved">Doodle saved and locked</string>
     <string name="msg_doodle_save_failed">Couldn\'t save the Doodle. Try again.</string>
     <string name="msg_doodle_too_weak_kept">Not enough detail to track. Kept your previous Doodle.</string>
-    <string name="msg_doodle_low_detail">Not enough detail to track. Bolder marks or more light will help.</string>
+    <string name="msg_doodle_low_detail">Not enough detail to track. A bolder Doodle or more light will help.</string>
     <string name="msg_doodle_session_only">Doodle saved for this session only: it couldn\'t be locked, so it won\'t come back when you reopen the project. Capture it again, holding steady.</string>
     <string name="msg_doodle_anchor_failed">Couldn\'t lock your Doodle. Hold the phone steady on the surface and try again.</string>
     <string name="msg_project_switched">Another project opened before the Doodle saved, so it wasn\'t saved. Capture it again.</string>
@@ -962,18 +962,121 @@
     <string name="coach_build">Sweep side to side, then circle slowly.</string>
     <string name="coach_closer">Move closer.</string>
     <string name="coach_rise">Raise and lower the phone.</string>
-    <string name="coach_aim">Point back at your marks.</string>
-    <string name="coach_match">Point at the same marks as the host.</string>
+    <string name="coach_aim">Point back at your Doodle.</string>
+    <string name="coach_match">Point at the same Doodle as the host.</string>
     <string name="coach_show">Turn your screen to the other phone.</string>
     <string name="coach_approach">Move back toward the other phone.</string>
     <string name="coach_scan">Point the camera at the code on the other phone.</string>
     <string name="link_intro_setup">Link uses two phones: one on a tripod watching your work, one in your hand. Put both on the same Wi-Fi.</string>
     <string name="link_intro_tripod">Tripod phone: capture your Doodle, tap Host, then leave it still. It does the tracking.</string>
-    <string name="link_intro_hand_search">Hand phone: tap Join and scan the code. Its camera is not helping yet? Point it at the same marks as the tripod until it locks on.</string>
+    <string name="link_intro_hand_search">Hand phone: tap Join and scan the code. Its camera is not helping yet? Point it at the same Doodle as the tripod until it locks on.</string>
     <string name="link_intro_hand_locked">Locked on: this camera now helps the tripod phone track. Swipe left or right near the top to see its view, and again to come back.</string>
     <string name="link_intro_skip">Skip</string>
     <string name="link_contributing">This camera is helping the tripod phone</string>
     <string name="link_not_contributing">This camera is not helping yet</string>
     <string name="settings_link_contribute">Link: use this phone’s camera too</string>
     <string name="settings_help_link_contribute">On the hand phone, its camera also helps the tripod phone track the wall, and a swipe switches views. Off: this phone only shows the tripod phone’s view.</string>
+    <string name="hint_cover_doodles">Don\'t cover doodles all at once, and do it on camera.</string>
+    <string name="hint_place">Drag to move. Pinch to resize. Twist to turn. Paint locks it.</string>
+    <string name="hint_paint">Drag up or down to fade. Drag in from an edge to hide part; the eye brings it back. Freeze before you pick up the can.</string>
+    <string name="hint_recapture">Recapture saves a new Doodle. Your picture may move off your paint; line it up again in Place.</string>
+    <string name="hint_practice">That was practice. Capture your real Doodle to lock the picture.</string>
+    <string name="hint_unread">Couldn\'t read the Doodle. Your picture is placed but not locked.</string>
+    <string name="tip_on">Tap anything to learn what it does. Tap ? to stop.</string>
+    <string name="tip_button">Help</string>
+    <string name="tip_tab_picture">Choose and tune your picture.</string>
+    <string name="tip_tab_place">Put the picture on the wall.</string>
+    <string name="tip_tab_paint">Locks the picture in place so you can paint.</string>
+    <string name="tip_more">Opens more actions.</string>
+    <string name="tip_eye">Shows the whole picture again.</string>
+    <string name="tip_flashlight">Turns the flashlight on or off.</string>
+    <string name="tip_torch">Drag to set flashlight strength.</string>
+    <string name="tip_canvas_paint">Drag up or down to fade. Drag in from an edge to hide part.</string>
+    <string name="tip_canvas_move">Drag to move. Pinch to resize. Twist to turn.</string>
+    <string name="tip_canvas_capture">Circle your Doodle to capture it.</string>
+    <string name="tip_canvas_edges">Aim at each corner and press the shutter.</string>
+    <string name="tip_doodle">Capture your Doodle so the picture stays put.</string>
+    <string name="tip_edges">Mark the wall or canvas edges.</string>
+    <string name="tip_mockup">Preview the picture on a photo of a wall.</string>
+    <string name="tip_opacity">Drag to see more or less of the picture.</string>
+    <string name="tip_light">Drag to brighten or darken.</string>
+    <string name="tip_contrast">Drag to set contrast.</string>
+    <string name="tip_color">Drag to set colour strength.</string>
+    <string name="tip_invert">Swaps light and dark.</string>
+    <string name="tip_lines">Shows only the lines.</string>
+    <string name="tip_grid">Shows a grid on the wall.</string>
+    <string name="tip_undo">Undoes your last change.</string>
+    <string name="tip_redo">Redoes what you undid.</string>
+    <string name="tip_reset">Puts the picture back where it started.</string>
+    <string name="tip_last_lock">Returns the picture to where you last locked it.</string>
+    <string name="tip_width">Type how wide the picture is on the wall.</string>
+    <string name="tip_freeze">Locks the screen while you paint.</string>
+    <string name="tip_open">Choose a picture.</string>
+    <string name="tip_stencil">Shows stencil sheets, or opens Stencil Artist.</string>
+    <string name="tip_adjust">Tunes the picture’s tone and colour.</string>
+    <string name="tip_blend">Changes how the picture mixes with what is behind it.</string>
+    <string name="tip_isolate">Removes the picture’s background.</string>
+    <string name="tip_lock">Stops touches from moving the picture.</string>
+    <string name="tip_ar">Places the picture on the wall with the camera.</string>
+    <string name="tip_overlay">Lays the picture over the camera view.</string>
+    <string name="tip_trace">Shows the picture on screen, to trace from.</string>
+    <string name="tip_sunlight">Full screen brightness, for outdoors.</string>
+    <string name="tip_timelapse">Records a timelapse of your painting.</string>
+    <string name="tip_align">Lines the picture up with paint already on the wall.</string>
+    <string name="tip_gyro">Steadies the picture on a tripod.</string>
+    <string name="tip_wall_photo">Takes a photo of the wall.</string>
+    <string name="tip_wall_file">Chooses a photo of the wall.</string>
+    <string name="tip_wall_clear">Removes the wall photo.</string>
+    <string name="tip_proj_new">Starts a new project.</string>
+    <string name="tip_proj_save">Saves this project.</string>
+    <string name="tip_export">Saves a flat image.</string>
+    <string name="tip_share">Sends the whole project.</string>
+    <string name="tip_projects">Opens your projects.</string>
+    <string name="tip_settings">Opens settings.</string>
+    <string name="tip_coop_host">Shows a code for the other phone to scan.</string>
+    <string name="tip_coop_join">Scans the other phone’s code.</string>
+    <string name="tip_coop_view">Switches between your camera and the other phone’s.</string>
+    <string name="tip_coop_leave">Ends the link between the phones.</string>
+    <string name="tip_layer_all">Shows every stencil sheet.</string>
+    <string name="tip_layer_one">Shows only this sheet.</string>
+    <string name="tip_layer_visible">Shows or hides this sheet.</string>
+    <string name="tip_recapture">Saves a new Doodle in place of the old one.</string>
+    <string name="tip_shutter">Takes the photo.</string>
+    <string name="tip_cancel">Stops capturing.</string>
+    <string name="tip_next">Goes to the next step.</string>
+    <string name="tip_retake">Takes the photo again.</string>
+    <string name="tip_keep">Keeps this Doodle.</string>
+    <string name="tip_corner_undo">Removes the last corner.</string>
+    <string name="tip_corner_clear">Removes every corner.</string>
+    <string name="tip_corner_remove">Removes the selected corner.</string>
+    <string name="tip_edges_save">Saves these edges.</string>
+    <string name="tip_corner_add">Adds a corner at the crosshair.</string>
+    <string name="tip_stop_share">Stops sharing.</string>
+    <string name="tip_search">Looks for a phone to join.</string>
+    <string name="tip_glasses_cancel">Stops connecting the glasses.</string>
+    <string name="tip_glasses_reconnect">Connects the glasses again.</string>
+    <string name="tip_glasses_end">Disconnects the glasses.</string>
+    <string name="tip_store">Opens Google’s AR service in the store.</string>
+    <string name="tip_phone_settings">Opens the phone’s app settings.</string>
+    <string name="tip_drawn">Tap once your Doodle is painted.</string>
+    <string name="tip_skip">Skips this.</string>
+    <string name="tip_use_width">Saves the target with your measured width.</string>
+    <string name="tip_no_scale">Saves the target without a real size.</string>
+    <string name="tip_new_target">Takes a new photo of the wall to track.</string>
+    <string name="tip_diag">Copies a report for bug fixing.</string>
+    <string name="tip_dev">Developer test control.</string>
+    <string name="tip_import">Opens a shared project file.</string>
+    <string name="tip_proj_open">Opens this project.</string>
+    <string name="tip_proj_delete">Hold to delete this project.</string>
+    <string name="tip_save_damaged">Saves this damaged project’s files.</string>
+    <string name="tip_close">Closes this.</string>
+    <string name="tip_replace">Replaces your picture with the new one.</string>
+    <string name="tip_recapture_again">Captures again.</string>
+    <string name="tip_set_width">Resizes the picture to this width.</string>
+    <string name="tip_consent">Turns on cloud anchors.</string>
+    <string name="tip_link">Opens a web page.</string>
+    <string name="tip_choose">Selects this option.</string>
+    <string name="tip_set_value">Drag to set this.</string>
+    <string name="tip_type">Type here.</string>
+    <string name="tip_confirm_save">Saves it.</string>
 </resources>
