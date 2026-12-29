@@ -77,6 +77,8 @@ enum class HelpTopic(
     LAYER_VISIBLE(R.string.tip_layer_visible),
     RECAPTURE(R.string.tip_recapture),
     SHUTTER(R.string.tip_shutter),
+    ERASE_DOODLE(R.string.doodle_erase_hint, blocksDrag = true),
+    UNWARP(R.string.doodle_unwarp_hint, blocksDrag = true),
     CAPTURE_CANCEL(R.string.tip_cancel, navigates = true),
     CAPTURE_NEXT(R.string.tip_next, navigates = true),
     RETAKE(R.string.tip_retake),

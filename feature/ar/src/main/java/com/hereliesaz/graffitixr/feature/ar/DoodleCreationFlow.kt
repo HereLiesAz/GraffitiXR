@@ -418,6 +418,7 @@ private fun FeatureSelectionReview(
                     // only registered on lift). Erase the whole touched mark on touch-DOWN — a tap
                     // erases instantly — and again on every move while the finger stays down, so a
                     // drag clears each mark it crosses live, not after the finger is lifted.
+                    .helped(HelpTopic.ERASE_DOODLE)
                     .pointerInput(imgX, imgY, imgW, imgH) {
                         // Skip redundant erases at essentially the same spot (cheap, keeps the
                         // mutex-serialized flood-fill from being spammed while dwelling on one mark).
@@ -580,6 +581,7 @@ private fun UnwarpOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .helped(HelpTopic.UNWARP)
             .pointerInput(Unit) {
                 // Points as of the latest drag step. Two drag events can arrive before the caller's
                 // new list has been recomposed into `currentPoints`; applying the second delta to
