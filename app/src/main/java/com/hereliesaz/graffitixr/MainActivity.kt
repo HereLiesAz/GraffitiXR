@@ -1883,6 +1883,27 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
 
+                            // Line drawing of the phone showing how to move for a better lock (MotionCoach.kt).
+                            if (inAr) {
+                                coachMotion(
+                                    busy = !hudVisible || closeUpProgress != null || arUiState.outline.active ||
+                                        mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
+                                        mainUiState.isConfirmingDoodle,
+                                    arReady = arUiState.isArReady,
+                                    tracking = arUiState.isScanning,
+                                    searching = showDoodleSearch,
+                                    anchored = arUiState.isAnchorEstablished,
+                                    scanPhase = arUiState.scanPhase,
+                                    splatCount = arUiState.splatCount,
+                                )?.let { motion ->
+                                    MotionCoach(
+                                        motion = motion,
+                                        description = arUiState.scanHint ?: stringResource(DesignR.string.scan_hint_recover),
+                                        modifier = Modifier.align(Alignment.Center),
+                                    )
+                                }
+                            }
+
                             // Surface outline: its readout chip starts below the stack, wherever that ends.
                             if (inAr && arUiState.outline.active && hudVisible) {
                                 OutlinePanel(

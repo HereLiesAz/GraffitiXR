@@ -417,3 +417,8 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [ ] Wave 2: teleological SLAM
 - [ ] Wave 3: artist needs and broken promises in the UI
 - [ ] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo)
+
+## Coaching animations
+
+- [x] Line drawing of the phone only, in motion (MotionCoach.kt); triggers, tests, docs.
+- [ ] Look at it on a phone.

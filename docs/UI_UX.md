@@ -208,3 +208,7 @@ With the flashlight on in Overlay, or in AR on a phone without ARCore, a scrub f
 ## Shared camera (experimental setting, off by default)
 
 Settings > Shared camera runs ARCore AR on its shared camera (`SharedCameraHost.kt`). Scrub fields then set exposure and, with the flashlight on (Android 15+ phones whose torch has levels), its brightness. Toggling it saves the project and restarts the app. It costs the depth sensor, and is skipped with dual-lens depth or in camera safe mode. Both controls replace the camera's repeating request while ARCore is running, which Google's docs say an app must not do: if tracking suffers, turn the setting off. Turning the flashlight on or off, or leaving and returning, resets both controls.
+
+## Motion coaching in AR
+
+A white line drawing of the phone, and nothing else, moves the way the artist should (`MotionCoach.kt`): turn round (ambient scan), side-to-side arcs then a wide tilted orbit (little of the wall mapped), move closer, rise and dip, or point back (tracking lost, or the saved target not found yet). It sits mid-screen, takes no touches, and hides while capturing, outlining, once the wall is anchored and found, and with the HUD hidden.
