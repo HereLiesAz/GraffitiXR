@@ -931,6 +931,6 @@
     <string name="place_progress">%1$s задано. Ваше размещение сохранено.</string>
     <string name="delete_hold_hint">Удерживайте \u2715, чтобы удалить</string>
     <string name="settings_shared_camera">Общая камера (экспериментально)</string>
-    <string name="settings_help_shared_camera">Позволяет в AR менять экспозицию и яркость фонарика. Отключает датчик глубины. Действует после перезапуска приложения.</string>
+    <string name="settings_help_shared_camera">Позволяет в AR менять экспозицию и яркость фонарика. Отключает датчик глубины. При переключении приложение перезапускается.</string>
     <string name="camera_exposure">Экспозиция</string>
 </resources>

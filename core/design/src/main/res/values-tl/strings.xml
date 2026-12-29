@@ -640,6 +640,6 @@
     <string name="place_progress">%1$s naitakda na. Nananatili ang iyong puwesto.</string>
     <string name="delete_hold_hint">Pindutin nang matagal ang \u2715 para burahin</string>
     <string name="settings_shared_camera">Shared camera (eksperimental)</string>
-    <string name="settings_help_shared_camera">Maaaring itakda sa AR ang exposure at liwanag ng flashlight. Pinapatay ang depth sensor. Epektibo sa susunod na pagbukas ng app.</string>
+    <string name="settings_help_shared_camera">Maaaring itakda sa AR ang exposure at liwanag ng flashlight. Pinapatay ang depth sensor. Magre-restart ang app kapag binago.</string>
     <string name="camera_exposure">Exposure</string>
 </resources>

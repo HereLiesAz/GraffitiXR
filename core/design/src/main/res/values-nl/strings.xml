@@ -931,6 +931,6 @@
     <string name="place_progress">%1$s ingesteld. Je plaatsing blijft bewaard.</string>
     <string name="delete_hold_hint">Houd \u2715 ingedrukt om te verwijderen</string>
     <string name="settings_shared_camera">Gedeelde camera (experimenteel)</string>
-    <string name="settings_help_shared_camera">Laat AR belichting en zaklampsterkte instellen. Schakelt de dieptesensor uit. Werkt na de volgende start van de app.</string>
+    <string name="settings_help_shared_camera">Laat AR belichting en zaklampsterkte instellen. Schakelt de dieptesensor uit. Omschakelen herstart de app.</string>
     <string name="camera_exposure">Belichting</string>
 </resources>

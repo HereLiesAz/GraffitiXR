@@ -930,6 +930,6 @@
     <string name="place_progress">%1$s已设置，放置位置保留。</string>
     <string name="delete_hold_hint">长按 \u2715 删除</string>
     <string name="settings_shared_camera">共享相机（实验性）</string>
-    <string name="settings_help_shared_camera">可在 AR 中调节曝光和手电筒亮度。会关闭深度传感器。下次启动应用时生效。</string>
+    <string name="settings_help_shared_camera">可在 AR 中调节曝光和手电筒亮度。会关闭深度传感器。切换后应用会重启。</string>
     <string name="camera_exposure">曝光</string>
 </resources>

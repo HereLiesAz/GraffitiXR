@@ -926,6 +926,6 @@
     <string name="place_progress">%1$s definido. Seu posicionamento foi mantido.</string>
     <string name="delete_hold_hint">Segure \u2715 para excluir</string>
     <string name="settings_shared_camera">Câmera compartilhada (experimental)</string>
-    <string name="settings_help_shared_camera">Permite ajustar no AR a exposição e o brilho da lanterna. Desativa o sensor de profundidade. Vale ao reiniciar o app.</string>
+    <string name="settings_help_shared_camera">Permite ajustar no AR a exposição e o brilho da lanterna. Desativa o sensor de profundidade. Ao alternar, o app reinicia.</string>
     <string name="camera_exposure">Exposição</string>
 </resources>

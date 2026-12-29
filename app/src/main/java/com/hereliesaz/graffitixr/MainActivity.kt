@@ -2372,7 +2372,13 @@ class MainActivity : AppCompatActivity() {
                                     adaptiveRateEnabled = arUiState.adaptiveRateEnabled,
                                     onAdaptiveRateEnabledChanged = { arViewModel.setAdaptiveRateEnabled(it) },
                                     sharedCameraEnabled = arUiState.sharedCameraEnabled,
-                                    onSharedCameraEnabledChanged = { arViewModel.setSharedCameraEnabled(it) },
+                                    onSharedCameraEnabledChanged = { on ->
+                                        val apply = { arViewModel.setSharedCameraAndRestart(on) { this@MainActivity.restartApp() } }
+                                        // Save first; with no project open there is nothing to save (and
+                                        // saving would create one). A failed save keeps the app running.
+                                        if (editorUiState.projectId == null) apply()
+                                        else editorViewModel.saveProject { saved -> if (saved) apply() }
+                                    },
                                     ambientScanEnabled = arUiState.ambientScanEnabled,
                                     onAmbientScanEnabledChanged = { arViewModel.setAmbientScanEnabled(it) },
                                     changePassEnabled = arUiState.changePassEnabled,
@@ -3444,6 +3450,13 @@ private fun CameraPermissionDeniedBanner(modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/** Starts the app over in a fresh process. */
+private fun android.content.Context.restartApp() {
+    val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
+    startActivity(android.content.Intent.makeRestartActivityTask(launch.component))
+    Runtime.getRuntime().exit(0)
 }
 
 @Composable

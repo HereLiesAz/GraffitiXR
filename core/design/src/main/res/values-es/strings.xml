@@ -926,6 +926,6 @@
     <string name="place_progress">%1$s listo. Tu colocación se conserva.</string>
     <string name="delete_hold_hint">Mantén \u2715 para borrar</string>
     <string name="settings_shared_camera">Cámara compartida (experimental)</string>
-    <string name="settings_help_shared_camera">Permite ajustar en AR la exposición y el brillo de la linterna. Desactiva el sensor de profundidad. Se aplica al reiniciar la app.</string>
+    <string name="settings_help_shared_camera">Permite ajustar en AR la exposición y el brillo de la linterna. Desactiva el sensor de profundidad. Al cambiarlo, la app se reinicia.</string>
     <string name="camera_exposure">Exposición</string>
 </resources>

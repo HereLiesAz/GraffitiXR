@@ -2720,8 +2720,15 @@ class ArViewModel @Inject constructor(
         }
     }
 
-    fun setSharedCameraEnabled(on: Boolean) {
-        viewModelScope.launch { settingsRepository.setSharedCameraEnabled(on) }
+    /** Stores the setting, saves the wall map, then [restart]s: the AR session is only built at start. */
+    fun setSharedCameraAndRestart(on: Boolean, restart: () -> Unit) {
+        viewModelScope.launch {
+            settingsRepository.setSharedCameraEnabled(on)
+            withContext(dispatchers.io) {
+                runCatching { saveMapBlocking() }.onFailure { Timber.e(it, "Map save before restart failed") }
+            }
+            restart()
+        }
     }
 
     fun setAdaptiveRateEnabled(on: Boolean) {

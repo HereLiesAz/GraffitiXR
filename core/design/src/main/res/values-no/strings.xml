@@ -926,6 +926,6 @@
     <string name="place_progress">%1$s satt. Plasseringen er beholdt.</string>
     <string name="delete_hold_hint">Hold \u2715 for å slette</string>
     <string name="settings_shared_camera">Delt kamera (eksperimentelt)</string>
-    <string name="settings_help_shared_camera">Lar AR stille eksponering og lommelyktstyrke. Slår av dybdesensoren. Gjelder neste gang appen starter.</string>
+    <string name="settings_help_shared_camera">Lar AR stille eksponering og lommelyktstyrke. Slår av dybdesensoren. Appen starter på nytt ved endring.</string>
     <string name="camera_exposure">Eksponering</string>
 </resources>
