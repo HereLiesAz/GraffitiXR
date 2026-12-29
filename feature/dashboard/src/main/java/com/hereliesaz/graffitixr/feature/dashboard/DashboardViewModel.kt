@@ -160,6 +160,20 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    /** Saves a damaged project's files to [uri]; [onDone] says whether it worked. */
+    fun exportDamagedProject(projectId: String, uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val saved = try {
+                repository.exportDamagedProject(projectId, uri.toString())
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.util.Log.e("DashboardViewModel", "Couldn't save the files of $projectId", e)
+                false
+            }
+            onDone(saved)
+        }
+    }
+
     fun dismissImportError() {
         _uiState.update { it.copy(importErrorMessage = null) }
     }

@@ -6,7 +6,7 @@ import java.util.Base64
 
 /**
  * QR-pairing payload format:
- *   gxr://coop?h=<host-ip>&p=<port>&t=<token>&v=<protocolVersion>
+ *   gxr://coop?h=<host-ip>[,<host-ip>...]&p=<port>&t=<token>&v=<protocolVersion>
  */
 internal data class QrPayload(
     val host: String,

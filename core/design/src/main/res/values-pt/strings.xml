@@ -875,4 +875,10 @@
     <string name="tray_grid">Grelha</string>
     <string name="stencil_layer_all">Todas</string>
     <string name="stencil_sheet_position">Camada %1$d de %2$d</string>
+    <string name="msg_image_reduced">Esta imagem tem mais de %1$d px e foi reduzida.</string>
+    <string name="lib_project_shared">Cópia partilhada: entrar novamente substitui-a</string>
+    <string name="lib_project_kept">A sua cópia de um mural partilhado</string>
+    <string name="lib_save_damaged_files">Guardar ficheiros</string>
+    <string name="lib_save_damaged_done">Ficheiros guardados</string>
+    <string name="lib_save_damaged_failed">Não foi possível guardar os ficheiros</string>
 </resources>

@@ -879,4 +879,10 @@
     <string name="tray_grid">Rutnät</string>
     <string name="stencil_layer_all">Alla</string>
     <string name="stencil_sheet_position">Ark %1$d av %2$d</string>
+    <string name="msg_image_reduced">Bilden är större än %1$d px och förminskades.</string>
+    <string name="lib_project_shared">Delad kopia: ersätts när du går med igen</string>
+    <string name="lib_project_kept">Din kopia av en delad väggmålning</string>
+    <string name="lib_save_damaged_files">Spara filerna</string>
+    <string name="lib_save_damaged_done">Filerna sparades</string>
+    <string name="lib_save_damaged_failed">Det gick inte att spara filerna</string>
 </resources>

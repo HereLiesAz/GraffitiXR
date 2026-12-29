@@ -1258,4 +1258,92 @@ class ProjectManagerTest {
 
     /** The manifest is pretty-printed (`"id": "x"`), so match the field, not an exact substring. */
     private fun idField(id: String) = Regex("\"id\"\\s*:\\s*\"" + Regex.escape(id) + "\"")
+
+    // ── Regressions from the editor / data / Link audit ──────────────────────────────────────
+
+    @Test
+    fun `one bad tracking value costs that value, not the mural`() = runTest {
+        val dir = File(tempFilesDir, "projects/p").also { it.mkdirs() }
+        // A page number of zero throws in the atlas page's init block.
+        val raw = """{"id":"p","name":"Mural","design":{"uri":"file:///x/projects/p/d.png"},""" +
+            """"wallWidthMeters":3.0,"sphereSlamAtlasPages":[{"pageNo":0,"referenceUri":"file:///a.png",""" +
+            """"widthMeters":1.0,"transform":[]}]}"""
+        File(dir, "project.json").writeText(raw)
+
+        val loaded = requireNotNull(manager.loadProjectMetadata(mockContext, "p"))
+
+        assertTrue(!loaded.isDamaged)
+        assertEquals("Mural", loaded.name)
+        assertEquals("/x/projects/p/d.png", loaded.design?.uri?.path)
+        assertTrue(loaded.sphereSlamAtlasPages.isEmpty())
+        assertEquals("the original is kept", raw, File(dir, "project.json.damaged").readText())
+        // And it can be saved again rather than being refused.
+        manager.saveProject(mockContext, loaded.copy(name = "Renamed"))
+        assertEquals("Renamed", manager.loadProjectMetadata(mockContext, "p")?.name)
+    }
+
+    @Test
+    fun `an unreadable manifest falls back to the previous one`() = runTest {
+        manager.saveProject(mockContext, GraffitiProject(id = "p", name = "First"))
+        manager.saveProject(mockContext, GraffitiProject(id = "p", name = "Second"))
+        File(tempFilesDir, "projects/p/project.json").writeText("{ truncated")
+
+        assertEquals("First", manager.loadProjectMetadata(mockContext, "p")?.name)
+    }
+
+    @Test
+    fun `a damaged project's files can still be saved out, without its location`() = runTest {
+        val dir = File(tempFilesDir, "projects/p").also { it.mkdirs() }
+        File(dir, "project.json").writeText("""{"id":"p","design":5,"gpsData":{"latitude":1.5}}""")
+        File(dir, "design_a.png").writeBytes(byteArrayOf(1, 2))
+        val out = File(tempFilesDir, "out.zip")
+        val resolver = mockk<android.content.ContentResolver>()
+        every { resolver.openOutputStream(any()) } answers { out.outputStream() }
+        every { mockContext.contentResolver } returns resolver
+
+        assertTrue(manager.exportDamagedProjectToUri(mockContext, "p", android.net.Uri.fromFile(out)))
+
+        val entries = java.util.zip.ZipInputStream(out.inputStream()).use { zis ->
+            generateSequence { zis.nextEntry }.associate { it.name to zis.readBytes() }
+        }
+        assertEquals(setOf("design_a.png", "project.json"), entries.keys)
+        assertTrue("gpsData" !in String(entries.getValue("project.json")))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `rejoining keeps an edited shared copy as a project of its own`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val published = mutableListOf<GraffitiProject>()
+            val repo = mockk<com.hereliesaz.graffitixr.domain.repository.ProjectRepository>(relaxed = true)
+            coEvery { repo.replaceProject(any<GraffitiProject>()) } coAnswers { published += firstArg<GraffitiProject>() }
+            val provider =
+                mockk<javax.inject.Provider<com.hereliesaz.graffitixr.domain.repository.ProjectRepository>>()
+            every { provider.get() } returns repo
+            val coopManager = ProjectManager(mockContext, uriProvider, provider)
+            val manifest = """{"id":"h","name":"Host","design":{"uri":"file:///host/files/projects/h/d.png"}}"""
+            val bulk = zipOf("project.json" to manifest.toByteArray(), "d.png" to byteArrayOf(1))
+
+            assertTrue(coopManager.loadAsSpectator(bulk))
+            assertTrue(coopManager.loadAsSpectator(bulk))
+            val projects = File(tempFilesDir, "projects")
+            assertEquals("an untouched copy is just replaced", listOf("coop_h"), projects.list()?.toList())
+            assertTrue("every bulk is a new snapshot", published[0].snapshotId != published[1].snapshotId)
+
+            coopManager.markSharedCopyEdited(mockContext, "coop_h")
+            assertTrue(coopManager.loadAsSpectator(bulk))
+
+            val kept = projects.list()!!.single { it != "coop_h" }
+            val project = requireNotNull(coopManager.loadProjectMetadata(mockContext, kept))
+            assertTrue(project.keptSharedCopy)
+            assertEquals(
+                File(projects, "$kept/d.png").canonicalFile,
+                File(requireNotNull(project.design?.uri?.path)).canonicalFile,
+            )
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
 }

@@ -12,7 +12,8 @@ import com.hereliesaz.graffitixr.common.model.Op
  * WallWidth or SurfaceOutline, which are project state rather than design state; strokes are incremental).
  */
 internal fun subsumedBy(incoming: Op): ((Op) -> Boolean)? = when (incoming) {
-    is Op.DesignReplace -> { op -> op !is Op.ModeTransform && op !is Op.WallWidth && op !is Op.SurfaceOutline }
+    is Op.DesignReplace, is Op.DesignCleared ->
+        { op -> op !is Op.ModeTransform && op !is Op.WallWidth && op !is Op.SurfaceOutline }
     is Op.DesignBitmapReplace -> { op -> op is Op.DesignBitmapReplace || op is Op.StrokeComplete }
     is Op.DesignTransform -> { op -> op is Op.DesignTransform }
     is Op.DesignProps -> { op -> op is Op.DesignProps }

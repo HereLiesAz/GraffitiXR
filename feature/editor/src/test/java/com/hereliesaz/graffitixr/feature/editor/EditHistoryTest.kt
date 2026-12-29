@@ -112,4 +112,15 @@ class EditHistoryTest {
         h.clear()
         assertFalse(h.referencesDesign { it.id == "a" })
     }
+
+    @Test
+    fun `rewrite drops the entries that would no longer change anything`() {
+        val history = EditHistory()
+        val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
+        history.pushProperty(null, ar, com.hereliesaz.graffitixr.common.model.ModeAdjustment(scale = 2f))
+
+        history.rewrite(null, emptyMap()) { it.copy(oldMode = null, oldModeAdjustment = null) }
+
+        assertEquals(0, history.undoCount)
+    }
 }

@@ -3,53 +3,52 @@ package com.hereliesaz.graffitixr.core.collaboration
 import java.net.Inet4Address
 import java.net.InetAddress
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 
-/**
- * Regression guard for [LocalIp.discover]. The previous implementation returned whatever
- * non-loopback IPv4 the OS enumerated first (any interface: VPN, cellular, Wi-Fi), which could
- * silently break QR pairing when the interface it happened to pick was unreachable from the LAN.
- * The current implementation prefers the source address of the default route, which is what the
- * LAN guest will actually see.
- *
- * These are behavioural sanity checks — the JVM test can't simulate multi-interface routing, but
- * it can prove the function returns a well-formed non-loopback IPv4 whenever this machine has
- * networking configured, and that the result is a plausible source address.
- */
+/** [LocalIp.candidates] picks what the QR advertises; [LocalIp.discover] feeds it this machine's interfaces. */
 class LocalIpTest {
 
+    private fun iface(name: String, address: String, usable: Boolean = true) =
+        LocalIp.Iface(name, listOf(address), usable)
+
     @Test
-    fun `discover returns a non-loopback IPv4 or null when offline`() {
-        val ip = LocalIp.discover()
-        if (ip == null) {
-            // JVM test host may genuinely have no non-loopback interface (CI sandbox).
-            return
+    fun `a hotspot host advertises the hotspot, not the mobile data route`() {
+        val found = LocalIp.candidates(
+            listOf(iface("rmnet_data0", "10.20.30.40"), iface("ap0", "192.168.43.1")),
+            routeAddress = "10.20.30.40",
+        )
+        assertEquals(listOf("192.168.43.1"), found)
+    }
+
+    @Test
+    fun `wifi comes first and every local network is offered`() {
+        val found = LocalIp.candidates(
+            listOf(
+                iface("tun0", "10.8.0.2"),
+                iface("eth0", "192.168.1.9"),
+                iface("wlan0", "192.168.0.7"),
+                iface("wlan1", "192.168.5.1", usable = false),
+            ),
+            routeAddress = "10.8.0.2",
+        )
+        assertEquals(listOf("192.168.0.7", "192.168.1.9"), found)
+    }
+
+    @Test
+    fun `the route address stands in when interfaces cannot be listed`() {
+        assertEquals(listOf("192.168.0.7"), LocalIp.candidates(emptyList(), "192.168.0.7"))
+        assertEquals(emptyList<String>(), LocalIp.candidates(emptyList(), "127.0.0.1"))
+    }
+
+    @Test
+    fun `discovery reports only usable IPv4 addresses`() {
+        LocalIp.discover().forEach { address ->
+            val parsed = InetAddress.getByName(address)
+            assertTrue(parsed is Inet4Address)
+            assertFalse(parsed.isLoopbackAddress)
+            assertFalse(parsed.isAnyLocalAddress)
         }
-        assertTrue("expected dotted-quad IPv4, got '$ip'", ip.matches(Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")))
-        assertFalse("must not report loopback", ip.startsWith("127."))
-        assertFalse("must not report the wildcard", ip.startsWith("0."))
-    }
-
-    @Test
-    fun `discovered IP is a real Inet4Address the JVM can parse`() {
-        val ip = LocalIp.discover() ?: return
-        val parsed = InetAddress.getByName(ip)
-        assertNotNull(parsed)
-        assertTrue("must be Inet4Address, got ${parsed.javaClass.simpleName}", parsed is Inet4Address)
-        assertFalse(parsed.isLoopbackAddress)
-        assertFalse(parsed.isAnyLocalAddress)
-    }
-
-    @Test
-    fun `discovery is stable across successive calls`() {
-        val a = LocalIp.discover()
-        val b = LocalIp.discover()
-        assumeTrue("no network on this test host", a != null && b != null)
-        // The source address for the default route doesn't change between two immediate calls;
-        // the legacy code path could return different addresses on a multi-interface host.
-        assertTrue("discovery drifted between calls: $a vs $b", a == b)
     }
 }

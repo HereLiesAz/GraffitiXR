@@ -879,4 +879,10 @@
     <string name="tray_grid">網格</string>
     <string name="stencil_layer_all">全部</string>
     <string name="stencil_sheet_position">第 %1$d 層，共 %2$d 層</string>
+    <string name="msg_image_reduced">此圖片超過 %1$d px，已縮小。</string>
+    <string name="lib_project_shared">共享副本：再次加入時會被取代</string>
+    <string name="lib_project_kept">你保留的共享壁畫副本</string>
+    <string name="lib_save_damaged_files">儲存檔案</string>
+    <string name="lib_save_damaged_done">檔案已儲存</string>
+    <string name="lib_save_damaged_failed">無法儲存檔案</string>
 </resources>

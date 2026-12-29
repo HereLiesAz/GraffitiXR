@@ -132,6 +132,17 @@ data class GraffitiProject(
     @kotlinx.serialization.Transient
     val isDamaged: Boolean = false,
 
+    /**
+     * Set to a new value each time the whole project is replaced from outside the editor under the
+     * same id (a co-op host's snapshot written over the guest's shared copy), so whoever holds the
+     * old contents reloads instead of showing them and saving them back. Not saved.
+     */
+    @kotlinx.serialization.Transient
+    val snapshotId: String? = null,
+
+    /** A guest's edited shared copy, set aside as its own project when they joined that mural again. */
+    val keptSharedCopy: Boolean = false,
+
     @Serializable(with = UriSerializer::class)
     val backgroundImageUri: Uri? = null,
 

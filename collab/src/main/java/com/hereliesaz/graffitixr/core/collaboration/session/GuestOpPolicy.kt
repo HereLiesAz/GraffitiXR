@@ -13,6 +13,7 @@ import com.hereliesaz.graffitixr.common.model.Op
  *    project — a dangling asset that then fails every later bulk/export, and, from a hostile guest,
  *    a path of its choosing the host would later load and re-broadcast. Choosing the design image
  *    stays a host action.
+ *  - [Op.DesignCleared]: removing the design is choosing it, which stays a host action.
  *  - [Op.DesignBitmapReplace]: the host persists a design as its source image plus effect flags
  *    (Outline, subject isolation) and re-derives the pixels on load; a guest's rendered pixels carry
  *    neither, so applying them would last only until the host's next reload or bulk. A guest's
@@ -38,7 +39,7 @@ internal object GuestOpPolicy {
     fun allows(op: Op, hostBackend: CoopTrackingBackend?, guestBackend: CoopTrackingBackend?): Boolean = when (op) {
         is Op.ModeTransform ->
             op.mode != AR_MODE || (hostBackend != null && hostBackend == guestBackend)
-        is Op.StrokeComplete, is Op.TextContentChange, is Op.DesignReplace, is Op.DesignBitmapReplace -> false
+        is Op.StrokeComplete, is Op.TextContentChange, is Op.DesignReplace, is Op.DesignBitmapReplace, is Op.DesignCleared -> false
         is Op.WallWidth -> op.meters.isFinite() && op.meters > 0f && op.meters <= MAX_WALL_WIDTH_M
         is Op.SurfaceOutline -> plausibleOutline(op.points)
         is Op.DesignTransform, is Op.DesignProps -> true

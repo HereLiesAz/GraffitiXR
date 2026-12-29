@@ -34,7 +34,9 @@ import kotlin.math.pow
  * An imported stencil's layers, as Stencil Artist's top bar shows them: "All", then one swatch per
  * sheet in paint order, filled with the sheet's own colour and numbered from 1. Scrolls sideways.
  *
- * Choosing is view-only. [selected] is the sheet shown alone, or null for every visible sheet.
+ * [selected] is the sheet shown alone, or null for every visible sheet. Showing one alone never
+ * changes what is saved or exported, but it does aim the adjustment controls and Invert at that
+ * sheet, and those edits are saved.
  */
 @Composable
 fun StencilLayerBar(

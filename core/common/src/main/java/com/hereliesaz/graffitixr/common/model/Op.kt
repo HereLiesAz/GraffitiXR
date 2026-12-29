@@ -18,6 +18,10 @@ sealed class Op {
     @Serializable
     data class DesignReplace(val design: Layer) : Op()
 
+    /** The design was removed (an undo of the first import); peers drop theirs (protocol v11). */
+    @Serializable
+    data object DesignCleared : Op()
+
     @Serializable
     data class DesignTransform(val matrix: List<Float>) : Op()
 

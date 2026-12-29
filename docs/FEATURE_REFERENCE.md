@@ -660,14 +660,21 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
 (`CollaborationManager`, `HostSession`, `GuestSession`).
 
 - **Pairing:** host advertises a LAN endpoint; guests join by scanning a **QR code** (ZXing scanner in
-  `MainActivity`; the search button launches it). `LocalIp.discover()` picks the default-route source
-  address (UDP-connect trick) so pairing advertises a LAN-reachable IP on multi-interface devices
-  (cellular + Wi-Fi, VPN).
+  `MainActivity`; the search button launches it). The QR lists every local IPv4 `LocalIp.discover()`
+  finds (Wi-Fi/hotspot first; mobile-data and VPN interfaces left out) and the guest tries each, because
+  the default route is mobile data on a hotspot or an offline Wi-Fi network.
 - **Transport security:** protocol v2 introduced token-derived **AES-256-GCM per frame**, nonce/proof
   handshake, **no token ever on the wire**, and HKDF key derivation. Protocol **v3** keeps that
   transport and adds an explicit host wall-frame/backend/scale descriptor so cross-backend peers
-  cannot silently treat unrelated coordinates as equivalent. Protocol **v10** (the current version; older
-  peers are rejected) derives a separate HMAC key for each handshake proof.
+  cannot silently treat unrelated coordinates as equivalent. Protocol **v10** derives a separate HMAC key
+  for each handshake proof. **v11** (the current version; older peers are rejected) adds
+  `Op.DesignCleared` (an undone first import leaves the guest's screen too) and the multi-address QR.
+- **Sharing lasts until the artist stops it:** a guest who leaves, or misses the 30 s reconnect window,
+  puts the host back to waiting on the same QR/token. Only the artist (or a change of project or wall
+  frame) ends it. There is no foreground service or Wi-Fi lock, so a pocketed host phone can still drop.
+- **The guest's copy:** ops apply only to the shared copy they arrived for. Each bulk replaces the copy
+  and the editor reloads it. A copy the guest changed (an offline edit, a capture, a wall photo, paint
+  progress) is first set aside as a project of its own. The library labels both.
 - **Large edits and slow joins (protocol v10):** a host edit whose encoding is large is split into
   `DELTA_CHUNK` frames, up to 64 MB per edit; the host sends `PING`s while it builds the bulk snapshot;
   the guest installs a snapshot off its socket read loop.
@@ -800,6 +807,12 @@ Strictly decoupled multi-module Clean Architecture (`settings.gradle.kts`):
 | `:opencv` | Static OpenCV SDK |
 
 ---
+
+## Saved projects
+- A `project.json` with an unreadable optional value loads without that value; the original is kept as
+  `project.json.damaged`. Failing that, the previous manifest (`project.json.bak`) is used. A project
+  that still cannot be read is listed as damaged, with **Save files** to get its images out as a zip.
+- Designs and wall photos are decoded at most 2048 px on the long side; an import larger than that says so.
 
 ## Appendix A — Every user-adjustable option at a glance
 

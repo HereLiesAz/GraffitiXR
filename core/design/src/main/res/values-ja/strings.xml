@@ -880,4 +880,10 @@
     <string name="tray_grid">グリッド</string>
     <string name="stencil_layer_all">すべて</string>
     <string name="stencil_sheet_position">シート %1$d/%2$d</string>
+    <string name="msg_image_reduced">この画像は %1$d px を超えるため縮小されました。</string>
+    <string name="lib_project_shared">共有コピー：もう一度参加すると置き換わります</string>
+    <string name="lib_project_kept">共有された壁画のあなたのコピー</string>
+    <string name="lib_save_damaged_files">ファイルを保存</string>
+    <string name="lib_save_damaged_done">ファイルを保存しました</string>
+    <string name="lib_save_damaged_failed">ファイルを保存できませんでした</string>
 </resources>

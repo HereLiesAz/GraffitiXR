@@ -170,6 +170,9 @@ private const val LIBRARY_ROUTE = "library"
 // bounds that wait so a stuck export fails visibly instead of hanging the UI.
 private const val EXPORT_TIMEOUT_MS = 7000L
 
+/** How long the AR export waits, after un-soloing a stencil layer, for that to reach the screen. */
+private const val SOLO_SHEET_CLEAR_MS = 300L
+
 // Trace ▸ Freeze's volume-button unlock (see MainActivity.dispatchKeyEvent): the beat pattern and
 // how long a whole attempt has to land before it resets.
 private val VOLUME_UNLOCK_SEQUENCE = intArrayOf(
@@ -695,6 +698,7 @@ class MainActivity : AppCompatActivity() {
                 val sharedFux = incomingSharedFux
                 LaunchedEffect(sharedFux, shareFrozen) {
                     if (sharedFux != null && !shareFrozen) {
+                        if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
                         dashboardViewModel.importProject(sharedFux, openAfter = true)
                         incomingSharedFux = null
                     }
@@ -1202,6 +1206,13 @@ class MainActivity : AppCompatActivity() {
                         when (editorUiState.editorMode) {
                             EditorMode.AR -> {
                                 isExporting = true
+                                // The AR export is what the screen shows, and an export holds every
+                                // visible stencil layer: show them all for the capture, then go back.
+                                val soloSheet = editorViewModel.uiState.value.selectedStencilSheet
+                                fun restoreSoloSheet() {
+                                    if (soloSheet != null) editorViewModel.onSelectStencilSheet(soloSheet)
+                                }
+                                if (soloSheet != null) editorViewModel.onSelectStencilSheet(null)
                                 // Guards against onExportCaptured never firing (see
                                 // EXPORT_TIMEOUT_MS doc above) — cancelled below the moment the
                                 // readback callback or the "not requested" fallback runs, so it
@@ -1210,9 +1221,13 @@ class MainActivity : AppCompatActivity() {
                                     kotlinx.coroutines.delay(EXPORT_TIMEOUT_MS)
                                     if (isExporting) {
                                         isExporting = false
+                                        restoreSoloSheet()
                                         com.hereliesaz.graffitixr.design.feedback.HudMessages.show(com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(com.hereliesaz.graffitixr.design.R.string.msg_export_timeout), long = false)
                                     }
                                 }
+                                exportDispatchScope.launch {
+                                // Lets the renderer draw the frame with every layer before it is read.
+                                if (soloSheet != null) kotlinx.coroutines.delay(SOLO_SHEET_CLEAR_MS)
                                 val requested = arViewModel.requestExport { bmp ->
                                     // The timeout job may have already fired and completed
                                     // (isExporting=false, "timed out" toast shown) before this
@@ -1225,6 +1240,7 @@ class MainActivity : AppCompatActivity() {
                                     }
                                     timeoutJob.cancel()
                                     isExporting = false
+                                    restoreSoloSheet()
                                     editorViewModel.exportImage(backgroundBitmap = bmp, skipLayerComposite = true)
                                 }
                                 if (!requested) {
@@ -1236,7 +1252,9 @@ class MainActivity : AppCompatActivity() {
                                     // successful export. Say why nothing was exported instead.
                                     timeoutJob.cancel()
                                     isExporting = false
+                                    restoreSoloSheet()
                                     com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(DesignR.string.export_ar_unavailable), long = true)
+                                }
                                 }
                             }
                             EditorMode.OVERLAY -> {
@@ -1529,7 +1547,24 @@ class MainActivity : AppCompatActivity() {
                                             if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
                                             dashboardViewModel.onNewProjectTriggered()
                                         },
-                                        onImportProject = { uri -> dashboardViewModel.importProject(uri) },
+                                        onImportProject = { uri ->
+                                            // The import opens its project: a guest's session ends
+                                            // first, or the host's edits would land on it.
+                                            if (arUiState.coopRole == CoopRole.GUEST) arViewModel.leaveSession()
+                                            dashboardViewModel.importProject(uri)
+                                        },
+                                        onExportDamaged = { id, uri ->
+                                            dashboardViewModel.exportDamagedProject(id, uri) { saved ->
+                                                com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                                                    getString(
+                                                        if (saved) com.hereliesaz.graffitixr.design.R.string.lib_save_damaged_done
+                                                        else com.hereliesaz.graffitixr.design.R.string.lib_save_damaged_failed
+                                                    ),
+                                                    long = true,
+                                                    error = !saved,
+                                                )
+                                            }
+                                        },
                                         strings = strings,
                                         isLoading = dashboardState.isLoading,
                                         importErrorMessage = dashboardState.importErrorMessage,

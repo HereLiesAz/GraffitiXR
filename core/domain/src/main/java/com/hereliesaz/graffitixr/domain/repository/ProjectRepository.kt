@@ -83,6 +83,19 @@ interface ProjectRepository {
     suspend fun updateProject(transform: (GraffitiProject) -> GraffitiProject)
 
     /**
+     * Applies [transform] to the project [id] whether or not it is the open one, for an edit that
+     * was made before the user switched projects. A no-op if the project no longer exists or cannot
+     * be read. [currentProject] changes only if [id] is still the open project.
+     */
+    suspend fun updateStoredProject(id: String, transform: (GraffitiProject) -> GraffitiProject)
+
+    /**
+     * Writes the files of a damaged (unreadable) project [id] to [uri] as a zip, so nothing is
+     * trapped in it. Returns false if it could not be written.
+     */
+    suspend fun exportDamagedProject(id: String, uri: String): Boolean
+
+    /**
      * Deletes a project by ID.
      * @param id The ID of the project to delete.
      * @throws java.io.IOException if not all of its files could be deleted.

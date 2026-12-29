@@ -81,6 +81,38 @@ internal class EditHistory(private val maxStackSize: Int = 20) {
         undoStack.any { it.oldDesign?.let(predicate) == true } ||
             redoStack.any { it.oldDesign?.let(predicate) == true }
 
+    /**
+     * Rewrites every entry on both stacks with [transform], then drops those that would no longer
+     * change anything, walking outwards from the present state ([design] without its bitmap, and
+     * [adjustments] per mode). Used when something other than this device's undo moved that state:
+     * an entry must not revert another peer's edit, or restore a frame that no longer exists.
+     */
+    fun rewrite(
+        design: Layer?,
+        adjustments: Map<EditorMode, ModeAdjustment>,
+        transform: (EditCommand) -> EditCommand,
+    ) {
+        listOf(undoStack, redoStack).forEach { stack ->
+            var presentDesign = design
+            val present = adjustments.toMutableMap()
+            val kept = ArrayDeque<EditCommand>()
+            // Newest first: each entry is judged against the state it would be applied to.
+            stack.asReversed().forEach { original ->
+                val command = transform(original)
+                val mode = command.oldMode
+                val changes = command.oldDesign != presentDesign ||
+                    (mode != null && command.oldModeAdjustment != (present[mode] ?: ModeAdjustment()))
+                if (changes) {
+                    kept.addFirst(command)
+                    presentDesign = command.oldDesign
+                    if (mode != null) command.oldModeAdjustment?.let { present[mode] = it }
+                }
+            }
+            stack.clear()
+            stack.addAll(kept)
+        }
+    }
+
     fun clear() {
         undoStack.clear()
         redoStack.clear()

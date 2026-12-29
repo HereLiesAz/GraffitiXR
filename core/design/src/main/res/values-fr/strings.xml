@@ -611,4 +611,10 @@
     <string name="tray_grid">Grille</string>
     <string name="stencil_layer_all">Toutes</string>
     <string name="stencil_sheet_position">Calque %1$d sur %2$d</string>
+    <string name="msg_image_reduced">Cette image dépasse %1$d px et a été réduite.</string>
+    <string name="lib_project_shared">Copie partagée : la rejoindre à nouveau la remplace</string>
+    <string name="lib_project_kept">Votre copie d\'une fresque partagée</string>
+    <string name="lib_save_damaged_files">Enregistrer les fichiers</string>
+    <string name="lib_save_damaged_done">Fichiers enregistrés</string>
+    <string name="lib_save_damaged_failed">Impossible d\'enregistrer les fichiers</string>
 </resources>
