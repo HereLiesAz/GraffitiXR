@@ -1945,7 +1945,9 @@ class MainActivity : AppCompatActivity() {
                                 coachMotion(
                                     busy = !hudVisible || closeUpProgress != null || arUiState.outline.active ||
                                         mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
-                                        mainUiState.isConfirmingDoodle || hostQr != null,
+                                        mainUiState.isConfirmingDoodle ||
+                                        // Only while the code screen covers the view; the QR outlives it.
+                                        (hostQr != null && coopState is CoopSessionState.WaitingForGuest),
                                     arReady = arUiState.isArReady,
                                     tracking = arUiState.isScanning,
                                     searching = showDoodleSearch,
