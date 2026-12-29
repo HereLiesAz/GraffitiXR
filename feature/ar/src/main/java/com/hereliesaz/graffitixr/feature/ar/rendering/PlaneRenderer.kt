@@ -22,7 +22,6 @@ class PlaneRenderer : GlReleasable {
     private var planeModelViewProjectionUniform = 0
     private var gridControlUniform = 0
     private var planeColorUniform = 0
-    private var isOutlineUniform = 0
     private var gridModeUniform = 0
     private var developUniform = 0
     private var fadeUniform = 0
@@ -78,7 +77,6 @@ class PlaneRenderer : GlReleasable {
         val fragmentShaderCode = """
             precision mediump float;
             uniform vec4 u_Color;
-            uniform int u_IsOutline;
             uniform int u_GridMode;
             uniform float u_Develop;
             // 1 = fully present, 0 = gone. Drives the timed dissolve of surfaces that aren't a good
@@ -95,14 +93,11 @@ class PlaneRenderer : GlReleasable {
                 return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
             }
             void main() {
-                if (u_IsOutline == 1) {
-                    // A line loop is too thin to read as patchy, so the outline just fades out.
-                    gl_FragColor = vec4(u_Color.rgb, 0.9 * u_Fade);
-                } else if (u_GridMode == 1) {
+                if (u_GridMode == 1) {
                     vec2 f = fract(v_PosXZ * 4.0);
                     vec2 d = min(f, 1.0 - f);
-                    float line = 1.0 - smoothstep(0.0, 0.018, min(d.x, d.y));
-                    float axis = 1.0 - smoothstep(0.0, 0.028, min(abs(v_PosXZ.x), abs(v_PosXZ.y)));
+                    float line = 1.0 - smoothstep(0.0, $GRID_LINE_CELLS, min(d.x, d.y));
+                    float axis = 1.0 - smoothstep(0.0, $GRID_AXIS_METRES, min(abs(v_PosXZ.x), abs(v_PosXZ.y)));
                     // Lines lifted toward white so the grid reads over the camera and any hue.
                     vec3 lineCol = mix(u_Color.rgb, vec3(1.0), 0.55);
                     float a = max(line * 0.85, axis);
@@ -133,7 +128,6 @@ class PlaneRenderer : GlReleasable {
         planeModelViewProjectionUniform = GLES20.glGetUniformLocation(planeProgram, "u_PlaneModelViewProjection")
         gridControlUniform = GLES20.glGetUniformLocation(planeProgram, "u_gridControl")
         planeColorUniform = GLES20.glGetUniformLocation(planeProgram, "u_Color")
-        isOutlineUniform = GLES20.glGetUniformLocation(planeProgram, "u_IsOutline")
         gridModeUniform = GLES20.glGetUniformLocation(planeProgram, "u_GridMode")
         developUniform = GLES20.glGetUniformLocation(planeProgram, "u_Develop")
         fadeUniform = GLES20.glGetUniformLocation(planeProgram, "u_Fade")
@@ -299,14 +293,8 @@ class PlaneRenderer : GlReleasable {
         GLES20.glEnableVertexAttribArray(posAttr)
         GLES20.glVertexAttribPointer(posAttr, 2, GLES20.GL_FLOAT, false, 0, vertexBuffer)
 
-        // Draw Fill
-        GLES20.glUniform1i(isOutlineUniform, 0)
+        // Fill only: the plane's polygon is deliberately not outlined.
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_FAN, 0, count)
-
-        // Draw Outline
-        GLES20.glUniform1i(isOutlineUniform, 1)
-        GLES20.glLineWidth(5.0f)
-        GLES20.glDrawArrays(GLES20.GL_LINE_LOOP, 0, count)
 
         GLES20.glDisableVertexAttribArray(posAttr)
     }
@@ -367,6 +355,10 @@ class PlaneRenderer : GlReleasable {
 
     companion object {
         private const val TAG = "PlaneRenderer"
+
+        /** Grid line half-width, in cells (0.25 m each), and the local axes' half-width in metres. */
+        internal const val GRID_LINE_CELLS = 0.005f
+        internal const val GRID_AXIS_METRES = 0.002f
 
         /** How long a surface stays fully drawn after it stops classifying as a green match. */
         const val HOLD_MS = 5_000L
