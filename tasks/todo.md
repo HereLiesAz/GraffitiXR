@@ -457,7 +457,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Replace the training backbone with the exact MIT rpautrat SuperPoint v6 implementation/checkpoint used by the shipped app; pin source commit and checkpoint SHA-256.
 - [x] Remove the legacy arbitrary `--weights` override so Magic Leap's non-commercial checkpoint cannot be selected accidentally.
 - [x] Update the Kaggle notebook generator and checked-in notebook to use the same pinned MIT backbone.
-- [x] Add a GitHub CPU smoke workflow that trains one batch, exports the head, and checks OpenCV DNN loading.
+- [x] Add a GitHub CPU smoke workflow that trains one batch, exports the head, and requires OpenCV DNN/PyTorch output parity.
 - [ ] Confirm the GitHub CPU smoke workflow passes.
 - [ ] Run a GPU training/validation pass; inspect corner error, pose MAE and matchability AUC.
 - [ ] Export the trained head and compare PyTorch vs ONNX/OpenCV outputs.
