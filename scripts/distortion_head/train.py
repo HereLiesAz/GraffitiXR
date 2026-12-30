@@ -108,13 +108,12 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", type=str, default="scripts/distortion_head/checkpoints")
-    ap.add_argument("--weights", type=str, default=None, help="SuperPoint .pth (optional)")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"[train] device={device}")
 
-    backbone = FrozenSuperPoint(args.weights).to(device).eval()
+    backbone = FrozenSuperPoint().to(device).eval()
     head = DistortionHead(grid=args.grid).to(device)
     opt = torch.optim.AdamW(head.parameters(), lr=args.lr, weight_decay=1e-4)
 
