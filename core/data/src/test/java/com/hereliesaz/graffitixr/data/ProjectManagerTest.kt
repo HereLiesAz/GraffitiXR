@@ -1363,4 +1363,40 @@ class ProjectManagerTest {
         }
     }
 
+    @Test
+    fun `project path APIs reject traversal ids`() = runTest {
+        val outside = File(tempFilesDir, "outside").apply {
+            mkdirs()
+            File(this, "keep.txt").writeText("keep")
+        }
+        val bitmap = mockk<Bitmap>(relaxed = true)
+        val unsafe = "../outside"
+
+        suspend fun rejected(block: suspend () -> Unit) {
+            try {
+                block()
+                org.junit.Assert.fail("Expected unsafe project id to be rejected")
+            } catch (_: IllegalArgumentException) {
+                // Expected before any path is created or removed.
+            }
+        }
+
+        rejected { manager.saveProject(mockContext, GraffitiProject(id = unsafe)) }
+        rejected { manager.deleteProject(mockContext, unsafe) }
+        rejected { manager.appendDoodleImage(mockContext, unsafe, emptyList(), bitmap) }
+        assertEquals("keep", File(outside, "keep.txt").readText())
+    }
+
+    @Test
+    fun `target image cleanup never deletes files outside project folders`() = runTest {
+        val outside = File(tempFilesDir, "outside.png").apply { writeBytes(byteArrayOf(1)) }
+        val projectDir = File(tempFilesDir, "projects/owned").apply { mkdirs() }
+        val owned = File(projectDir, "target_owned.png").apply { writeBytes(byteArrayOf(2)) }
+
+        manager.deleteDoodleImages(listOf(Uri.fromFile(outside), Uri.fromFile(owned)))
+
+        assertTrue(outside.exists())
+        assertFalse(owned.exists())
+    }
+
 }

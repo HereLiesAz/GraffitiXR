@@ -50,12 +50,13 @@ internal class GuestSession(
             val project: ByteArray,
             val spatialFrame: CoopSpatialFrame,
         ) : Inbound
-        class Delta(val op: Op) : Inbound
+        class Delta(val op: Op, val encodedBytes: Int) : Inbound
         /** A replay-only reconnect: report Connected once everything queued before it is applied. */
         object Resumed : Inbound
     }
     private val applyLock = Any()
     private val applyQueue = ArrayDeque<Inbound>()
+    private var pendingDeltaBytes = 0L
     private val applySignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     // Bumped whenever everything queued or in progress is superseded (a newer snapshot, a failed
     // apply, a new host session).
@@ -128,7 +129,7 @@ internal class GuestSession(
 
     /** Send one camera frame. Dropped unless the connection is live with the snapshot installed. */
     fun sendGuestView(view: GuestView) {
-        if (phase != Phase.Live || !snapshotInstalled || !view.isValid()) return
+        if (phase != Phase.Live || !snapshotInstalled || needsBulk || !view.isValid()) return
         scope.launch {
             val output = liveOutput ?: return@launch
             val crypto = liveCrypto ?: return@launch
@@ -157,7 +158,7 @@ internal class GuestSession(
      * a reconnect, and the host's re-broadcast of it arrives back as an ordinary DELTA.
      */
     fun sendOp(op: Op): Boolean {
-        if (phase == Phase.Ended || !snapshotInstalled) return false
+        if (phase == Phase.Ended || !snapshotInstalled || needsBulk) return false
         if (op is Op.DesignReplace) designDiverged = true
         // A wall width or outline is project state, not design state, so a locally replaced design doesn't hold it back.
         if (designDiverged && op !is Op.WallWidth && op !is Op.SurfaceOutline) return false
@@ -454,25 +455,59 @@ internal class GuestSession(
 
     /** A new snapshot supersedes everything still queued; edits are refused until it is installed. */
     private fun queueSnapshot(snapshot: Inbound.Snapshot) {
-        snapshotInstalled = false
-        newEpoch()
-        enqueue(snapshot)
+        synchronized(applyLock) {
+            snapshotInstalled = false
+            applyQueue.clear()
+            pendingDeltaBytes = 0L
+            epoch++
+            applyQueue.addLast(snapshot)
+        }
+        applySignal.trySend(Unit)
     }
 
     private fun newEpoch() = synchronized(applyLock) {
         applyQueue.clear()
+        pendingDeltaBytes = 0L
         epoch++
     }
 
     private fun enqueue(item: Inbound) {
+        var overflowed = false
         synchronized(applyLock) {
             // Coalesce a backlog built up behind a slow install, by the host replay buffer's rules.
             if (item is Inbound.Delta) {
                 subsumedBy(item.op)?.let { subsumes ->
+                    val removedBytes = applyQueue.filterIsInstance<Inbound.Delta>()
+                        .filter { subsumes(it.op) }
+                        .sumOf { it.encodedBytes.toLong() }
                     applyQueue.removeAll { it is Inbound.Delta && subsumes(it.op) }
+                    pendingDeltaBytes = (pendingDeltaBytes - removedBytes).coerceAtLeast(0L)
                 }
+                val pendingOps = applyQueue.count { it is Inbound.Delta }
+                if (
+                    pendingOps >= MAX_PENDING_INBOUND_DELTAS ||
+                    pendingDeltaBytes + item.encodedBytes > MAX_PENDING_INBOUND_BYTES
+                ) {
+                    // Do not let a slow applier turn an authenticated peer's delta stream into an
+                    // unbounded heap queue. The host's snapshot is authoritative, so discard the
+                    // backlog and reconnect for a fresh bulk instead of silently dropping a delta.
+                    applyQueue.clear()
+                    pendingDeltaBytes = 0L
+                    epoch++
+                    needsBulk = true
+                    snapshotInstalled = false
+                    overflowed = true
+                } else {
+                    applyQueue.addLast(item)
+                    pendingDeltaBytes += item.encodedBytes
+                }
+            } else {
+                applyQueue.addLast(item)
             }
-            applyQueue.addLast(item)
+        }
+        if (overflowed) {
+            try { socket?.close() } catch (_: Exception) {}
+            return
         }
         applySignal.trySend(Unit)
     }
@@ -483,7 +518,11 @@ internal class GuestSession(
                 var at = 0
                 val item = synchronized(applyLock) {
                     at = epoch
-                    applyQueue.removeFirstOrNull()
+                    applyQueue.removeFirstOrNull().also { item ->
+                        if (item is Inbound.Delta) {
+                            pendingDeltaBytes = (pendingDeltaBytes - item.encodedBytes).coerceAtLeast(0L)
+                        }
+                    }
                 } ?: break
                 try {
                     apply(item, at)
@@ -503,22 +542,36 @@ internal class GuestSession(
                 // A snapshot replaces whatever design this guest had diverged to.
                 designDiverged = false
                 onBulkReceived(item.doodle, item.project, item.spatialFrame)
-                if (at != epoch) return
-                installedOnce = true
-                applyFailures = 0
-                publishInstalled()
+                val current = synchronized(applyLock) {
+                    if (at != epoch || needsBulk) false
+                    else {
+                        installedOnce = true
+                        applyFailures = 0
+                        true
+                    }
+                }
+                if (current) publishInstalled(at)
             }
             is Inbound.Delta -> {
                 // The host's design replaces this guest's local one: shared again.
                 if (item.op is Op.DesignReplace) designDiverged = false
                 onOp(item.op)
             }
-            Inbound.Resumed -> if (at == epoch && installedOnce) publishInstalled()
+            Inbound.Resumed -> if (installedOnce) publishInstalled(at)
         }
     }
 
-    private fun publishInstalled() {
-        snapshotInstalled = true
+    private fun publishInstalled(at: Int) {
+        // Check the epoch and needsBulk under the same lock used by overflow/reset, so a stale
+        // replay marker cannot publish Connected after a newer failure requested a fresh snapshot.
+        val installed = synchronized(applyLock) {
+            if (at != epoch || needsBulk) false
+            else {
+                snapshotInstalled = true
+                true
+            }
+        }
+        if (!installed) return
         synchronized(phaseLock) {
             if (phase == Phase.Live) _state.value = CoopSessionState.Connected(peerName = hostName)
         }
@@ -534,9 +587,13 @@ internal class GuestSession(
             close(CoopSessionState.EndReason.NetworkLost)
             return
         }
-        needsBulk = true
-        snapshotInstalled = false
-        newEpoch()
+        synchronized(applyLock) {
+            needsBulk = true
+            snapshotInstalled = false
+            applyQueue.clear()
+            pendingDeltaBytes = 0L
+            epoch++
+        }
         try { socket?.close() } catch (_: Exception) {} // the read loop reconnects
     }
 
@@ -626,7 +683,7 @@ internal class GuestSession(
                             val delta = OpCodec.decode<DeltaPayload>(bytes)
                             if (!needsBulk && delta.seq > lastQueuedSeq) {
                                 lastQueuedSeq = delta.seq
-                                enqueue(Inbound.Delta(delta.op))
+                                enqueue(Inbound.Delta(delta.op, bytes.size))
                             }
                         }
                         FrameType.PING -> {
@@ -796,5 +853,9 @@ internal class GuestSession(
         const val WRITE_TIMEOUT_MS = 15_000L
 
         const val MAX_APPLY_FAILURES = 3
+
+        // A slow project applier must not let an authenticated peer grow an unbounded delta queue.
+        private const val MAX_PENDING_INBOUND_DELTAS = 256
+        private const val MAX_PENDING_INBOUND_BYTES = 32L * 1024 * 1024
     }
 }

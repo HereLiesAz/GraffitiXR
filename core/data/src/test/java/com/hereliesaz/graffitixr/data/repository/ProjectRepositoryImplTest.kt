@@ -5,6 +5,7 @@ import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.data.ProjectManager
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -306,4 +307,40 @@ class ProjectRepositoryImplTest {
 
         io.mockk.verify(exactly = 0) { manager.getProjectList(any()) }
     }
+
+    @Test
+    fun `saveArtifact rejects unsafe ids and does not recreate deleted projects`() = runTest {
+        val temp = java.io.File(
+            System.getProperty("java.io.tmpdir"),
+            "graffitixr_repo_path_test_${java.util.UUID.randomUUID()}",
+        ).apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val context = mockk<Context>()
+        every { context.filesDir } returns temp
+        val provider = mockk<javax.inject.Provider<com.hereliesaz.graffitixr.domain.repository.ProjectRepository>>(relaxed = true)
+        val manager = ProjectManager(context, com.hereliesaz.graffitixr.data.DefaultUriProvider(), provider)
+        val repo = ProjectRepositoryImpl(context, manager)
+        try {
+            try {
+                repo.saveArtifact("../outside", "payload.bin", byteArrayOf(1))
+                org.junit.Assert.fail("Expected unsafe project id to be rejected")
+            } catch (_: IllegalArgumentException) { }
+            assertTrue(!java.io.File(temp, "outside").exists())
+
+            repo.createProject(GraffitiProject(id = "safe_project"))
+            val artifact = repo.saveArtifact("safe_project", "payload.bin", byteArrayOf(2, 3))
+            assertTrue(java.io.File(artifact).readBytes().contentEquals(byteArrayOf(2, 3)))
+            repo.deleteProject("safe_project")
+            try {
+                repo.saveArtifact("safe_project", "payload.bin", byteArrayOf(1))
+                org.junit.Assert.fail("Expected deleted project write to be rejected")
+            } catch (_: IllegalStateException) { }
+            assertTrue(!java.io.File(temp, "projects/safe_project").exists())
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
 }

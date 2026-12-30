@@ -30,3 +30,6 @@
 - Async image/mask work must publish the full input key with its result. Source-bitmap identity alone does not prove a rendered mask matches the active step; consumers must gate on exact plan-key equality and test stale-result rejection.
 - 2026-12-30: #2231 and a second session built the same two phases in parallel. Fetch main and check open PRs before starting a phase.
 - 2026-12-30: A compile error in an untouched file is real until a build proves otherwise: `CoopHostQrOverlay.kt` was written off as a classpath mismatch and broke `main`. Check the release-aab commit status on `main` after every merge.
+
+- 2026-12-30: Validate project IDs at every filesystem boundary, not only import/load. File cleanup must prove canonical parent and expected filename; artifact writes serialize against deletion and never recreate a missing project.
+- 2026-12-30: Bound peer-delta queues by both operation count and encoded bytes. On overflow, resync from the authoritative snapshot rather than silently dropping deltas or retaining an unbounded backlog.
