@@ -14,7 +14,7 @@ HereLiesAZ built GraffitiXR. It is free and source-available. This page says wha
 
 ## What stays on your phone
 
-Your projects and settings are saved in the app's private storage. You add pictures with Android's photo or file picker, or by sharing them to the app; a picker gives the app only what you pick. A picture used as a design or background is saved as a new image, without the hidden details (such as GPS) of the original file. Background removal runs on your phone, with a model that is part of the app.
+Your projects and settings are saved in the app's private storage. You add pictures with Android's photo or file picker, or by sharing them to the app; a picker gives the app only what you pick. A picture used as a design or background is saved as a new image, without the hidden details (such as GPS) of the original file. Background removal runs on your phone, with a model that is part of the app. A large design is also kept at its full size, to show detail while the phone is held steady; its hidden details are removed too.
 
 ## Permissions
 

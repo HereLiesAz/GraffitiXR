@@ -4,22 +4,24 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.scale
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.model.EditorMode
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
+import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.theme.HotPink
 import com.hereliesaz.graffitixr.design.theme.Cyan
 import kotlin.math.atan2
@@ -48,9 +50,17 @@ internal fun viewSpaceArrowAngleDeg(lx: Float, ly: Float): Float =
 internal fun isDoodleOffscreen(lx: Float, ly: Float, lz: Float): Boolean =
     lz > 0 || Math.abs(lx) > 0.45f || Math.abs(ly) > 0.45f
 
+/**
+ * Whether the AR arrow toward the Doodle may be drawn. Not while ARCore has lost tracking: the direction
+ * comes from the anchor's last known place, and it contradicted the search card ("BEHIND" beside
+ * "You're facing it", device session 2026-12-07). The card is the guide then.
+ */
+internal fun showsDoodleArrow(arUiState: ArUiState): Boolean =
+    arUiState.isAnchorEstablished && arUiState.isScanning
+
 private val ARROW_ORBIT = 150.dp
 /** From the arrow's centre to the farthest corner of the arrow and its labels, at any angle. */
-private val ARROW_REACH = 44.dp
+private val ARROW_REACH = 44.dp   // 40 dp arrow + two 12 sp lines
 
 /**
  * How far from the middle of the free area (between the top HUD and the bottom chrome) the arrow sits:
@@ -109,7 +119,7 @@ fun OffscreenIndicators(
         if (layerCenterX < 0 || layerCenterX > screenSize.width || layerCenterY < 0 || layerCenterY > screenSize.height) {
             DirectionalIndicator(
                 angle = screenSpaceArrowAngleDeg(layerCenterX - centerX, layerCenterY - centerY),
-                label = "Active Layer",
+                label = stringResource(DesignR.string.stage_picture),
                 color = HotPink,
                 modifier = modifier.padding(top = topClearance, bottom = bottomClearance)
             )
@@ -117,7 +127,7 @@ fun OffscreenIndicators(
     }
 
     // 2. Indicator for Target (Cyan) - AR Mode only
-    if (uiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished) {
+    if (uiState.editorMode == EditorMode.AR && showsDoodleArrow(arUiState)) {
         val relDir = arUiState.anchorRelativeDirection
         if (relDir != null) {
             val (lx, ly, lz) = relDir
@@ -136,10 +146,10 @@ fun OffscreenIndicators(
                 // relDir is in view space: +x = camera-right, +y = up, +z = behind the camera.
                 DirectionalIndicator(
                     angle = viewSpaceArrowAngleDeg(lx, ly),
-                    label = "Doodle",
+                    label = stringResource(DesignR.string.offscreen_doodle),
                     color = Cyan,
                     modifier = modifier.padding(top = topClearance, bottom = bottomClearance),
-                    distance = if (lz > 0) "BEHIND" else null
+                    distance = if (lz > 0) stringResource(DesignR.string.offscreen_behind) else null
                 )
             }
         }
@@ -178,14 +188,14 @@ private fun DirectionalIndicator(
                 Text(
                     text = label,
                     color = color,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
                 if (distance != null) {
                     Text(
                         text = distance,
                         color = color,
-                        fontSize = 8.sp
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
             }

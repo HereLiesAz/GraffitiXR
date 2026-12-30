@@ -230,8 +230,9 @@ configurations.configureEach {
     }
 }
 
-// Model files that must never ship. distortion_head.onnx embeds Magic Leap's non-commercial SuperPoint
-// backbone (docs/MODELS.md); a head retrained on a licensed backbone needs this list updated with it.
+// Model files that must never ship without a separate provenance review. The removed
+// distortion_head.onnx embedded Magic Leap's non-commercial SuperPoint backbone; the training
+// scaffold now uses the MIT rpautrat backbone, but no replacement head has been validated yet.
 val checkNoForbiddenAssets = tasks.register("checkNoForbiddenAssets") {
     val assetFiles = rootProject.fileTree(rootProject.projectDir) {
         include("**/src/*/assets/**/distortion_head.onnx")

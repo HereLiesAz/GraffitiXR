@@ -118,6 +118,28 @@ class ProjectManagerTest {
     }
 
     @Test
+    fun `a kept original moves with its project, and a missing one is only dropped`() = runTest {
+        manager.saveProject(mockContext, GraffitiProject(id = "large", name = "Existing"))
+        val manifest = (
+            """{"id":"large","name":"Imported","design":{"uri":"file:///sender/files/projects/large/design.png",""" +
+                """"originalUri":"file:///sender/files/projects/large/design_1_full"}}"""
+        ).toByteArray()
+        val whole = requireNotNull(
+            importZip(
+                zipOf("project.json" to manifest, "design.png" to byteArrayOf(0), "design_1_full" to byteArrayOf(9)),
+            ),
+        )
+        val original = File(requireNotNull(whole.design?.originalUri?.path))
+        assertEquals("design_1_full", original.name)
+        assertEquals(whole.id, original.parentFile.name)
+        assertTrue(original.exists())
+
+        val without = requireNotNull(importZip(zipOf("project.json" to manifest, "design.png" to byteArrayOf(0))))
+        assertNotNull(without.design)
+        assertEquals(null, without.design?.originalUri)
+    }
+
+    @Test
     fun `getProjectList returns empty list when directory is missing or empty`() = runTest {
         val list = manager.getProjectList(mockContext)
         assertTrue(list.isEmpty())

@@ -14,7 +14,7 @@ HereLiesAZ ha creato GraffitiXR. È gratuita e il codice sorgente è consultabil
 
 ## Cosa resta sul tuo telefono
 
-Progetti e impostazioni sono salvati nello spazio privato dell'app. Aggiungi immagini con il selettore di foto o file di Android, o condividendole con l'app; il selettore le dà solo ciò che scegli. Un'immagine usata come disegno o sfondo viene salvata come nuova immagine, senza i dati nascosti (come il GPS) del file originale. La rimozione dello sfondo avviene sul telefono, con un modello incluso nell'app.
+Progetti e impostazioni sono salvati nello spazio privato dell'app. Aggiungi immagini con il selettore di foto o file di Android, o condividendole con l'app; il selettore le dà solo ciò che scegli. Un'immagine usata come disegno o sfondo viene salvata come nuova immagine, senza i dati nascosti (come il GPS) del file originale. La rimozione dello sfondo avviene sul telefono, con un modello incluso nell'app. Un disegno grande viene conservato anche a dimensione piena, per mostrare i dettagli quando il telefono è fermo; anche da questo vengono rimossi i dati nascosti.
 
 ## Autorizzazioni
 

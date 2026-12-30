@@ -864,7 +864,13 @@ Strictly decoupled multi-module Clean Architecture (`settings.gradle.kts`):
 - A `project.json` with an unreadable optional value loads without that value; the original is kept as
   `project.json.damaged`. Failing that, the previous manifest (`project.json.bak`) is used. A project
   that still cannot be read is listed as damaged, with **Save files** to get its images out as a zip.
-- Designs and wall photos are decoded at most 2048 px on the long side; an import larger than that says so.
+- Designs and wall photos are worked on at most 2048 px on the long side; an import larger than that says so.
+  A larger design's original is also kept in the project (camera metadata removed) and is shown in place of
+  the reduced copy while the phone is steady: 4 s of no motion on the gyroscope and accelerometer, or being
+  the Link host (tripod phone). It goes back after 0.4 s of clear movement. It is capped by the GPU's largest
+  texture, 90 MB and a quarter of free memory (the AR wall texture at 4096 px), and falls back to the reduced
+  copy. Outline, Stencil, imported stencil sheets and Learning use the reduced copy; subject isolation keeps
+  the same cut-out. Wall photos, and projects saved before this, stay at 2048 px.
 
 ## Appendix A — Every user-adjustable option at a glance
 

@@ -249,15 +249,6 @@ private const val EXPORT_TIMEOUT_MS = 7000L
 /** How long the AR export waits, after un-soloing a stencil layer, for that to reach the screen. */
 private const val SOLO_SHEET_CLEAR_MS = 300L
 
-// Trace ▸ Freeze's volume-button unlock (see MainActivity.dispatchKeyEvent): the beat pattern and
-// how long a whole attempt has to land before it resets.
-private val VOLUME_UNLOCK_SEQUENCE = intArrayOf(
-    KeyEvent.KEYCODE_VOLUME_UP,
-    KeyEvent.KEYCODE_VOLUME_DOWN,
-    KeyEvent.KEYCODE_VOLUME_UP,
-    KeyEvent.KEYCODE_VOLUME_DOWN,
-)
-private const val VOLUME_UNLOCK_WINDOW_MS = 3500L
 /** Proximity readings under this (cm) are "covered": a pocket, a jacket, the phone face-down. */
 private const val PROXIMITY_NEAR_CM = 3f
 /** How long the wall must stay unmatched before the loss is felt. */
@@ -324,6 +315,8 @@ class MainActivity : AppCompatActivity() {
     // here too so the physical-volume-button unlock (dispatchKeyEvent, below) can read/clear the
     // touch lock without a Compose frame in the loop.
     private val mainViewModel: MainViewModel by viewModels()
+    // Likewise the instance hiltViewModel() gives the tree: the volume buttons step its stencil layers.
+    private val editorViewModel: EditorViewModel by viewModels()
 
     var showSaveDialog by mutableStateOf(false)
     private var isSavingProject by mutableStateOf(false)
@@ -520,48 +513,52 @@ class MainActivity : AppCompatActivity() {
     // Trace ▸ Freeze's touch lock (mainUiState.isTouchLocked) used to fall to a 4-tap gesture to
     // undo — easy to trigger by accident with a resting hand, the exact thing the lock exists to
     // prevent. The physical volume rocker can't be brushed by paper or a palm the way the glass
-    // can, so unlock now requires a deliberate Up-Down-Up-Down press on it instead, within
-    // [VOLUME_UNLOCK_WINDOW_MS] of the first press. Intercepted here (not a Compose key modifier)
-    // because volume keys reach dispatchKeyEvent before anything else gets a look, locked or not.
-    private var volumeUnlockStage = 0
-    private var volumeUnlockFirstPressAt = 0L
+    // can, so unlock needs a deliberate Up-Down-Up-Down press on it (see [VolumeButtons], which also
+    // has Down step through stencil layers). Intercepted here (not a Compose key modifier) because
+    // volume keys reach dispatchKeyEvent before anything else gets a look, locked or not.
+    private val volumeButtons = VolumeButtons()
+    /** Set from composition: the Library or Settings is in front, so no artwork is being painted. */
+    private var awayFromArtwork = true
+    private var volumeDownTaken = false
+    private var volumeUpTaken = false
+
+    /** The open stencil's layer count where Down should step through them, otherwise 0. */
+    private fun steppableLayers(): Int {
+        val state = editorViewModel.uiState.value
+        val design = state.design ?: return 0
+        // Learning owns the layers while it shows: they are its coats.
+        if (awayFromArtwork || state.stepsShowing || mainViewModel.uiState.value.isCapturingDoodle) return 0
+        val stage = com.hereliesaz.graffitixr.common.model.StageRules.stageFor(
+            state.editorMode, true, state.modeAdjustments[EditorMode.AR]?.isTransformLocked == true,
+        )
+        return if (paintsFromLayers(state.editorMode, stage)) design.stencilSheets.size else 0
+    }
+
+    private fun stepStencilLayer(count: Int) {
+        val next = nextLayer(editorViewModel.uiState.value.selectedStencilSheet, count)
+        editorViewModel.onSelectStencilSheet(next)
+        com.hereliesaz.graffitixr.design.feedback.HudMessages.status(
+            if (next == null) getString(DesignR.string.stencil_all_layers)
+            else getString(DesignR.string.stencil_layer_position, next + 1, count),
+        )
+    }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val isVolumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
-            event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-        if (isVolumeKey && mainViewModel.uiState.value.isTouchLocked) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                val now = System.currentTimeMillis()
-                // Whole-attempt deadline: the sequence resets if it isn't completed within
-                // VOLUME_UNLOCK_WINDOW_MS of its FIRST press, not merely a per-press gap — a
-                // per-press-only reset would let a slow, deliberate press-by-press sequence run
-                // indefinitely, defeating the point of a timed gesture for a security-relevant
-                // touch-lock bypass.
-                if (volumeUnlockStage != 0 && now - volumeUnlockFirstPressAt > VOLUME_UNLOCK_WINDOW_MS) {
-                    volumeUnlockStage = 0
-                }
-                if (volumeUnlockStage == 0) volumeUnlockFirstPressAt = now
-
-                val expected = VOLUME_UNLOCK_SEQUENCE[volumeUnlockStage]
-                // One pulse per accepted press, so a gloved thumb knows the press landed.
-                if (event.keyCode == expected) window.decorView.buzz(good = true)
-                volumeUnlockStage = if (event.keyCode == expected) {
-                    volumeUnlockStage + 1
-                } else if (event.keyCode == VOLUME_UNLOCK_SEQUENCE[0]) {
-                    volumeUnlockFirstPressAt = now
-                    1 // wrong beat, but this press could still be starting a fresh attempt
-                } else {
-                    0
-                }
-                if (volumeUnlockStage == VOLUME_UNLOCK_SEQUENCE.size) {
-                    volumeUnlockStage = 0
-                    mainViewModel.setTouchLocked(false)
-                }
-            }
-            // Consume both DOWN and UP while locked — locked means no volume changes either.
-            return true
+        val up = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
+        if (!up && event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val count = steppableLayers()
+            val press = volumeButtons.press(
+                up, android.os.SystemClock.uptimeMillis(),
+                locked = mainViewModel.uiState.value.isTouchLocked, layers = count > 0,
+            )
+            if (press.buzz) window.decorView.buzz(good = true)
+            if (press.nextLayer) stepStencilLayer(count)
+            if (press.unlock) mainViewModel.setTouchLocked(false)
+            if (up) volumeUpTaken = press.consumed else volumeDownTaken = press.consumed
         }
-        return super.dispatchKeyEvent(event)
+        // The repeats and the release go where their press went.
+        return if (if (up) volumeUpTaken else volumeDownTaken) true else super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -697,6 +694,7 @@ class MainActivity : AppCompatActivity() {
                 // Treat the brief pre-first-composition window (currentRoute == null) as
                 // "library visible" so the editor doesn't flash before AzNavHost mounts.
                 val showLibrary = currentRoute == null || currentRoute == LIBRARY_ROUTE
+                androidx.compose.runtime.SideEffect { awayFromArtwork = showLibrary || showSettings }
 
                 // mainViewModel is the Activity-level field above (by viewModels()) — same Hilt
                 // ViewModelStore as hiltViewModel() would resolve to here, so no separate lookup.
@@ -911,7 +909,14 @@ class MainActivity : AppCompatActivity() {
                             // so the editor is never entered without a real loaded project.
                             DashboardViewModel.DESTINATION_EDITOR -> {
                                 showSettings = false
-                                navController.replaceWith(EditorMode.DESIGN.name)
+                                // A project locked to the wall is being painted: straight back to Paint.
+                                navController.replaceWith(
+                                    openingRoute(
+                                        projectRepository.currentProject.value,
+                                        standaloneAr = arUiState.isArCoreAvailabilityResolved &&
+                                            !arUiState.isArCoreAvailable,
+                                    )
+                                )
                             }
                         }
                     }
@@ -2015,6 +2020,37 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
 
+                                // Battery, heat or a crawling frame rate: one pill, only while there is something to say.
+                                val warnings = deviceWarnings(
+                                    arUiState.batteryLowPercent, arUiState.deviceHot, arUiState.frameRateLow, inAr,
+                                )
+                                if (hudVisible && warnings.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .padding(horizontal = 40.dp)
+                                            .widthIn(max = 420.dp)
+                                            .helped(HelpTopic.DEVICE_WARNING)
+                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        warnings.forEach { warning ->
+                                            Text(
+                                                text = when (warning) {
+                                                    DeviceWarning.BATTERY -> stringResource(
+                                                        DesignR.string.warn_battery_low, arUiState.batteryLowPercent ?: 0,
+                                                    )
+                                                    DeviceWarning.HOT -> stringResource(DesignR.string.warn_phone_hot)
+                                                    DeviceWarning.SLOW -> stringResource(DesignR.string.warn_slow)
+                                                },
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = Color.White,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            )
+                                        }
+                                    }
+                                }
+
                                 // 4. The CV view's legend: one row per way of looking, in the colour its dots
                                 // have on the design, with how many of its targets the wall has answered.
                                 if (showCvLegend) {
@@ -2991,6 +3027,13 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 val markingFirstWall = firstRunStage != FirstRunStage.NONE
+
+                // Full resolution while the phone stands still. The Link host is the tripod phone.
+                SteadyPhoneEffect(
+                    enabled = editorUiState.design?.originalUri != null && !showLibrary,
+                    mounted = arUiState.coopRole == CoopRole.HOST,
+                    onSteady = editorViewModel::setSteady,
+                )
 
                 LaunchedEffect(
                     mainUiState.isTouchLocked, editorUiState.editorMode, arUiState.batteryTier,

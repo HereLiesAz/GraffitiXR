@@ -36,6 +36,7 @@
 
 - 2026-12-30: Use android-actions/setup-android@v4 in new workflows. v3's default package set still requests the deprecated Android SDK `tools` package, which Google no longer serves; if v3 must be used, set `packages: platform-tools` explicitly.
 - 2026-12-30: JNI strings from `GetStringUTFChars` are invalid after `ReleaseStringUTFChars`; log or copy the value before releasing it.
+- 2026-12-30: Distortion-head training must load the exact MIT rpautrat SuperPoint source and checkpoint used by the shipped ONNX model. Never reuse `convert_superpoint.py` or a generic checkpoint override: that script still contains the incompatible Magic Leap architecture and non-commercial weights URL.
 - 2026-12-30: When a new legitimate relocation path reuses a descriptor-specific helper, update source-pinned callsite counts and assert the new path explicitly. A stale source-count assertion is a test regression, not evidence that the runtime path is wrong.
 - 2026-12-30: Centralized target workflows are inert trackers, not dispatch proxies. Preserve the registered trigger contract, use the `central-run-tracker` marker, and keep permissions empty; the repository webhook starts central execution. Never add `WORKFLOWS_GATEWAY_URL` or OIDC dispatch logic to a target tracker.
 - 2026-12-30: Before committing a central workflow tracker, compare each `central-source-sha256` against the current registry manifest; a one-character mismatch breaks source recovery during the next repository sync.

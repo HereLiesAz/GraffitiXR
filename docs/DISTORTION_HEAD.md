@@ -1,7 +1,9 @@
 # Distortion Head — viewpoint/partial-aware relocalization
 
-**Status:** not shipped. The engine code loads `distortion_head.onnx` if the asset is present, but the trained
-model was removed because its frozen backbone is Magic Leap's non-commercial SuperPoint ([`MODELS.md`](MODELS.md)).
+**Status:** not shipped. The previous trained model was removed because its frozen backbone was Magic Leap's
+non-commercial SuperPoint ([`MODELS.md`](MODELS.md)). The training scaffold now uses the exact MIT rpautrat
+SuperPoint v6 source and checkpoint shipped as `superpoint.onnx`; no replacement head has yet been trained or
+validated.
 The rest of this document describes the head as designed.
 
 ---
@@ -121,8 +123,9 @@ a few ms inference (the 200 ms reloc cadence is a generous budget).
 
 Self-supervised **homographic adaptation**; the head only ever sees frozen SuperPoint features.
 
-> **License problem:** the frozen backbone the training scripts load is Magic Leap's `superpoint_v1.pth` (non-commercial research license).
-> See [`MODELS.md`](MODELS.md).
+> **Backbone provenance:** training uses the MIT-licensed rpautrat SuperPoint v6 implementation and
+> checkpoint, pinned to the same source commit and checkpoint SHA-256 as the shipped detector.
+> Magic Leap's non-commercial `superpoint_v1.pth` is not loaded by this pipeline. See [`MODELS.md`](MODELS.md).
 
 - **Corpus:** a few thousand generic wall/texture/mural images. Domain barely matters — the backbone
   is frozen and the runtime target is unseen at training time anyway. (Pipeline includes a

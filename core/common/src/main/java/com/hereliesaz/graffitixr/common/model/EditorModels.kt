@@ -25,6 +25,12 @@ data class Layer(
     val uri: Uri? = null,
     @Transient
     val bitmap: Bitmap? = null,
+    /**
+     * The imported file at its own resolution, kept when [uri] (the working copy) had to be reduced;
+     * shown while the phone is steady. Null otherwise, and for projects saved before it was kept.
+     */
+    @Serializable(with = UriSerializer::class)
+    val originalUri: Uri? = null,
     val isVisible: Boolean = true,
     val opacity: Float = 1.0f,
     val brightness: Float = 0.0f,
@@ -257,6 +263,9 @@ data class EditorUiState(
      * composite: the AR guide, saving, the thumbnail, export and co-op read that, never this.
      */
     val soloSheetBitmap: Bitmap? = null,
+    /** The design at full resolution while the phone is steady, rendered from the pixels [detailOf]. */
+    val detailBitmap: Bitmap? = null,
+    val detailOf: Bitmap? = null,
     /** Learning: the saved plan, null until Learning is first opened in this project. */
     val stepPlan: StepPlan? = null,
     /** Learning: one ARGB colour per coat, in paint order; empty until the picture is cut. */

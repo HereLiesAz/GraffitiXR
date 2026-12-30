@@ -47,6 +47,10 @@ struct MobileGSTestPeer {
         std::lock_guard<std::mutex> lock(g.mMutex);
         return (size_t)filter < g.mTargetSets.size() ? g.mTargetSets[(size_t)filter].corrob : std::vector<uint8_t>{};
     }
+    static std::vector<long> wallLastSeen(MobileGS& g) {
+        std::lock_guard<std::mutex> lock(g.mMutex);
+        return g.mWallLastSeen;
+    }
     static void setTargetCorrob(MobileGS& g, int filter, const std::vector<uint8_t>& c) {
         std::lock_guard<std::mutex> lock(g.mMutex);
         g.mTargetSets[(size_t)filter].corrob = c;

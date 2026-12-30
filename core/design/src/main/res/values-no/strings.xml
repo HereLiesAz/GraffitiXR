@@ -843,6 +843,7 @@
     <string name="stencil_layer_all">Alle</string>
     <string name="stencil_sheet_position">Ark %1$d av %2$d</string>
     <string name="msg_image_reduced">Bildet er større enn %1$d px og ble forminsket.</string>
+    <string name="msg_image_full_kept">Bildet er større enn %1$d px. I hånden brukes en mindre kopi; alle detaljer vises når telefonen holdes i ro.</string>
     <string name="lib_project_shared">Delt kopi: blir erstattet når du blir med igjen</string>
     <string name="lib_project_kept">Din kopi av et delt veggmaleri</string>
     <string name="lib_save_damaged_files">Lagre filene</string>
@@ -1015,7 +1016,7 @@
     <string name="tip_coop_join">Skanner koden på den andre.</string>
     <string name="tip_coop_view">Bytter mellom kameraene.</string>
     <string name="tip_coop_leave">Avslutter koblingen.</string>
-    <string name="tip_layer_all">Viser alle ark.</string>
+    <string name="tip_layer_all">Viser alle ark. Volum ned blar gjennom dem.</string>
     <string name="tip_layer_one">Viser bare dette arket.</string>
     <string name="tip_layer_visible">Viser eller skjuler arket.</string>
     <string name="tip_recapture">Erstatter den gamle Krusedullen.</string>
@@ -1101,4 +1102,12 @@
     <string name="tip_step_colour">Lag i farger eller toner. Starter på nytt.</string>
     <string name="tip_step_keep">Dekker krusedullene gradvis: små lag først. Starter på nytt.</string>
     <string name="tip_step_paint">Hvor mye maling hvert lag trenger.</string>
+    <string name="warn_battery_low">Lite batteri: %1$d%%</string>
+    <string name="warn_phone_hot">Telefonen er varm. Den kan bli tregere.</string>
+    <string name="warn_slow">Går tregt.</string>
+    <string name="tip_device_warning">Varsel om batteri, varme eller fart.</string>
+    <string name="stencil_all_layers">Alle lag</string>
+    <string name="stencil_layer_position">Lag %1$d av %2$d</string>
+    <string name="offscreen_doodle">Krusedull</string>
+    <string name="offscreen_behind">bak deg</string>
 </resources>

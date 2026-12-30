@@ -323,3 +323,20 @@ TEST(MobileGSDoodleState, AReloadedCaptureViewIsStaleUntilRelocked) {
     g.restoreWallDoodleMetric(other, {{0,0,1}, {0.2f,0,1}, {0,0.2f,1}, {0.2f,0.2f,1}}, kAnchor, kIntr, kView);
     EXPECT_FALSE(g.doodleViewStale());
 }
+
+// The new rows of a staged extension go ahead of the grown tail, and each row keeps its own sighting.
+TEST(MobileGSDoodleState, AStagedExtensionKeepsEachGrownRowsSighting) {
+    MobileGS g;
+    seedMetric(g);
+    cv::Mat grownDescs(2, 32, CV_8U, cv::Scalar(9));
+    g.restoreGrownWall(grownDescs, {{0.2f,0,0}, {0.3f,0,0}});
+    MobileGSTestPeer::setWallLastSeen(g, {10, 11, 12, 13, 1, 2});
+    cv::Mat staged(5, 32, CV_8U, cv::Scalar(7));
+    g.restoreWallDoodleMetric(staged, {{0,0,0}, {0.1f,0,0}, {0,0.1f,0}, {0.1f,0.1f,0}, {0.05f,0.05f,0}},
+                              kAnchor, kIntr, kView);
+    const auto seen = MobileGSTestPeer::wallLastSeen(g);
+    ASSERT_EQ(7u, seen.size());
+    EXPECT_EQ(13, seen[3]);
+    EXPECT_EQ(1, seen[5]);
+    EXPECT_EQ(2, seen[6]);
+}

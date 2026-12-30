@@ -848,6 +848,7 @@
     <string name="stencil_layer_all">Alle</string>
     <string name="stencil_sheet_position">Vel %1$d van %2$d</string>
     <string name="msg_image_reduced">Deze afbeelding is groter dan %1$d px en is verkleind.</string>
+    <string name="msg_image_full_kept">Deze afbeelding is groter dan %1$d px. In de hand wordt een kleinere kopie gebruikt; alle details verschijnen als de telefoon stilstaat.</string>
     <string name="lib_project_shared">Gedeelde kopie: opnieuw deelnemen vervangt deze</string>
     <string name="lib_project_kept">Jouw kopie van een gedeelde muurschildering</string>
     <string name="lib_save_damaged_files">Bestanden opslaan</string>
@@ -1020,7 +1021,7 @@
     <string name="tip_coop_join">Scant de code van de andere telefoon.</string>
     <string name="tip_coop_view">Wisselt tussen beide camera’s.</string>
     <string name="tip_coop_leave">Verbreekt de koppeling.</string>
-    <string name="tip_layer_all">Toont alle vellen.</string>
+    <string name="tip_layer_all">Toont alle vellen. Volume omlaag bladert erdoor.</string>
     <string name="tip_layer_one">Toont alleen dit vel.</string>
     <string name="tip_layer_visible">Toont of verbergt dit vel.</string>
     <string name="tip_recapture">Vervangt de oude Krabbel.</string>
@@ -1106,4 +1107,12 @@
     <string name="tip_step_colour">Lagen in kleur of in tinten. Begint opnieuw.</string>
     <string name="tip_step_keep">Bedekt de krabbels geleidelijk: kleine lagen eerst. Begint opnieuw.</string>
     <string name="tip_step_paint">Hoeveel verf elke laag nodig heeft.</string>
+    <string name="warn_battery_low">Batterij bijna leeg: %1$d%%</string>
+    <string name="warn_phone_hot">Telefoon heet. Hij kan trager worden.</string>
+    <string name="warn_slow">Loopt traag.</string>
+    <string name="tip_device_warning">Waarschuwing over batterij, hitte of snelheid.</string>
+    <string name="stencil_all_layers">Alle lagen</string>
+    <string name="stencil_layer_position">Laag %1$d van %2$d</string>
+    <string name="offscreen_doodle">Krabbel</string>
+    <string name="offscreen_behind">achter je</string>
 </resources>

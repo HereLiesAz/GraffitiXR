@@ -843,6 +843,7 @@
     <string name="stencil_layer_all">Todas</string>
     <string name="stencil_sheet_position">Camada %1$d de %2$d</string>
     <string name="msg_image_reduced">Esta imagem tem mais de %1$d px e foi reduzida.</string>
+    <string name="msg_image_full_kept">Esta imagem tem mais de %1$d px. Na mão é usada uma cópia menor; o detalhe completo aparece quando o telemóvel está imóvel.</string>
     <string name="lib_project_shared">Cópia partilhada: entrar novamente substitui-a</string>
     <string name="lib_project_kept">A sua cópia de um mural partilhado</string>
     <string name="lib_save_damaged_files">Guardar ficheiros</string>
@@ -1015,7 +1016,7 @@
     <string name="tip_coop_join">Lê o código do outro celular.</string>
     <string name="tip_coop_view">Alterna entre as duas câmeras.</string>
     <string name="tip_coop_leave">Encerra a ligação.</string>
-    <string name="tip_layer_all">Mostra todas as folhas.</string>
+    <string name="tip_layer_all">Mostra todas as folhas. Volume baixo alterna entre elas.</string>
     <string name="tip_layer_one">Mostra só esta folha.</string>
     <string name="tip_layer_visible">Mostra ou oculta a folha.</string>
     <string name="tip_recapture">Troca o Rabisco antigo por um novo.</string>
@@ -1101,4 +1102,12 @@
     <string name="tip_step_colour">Camadas em cor ou em tons. Recomeça.</string>
     <string name="tip_step_keep">Cobre os rabiscos aos poucos: camadas pequenas primeiro. Recomeça.</string>
     <string name="tip_step_paint">Quanta tinta cada camada leva.</string>
+    <string name="warn_battery_low">Bateria fraca: %1$d%%</string>
+    <string name="warn_phone_hot">Telefone quente. Pode ficar lento.</string>
+    <string name="warn_slow">Está lento.</string>
+    <string name="tip_device_warning">Aviso de bateria, calor ou velocidade.</string>
+    <string name="stencil_all_layers">Todas as camadas</string>
+    <string name="stencil_layer_position">Camada %1$d de %2$d</string>
+    <string name="offscreen_doodle">Rabisco</string>
+    <string name="offscreen_behind">atrás de você</string>
 </resources>

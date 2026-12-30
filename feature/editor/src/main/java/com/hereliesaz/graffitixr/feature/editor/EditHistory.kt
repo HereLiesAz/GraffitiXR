@@ -37,6 +37,9 @@ internal class EditHistory(private val maxStackSize: Int = 20) {
     private val undoStack = ArrayDeque<EditCommand>()
     private val redoStack = ArrayDeque<EditCommand>()
 
+    /** What the latest push took off the redo stack, for [dropIfUnchanged]. */
+    private var clearedByPush: List<EditCommand> = emptyList()
+
     val undoCount: Int get() = undoStack.size
     val redoCount: Int get() = redoStack.size
 
@@ -51,11 +54,28 @@ internal class EditHistory(private val maxStackSize: Int = 20) {
         modeAdjustment: ModeAdjustment? = null,
     ): Boolean {
         val command = EditCommand(designWithoutBitmap, mode, modeAdjustment)
+        clearedByPush = emptyList()
         if (undoStack.isNotEmpty() && undoStack.last() == command) return false
         undoStack.addLast(command)
         trim()
+        clearedByPush = redoStack.toList()
         redoStack.clear()
         return true
+    }
+
+    /**
+     * Takes back the newest entry when undoing it would change nothing: a gesture was recorded as it began
+     * and then moved nothing. The redo entries that push discarded come back. [design] has no bitmap.
+     */
+    fun dropIfUnchanged(design: Layer?, adjustments: Map<EditorMode, ModeAdjustment>) {
+        val command = undoStack.lastOrNull() ?: return
+        val mode = command.oldMode
+        val unchanged = command.oldDesign == design &&
+            (mode == null || command.oldModeAdjustment == (adjustments[mode] ?: ModeAdjustment()))
+        if (!unchanged) return
+        undoStack.removeLast()
+        if (redoStack.isEmpty()) redoStack.addAll(clearedByPush)
+        clearedByPush = emptyList()
     }
 
     /**

@@ -14,7 +14,7 @@ HereLiesAZ hat GraffitiXR entwickelt. Die App ist kostenlos und ihr Quellcode is
 
 ## Was auf deinem Telefon bleibt
 
-Deine Projekte und Einstellungen liegen im privaten Speicher der App. Bilder fügst du über die Android-Foto- oder Dateiauswahl hinzu oder indem du sie an die App teilst; die Auswahl gibt der App nur das Gewählte. Ein Bild, das als Motiv oder Hintergrund dient, wird als neues Bild gespeichert, ohne die versteckten Angaben (etwa GPS) der Originaldatei. Die Hintergrundentfernung läuft auf deinem Telefon mit einem Modell, das Teil der App ist.
+Deine Projekte und Einstellungen liegen im privaten Speicher der App. Bilder fügst du über die Android-Foto- oder Dateiauswahl hinzu oder indem du sie an die App teilst; die Auswahl gibt der App nur das Gewählte. Ein Bild, das als Motiv oder Hintergrund dient, wird als neues Bild gespeichert, ohne die versteckten Angaben (etwa GPS) der Originaldatei. Die Hintergrundentfernung läuft auf deinem Telefon mit einem Modell, das Teil der App ist. Ein großes Motiv wird außerdem in voller Größe aufbewahrt, um Details zu zeigen, wenn das Handy ruhig steht; auch dabei werden die verborgenen Angaben entfernt.
 
 ## Berechtigungen
 

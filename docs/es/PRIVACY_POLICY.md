@@ -14,7 +14,7 @@ HereLiesAZ creó GraffitiXR. Es gratuita y su código está disponible para cons
 
 ## Lo que se queda en tu teléfono
 
-Tus proyectos y ajustes se guardan en el almacenamiento privado de la app. Añades imágenes con el selector de fotos o archivos de Android, o compartiéndolas con la app; el selector solo le da lo que eliges. Una imagen usada como diseño o fondo se guarda como imagen nueva, sin los datos ocultos (como el GPS) del archivo original. La eliminación del fondo se hace en tu teléfono, con un modelo incluido en la app.
+Tus proyectos y ajustes se guardan en el almacenamiento privado de la app. Añades imágenes con el selector de fotos o archivos de Android, o compartiéndolas con la app; el selector solo le da lo que eliges. Una imagen usada como diseño o fondo se guarda como imagen nueva, sin los datos ocultos (como el GPS) del archivo original. La eliminación del fondo se hace en tu teléfono, con un modelo incluido en la app. Un diseño grande se conserva además a tamaño completo, para mostrar el detalle cuando el teléfono está quieto; también se le quitan los datos ocultos.
 
 ## Permisos
 

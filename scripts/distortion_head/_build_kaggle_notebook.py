@@ -100,47 +100,51 @@ print(CONFIG)
 """)
 
 # --------------------------------------------------------------------------- #
-md("## 3 · Frozen SuperPoint backbone\nExact Magic Leap architecture; weights fetched once. Never trained — we only read its dense descriptor map.")
+md("## 3 · Frozen MIT rpautrat SuperPoint backbone\nExact reference architecture and pinned checkpoint used by the shipped app. Never trained — only its dense descriptor map is read.")
 code(r"""
-import pathlib, urllib.request
+import hashlib, importlib.util, pathlib, urllib.request
 import torch.nn as nn
 import torch.nn.functional as F
 
-WEIGHTS_URL = ("https://github.com/magicleap/SuperPointPretrainedNetwork"
-               "/raw/master/superpoint_v1.pth")
-WEIGHTS = pathlib.Path("superpoint_v1.pth")
+UPSTREAM_COMMIT = "ccf30088721dba97a9612d1bdd9b8d1bb49ac642"
+MODEL_URL = f"https://raw.githubusercontent.com/rpautrat/SuperPoint/{UPSTREAM_COMMIT}/superpoint_pytorch.py"
+WEIGHTS_URL = f"https://raw.githubusercontent.com/rpautrat/SuperPoint/{UPSTREAM_COMMIT}/weights/superpoint_v6_from_tf.pth"
+WEIGHTS_SHA256 = "cd5d19a5061848e248c17728878ea166b66512076d43c77dbcf27f4a88a56084"
+CACHE = pathlib.Path("/kaggle/working/rpautrat_superpoint")
+CACHE.mkdir(parents=True, exist_ok=True)
+MODEL_PATH, WEIGHTS_PATH = CACHE / "superpoint_pytorch.py", CACHE / "superpoint_v6_from_tf.pth"
 
 
-class SuperPointNet(nn.Module):
-    # Outputs raw semi [B,65,H/8,W/8] and L2-normalised desc [B,256,H/8,W/8].
-    def __init__(self):
+def download(url, path):
+    if not path.exists():
+        urllib.request.urlretrieve(url, path)
+
+
+download(MODEL_URL, MODEL_PATH)
+download(WEIGHTS_URL, WEIGHTS_PATH)
+digest = hashlib.sha256(WEIGHTS_PATH.read_bytes()).hexdigest()
+if digest != WEIGHTS_SHA256:
+    raise RuntimeError(f"MIT SuperPoint checkpoint SHA-256 mismatch: {digest}")
+
+spec = importlib.util.spec_from_file_location("rpautrat_superpoint", MODEL_PATH)
+ref_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ref_module)
+_reference = ref_module.SuperPoint()
+_reference.load_state_dict(torch.load(WEIGHTS_PATH, map_location="cpu", weights_only=True), strict=True)
+_reference.eval()
+
+
+class DenseSuperPoint(nn.Module):
+    def __init__(self, ref):
         super().__init__()
-        c1, c2, c3, c4, d1 = 64, 64, 128, 128, 256
-        self.relu = nn.ReLU(inplace=True)
-        self.pool = nn.MaxPool2d(2, 2)
-        self.conv1a = nn.Conv2d(1, c1, 3, padding=1); self.conv1b = nn.Conv2d(c1, c1, 3, padding=1)
-        self.conv2a = nn.Conv2d(c1, c2, 3, padding=1); self.conv2b = nn.Conv2d(c2, c2, 3, padding=1)
-        self.conv3a = nn.Conv2d(c2, c3, 3, padding=1); self.conv3b = nn.Conv2d(c3, c3, 3, padding=1)
-        self.conv4a = nn.Conv2d(c3, c4, 3, padding=1); self.conv4b = nn.Conv2d(c4, c4, 3, padding=1)
-        self.convPa = nn.Conv2d(c4, 256, 3, padding=1); self.convPb = nn.Conv2d(256, 65, 1)
-        self.convDa = nn.Conv2d(c4, 256, 3, padding=1); self.convDb = nn.Conv2d(256, d1, 1)
+        self.backbone, self.detector, self.descriptor = ref.backbone, ref.detector, ref.descriptor
 
-    def forward(self, x):
-        x = self.relu(self.conv1a(x)); x = self.relu(self.conv1b(x)); x = self.pool(x)
-        x = self.relu(self.conv2a(x)); x = self.relu(self.conv2b(x)); x = self.pool(x)
-        x = self.relu(self.conv3a(x)); x = self.relu(self.conv3b(x)); x = self.pool(x)
-        x = self.relu(self.conv4a(x)); x = self.relu(self.conv4b(x))
-        semi = self.convPb(self.relu(self.convPa(x)))
-        desc = self.convDb(self.relu(self.convDa(x)))
-        desc = desc / torch.norm(desc, p=2, dim=1, keepdim=True).clamp(min=1e-8)
+    def forward(self, image):
+        features = self.backbone(image)
+        semi = self.detector(features)
+        raw = self.descriptor(features)
+        desc = raw / raw.norm(p=2, dim=1, keepdim=True).clamp(min=1e-12)
         return semi, desc
-
-
-def _get_weights():
-    if not WEIGHTS.exists():
-        print("downloading SuperPoint weights ...")
-        urllib.request.urlretrieve(WEIGHTS_URL, WEIGHTS)
-    return str(WEIGHTS)
 
 
 class FrozenSuperPoint(nn.Module):
@@ -148,9 +152,7 @@ class FrozenSuperPoint(nn.Module):
 
     def __init__(self):
         super().__init__()
-        self.net = SuperPointNet()
-        self.net.load_state_dict(torch.load(_get_weights(), map_location="cpu"))
-        self.net.eval()
+        self.net = DenseSuperPoint(_reference).eval()
         for p in self.net.parameters():
             p.requires_grad_(False)
 
@@ -167,7 +169,8 @@ class FrozenSuperPoint(nn.Module):
 
 
 _sp = FrozenSuperPoint().to(DEVICE).eval()
-print("backbone ready | frozen params:", sum(p.numel() for p in _sp.parameters()))
+print("MIT rpautrat SuperPoint ready | frozen params:", sum(p.numel() for p in _sp.parameters()))
+
 """)
 
 # --------------------------------------------------------------------------- #
@@ -454,7 +457,7 @@ trained_head = train()
 """)
 
 # --------------------------------------------------------------------------- #
-md("## 7 · Export ONNX\nSelf-contained graph (frozen SuperPoint + head): two gray images → `distortion[13]`. Verified with ONNX Runtime (and OpenCV DNN if it accepts the graph).")
+md("## 7 · Export ONNX\nSelf-contained graph (frozen MIT SuperPoint + head): two gray images → `distortion[13]`. Both ONNX Runtime and OpenCV DNN must match PyTorch.")
 code(r"""
 P, grid = CONFIG["patch"], CONFIG["grid"]
 best_path = pathlib.Path(CONFIG["out"]) / "head_best.pth"
@@ -463,26 +466,43 @@ head.load_state_dict(torch.load(best_path, map_location="cpu"))
 wrapper = ExportWrapper(FrozenSuperPoint(), head, grid=grid).eval()
 
 onnx_path = str(pathlib.Path(CONFIG["out"]) / "distortion_head.onnx")
+dummy_cur = torch.zeros(1, 1, P, P)
+dummy_fp = torch.zeros(1, 1, P, P)
+with torch.no_grad():
+    expected = wrapper(dummy_cur, dummy_fp).cpu().numpy()
+
 torch.onnx.export(
-    wrapper, (torch.zeros(1, 1, P, P), torch.zeros(1, 1, P, P)), onnx_path,
+    wrapper, (dummy_cur, dummy_fp), onnx_path,
     opset_version=12, input_names=["image_cur", "image_fp"], output_names=["distortion"],
     dynamic_axes={"image_cur": {0: "B"}, "image_fp": {0: "B"}, "distortion": {0: "B"}},
 )
 print("exported", onnx_path, "|", os.path.getsize(onnx_path) // 1024, "KB")
 print("distortion[13] = [corners(8), pose(3), matchability(1), coverage(1)]")
 
+import onnx
+onnx.checker.check_model(onnx.load(onnx_path))
 import onnxruntime as ort
 sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
-y = sess.run(["distortion"], {"image_cur": np.zeros((1, 1, P, P), np.float32),
-                              "image_fp": np.zeros((1, 1, P, P), np.float32)})[0]
-print("ONNX Runtime OK | output", y.shape)
-try:
-    net = cv2.dnn.readNetFromONNX(onnx_path)
-    net.setInput(np.zeros((1, 1, P, P), np.float32), "image_cur")
-    net.setInput(np.zeros((1, 1, P, P), np.float32), "image_fp")
-    print("OpenCV DNN OK | output", net.forward("distortion").shape)
-except Exception as e:
-    print("OpenCV DNN check skipped/failed (expected if graph uses unsupported ops):", e)
+ort_y = sess.run(["distortion"], {"image_cur": dummy_cur.numpy(),
+                                  "image_fp": dummy_fp.numpy()})[0]
+if ort_y.shape != (1, 13) or not np.isfinite(ort_y).all():
+    raise RuntimeError(f"ONNX Runtime invalid output: shape={ort_y.shape}")
+ort_error = float(np.max(np.abs(ort_y - expected)))
+if ort_error > 1e-3:
+    raise RuntimeError(f"ONNX Runtime/PyTorch max abs error {ort_error:.6g} exceeds 1e-3")
+print(f"ONNX Runtime parity OK | max abs error {ort_error:.3g}")
+
+net = cv2.dnn.readNetFromONNX(onnx_path)
+net.setInput(dummy_cur.numpy(), "image_cur")
+net.setInput(dummy_fp.numpy(), "image_fp")
+cv_y = net.forward("distortion")
+if cv_y.shape != (1, 13) or not np.isfinite(cv_y).all():
+    raise RuntimeError(f"OpenCV DNN invalid output: shape={cv_y.shape}")
+cv_error = float(np.max(np.abs(cv_y - expected)))
+if cv_error > 1e-3:
+    raise RuntimeError(f"OpenCV DNN/PyTorch max abs error {cv_error:.6g} exceeds 1e-3")
+print(f"OpenCV DNN parity OK | max abs error {cv_error:.3g}")
+
 """)
 
 # --------------------------------------------------------------------------- #

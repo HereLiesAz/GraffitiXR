@@ -579,6 +579,7 @@
     <string name="stencil_layer_all">Toutes</string>
     <string name="stencil_sheet_position">Calque %1$d sur %2$d</string>
     <string name="msg_image_reduced">Cette image dépasse %1$d px et a été réduite.</string>
+    <string name="msg_image_full_kept">Cette image dépasse %1$d px. Tenu en main, le téléphone utilise une copie réduite ; tous les détails apparaissent quand il est immobile.</string>
     <string name="lib_project_shared">Copie partagée : la rejoindre à nouveau la remplace</string>
     <string name="lib_project_kept">Votre copie d\'une fresque partagée</string>
     <string name="lib_save_damaged_files">Enregistrer les fichiers</string>
@@ -751,7 +752,7 @@
     <string name="tip_coop_join">Scanne le code de l’autre téléphone.</string>
     <string name="tip_coop_view">Passe d’une caméra à l’autre.</string>
     <string name="tip_coop_leave">Met fin à la liaison.</string>
-    <string name="tip_layer_all">Affiche toutes les feuilles.</string>
+    <string name="tip_layer_all">Affiche toutes les feuilles. Volume bas les fait défiler.</string>
     <string name="tip_layer_one">Affiche cette feuille seule.</string>
     <string name="tip_layer_visible">Affiche ou masque la feuille.</string>
     <string name="tip_recapture">Remplace l’ancien Gribouillis.</string>
@@ -837,4 +838,12 @@
     <string name="tip_step_colour">Couches en couleur ou en tons. Recommence.</string>
     <string name="tip_step_keep">Couvre les gribouillis peu à peu : petites couches d\'abord. Recommence.</string>
     <string name="tip_step_paint">La peinture qu\'il faut pour chaque couche.</string>
+    <string name="warn_battery_low">Batterie faible : %1$d%%</string>
+    <string name="warn_phone_hot">Téléphone chaud. Il peut ralentir.</string>
+    <string name="warn_slow">Fonctionne au ralenti.</string>
+    <string name="tip_device_warning">Alerte de batterie, chaleur ou vitesse.</string>
+    <string name="stencil_all_layers">Tous les calques</string>
+    <string name="stencil_layer_position">Calque %1$d sur %2$d</string>
+    <string name="offscreen_doodle">Gribouillis</string>
+    <string name="offscreen_behind">derrière vous</string>
 </resources>

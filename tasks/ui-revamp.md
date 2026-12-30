@@ -31,18 +31,26 @@ Library: `com.github.HereLiesAz.convey:convey:0.8.16` (scrub fields, chips, swit
 
 ## Phases (each its own PR, each leaves main green)
 
-- [ ] P0 Spike: add convey, run `dependencyInsight` for compose ui, runtime, material3; `:app:compileDebugKotlin`.
+- [x] P0 Spike: add convey, run `dependencyInsight` for compose ui, runtime, material3; `:app:compileDebugKotlin`.
       Gate: stop and report if material3 or ui bumps break `core:design` or the rail.
-- [ ] P1 Foundation: brand tokens (ink, bone, accent), convey style, `Stage` model (pure, tested), stage switch.
-- [ ] P2 Paint gestures: pure gesture reducer (axis lock, edge curtain, hold) with unit tests; curtain clip in
+  Triage 2026-12-30: convey is in `libs.versions.toml` and `app/build.gradle.kts`; releases build.
+- [x] P1 Foundation: brand tokens (ink, bone, accent), convey style, `Stage` model (pure, tested), stage switch.
+  Triage 2026-12-30: merged (#2144), see Status.
+- [x] P2 Paint gestures: pure gesture reducer (axis lock, edge curtain, hold) with unit tests; curtain clip in
       the overlay renderer; hold tray with `ConveyScrubField`; wire to existing tone setters.
-- [ ] P3 Place: chips (Points, Edges, Mockup), Lock to wall, Mockup inside Place.
-- [ ] P4 Picture: new stage screen, tone fields, Place on wall.
-- [ ] P5 Remove the rail: tools sheet, mode switch, Projects/Export/Settings, retire rail tests and
+  Triage 2026-12-30: merged and Eye button added (#2162).
+- [x] P3 Place: chips (Points, Edges, Mockup), Lock to wall, Mockup inside Place.
+  Triage 2026-12-30: merged (#2145). Mockup still routes to `EditorMode.MOCKUP`.
+- [x] P4 Picture: new stage screen, tone fields, Place on wall.
+  Triage 2026-12-30: tone tray and Place on wall (#2162).
+- [x] P5 Remove the rail: tools sheet, mode switch, Projects/Export/Settings, retire rail tests and
       `RailIntegrityCheck`, replace with stage/tool tests. Largest risk; do last of the structural phases.
-- [ ] P6 Library, Settings, Trace restyle; silent Overlay fallback; first-run flow reduced to the app opening
+  Triage 2026-12-30: rail removed (#2145); the AzNavRail dependency stays for `AzButton`.
+- [x] P6 Library, Settings, Trace restyle; silent Overlay fallback; first-run flow reduced to the app opening
       on a floating picture.
-- [ ] P7 Strings in 15 locales, `docs/UI_UX.md` rewrite, `tasks/lessons.md`.
+  Triage 2026-12-30: tokens and Overlay fallback (#2145). Library/Settings/Trace layouts were kept; the first run has since followed the later camera-only DRAW requirement.
+- [x] P7 Strings in 15 locales, `docs/UI_UX.md` rewrite, `tasks/lessons.md`.
+  Triage 2026-12-30: done (#2145).
 
 ## Decisions I am assuming (change any of these)
 

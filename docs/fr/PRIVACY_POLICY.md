@@ -14,7 +14,7 @@ HereLiesAZ a créé GraffitiXR. L'application est gratuite et son code source es
 
 ## Ce qui reste sur votre téléphone
 
-Vos projets et réglages sont enregistrés dans le stockage privé de l'application. Vous ajoutez des images avec le sélecteur de photos ou de fichiers d'Android, ou en les partageant vers l'application ; le sélecteur ne lui donne que ce que vous choisissez. Une image utilisée comme motif ou arrière-plan est réenregistrée comme nouvelle image, sans les données cachées (comme le GPS) du fichier d'origine. La suppression de l'arrière-plan se fait sur votre téléphone, avec un modèle intégré à l'application.
+Vos projets et réglages sont enregistrés dans le stockage privé de l'application. Vous ajoutez des images avec le sélecteur de photos ou de fichiers d'Android, ou en les partageant vers l'application ; le sélecteur ne lui donne que ce que vous choisissez. Une image utilisée comme motif ou arrière-plan est réenregistrée comme nouvelle image, sans les données cachées (comme le GPS) du fichier d'origine. La suppression de l'arrière-plan se fait sur votre téléphone, avec un modèle intégré à l'application. Un grand motif est aussi conservé en taille réelle, pour montrer les détails quand le téléphone est immobile ; ses données cachées sont également retirées.
 
 ## Autorisations
 

@@ -14,7 +14,7 @@ HereLiesAZ heeft GraffitiXR gemaakt. De app is gratis en de broncode is in te zi
 
 ## Wat op je telefoon blijft
 
-Je projecten en instellingen staan in de privéopslag van de app. Afbeeldingen voeg je toe met de foto- of bestandskiezer van Android, of door ze met de app te delen; de kiezer geeft de app alleen wat je kiest. Een afbeelding die je als ontwerp of achtergrond gebruikt, wordt als nieuwe afbeelding opgeslagen, zonder de verborgen gegevens (zoals GPS) van het originele bestand. Achtergrondverwijdering gebeurt op je telefoon, met een model dat bij de app hoort.
+Je projecten en instellingen staan in de privéopslag van de app. Afbeeldingen voeg je toe met de foto- of bestandskiezer van Android, of door ze met de app te delen; de kiezer geeft de app alleen wat je kiest. Een afbeelding die je als ontwerp of achtergrond gebruikt, wordt als nieuwe afbeelding opgeslagen, zonder de verborgen gegevens (zoals GPS) van het originele bestand. Achtergrondverwijdering gebeurt op je telefoon, met een model dat bij de app hoort. Een groot ontwerp wordt ook op volledige grootte bewaard, om details te tonen als de telefoon stilstaat; ook daaruit worden de verborgen gegevens verwijderd.
 
 ## Machtigingen
 

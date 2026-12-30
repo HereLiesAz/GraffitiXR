@@ -2206,6 +2206,8 @@ class ArViewModel @Inject constructor(
     @Volatile private var batteryLow = false
     /** Live battery level [0..100], or -1 when unknown. Sampled from ACTION_BATTERY_CHANGED. */
     @Volatile private var batteryPct = -1
+    /** On external power, from ACTION_BATTERY_CHANGED. */
+    @Volatile private var charging = false
     /** Battery-level thresholds (%) for the medium / low degradation tiers. */
     private val BATTERY_TIER_MED = 30
     private val BATTERY_TIER_LOW = 15
@@ -4331,7 +4333,10 @@ class ArViewModel @Inject constructor(
             // Only the renderer this teardown owns. A newer one belongs to the next AR entry; nulling
             // it here left that entry rendering with no ViewModel link (and, before the attach guard,
             // holding this closing session).
-            if (renderer === r) renderer = null
+            if (renderer === r) {
+                renderer = null
+                _uiState.update { it.copy(frameRateLow = false) }
+            }
             isSessionResumed = false
             appliedDepthRequested = null
             appliedCameraFps = null
@@ -5723,6 +5728,7 @@ class ArViewModel @Inject constructor(
         outlineEditor?.let { editor -> r?.let { bindOutline(it, editor) } }
         applyTripodSink(collaborationManager.videoWanted.value)
         renderer?.onCameraNotFeeding = { cameraEverStreamed -> onCameraNotFeeding(cameraEverStreamed) }
+        renderer?.onFrameRateLow = { low -> _uiState.update { it.copy(frameRateLow = low) } }
         // The renderer assembles the capture record on the GL thread; these hand it the two pieces
         // whose lifecycles live here. Lambdas rather than direct references so the renderer never
         // touches a SensorManager or a location client it does not own.
@@ -7759,6 +7765,9 @@ class ArViewModel @Inject constructor(
                     // The same angle `rotated` and `intr` were built with, a dozen lines above.
                     rotationDeg = displayRotation,
                     features = _uiState.value.doodleFeatures,
+                    // The first run moves on as soon as the Doodle can be relocked: waiting for the
+                    // close-ups outlasted the detect timeouts, which then reported it as not read.
+                    onUsable = { doodleBuilt = true },
                 )
                 if (fp != null) {
                     doodleBuilt = true
@@ -7875,6 +7884,10 @@ class ArViewModel @Inject constructor(
             s.copy(
                 perceptionSystemThrottle = throttle,
                 batteryTier = tier,
+                batteryLowPercent = batteryPct.takeIf {
+                    !charging && it in 0..100 && (it <= BATTERY_TIER_LOW || batteryLow)
+                },
+                deviceHot = thermalHot,
                 idleRateCeilingFps = idleCeiling,
                 activeRateCeilingFps = activeCeiling,
             )
@@ -7903,10 +7916,12 @@ class ArViewModel @Inject constructor(
                 when (intent?.action) {
                     android.content.Intent.ACTION_BATTERY_LOW -> batteryLow = true
                     android.content.Intent.ACTION_BATTERY_OKAY -> batteryLow = false
-                    android.content.Intent.ACTION_BATTERY_CHANGED ->
+                    android.content.Intent.ACTION_BATTERY_CHANGED -> {
+                        charging = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
                         batteryPct = batteryManager
                             ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
                             ?.takeIf { it in 0..100 } ?: batteryPct
+                    }
                 }
                 recomputeSystemThrottle()
             }

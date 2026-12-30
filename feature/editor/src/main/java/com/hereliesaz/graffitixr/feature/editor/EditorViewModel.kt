@@ -265,6 +265,14 @@ class EditorViewModel @Inject constructor(
             }
         }
         viewModelScope.launch(dispatchers.main) {
+            combine(_uiState, steady, ::detailKey).distinctUntilChanged().collectLatest { key ->
+                _uiState.update { it.copy(detailBitmap = null, detailOf = null) }
+                if (key == null) return@collectLatest
+                val full = withContext(dispatchers.io) { renderDetail(key) } ?: return@collectLatest
+                _uiState.update { it.copy(detailBitmap = full, detailOf = key.reduced) }
+            }
+        }
+        viewModelScope.launch(dispatchers.main) {
             combine(_uiState, stepWallWidth, ::stepKey).distinctUntilChanged().collectLatest { buildStep(it) }
         }
         viewModelScope.launch(dispatchers.main) {
@@ -727,6 +735,7 @@ class EditorViewModel @Inject constructor(
                 val filename = "design_${UUID.randomUUID()}.png"
                 val path = projectRepository.saveArtifact(projectId, filename, ImageUtils.bitmapToByteArray(bitmap))
                 val localUri = "file://$path".toUri()
+                val originalPath = if (sourceSide > MAX_DESIGN_DIMENSION) keepOriginal(projectId, uri) else null
 
                 // Scale 1: the canvas already draws the design ContentScale.Fit inside the screen
                 // (MainScreen), and layer.scale multiplies on top of that. A pixel-based fit here
@@ -741,6 +750,7 @@ class EditorViewModel @Inject constructor(
                     name = "Design",
                     uri = localUri,
                     bitmap = bitmap,
+                    originalUri = originalPath?.let { "file://$it".toUri() },
                     isVisible = true,
                     scale = initialScale
                 )
@@ -764,13 +774,16 @@ class EditorViewModel @Inject constructor(
                     // Tracked so the file this import supersedes is deleted once the saved project
                     // and the undo history have both let go of it (saveProject prunes on success).
                     writtenDesignPaths += path
+                    originalPath?.let { writtenDesignPaths += it }
                     saveProject()
                     markSharedCopyEdited(projectId)
                     // Say so rather than let the artist find the lost detail on the wall.
                     if (sourceSide > MAX_DESIGN_DIMENSION) {
                         com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
                             context.getString(
-                                com.hereliesaz.graffitixr.design.R.string.msg_image_reduced, MAX_DESIGN_DIMENSION,
+                                if (originalPath != null) com.hereliesaz.graffitixr.design.R.string.msg_image_full_kept
+                                else com.hereliesaz.graffitixr.design.R.string.msg_image_reduced,
+                                MAX_DESIGN_DIMENSION,
                             ),
                             long = true,
                         )
@@ -778,7 +791,10 @@ class EditorViewModel @Inject constructor(
                     true
                 }
                 // The project changed while the image was being written: nothing references the file.
-                if (!adopted) runCatching { File(path).delete() }
+                if (!adopted) {
+                    runCatching { File(path).delete() }
+                    originalPath?.let { runCatching { File(it).delete() } }
+                }
             } else {
                 withContext(dispatchers.main) {
                     com.hereliesaz.graffitixr.design.feedback.HudMessages.show(context.getString(com.hereliesaz.graffitixr.design.R.string.msg_image_invalid), long = false, error = true)
@@ -791,6 +807,103 @@ class EditorViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Keeps the imported file at its own resolution beside the working copy, without the camera's
+     * metadata. A format whose metadata cannot be cut out is re-encoded, as large as a screen or
+     * texture could ever show it. Null when it cannot be kept; the import stands without it.
+     */
+    private suspend fun keepOriginal(projectId: String, uri: Uri): String? = try {
+        val raw = context.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_ORIGINAL_BYTES) }
+        val cleaned = raw?.let(com.hereliesaz.graffitixr.common.util.ImageMetadata::strip)
+        val bytes = cleaned ?: fullResSide(uri)?.let { side ->
+            ImageUtils.loadBitmapAsync(context, uri, maxDimension = side)?.let { ImageUtils.bitmapToByteArray(it) }
+        }
+        bytes?.let { projectRepository.saveArtifact(projectId, "design_${UUID.randomUUID()}_full", it) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("EditorViewModel", "Couldn't keep the original image", e)
+        null
+    } catch (e: OutOfMemoryError) {
+        android.util.Log.w("EditorViewModel", "Not enough memory to keep the original image", e)
+        null
+    }
+
+    /** The stream's bytes, or null when there are more than [limit]. */
+    private fun java.io.InputStream.readAtMost(limit: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(64 * 1024)
+        while (true) {
+            val read = read(chunk)
+            if (read < 0) return out.toByteArray()
+            if (out.size() + read > limit) return null
+            out.write(chunk, 0, read)
+        }
+    }
+
+    // ── Full resolution while the phone is steady ─────────────────────────────
+
+    private val steady = MutableStateFlow(false)
+
+    /** From the motion sensors (and the Link tripod phone): whether the phone is standing still. */
+    fun setSteady(isSteady: Boolean) {
+        steady.value = isSteady
+    }
+
+    /** What the full-resolution picture is made from; null while the reduced copy is the one to show. */
+    private data class DetailKey(val reduced: Bitmap, val original: Uri, val isolated: Boolean)
+
+    private fun detailKey(state: EditorUiState, isSteady: Boolean): DetailKey? {
+        val design = state.design?.takeIf { isSteady } ?: return null
+        val original = design.originalUri ?: return null
+        val reduced = design.bitmap ?: return null
+        // Outline and stencil are drawn from the reduced copy; drawn larger they would look different.
+        if (design.isSketch || design.isStencil || design.stencilSheets.isNotEmpty()) return null
+        return DetailKey(reduced, original, design.isSubjectIsolated)
+    }
+
+    private suspend fun fullResSide(uri: Uri): Int? {
+        val (width, height) = ImageUtils.getBitmapDimensions(context, uri)
+        val memory = android.app.ActivityManager.MemoryInfo()
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+            ?.getMemoryInfo(memory)
+        return FullRes.maxSide(
+            width, height, MAX_DESIGN_DIMENSION,
+            com.hereliesaz.graffitixr.common.util.GpuLimits.maxTextureSize,
+            memory.availMem - memory.threshold,
+        )
+    }
+
+    /** The original, decoded as large as is safe, with [key]'s cut-out; null to stay with the reduced copy. */
+    private suspend fun renderDetail(key: DetailKey): Bitmap? = try {
+        fullResSide(key.original)?.let { side ->
+            ImageUtils.loadBitmapAsync(context, key.original, maxDimension = side)?.let { full ->
+                // Mipmapped, so it does not shimmer when drawn smaller than it is.
+                (if (key.isolated) cutLike(full, key.reduced) else full).apply { setHasMipMap(true) }
+            }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("EditorViewModel", "Couldn't load the full-resolution image", e)
+        null
+    } catch (e: OutOfMemoryError) {
+        android.util.Log.w("EditorViewModel", "Not enough memory for the full-resolution image", e)
+        null
+    }
+
+    /** [full] cut to the outline of the isolated [mask], so the subject is the same one, only sharper. */
+    private fun cutLike(full: Bitmap, mask: Bitmap): Bitmap {
+        val out = full.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(out).drawBitmap(
+            mask, null, Rect(0, 0, out.width, out.height),
+            Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+            },
+        )
+        return out
     }
 
     // ── Design effects (Outline, subject isolation) ───────────────────────────
@@ -1708,6 +1821,10 @@ class EditorViewModel @Inject constructor(
         _uiState.value.modeAdjustments[_uiState.value.editorMode]?.isTransformLocked == true
 
     override fun onGestureEnd() {
+        // A gesture that moved nothing (a pinch given up, a touch another control took) leaves no undo step:
+        // the count used to move with no edit behind it.
+        history.dropIfUnchanged(currentDesignSnapshot(), _uiState.value.modeAdjustments)
+        updateHistoryCounts()
         saveProject()
         dispatch(EditorIntent.SetGestureInProgress(false))
         val mode = _uiState.value.editorMode
@@ -1804,6 +1921,8 @@ class EditorViewModel @Inject constructor(
 
     override fun onAdjustmentEnd() {
         dispatch(EditorIntent.SetAdjustmentInProgress(false))
+        history.dropIfUnchanged(currentDesignSnapshot(), _uiState.value.modeAdjustments)
+        updateHistoryCounts()
         saveProject()
         // Outside DESIGN the opacity/brightness/contrast/saturation knobs wrote the mode's
         // ModeAdjustment, not the design, so DesignProps alone never carried them to a guest.
@@ -2798,7 +2917,10 @@ class EditorViewModel @Inject constructor(
                     designEffectJob?.cancel()
                     designSourceBitmap = null
                 }
-                dispatch(EditorIntent.RestoreDesign(op.design))
+                // The sender's original is a path on the sender's phone.
+                dispatch(EditorIntent.RestoreDesign(op.design.copy(
+                    originalUri = shown?.takeIf { it.uri == op.design.uri }?.originalUri,
+                )))
             }
             is Op.DesignCleared -> {
                 peerDesignSeq.incrementAndGet()
@@ -2909,7 +3031,7 @@ class EditorViewModel @Inject constructor(
                                 val old = command.oldDesign
                                 if (old == null || old.uri != replacedUri) command
                                 else command.copy(oldDesign = old.copy(
-                                    uri = localUri, isSketch = false, isSubjectIsolated = false,
+                                    uri = localUri, originalUri = null, isSketch = false, isSubjectIsolated = false,
                                     isStencil = old.isStencil && old.stencilSheets.isNotEmpty(),
                                 ))
                             }
@@ -2918,6 +3040,8 @@ class EditorViewModel @Inject constructor(
                             d.copy(
                                 bitmap = decoded,
                                 uri = if (persisted) localUri else d.uri,
+                                // The host's pixels are another picture than any original held here.
+                                originalUri = null,
                                 isSketch = false,
                                 isSubjectIsolated = false,
                                 isStencil = d.isStencil && d.stencilSheets.isNotEmpty(),
@@ -2950,10 +3074,13 @@ class EditorViewModel @Inject constructor(
      * survive). A still-referenced file stays tracked and is retried after the next save.
      */
     private fun pruneSupersededDesignFiles() {
-        val livePath = _uiState.value.design?.uri?.path
-        val persistedPath = projectRepository.currentProject.value?.design?.uri?.path
+        val live = _uiState.value.design
+        val persisted = projectRepository.currentProject.value?.design
+        val kept = setOfNotNull(
+            live?.uri?.path, live?.originalUri?.path, persisted?.uri?.path, persisted?.originalUri?.path,
+        )
         val stale = writtenDesignPaths.filter { path ->
-            path != livePath && path != persistedPath && !history.referencesDesign { it.uri?.path == path }
+            path !in kept && !history.referencesDesign { it.uri?.path == path || it.originalUri?.path == path }
         }
         if (stale.isEmpty()) return
         writtenDesignPaths -= stale.toSet()
@@ -3031,3 +3158,6 @@ private const val MAX_SHEET_DIMENSION = 2048
 
 /** Subject isolation found nothing to cut out. */
 private const val NO_SUBJECT_MESSAGE = "Couldn't isolate a subject in this image."
+
+/** Larger files are re-encoded rather than copied: they are read whole to clean them. */
+private const val MAX_ORIGINAL_BYTES = 64 * 1024 * 1024
