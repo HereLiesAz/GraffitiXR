@@ -542,9 +542,15 @@ internal class GuestSession(
                 // A snapshot replaces whatever design this guest had diverged to.
                 designDiverged = false
                 onBulkReceived(item.doodle, item.project, item.spatialFrame)
-                installedOnce = true
-                applyFailures = 0
-                publishInstalled(at)
+                val current = synchronized(applyLock) {
+                    if (at != epoch || needsBulk) false
+                    else {
+                        installedOnce = true
+                        applyFailures = 0
+                        true
+                    }
+                }
+                if (current) publishInstalled(at)
             }
             is Inbound.Delta -> {
                 // The host's design replaces this guest's local one: shared again.

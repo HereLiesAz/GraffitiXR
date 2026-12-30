@@ -349,6 +349,7 @@ class SessionRobustnessTest {
         guest.close(CoopSessionState.EndReason.UserLeft)
         server.close()
     }
+
     @Test
     fun `slow guest applier resyncs instead of retaining an unbounded delta backlog`() = runBlocking {
         val host = newHost()

@@ -307,6 +307,7 @@ class ProjectRepositoryImplTest {
 
         io.mockk.verify(exactly = 0) { manager.getProjectList(any()) }
     }
+
     @Test
     fun `saveArtifact rejects unsafe ids and does not recreate deleted projects`() = runTest {
         val temp = java.io.File(
