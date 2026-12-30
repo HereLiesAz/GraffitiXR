@@ -112,7 +112,6 @@ import com.hereliesaz.graffitixr.common.model.freezeOffered
 import com.hereliesaz.graffitixr.common.model.stepLayer
 import com.hereliesaz.graffitixr.common.model.stepWarningDue
 import com.hereliesaz.graffitixr.common.model.stepsShowing
-import com.hereliesaz.graffitixr.common.util.StepHint
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.security.SecurityProviderManager
 import com.hereliesaz.graffitixr.common.security.SecurityProviderState
@@ -2811,13 +2810,11 @@ class MainActivity : AppCompatActivity() {
                             mainViewModel.setTouchLocked(false)
                         }
                     }
-                    // The painted grid, read only while Learning shows a coat it can judge, on the phone that
+                    // The painted grid, read only while Learning shows a coat, on the phone that
                     // tracks the paint: a covered coat moves on by itself.
                     val watchCover = editorUiState.stepsShowing && editorUiState.editorMode == EditorMode.AR &&
                         arUiState.isAnchorEstablished && arUiState.coopRole != CoopRole.GUEST &&
-                        editorUiState.stepPlan?.let {
-                            it.current < editorUiState.stepSwatches.size && StepHint.judgeable(it.current, it.coverUnder)
-                        } == true
+                        editorUiState.stepPlan?.let { it.current < editorUiState.stepSwatches.size } == true
                     LaunchedEffect(watchCover) {
                         while (watchCover) {
                             editorViewModel.checkStepCover(withContext(Dispatchers.IO) { arViewModel.paintCells() })

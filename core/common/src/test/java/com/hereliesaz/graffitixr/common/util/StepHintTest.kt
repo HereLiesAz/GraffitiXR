@@ -53,10 +53,15 @@ class StepHintTest {
     }
 
     @Test
-    fun `with cover under only the first coat can be judged`() {
-        assertTrue(StepHint.judgeable(0, coverUnder = true))
-        assertFalse(StepHint.judgeable(1, coverUnder = true))
-        assertTrue(StepHint.judgeable(1, coverUnder = false))
+    fun `a later coat is judged on its own area, not on what was filled under it`() {
+        // Three columns of the picture, one coat each; coat 2's own area is the middle one.
+        val labels = ByteArray(480 * 480) { (it % 480 / 160).toByte() }
+        val own = StepMasks.mask(labels, 1, coverUnder = false)
+        val cells = StepHint.cells(24, 24, 480, 480, 0f) { x, y -> own[y * 480 + x] != 0.toByte() }!!
+        assertEquals(8 * 24, cells.count { it })
+        // Coat 1 covered everything under it but only its own third reads as painted: coat 2 has not begun.
+        val share = StepHint.share(grid { c, _ -> if (c < 8) StepHint.PAINTED else StepHint.UNPAINTED }, cells)
+        assertEquals(0f, share!!, 0f)
     }
 
     @Test

@@ -1863,7 +1863,7 @@ class EditorViewModel @Inject constructor(
         if (key == null) {
             stepRenderer.clear()
             _uiState.update {
-                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepSourceBitmap = null)
+                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepJudge = null, stepSourceBitmap = null)
             }
             return
         }
@@ -1877,7 +1877,7 @@ class EditorViewModel @Inject constructor(
                     long = true,
                 )
             }
-            _uiState.update { it.copy(stepSwatches = emptyList(), stepBitmap = null, stepSourceBitmap = null) }
+            _uiState.update { it.copy(stepSwatches = emptyList(), stepBitmap = null, stepJudge = null, stepSourceBitmap = null) }
             return
         }
         mismatchedBitmap = null
@@ -1888,7 +1888,8 @@ class EditorViewModel @Inject constructor(
             if (peer != null) plan = StepLink.plan(peer, picture)
             // Another picture: nothing cut from the old one stays up, and progress starts again.
             _uiState.update {
-                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepWarningSeen = peer != null)
+                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepJudge = null,
+                    stepWarningSeen = peer != null)
             }
             if (peer == null) {
                 saveProject()
@@ -1926,6 +1927,7 @@ class EditorViewModel @Inject constructor(
             it.copy(
                 stepSwatches = render?.swatches.orEmpty(),
                 stepBitmap = render?.layer,
+                stepJudge = render?.judge,
                 stepSourceBitmap = key.bitmap,
             )
         }
@@ -2021,17 +2023,21 @@ class EditorViewModel @Inject constructor(
         val plan = state.stepPlan ?: return
         val design = state.design ?: return
         val bitmap = design.bitmap ?: return
-        val highlight = state.stepLayer ?: return
+        // Only while the coat is on the wall, and only where its colour is the final one.
+        if (state.stepLayer == null) return
+        val judge = state.stepJudge ?: return
         val coats = state.stepSwatches.size
         if (grid == null || grid.size < 2 || renderedStep != plan.current || plan.current >= coats ||
-            state.stepWarningDue || !StepHint.judgeable(plan.current, plan.coverUnder)
+            state.stepWarningDue
         ) return
         val columns = grid[0].toInt()
         val rows = grid[1].toInt()
-        val key = listOf<Any>(highlight, columns, rows, design.rotationZ)
+        val key = listOf<Any>(judge, columns, rows, design.rotationZ)
         val cells = stepCells?.takeIf { it.first == key }?.second ?: withContext(dispatchers.default) {
             StepHint.cells(columns, rows, bitmap.width, bitmap.height, design.rotationZ) { x, y ->
-                (highlight.getPixel(x, y) ushr 24) >= 128
+                val mx = (x.toLong() * judge.width / bitmap.width).toInt()
+                val my = (y.toLong() * judge.height / bitmap.height).toInt()
+                (judge.getPixel(mx, my) ushr 24) >= 128
             }
         }.also { stepCells = key to it }
         // The plan moved on while the cells were being worked out: this reading is the old coat's.

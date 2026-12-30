@@ -25,12 +25,6 @@ object StepHint {
     private const val SAMPLES = 5
     private const val CELL_SHARE = 0.6f
 
-    /**
-     * Whether the grid can speak for coat [step]. With Cover under the earlier coats have already painted
-     * every later one's area, so only the first coat can be judged.
-     */
-    fun judgeable(step: Int, coverUnder: Boolean): Boolean = !coverUnder || step == 0
-
     private fun box(width: Int, height: Int, rotationDegrees: Float): Pair<Float, Float> {
         val r = Math.toRadians(rotationDegrees.toDouble())
         val c = abs(cos(r)).toFloat()

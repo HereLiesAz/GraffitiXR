@@ -94,5 +94,5 @@ Each phase ships alone.
 - Offered in Paint (AR, locked), Overlay and Trace. Not in Mockup: it is a preview, and shows the whole picture.
 - The highlight is neon green (`#39FF14`).
 - `StepPlan.tones` is the blueprint's "count": sheet coats are counted from the picture.
-- Moving on (`StepHint`, `MobileGS::paintCells`): the grid is read once a second while Learning shows in anchored AR. A coat must first read under 50% painted, so an undercoat or an earlier session moves nothing. With Cover under on only coat 1 is judged: its area contains every later coat's.
+- Moving on (`StepHint`, `MobileGS::paintCells`): the grid is read once a second while Learning shows in anchored AR. A coat must first read under 50% painted, so an undercoat or an earlier session moves nothing. Each coat is judged only where its colour is final (its area less later coats), with Cover under on or off; the highlight still shows the union.
 - Link (`Op.StepShare`, `StepLink`, protocol 13): the tripod phone judges and moves the shared plan on.

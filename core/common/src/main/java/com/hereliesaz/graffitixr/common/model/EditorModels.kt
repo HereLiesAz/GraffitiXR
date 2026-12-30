@@ -261,6 +261,8 @@ data class EditorUiState(
     val stepSwatches: List<Long> = emptyList(),
     /** Learning: the current coat's highlight, for this screen only; see [stepLayer]. */
     val stepBitmap: Bitmap? = null,
+    /** Learning: where the current coat's colour is the final one, which is what the camera judges. */
+    val stepJudge: Bitmap? = null,
     /** The design bitmap [stepBitmap] was cut from. */
     val stepSourceBitmap: Bitmap? = null,
     /** The base-coat warning has been acknowledged for this run of Learning. */
