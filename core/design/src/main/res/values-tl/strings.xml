@@ -729,7 +729,7 @@
     <string name="tip_coop_join">I-scan ang code ng isa pa.</string>
     <string name="tip_coop_view">Lipat sa dalawang camera.</string>
     <string name="tip_coop_leave">Tinatapos ang koneksyon.</string>
-    <string name="tip_layer_all">Lahat ng sheet.</string>
+    <string name="tip_layer_all">Lahat ng sheet. Volume down para magpalit.</string>
     <string name="tip_layer_one">Itong sheet lang.</string>
     <string name="tip_layer_visible">Ipakita o itago ang sheet.</string>
     <string name="tip_recapture">Papalitan ang lumang Guhit-guhit.</string>
@@ -819,4 +819,6 @@
     <string name="warn_phone_hot">Mainit ang telepono. Maaari itong bumagal.</string>
     <string name="warn_slow">Mabagal ang takbo.</string>
     <string name="tip_device_warning">Babala sa baterya, init o bilis.</string>
+    <string name="stencil_all_layers">Lahat ng layer</string>
+    <string name="stencil_layer_position">Layer %1$d sa %2$d</string>
 </resources>

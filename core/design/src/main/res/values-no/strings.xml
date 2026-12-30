@@ -1015,7 +1015,7 @@
     <string name="tip_coop_join">Skanner koden på den andre.</string>
     <string name="tip_coop_view">Bytter mellom kameraene.</string>
     <string name="tip_coop_leave">Avslutter koblingen.</string>
-    <string name="tip_layer_all">Viser alle ark.</string>
+    <string name="tip_layer_all">Viser alle ark. Volum ned blar gjennom dem.</string>
     <string name="tip_layer_one">Viser bare dette arket.</string>
     <string name="tip_layer_visible">Viser eller skjuler arket.</string>
     <string name="tip_recapture">Erstatter den gamle Krusedullen.</string>
@@ -1105,4 +1105,6 @@
     <string name="warn_phone_hot">Telefonen er varm. Den kan bli tregere.</string>
     <string name="warn_slow">Går tregt.</string>
     <string name="tip_device_warning">Varsel om batteri, varme eller fart.</string>
+    <string name="stencil_all_layers">Alle lag</string>
+    <string name="stencil_layer_position">Lag %1$d av %2$d</string>
 </resources>

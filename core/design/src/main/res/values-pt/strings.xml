@@ -1015,7 +1015,7 @@
     <string name="tip_coop_join">Lê o código do outro celular.</string>
     <string name="tip_coop_view">Alterna entre as duas câmeras.</string>
     <string name="tip_coop_leave">Encerra a ligação.</string>
-    <string name="tip_layer_all">Mostra todas as folhas.</string>
+    <string name="tip_layer_all">Mostra todas as folhas. Volume baixo alterna entre elas.</string>
     <string name="tip_layer_one">Mostra só esta folha.</string>
     <string name="tip_layer_visible">Mostra ou oculta a folha.</string>
     <string name="tip_recapture">Troca o Rabisco antigo por um novo.</string>
@@ -1105,4 +1105,6 @@
     <string name="warn_phone_hot">Telefone quente. Pode ficar lento.</string>
     <string name="warn_slow">Está lento.</string>
     <string name="tip_device_warning">Aviso de bateria, calor ou velocidade.</string>
+    <string name="stencil_all_layers">Todas as camadas</string>
+    <string name="stencil_layer_position">Camada %1$d de %2$d</string>
 </resources>

@@ -1020,7 +1020,7 @@
     <string name="tip_coop_join">Scant de code van de andere telefoon.</string>
     <string name="tip_coop_view">Wisselt tussen beide camera’s.</string>
     <string name="tip_coop_leave">Verbreekt de koppeling.</string>
-    <string name="tip_layer_all">Toont alle vellen.</string>
+    <string name="tip_layer_all">Toont alle vellen. Volume omlaag bladert erdoor.</string>
     <string name="tip_layer_one">Toont alleen dit vel.</string>
     <string name="tip_layer_visible">Toont of verbergt dit vel.</string>
     <string name="tip_recapture">Vervangt de oude Krabbel.</string>
@@ -1110,4 +1110,6 @@
     <string name="warn_phone_hot">Telefoon heet. Hij kan trager worden.</string>
     <string name="warn_slow">Loopt traag.</string>
     <string name="tip_device_warning">Waarschuwing over batterij, hitte of snelheid.</string>
+    <string name="stencil_all_layers">Alle lagen</string>
+    <string name="stencil_layer_position">Laag %1$d van %2$d</string>
 </resources>

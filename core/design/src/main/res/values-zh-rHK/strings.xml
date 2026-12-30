@@ -1019,7 +1019,7 @@
     <string name="tip_coop_join">掃描另一部手機的碼。</string>
     <string name="tip_coop_view">切換兩部手機的畫面。</string>
     <string name="tip_coop_leave">中斷兩部手機連線。</string>
-    <string name="tip_layer_all">顯示全部圖層。</string>
+    <string name="tip_layer_all">顯示全部圖層。按音量減鍵逐層切換。</string>
     <string name="tip_layer_one">只顯示此圖層。</string>
     <string name="tip_layer_visible">顯示或隱藏此圖層。</string>
     <string name="tip_recapture">用新的隨手畫取代舊的。</string>
@@ -1109,4 +1109,6 @@
     <string name="warn_phone_hot">手機發熱，可能變慢。</string>
     <string name="warn_slow">運行緩慢。</string>
     <string name="tip_device_warning">電量、發熱或速度提示。</string>
+    <string name="stencil_all_layers">所有圖層</string>
+    <string name="stencil_layer_position">圖層 %1$d／%2$d</string>
 </resources>

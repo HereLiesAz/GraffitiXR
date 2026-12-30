@@ -1019,7 +1019,7 @@
     <string name="tip_coop_join">Skannar den andra telefonens kod.</string>
     <string name="tip_coop_view">Växlar mellan kamerorna.</string>
     <string name="tip_coop_leave">Avslutar länken.</string>
-    <string name="tip_layer_all">Visar alla ark.</string>
+    <string name="tip_layer_all">Visar alla ark. Volym ner bläddrar mellan dem.</string>
     <string name="tip_layer_one">Visar bara detta ark.</string>
     <string name="tip_layer_visible">Visar eller döljer arket.</string>
     <string name="tip_recapture">Ersätter den gamla Krumeluren.</string>
@@ -1109,4 +1109,6 @@
     <string name="warn_phone_hot">Telefonen är varm. Den kan bli långsam.</string>
     <string name="warn_slow">Går långsamt.</string>
     <string name="tip_device_warning">Varning om batteri, värme eller fart.</string>
+    <string name="stencil_all_layers">Alla lager</string>
+    <string name="stencil_layer_position">Lager %1$d av %2$d</string>
 </resources>

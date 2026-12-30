@@ -1020,7 +1020,7 @@
     <string name="tip_coop_join">Beolvassa a másik telefon kódját.</string>
     <string name="tip_coop_view">Váltás a két kamera között.</string>
     <string name="tip_coop_leave">Bontja a kapcsolatot.</string>
-    <string name="tip_layer_all">Minden lapot mutat.</string>
+    <string name="tip_layer_all">Minden lapot mutat. Halkítás gombbal lépkedhetsz.</string>
     <string name="tip_layer_one">Csak ezt a lapot mutatja.</string>
     <string name="tip_layer_visible">A lap megjelenítése vagy elrejtése.</string>
     <string name="tip_recapture">Új Firkát ment a régi helyett.</string>
@@ -1110,4 +1110,6 @@
     <string name="warn_phone_hot">Forró a telefon. Lelassulhat.</string>
     <string name="warn_slow">Lassan fut.</string>
     <string name="tip_device_warning">Figyelmeztetés: akkumulátor, hő vagy sebesség.</string>
+    <string name="stencil_all_layers">Minden réteg</string>
+    <string name="stencil_layer_position">%1$d. réteg / %2$d</string>
 </resources>

@@ -751,7 +751,7 @@
     <string name="tip_coop_join">Scanne le code de l’autre téléphone.</string>
     <string name="tip_coop_view">Passe d’une caméra à l’autre.</string>
     <string name="tip_coop_leave">Met fin à la liaison.</string>
-    <string name="tip_layer_all">Affiche toutes les feuilles.</string>
+    <string name="tip_layer_all">Affiche toutes les feuilles. Volume bas les fait défiler.</string>
     <string name="tip_layer_one">Affiche cette feuille seule.</string>
     <string name="tip_layer_visible">Affiche ou masque la feuille.</string>
     <string name="tip_recapture">Remplace l’ancien Gribouillis.</string>
@@ -841,4 +841,6 @@
     <string name="warn_phone_hot">Téléphone chaud. Il peut ralentir.</string>
     <string name="warn_slow">Fonctionne au ralenti.</string>
     <string name="tip_device_warning">Alerte de batterie, chaleur ou vitesse.</string>
+    <string name="stencil_all_layers">Tous les calques</string>
+    <string name="stencil_layer_position">Calque %1$d sur %2$d</string>
 </resources>

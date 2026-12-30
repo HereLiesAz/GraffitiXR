@@ -1015,7 +1015,7 @@
     <string name="tip_coop_join">Scannt den Code des anderen Handys.</string>
     <string name="tip_coop_view">Wechselt zwischen beiden Kameras.</string>
     <string name="tip_coop_leave">Beendet die Verbindung.</string>
-    <string name="tip_layer_all">Zeigt alle Schablonenblätter.</string>
+    <string name="tip_layer_all">Zeigt alle Schablonenblätter. Leiser-Taste blättert durch.</string>
     <string name="tip_layer_one">Zeigt nur dieses Blatt.</string>
     <string name="tip_layer_visible">Blatt ein- oder ausblenden.</string>
     <string name="tip_recapture">Ersetzt die alte Kritzelei durch eine neue.</string>
@@ -1105,4 +1105,6 @@
     <string name="warn_phone_hot">Handy heiß. Es kann langsamer werden.</string>
     <string name="warn_slow">Läuft langsam.</string>
     <string name="tip_device_warning">Warnung zu Akku, Hitze oder Tempo.</string>
+    <string name="stencil_all_layers">Alle Ebenen</string>
+    <string name="stencil_layer_position">Ebene %1$d von %2$d</string>
 </resources>

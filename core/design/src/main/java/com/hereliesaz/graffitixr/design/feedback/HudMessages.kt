@@ -39,9 +39,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One transient message: [long] stays up longer; [error] gets the danger outline. */
-data class HudMessage(val text: String, val long: Boolean = false, val error: Boolean = false)
+data class HudMessage(
+    val text: String,
+    val long: Boolean = false,
+    val error: Boolean = false,
+    /** A readout of where something now stands: the next such readout takes its place at once. */
+    val status: Boolean = false,
+)
 
 /**
  * The app's transient messages, in place of platform Toasts: any layer posts here
@@ -59,6 +67,15 @@ object HudMessages {
 
     fun show(text: String, long: Boolean = false, error: Boolean = false) {
         _messages.tryEmit(HudMessage(text, long, error))
+    }
+
+    private val _newStatus = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    internal val newStatus: SharedFlow<Unit> = _newStatus.asSharedFlow()
+
+    /** [text] as a status readout: it cuts short the readout before it, so stepping fast never lags behind. */
+    fun status(text: String) {
+        _messages.tryEmit(HudMessage(text, status = true))
+        _newStatus.tryEmit(Unit)
     }
 
     @Volatile private var appContext: android.content.Context? = null
@@ -83,7 +100,8 @@ fun HudMessageHost(modifier: Modifier = Modifier, bottomClearance: Dp = 0.dp) {
     LaunchedEffect(Unit) {
         HudMessages.messages.collect { message ->
             current = message
-            delay(if (message.long) LONG_MS else SHORT_MS)
+            val time = if (message.long) LONG_MS else SHORT_MS
+            if (message.status) withTimeoutOrNull(time) { HudMessages.newStatus.first() } else delay(time)
             current = null
             delay(GAP_MS)
         }

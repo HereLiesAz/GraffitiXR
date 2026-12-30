@@ -1015,7 +1015,7 @@
     <string name="tip_coop_join">Escanea el código del otro teléfono.</string>
     <string name="tip_coop_view">Cambia entre las dos cámaras.</string>
     <string name="tip_coop_leave">Termina el enlace entre teléfonos.</string>
-    <string name="tip_layer_all">Muestra todas las capas.</string>
+    <string name="tip_layer_all">Muestra todas las capas. Bajar volumen las recorre.</string>
     <string name="tip_layer_one">Muestra solo esta capa.</string>
     <string name="tip_layer_visible">Muestra u oculta esta capa.</string>
     <string name="tip_recapture">Sustituye el Garabato por uno nuevo.</string>
@@ -1105,4 +1105,6 @@
     <string name="warn_phone_hot">Teléfono caliente. Puede ir más lento.</string>
     <string name="warn_slow">Va lento.</string>
     <string name="tip_device_warning">Aviso de batería, calor o velocidad.</string>
+    <string name="stencil_all_layers">Todas las capas</string>
+    <string name="stencil_layer_position">Capa %1$d de %2$d</string>
 </resources>

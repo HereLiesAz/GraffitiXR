@@ -1020,7 +1020,7 @@
     <string name="tip_coop_join">Сканирует код другого телефона.</string>
     <string name="tip_coop_view">Переключает камеры двух телефонов.</string>
     <string name="tip_coop_leave">Разрывает связь телефонов.</string>
-    <string name="tip_layer_all">Показывает все листы.</string>
+    <string name="tip_layer_all">Показывает все листы. Кнопка тише листает их.</string>
     <string name="tip_layer_one">Только этот лист.</string>
     <string name="tip_layer_visible">Показать или скрыть лист.</string>
     <string name="tip_recapture">Заменяет старые Каракули новыми.</string>
@@ -1110,4 +1110,6 @@
     <string name="warn_phone_hot">Телефон греется. Может тормозить.</string>
     <string name="warn_slow">Работает медленно.</string>
     <string name="tip_device_warning">Предупреждение о батарее, нагреве или скорости.</string>
+    <string name="stencil_all_layers">Все слои</string>
+    <string name="stencil_layer_position">Слой %1$d из %2$d</string>
 </resources>
