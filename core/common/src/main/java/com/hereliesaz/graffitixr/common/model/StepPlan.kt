@@ -25,10 +25,6 @@ data class StepPlan(
     val done: Set<Int> = emptySet(),
     /** Each coat also fills what later coats will cover. */
     val coverUnder: Boolean = true,
-    /** Coats are colours cut from the picture rather than tones; [tones] is then the number of colours. */
-    val colours: Boolean = false,
-    /** Coats are painted smallest first and never under each other, so the Doodle is covered gradually. */
-    val keepDoodle: Boolean = false,
     /** [stepPictureKey] of the picture [current] and [done] belong to. */
     val picture: String = "",
     /** Learning is showing; off keeps the progress for next time. */
@@ -44,6 +40,10 @@ data class StepPlan(
     val linesOver: Boolean = false,
     /** The stroke list [line] and [lineDone] index (`LineArt.key`). */
     val lineKey: String = "",
+    /** Coats are colours cut from the picture rather than tones; [tones] is then the number of colours. */
+    val colours: Boolean = false,
+    /** Coats are painted smallest first and never under each other, so the Doodle is covered gradually. */
+    val keepDoodle: Boolean = false,
 ) {
     /** This plan for the picture [key]: the same plan, or a fresh start when the picture changed. */
     fun forPicture(key: String, source: StepSource): StepPlan =

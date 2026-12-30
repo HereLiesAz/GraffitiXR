@@ -13,7 +13,7 @@ class ColourStepsTest {
 
     @Test
     fun `colours of one lightness are separate coats and transparency is none`() {
-        val rgb = intArrayOf(white, white, white, red, red, blue, -1)
+        val rgb = intArrayOf(white, white, white, white, red, blue, -1)
         val split = StepMasks.colours(rgb, 8)
 
         assertEquals(setOf(white, red, blue), split.colours.toSet())
