@@ -18,7 +18,7 @@ distortion between them plus a confidence and a coverage (= painting-progress) s
 ## Setup
 
 ```bash
-pip install torch opencv-python numpy
+pip install torch opencv-python numpy onnx
 ```
 
 The backbone is the exact MIT-licensed rpautrat/SuperPoint v6 implementation and checkpoint
