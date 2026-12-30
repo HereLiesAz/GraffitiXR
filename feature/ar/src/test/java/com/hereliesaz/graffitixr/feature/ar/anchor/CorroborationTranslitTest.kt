@@ -175,12 +175,13 @@ class CorroborationTranslitTest {
         assertEquals(0.9f, sp, 0f)
         val cpp = source("core/nativebridge/src/main/cpp/MobileGS.cpp").readText()
         assertEquals(
-            "the wall, paint and map reloc matches and map association must use relocLoweRatioFor",
-            4, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
+            "the wall, paint and map reloc matches, map association and the hand phone's solve must use relocLoweRatioFor",
+            5, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
         )
         assertTrue("the wall match", cpp.contains("match[0].distance < relocLoweRatioFor(descs) * match[1].distance"))
         assertTrue("the paint match", cpp.contains("!(m[0].distance < relocLoweRatioFor(descs) * m[1].distance)"))
         assertTrue("map association", cpp.contains("if (m[0].distance < relocLoweRatioFor(descs) * m[1].distance) {"))
+        assertTrue("the hand phone's solve", cpp.contains("const float ratio = relocLoweRatioFor(descs);"))
         assertTrue("the map match", cpp.contains("m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance"))
     }
 
