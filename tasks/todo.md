@@ -415,16 +415,19 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Main audit implementation: PR #2220 (12 findings fixed, 3 partly addressed).
   - [x] Follow-up Link tracking and synchronization: PRs #2225, #2231 and #2235.
   - [x] Additional project-path and inbound-queue hardening: PR #2236.
-  - [~] Follow up the 3 partly addressed findings from #2220:
-    - [x] PixelCheck is integrated into `MobileGS::runRelocPass`; it compares the solved pose against unpainted capture pixels and feeds corroboration confidence independently of descriptors.
-    - [~] Distortion-head training now uses the same MIT rpautrat backbone/checkpoint as the shipped detector (PR #2241); no replacement head is trained or device-validated yet.
-    - [ ] SharedCameraHost lifecycle still requires a physical-phone test; JVM gating tests are not evidence that camera ownership is safe.
-    - [ ] Original audit report is not present in the repository, so the three partial labels cannot yet be mapped conclusively to its original wording.
-  - [ ] Bound or resync editor-side `heldOps` and `heldGuestEdits`; transport queue limits do not cap fire-and-forget operations already handed to the editor.
+  - [~] Original audit follow-up (#2220):
+    - [x] 12, fragile sessions: the host keeps listening on the same token (`HostSession.waitForGuest`, `HostReconnectTest`). A guest still gives up after the reconnect window; no foreground service exists, and whether a pocketed phone drops is unmeasured.
+    - [~] 13, imports reduced to 2048 px: the artist is now told; the original is still not kept (product decision).
+    - [~] 15, stencil row: docs and AR export are closed; the row is still hidden while frozen (product decision).
+    - [ ] The original audit report is not present in the repository, so exact wording-to-number mapping remains unverified.
+  - [x] PixelCheck is integrated into `MobileGS::runRelocPass`; it compares the solved pose against unpainted capture pixels and feeds corroboration confidence independently of descriptors.
+  - [~] Distortion-head training now uses the same MIT rpautrat backbone/checkpoint as the shipped detector (PR #2241); no replacement head is trained or device-validated yet.
+  - [ ] SharedCameraHost lifecycle still requires a physical-phone test; JVM gating tests are not evidence that camera ownership is safe.
+  - [x] Bound editor-side `heldOps` and `heldGuestEdits`: PR #2240 coalesces superseded held operations and preserves guest-edit persistence; at most one of each supersedable kind is held.
 - [~] Wave 1: security, privacy, release, docs, tests
   - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
   - [x] Privacy policy and one-day Cloud Anchor retention updates: PRs #2233 and #2234.
-  - [ ] After workflows PR #416 merges, rerun APK/AAB on current main (compile fixes in #2232); close #2196/#2082 only after clean builds and tests actually execute.
+  - [~] After workflows PR #416 merged, rerun APK/AAB on current main. The first release test gate ran 909 tests and exposed one stale source-pinning assertion (PR #2244); the target release wrappers still use the retired gateway proxy (PR #2245), and the Pruna evaluation APK install used the nonexistent `platforms;android-37` package (PR #2243). Close #2196/#2082 only after clean builds and tests actually execute.
 - [~] Wave 2: AR paths
   - [x] SLAM-fed image tracking and AR lifecycle fixes: PRs #2219, #2220 and #2228.
   - [ ] Device validation: shared-camera lifecycle and image-database swaps.
@@ -459,7 +462,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Update the Kaggle notebook generator and checked-in notebook to use the same pinned MIT backbone.
 - [x] Add a GitHub CPU smoke workflow that trains one batch, exports the head, and requires OpenCV DNN/PyTorch output parity.
 - [x] Validate all checked-in Kaggle code cells compile and reject legacy-weight/public-upload references in CI.
-- [ ] Confirm the GitHub CPU smoke workflow passes.
+- [x] Confirm the GitHub CPU smoke workflow passes.
 - [ ] Run a GPU training/validation pass; inspect corner error, pose MAE and matchability AUC.
 - [ ] Export the trained head and compare PyTorch vs ONNX/OpenCV outputs.
 - [ ] Only after validation, review the forbidden-asset gate and wire the model into device evaluation. Keep the release model unchanged until device results justify it.
