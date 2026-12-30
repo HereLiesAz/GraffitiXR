@@ -22,7 +22,6 @@ val gitCommitForEval: String = providers.exec {
 android {
     namespace = "com.hereliesaz.graffitixr.feature.ar"
     compileSdk = 37
-    compileSdkMinor = 0
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

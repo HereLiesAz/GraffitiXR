@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.hereliesaz.graffitixr.core.collaboration"
     compileSdk = 37
-    compileSdkMinor = 0
+
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

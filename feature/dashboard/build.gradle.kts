@@ -9,7 +9,7 @@ plugins {
 android {
     namespace = "com.hereliesaz.graffitixr.feature.dashboard"
     compileSdk = 37
-    compileSdkMinor = 0
+
     defaultConfig {
         minSdk = 26
     }
