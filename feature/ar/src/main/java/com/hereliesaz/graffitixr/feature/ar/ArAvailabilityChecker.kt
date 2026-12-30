@@ -18,14 +18,14 @@ import timber.log.Timber
  */
 object ArAvailabilityChecker {
 
-    enum class Result { Supported, Unsupported, NeedsInstallOrUpdate }
+    enum class Result { Supported, Unsupported, NeedsInstallOrUpdate, Unknown }
 
     suspend fun check(context: Context): Result {
         var availability: ArCoreApk.Availability = try {
             ArCoreApk.getInstance().checkAvailability(context)
         } catch (t: Throwable) {
             Timber.w(t, "ArCoreApk.checkAvailability threw; treating as unsupported")
-            return Result.Unsupported
+            return Result.Unknown
         }
 
         // checkAvailability() may return UNKNOWN_CHECKING the first time it's
@@ -38,7 +38,7 @@ object ArAvailabilityChecker {
                 ArCoreApk.getInstance().checkAvailability(context)
             } catch (t: Throwable) {
                 Timber.w(t, "ArCoreApk.checkAvailability threw mid-poll")
-                return Result.Unsupported
+                return Result.Unknown
             }
         }
 
@@ -47,9 +47,9 @@ object ArAvailabilityChecker {
             ArCoreApk.Availability.SUPPORTED_NOT_INSTALLED,
             ArCoreApk.Availability.SUPPORTED_APK_TOO_OLD -> Result.NeedsInstallOrUpdate
             ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE -> Result.Unsupported
-            // Still UNKNOWN after timeout: classify ARCore itself as unsupported and let the
-            // runtime choose standalone SphereSLAM rather than risking ARCore Session creation.
-            else -> Result.Unsupported
+            // UNKNOWN is not evidence that the device is unsupported. Let the caller retry
+            // instead of permanently routing a capable device to standalone SphereSLAM.
+            else -> Result.Unknown
         }
     }
 
