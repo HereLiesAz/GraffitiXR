@@ -1130,4 +1130,6 @@
     <string name="tip_device_warning">A warning about the battery, heat or speed.</string>
     <string name="stencil_all_layers">All layers</string>
     <string name="stencil_layer_position">Layer %1$d of %2$d</string>
+    <string name="offscreen_doodle">Doodle</string>
+    <string name="offscreen_behind">behind you</string>
 </resources>

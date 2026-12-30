@@ -1112,4 +1112,6 @@
     <string name="tip_device_warning">電量、發熱或速度提示。</string>
     <string name="stencil_all_layers">所有圖層</string>
     <string name="stencil_layer_position">圖層 %1$d／%2$d</string>
+    <string name="offscreen_doodle">隨手畫</string>
+    <string name="offscreen_behind">在身後</string>
 </resources>

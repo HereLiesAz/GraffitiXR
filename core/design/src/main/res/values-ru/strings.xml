@@ -1113,4 +1113,6 @@
     <string name="tip_device_warning">Предупреждение о батарее, нагреве или скорости.</string>
     <string name="stencil_all_layers">Все слои</string>
     <string name="stencil_layer_position">Слой %1$d из %2$d</string>
+    <string name="offscreen_doodle">Каракули</string>
+    <string name="offscreen_behind">позади вас</string>
 </resources>

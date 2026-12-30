@@ -1108,4 +1108,6 @@
     <string name="tip_device_warning">Avviso su batteria, calore o velocità.</string>
     <string name="stencil_all_layers">Tutti i livelli</string>
     <string name="stencil_layer_position">Livello %1$d di %2$d</string>
+    <string name="offscreen_doodle">Scarabocchio</string>
+    <string name="offscreen_behind">dietro di te</string>
 </resources>

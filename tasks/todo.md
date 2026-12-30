@@ -24,11 +24,14 @@ Not measured on device; the cost model below is from reading the code.
 
 ## Open questions
 
-- [ ] Progress pill total: 13 or 49 (measured vs unmeasured wall)?
-- [ ] "Useless if the fingerprint leaves view": is this the ARCore world frame resetting or drifting
+- [x] Progress pill total: 13 or 49 (measured vs unmeasured wall)?
+  Triage 2026-12-30: obsolete. `CloseUpFeatures.DISTANCE` is 4: 4 crops unmeasured, up to 20 measured, plus the base step.
+- [x] "Useless if the fingerprint leaves view": is this the ARCore world frame resetting or drifting
       during the build (final `ingestSingle` places points in the capture-time world frame)?
       Confirm before designing the re-mapping.
-- [ ] Is the user blocked until the whole pill finishes, or only until the quick set?
+  Triage 2026-12-30: answered by the code. The tail reads nothing live: points are in the capture camera frame, tied to the anchor by `Doodle.captureAnchorCam`, both from the capture instant.
+- [x] Is the user blocked until the whole pill finishes, or only until the quick set?
+  Triage 2026-12-30: answered by the code. A capture from the Doodle button holds `isConfirmingDoodle` until the whole build; the first run now moves on at the first install.
 
 ## Plan (check in before implementing)
 
@@ -39,11 +42,15 @@ Goal: usable in seconds, finished within the user's attention, safe to interrupt
 3. [~] Zoom-6 grid: bounded by a 45 s clock after the quick set (`FineBudget`), not made lazy. Crops cut by the clock are dropped, not deferred: a lazy aim-driven step has to re-install the doodle from the capture-time snapshot (ARCore world frame), which is the open world-frame question. Do with item 6.
 4. [ ] Checkpoint per-crop features to disk, keyed on photo hash + settings; resume instead of
       restart after an interruption.
+   Triage 2026-12-30: needs a decision. The wait it was for is now 45 s at most after the quick set. A killed process also loses the capture photo and pose, so a resume means persisting those too.
 5. [ ] Treat the quick set as "done" for the UI; the tail runs while the app is in use, never as a
       blocking wait.
-6. [ ] Decouple the tail from the capture-time world frame: attach close-ups in the page/photo frame
+   Triage 2026-12-30: partly. The first run moves on at the first install (`onUsable`). The Doodle button still blocks until the build ends, because the project is saved from the final result; saving twice needs a device check.
+6. [x] Decouple the tail from the capture-time world frame: attach close-ups in the page/photo frame
       through the doodle's own placement, so tracking loss or a world reset does not strand them.
+   Triage 2026-12-30: holds already. Every install uses the capture-time view, plane and anchor, and `captureAnchorCam = cvView * anchorModel` has no live world pose in it.
 7. [ ] Longer shot, only after 1-6: int8/fp16 SuperPoint or another DNN backend.
+   Triage 2026-12-30: needs a phone timing (Settings > Developer > SuperPoint speed test).
 
 ## Verification
 
@@ -213,8 +220,11 @@ Measured (host, synthetic): SuperPoint (ratio 0.9) localises as well from "zoom-
 1. [x] `detect` reports deferred views (`onDeferred`); behaviour otherwise unchanged (JVM tests).
 2. [x] Pure `AimedCloseUps.select(footprint, deferred)` + 6 tests. `detect`'s `onDeferred` checked ad hoc in the JVM harness with a stub Bitmap and a fake clock (not a repo test: no Bitmap off-device); callers do not use either yet.
 3. [ ] Standalone flow: background builder (loads reference image, `detectSuperPoint`, `mapBack`, merge, `restoreWallDoodleMetric` extension, project update); trigger from `fuseWithReloc` pose.
-4. [ ] Native: reorder `mWallLastSeen` on extension; host test.
+   Triage 2026-12-30: needs a decision. Crops are only deferred when the 45 s clock cuts them, rare since the grid went to 20.
+4. [x] Native: reorder `mWallLastSeen` on extension; host test.
+   Triage 2026-12-30: fixed; `MobileGSDoodleState.AStagedExtensionKeepsEachGrownRowsSighting` (not run here).
 5. [ ] ARCore flow after 1-4 hold on a device.
+   Triage 2026-12-30: needs a device.
 
 ## Model speed (measured on host, not on a phone)
 - ONNX Runtime fp32 is 1.7x faster than OpenCV DNN (436 vs 729 ms, 1 thread, 640x480); int8 1.2x more on a VNNI Xeon and slower at 4 threads; fp16 no speed change on x86 but lossless and half the size. int8 vs fp32: keypoint repeatability 0.93, descriptor cosine 0.99, localisation within 2 of 48.
@@ -230,23 +240,33 @@ reading source; nothing here was measured on a device, and the container has no 
 
 ## Ranking (most to least damaging to a painter)
 
-1. [ ] Tracking-loss handling. Frames 14-15: overlay quad has identical screen coordinates while the
+1. [x] Tracking-loss handling. Frames 14-15: overlay quad has identical screen coordinates while the
        camera moved (stale, screen-locked); "Looking for your Doodle" + "You're facing it" while an
        off-screen arrow says "BEHIND" (frame 16); Recapture only after 20 s (`RECAPTURE_AFTER_MS`);
        no low-light diagnosis (frames 9, 14, 15 are mostly black).
+   Triage 2026-12-30: dead reckoning turns the overlay while tracking is lost; low-light pill exists; the Doodle arrow is now hidden while lost, so it cannot argue with the search card. The 20 s recapture was ruled not an issue.
 2. [ ] Overlay hides the work. Opaque, hard-edged, hazed sheet (frames 1-13); real paint under it looks
        faded; full-brightness overlay before the surface is learned (frame 1).
-3. [ ] "% PAINTED" is not paint. `paintingProgress` is realized-descriptor coverage
+   Triage 2026-12-30: needs a decision. Paint has drag opacity, edge curtain and the Eye button; whether to start below full opacity on lock is a design choice.
+3. [x] "% PAINTED" is not paint. `paintingProgress` is realized-descriptor coverage
        (MobileGS `tryUpdateDoodle`), read 0 -> 4 % over 25 min on a mostly painted figure.
+   Triage 2026-12-30: progress is now the painted-area grid (paper excluded, `fill` pass, un-counts), see the correction below. Device gap tracked separately.
 4. [ ] Overlay pose jitter (frames 4-6: roll/shear changes of ~10 deg in seconds).
-5. [ ] Align flow: ambiguous "first edge of the surface", no cancel, overlay moves while tapping,
+   Triage 2026-12-30: needs a device.
+5. [x] Align flow: ambiguous "first edge of the surface", no cancel, overlay moves while tapping,
        bare marker (frames 8-10).
-6. [ ] Scan pill: stage/step counters disagree (3 -> 8 jump), no instruction, pills collide (1-3).
-7. [ ] Undo count moves with no user edit (6 -> . -> 16 -> 20 -> 11).
-8. [ ] Layout collisions: progress pill over the redo button (4-10), clipped "DESIGN" label.
-9. [ ] Rail state: magenta/cyan outlines unexplained, PROJECT has no expanded state, scroll hidden,
+   Triage 2026-12-30: obsolete: the two-tap surface flow was replaced by Outline, and Align is one tap (`applyArFit`), undoable.
+6. [x] Scan pill: stage/step counters disagree (3 -> 8 jump), no instruction, pills collide (1-3).
+   Triage 2026-12-30: ruled not an issue by the user; the HUD is one stacked column (`MainActivity`).
+7. [x] Undo count moves with no user edit (6 -> . -> 16 -> 20 -> 11).
+   Triage 2026-12-30: fixed: a gesture or slider that changes nothing no longer leaves an undo step (`EditHistory.dropIfUnchanged`).
+8. [x] Layout collisions: progress pill over the redo button (4-10), clipped "DESIGN" label.
+   Triage 2026-12-30: 8a removed the second pill; the DESIGN label was ruled not an issue and the rail is gone.
+9. [x] Rail state: magenta/cyan outlines unexplained, PROJECT has no expanded state, scroll hidden,
        controls vanish in frames 11-15 with no cue.
-10. [ ] Microtype (~9 px dial labels, undo count, "DOODLE/BEHIND"), unlabeled distance chip.
+   Triage 2026-12-30: obsolete: the rail was removed (#2145).
+10. [x] Microtype (~9 px dial labels, undo count, "DOODLE/BEHIND"), unlabeled distance chip.
+   Triage 2026-12-30: rail dials are gone; arrow labels now use the theme label sizes and are translated; the distance chip shows its unit.
 
 ## Working notes
 
@@ -257,7 +277,8 @@ reading source; nothing here was measured on a device, and the container has no 
       the one readout. Guard: `ProgressPillPlacementSourceTest`. Verified only by an equivalent Python string
       check; Gradle cannot run here (no Android SDK). Trade: while the doodle search card replaces the badge
       (tracking lost) no percent is shown. `hud_progress` strings are now unused.
-- [ ] 8b. "DESIGN" label clipped on the left: needs the rail font/inset source (AzNavRail library); not touched.
+- [x] 8b. "DESIGN" label clipped on the left: needs the rail font/inset source (AzNavRail library); not touched.
+  Triage 2026-12-30: obsolete: ruled not an issue, and the rail is gone.
 
 ## Device session 2026-12-07 — correction (supersedes the ranking above)
 
@@ -272,9 +293,11 @@ The real problem: progress read 4% on a painted figure. Host repro
 - [x] Paper cells (design as light as bare wall) excluded from the measure. Progress 9.5% -> 24% in the repro.
 - [x] Direct per-cell `fill` pass (id 12) against the design's 4-tone posterize, independent of keypoints; progress is live
       (un-counts when paint goes). Repro: sim 9.5% -> 44%, back to 7% when the paint is removed.
-- [ ] More filters on the design side: hard-edged colour layers (8-bit palette), saturation/contrast boosts.
+- [x] More filters on the design side: hard-edged colour layers (8-bit palette), saturation/contrast boosts.
+  Triage 2026-12-30: done below: `color8`, `saturation`, `contrast` (`DesignFilters`).
 - [ ] Device cut still unexplained: sim reads ~75% of painted area, device read far less. Needs the corroboration
       counts (predicted/matched, margin result) surfaced in the overlay.
+  Triage 2026-12-30: needs a device reading of the Corrob row (already on the diagnostics overlay).
 
 ## Pocket / persistence follow-ups (2026-12-07)
 
@@ -292,7 +315,9 @@ The real problem: progress read 4% on a painted figure. Host repro
       `LostTrackingDeadReckoningTest.aDisplayRotationWithoutMovingThePhoneKeepsWhatIsAheadAhead`.
 - [ ] Overlay jump when ARCore regains tracking after KPM-corrected dead reckoning: no evidence it happens, and a
       blend would touch the fused/mapping views the fusion reads. Needs a device log of the first tracked frame.
+  Triage 2026-12-30: needs a device log.
 - [ ] Progress residual (sim ~7%, device cut 4%): the Corrob row (matched/predicted, gate, radius) is already on the diagnostics overlay; needs a device reading.
+  Triage 2026-12-30: needs a device reading.
 - [x] More design-side filters: `color8`, `saturation`, `contrast` (ids 9-11, appended; `DesignFilters.*` tests). Pass ids for `change`/`fill` moved to 14/15.
 
 ## Surface outline (2026-12-07) — replaces Measure
@@ -309,17 +334,19 @@ existing `WallMeasure` ray/plane code, stored relative to the unfused anchor lik
 - [x] 2. Persistence (field, merge, op, protocol v9, policy, supersession; emitting the op comes with the UI in step 3): `GraffitiProject.surfaceOutline` (list of x,y floats in the design base frame, empty = none),
       `ProjectManager` merge (keep existing when incoming is empty), co-op `Op.SurfaceOutline` (protocol bump) like
       `Op.WallWidth`; round-trip tests.
-- [ ] 3a. (done, additive) `OutlineEditor` state machine, `SurfaceOutlinePersistence`, `OutlineProjection`
+- [x] 3a. (done, additive) `OutlineEditor` state machine, `SurfaceOutlinePersistence`, `OutlineProjection`
       (corners → screen), renderer `setOutlineOverlay`/`onOutlineScreen`, `OutlineUi`, ArViewModel session
       (`startOutline`/`onOutlineShutter`/undo/clear/remove/`saveOutline`/`deleteOutline`/`cancelOutline`, emits
       `Op.SurfaceOutline`). Measure untouched.
+  Triage 2026-12-30: built and wired; `MainActivity` calls `undoOutline`/`clearOutline`/`removeOutlineCorner`.
 - [x] 3b. (done) Replace Measure in the UI: capture button = `ShutterButton` from the doodle capture (made public),
       rail id `mode.ar.outline`, panel with edge lengths/area, remove `MeasurePanel`/`MeasureUi`/VM measure flow.
-- [ ] 3. (spec) UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
+- [x] 3. (spec) UI: crosshair + "Outline" rail item replacing Measure (same availability gate: ARCore, anchor, real
       vertical plane). Tap adds a vertex; tap near the first vertex closes; after closing, tap a corner to grab
       (crosshair carries it, next tap drops), long-press/Delete removes; Undo last vertex; Clear; edge lengths shown
       in Settings units. `MeasureUi`/`WallMeasure` two-tap flow and `wallWidthMeters` read paths removed or derived
       from the outline's longest edge (keep the saved field readable for old projects).
+  Triage 2026-12-30: done by 3b: Outline replaced Measure (`MeasurePanel`/`MeasureUi` are gone).
 - [x] 4. Native mask: `MobileGS::setSurfaceOutline(xyz, n)` (doodle-frame vertices; Newell plane, 5 cm margin,
       15 cm plane slack). While set, the persistent map drops existing and refuses new features that lie ON the wall
       plane outside the shape; off-plane surroundings are untouched; none/clear = today's behaviour. Renderer re-sends
@@ -376,10 +403,12 @@ All audit findings addressed except the owner decisions in the PR. `testDebugUni
 - [x] Off when dual-lens depth is on, in camera safe mode, or after a failure (plain ARCore)
 - [x] Release on pause and teardown; policy test; docs
 - [ ] Device check: exposure, torch, focus, fps change, background/return
+  Triage 2026-12-30: needs a device.
 
 # Stencil layer selector (2026-12-27)
 - [x] Square swatch row (All + numbered layers), view-only isolation, tests, docs, 15 locales
 - [ ] Device check: row placement against rail/readout, scrolling, co-op guest sees all layers
+  Triage 2026-12-30: needs a device.
 
 # Full audit (2026-12-28)
 - [x] Wave 1: Glee on AR paths; Glee on teleological SLAM; research on AR projection apps
@@ -387,6 +416,7 @@ All audit findings addressed except the owner decisions in the PR. `testDebugUni
 - [x] Verify the severe findings myself
 - [x] Report; no fixes until asked
 - [ ] Side-by-side with other AR apps: waiting on screen recordings
+  Triage 2026-12-30: needs the owner's screen recordings.
 
 Review: report and six audits delivered in chat, not committed. No code changed.
 
@@ -406,6 +436,7 @@ corroboration counts and the paint grid. So the target is composed from pixels:
 - [x] ARCore Augmented Images database (original + latest), built off the GL thread; low quality keeps the old one
 - [x] Image pose into PoseFusion as a second source; SLAM relocalizes when the image is lost
 - [ ] Device measurement: time to lock, hiccup on database swap
+  Triage 2026-12-30: needs a device.
 
 # Fix every 2026-12-28 audit finding (2026-12-29)
 
@@ -424,21 +455,27 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
   - [x] Privacy policy and one-day Cloud Anchor retention updates: PRs #2233 and #2234.
   - [ ] After workflows PR #416 merges, rerun APK/AAB on current main (compile fixes in #2232); close #2196/#2082 only after clean builds and tests actually execute.
+   Triage 2026-12-30: APK and AAB succeeded on e2044de8 (runs 52840101664, 52840113231); whether #2196/#2082 should close was not checked.
 - [~] Wave 2: AR paths
   - [x] SLAM-fed image tracking and AR lifecycle fixes: PRs #2219, #2220 and #2228.
   - [ ] Device validation: shared-camera lifecycle and image-database swaps.
+   Triage 2026-12-30: needs a device.
 - [~] Wave 2: teleological SLAM
   - [x] Trusted pixel-consistent learning and map/paint observation fixes: PR #2227.
   - [ ] Device validation of relocalization and paint-progress behavior.
+   Triage 2026-12-30: needs a device.
 - [~] Wave 3: artist needs and broken promises in the UI
   - [x] Main artist-promise/UI audit fixes: PR #2221 and follow-ups #2223–#2226, #2235.
-  - [ ] Resolve remaining product decisions recorded in the audit.
+  - [x] Resolve remaining product decisions recorded in the audit.
+   Triage 2026-12-30: the three named ones are decided: stencil row stays hidden while frozen (Volume Down cycles layers), originals are kept (#2246), pocketed Link is paused.
 - [ ] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo).
+  Triage 2026-12-30: needs the owner.
 
 ## Coaching animations
 
 - [x] Line drawing of the phone only, in motion (MotionCoach.kt); triggers, tests, docs.
 - [ ] Look at it on a phone.
+  Triage 2026-12-30: needs a phone.
 
 
 # PrunaSuperPoint evaluation
@@ -449,26 +486,32 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Load Pruna through the real native detector in debug builds, with baseline fallback; release builds remain unchanged.
 - [x] Generate and validate the ONNX asset in GitHub Actions.
 - [ ] Measure fp32 vs Pruna latency on the target Android device.
+  Triage 2026-12-30: needs the target phone.
 - [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.
+  Triage 2026-12-30: needs real captures on a device.
 
 ## Paused at the owner's request
 
 - [ ] Link with the phone pocketed: needs a foreground service and a Play Console declaration. The owner intends to add the declaration later; do not start until asked.
+  Triage 2026-12-30: paused by the owner; not started.
 
 # Release test failure: guest-frame ratio assertion
 
 - [x] Confirm the fifth `relocLoweRatioFor` call is correct: `observeGuestFrame` matches guest camera descriptors against the shared wall map and must use the descriptor-specific ratio.
 - [x] Update the source-pinned test to assert the guest-frame callsite instead of expecting only four uses.
-- [ ] Re-run the release test gate on GitHub after merging the test correction.
+- [x] Re-run the release test gate on GitHub after merging the test correction.
+  Triage 2026-12-30: central release runs succeeded on e2044de8, which holds the correction (runs 52840101664, 52840113231).
 
 # Audit cleanup follow-up
 
 - [x] Remove unreferenced `MainViewModel.confirmTapCapture`, `ArViewModel.setVisualizationHidden`, and `ImageUtils.rotateBitmap`; remove the now-unused Matrix import.
 - [x] Correct `docs/AUDIT.md`: `saveBitmapToCache` and `resizeBitmapForArCore` are not present in the current tree; retain the live native diagnostics and the SmartGlass provider registration extension point pending explicit product decisions.
 - [x] Close the stage-timing sentinel follow-up: HUD formatting and CSV handling already preserve the not-measured contract.
-- [ ] GitHub CI verification for this cleanup PR.
+- [x] GitHub CI verification for this cleanup PR.
+  Triage 2026-12-30: e2044de8, after e41bc190, built green (runs 52840101664, 52840113231).
 
 # Central APK/AAB workflow hand-off
 
 - [x] Replace the legacy gateway-dispatch proxies with inert trackers for APK and AAB, preserving the registered push and manual-dispatch inputs.
 - [ ] Verify the repository webhook starts the central APK/AAB workflows and the target commit receives terminal status/check results.
+  Triage 2026-12-30: the recorded green runs were manual dispatches; no push-triggered run after 232d20cc is recorded yet.

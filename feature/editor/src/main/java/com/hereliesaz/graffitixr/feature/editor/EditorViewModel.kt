@@ -1821,6 +1821,10 @@ class EditorViewModel @Inject constructor(
         _uiState.value.modeAdjustments[_uiState.value.editorMode]?.isTransformLocked == true
 
     override fun onGestureEnd() {
+        // A gesture that moved nothing (a pinch given up, a touch another control took) leaves no undo step:
+        // the count used to move with no edit behind it.
+        history.dropIfUnchanged(currentDesignSnapshot(), _uiState.value.modeAdjustments)
+        updateHistoryCounts()
         saveProject()
         dispatch(EditorIntent.SetGestureInProgress(false))
         val mode = _uiState.value.editorMode
@@ -1917,6 +1921,8 @@ class EditorViewModel @Inject constructor(
 
     override fun onAdjustmentEnd() {
         dispatch(EditorIntent.SetAdjustmentInProgress(false))
+        history.dropIfUnchanged(currentDesignSnapshot(), _uiState.value.modeAdjustments)
+        updateHistoryCounts()
         saveProject()
         // Outside DESIGN the opacity/brightness/contrast/saturation knobs wrote the mode's
         // ModeAdjustment, not the design, so DesignProps alone never carried them to a guest.

@@ -1108,4 +1108,6 @@
     <string name="tip_device_warning">Aviso de batería, calor o velocidad.</string>
     <string name="stencil_all_layers">Todas las capas</string>
     <string name="stencil_layer_position">Capa %1$d de %2$d</string>
+    <string name="offscreen_doodle">Garabato</string>
+    <string name="offscreen_behind">detrás de ti</string>
 </resources>
