@@ -71,7 +71,7 @@ class AppChromeWiringSourceTest {
     fun `capture controls sit above the measured stage chrome`() {
         assertTrue(chrome.contains("onHeight = onChromeHeight"))
         assertTrue(activity.contains("onChromeHeight = { chromeHeight = it }"))
-        assertEquals(2, Regex("bottomClearance = chromeHeight").findAll(activity).count())
+        assertEquals(2, Regex("bottomClearance = aboveChrome").findAll(activity).count())
         assertFalse(activity.contains("padding(bottom = 160.dp)"))
     }
 
@@ -83,5 +83,15 @@ class AppChromeWiringSourceTest {
         val chrome = src("$dir/StageChrome.kt")
         assertTrue(chrome.contains("autoDoodleNow -> onDoodleMode()\n"))
         assertTrue(chrome.contains("!doodleAvailable && areaReady -> onAreaMode()"))
+    }
+
+    @Test
+    fun `what is pinned to the bottom is one stack on the stage chrome`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("bottom = aboveChrome + 8.dp"))
+        assertFalse(activity.contains("RAIL_SIDE_CONTROLS_BOTTOM"))
+        assertFalse(activity.contains("padding(bottom = 140.dp)"))
+        assertFalse(activity.contains("bottom = 220.dp"))
     }
 }

@@ -231,8 +231,6 @@ private val VOLUME_UNLOCK_SEQUENCE = intArrayOf(
     KeyEvent.KEYCODE_VOLUME_DOWN,
 )
 private const val VOLUME_UNLOCK_WINDOW_MS = 3500L
-/** Bottom offset of the rail-side controls column: clear of the adjustment knobs and undo row. */
-private val RAIL_SIDE_CONTROLS_BOTTOM = 220.dp
 /** Proximity readings under this (cm) are "covered": a pocket, a jacket, the phone face-down. */
 private const val PROXIMITY_NEAR_CM = 3f
 /** How long the wall must stay unmatched before the loss is felt. */
@@ -1488,6 +1486,10 @@ class MainActivity : AppCompatActivity() {
 
                     Box(Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) onscreen@{
                         if (isExporting) return@onscreen
+                        // The stage chrome measures itself down to the screen edge; this layer already stops at the
+                        // navigation bar, so only the rest of the chrome is left to clear.
+                        val aboveChrome = (chromeHeight - androidx.compose.foundation.layout.WindowInsets.navigationBars
+                            .asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
 
                         // DRAW owns the onscreen layer even while the layout is loading or camera
                         // permission is missing. Do not fall through to the library/editor overlays.
@@ -1839,21 +1841,6 @@ class MainActivity : AppCompatActivity() {
                                     && !showLibrary && !showSettings
                             // A project needs a doodle, a surface outline, or both; the warning is for neither.
                             val hasTarget = hasTrackingTarget(arUiState.wallDoodlePoints, arUiState.surfaceOutline)
-                            if (basePostTargetVisible && !hasTarget && !arUiState.outline.active) {
-                                DoodleIncompleteOverlay(
-                                    onRecapture = {
-                                        // Same effect as the rail's Doodle item.
-                                        arViewModel.clearCaptureForRetry()
-                                        arViewModel.cancelOutline()
-                                        // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
-                                        arViewModel.prepareCloseRangeBackend()
-                                        mainViewModel.startDoodleCapture()
-                                    },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 140.dp)
-                                )
-                            }
                             // With a doodle there is nothing to add here: the rail's guidance callout
                             // (gx.hasDoodle -> gx.arReady) is the one "now open a design" instruction.
 
@@ -1872,12 +1859,7 @@ class MainActivity : AppCompatActivity() {
                             val hudVisible = !showLibrary && !showSettings
                             val inAr = editorUiState.editorMode == EditorMode.AR
 
-                            // Controls that take a tap sit at the bottom on the rail's side, in reach of the
-                            // thumb holding the phone (docs/UI_UX.md "Thumb Range Only"); badges that are
-                            // only read stay at the top.
-                            val railBottom = if (editorUiState.isRightHanded) Alignment.BottomStart else Alignment.BottomEnd
-
-                            // RelocState.IDLE means "target not yet confirmed" (UiState.kt) - SEARCHING/
+                                                        // RelocState.IDLE means "target not yet confirmed" (UiState.kt) - SEARCHING/
                             // TRACKING both require an established anchor, so the badge is only meaningful
                             // once anchored.
                             val anchoredHud = inAr && hudVisible && arUiState.isAnchorEstablished
@@ -2050,7 +2032,7 @@ class MainActivity : AppCompatActivity() {
                                     onClear = { arViewModel.clearOutline() },
                                     onRemove = { arViewModel.removeOutlineCorner() },
                                     onSave = { arViewModel.saveOutline() },
-                                    bottomClearance = chromeHeight,
+                                    bottomClearance = aboveChrome,
                                 )
                             }
 
@@ -2099,7 +2081,7 @@ class MainActivity : AppCompatActivity() {
                                     diagLog = arUiState.diagLog,
                                     modifier = Modifier
                                         .align(Alignment.BottomStart)
-                                        .padding(start = 16.dp, end = 16.dp, bottom = 220.dp),
+                                        .padding(start = 16.dp, end = 16.dp, bottom = aboveChrome + 8.dp),
                                     strings = strings
                                 )
                             }
@@ -2349,7 +2331,7 @@ class MainActivity : AppCompatActivity() {
                                     // The hint sentence is drawn by the stage chrome, right above its Edges chip, when
                                     // that chip is on screen; only then is the centred hint left out here.
                                     edgesAvailable = chromeCaptureHint,
-                                    bottomClearance = chromeHeight,
+                                    bottomClearance = aboveChrome,
                                 )
 
                             }
@@ -2624,13 +2606,29 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
                             val glassesState by arViewModel.glassesSessionState.collectAsState()
-                            Column(
+                            // ---- Bottom: ONE stack, on top of the stage chrome (docs/UI_UX.md "Bottom is one stack") ----
+                            // A running capture has its own controls there, so the stack stands aside for it.
+                            if (!arUiState.outline.active && !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap) Column(
                                 modifier = Modifier
-                                    .align(railBottom)
-                                    .padding(start = 16.dp, end = 16.dp, bottom = RAIL_SIDE_CONTROLS_BOTTOM),
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, bottom = aboveChrome + 8.dp),
                                 horizontalAlignment = if (editorUiState.isRightHanded) Alignment.Start else Alignment.End,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                if (basePostTargetVisible && !hasTarget) {
+                                    DoodleIncompleteOverlay(
+                                        onRecapture = {
+                                            // Same effect as the rail's Doodle item.
+                                            arViewModel.clearCaptureForRetry()
+                                            arViewModel.cancelOutline()
+                                            // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
+                                            arViewModel.prepareCloseRangeBackend()
+                                            mainViewModel.startDoodleCapture()
+                                        },
+                                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                                    )
+                                }
                                 var askRecapture by remember { mutableStateOf(false) }
                                 val recapture: () -> Unit = {
                                     // Same effect as the rail's Target item.
