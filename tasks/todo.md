@@ -560,3 +560,11 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [ ] Verify the `ci-report` OIDC step on run `52844493635` and confirm central sync registers this workflow as target-local CI.
 - [ ] Confirm current-main APK/AAB test and release workflows complete successfully.
   Triage 2026-12-30: the recorded green runs were manual dispatches; no push-triggered run after 232d20cc is recorded yet.
+
+# Ease anchor corrections into the drawn overlay
+
+- [x] `CorrectionEaser`: time-based ease (about 250 ms), 3 mm / 0.2 degree deadband, snaps on real relocks; unit tests.
+- [x] Consensus membership changes reported as a backbone step (`AnchorOrchestrator.takeMembershipStep`) and eased.
+- [x] Wired into the artwork and CV-preview draws only; everything else keeps the true pose.
+- [ ] CI: compile and unit tests (nothing was built or run when this was written).
+- [ ] On device: check that fixes glide, nothing swims at rest, and a relock still snaps.
