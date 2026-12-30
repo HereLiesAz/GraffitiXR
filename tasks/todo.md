@@ -40,12 +40,10 @@ Goal: usable in seconds, finished within the user's attention, safe to interrupt
 1. [x] Skip crops over wall where the capture's own detection found nothing (6x crops only); densest first. `CloseUpFeatures.prioritized`.
 2. [x] SuperPoint crops at most 640 px (`SUPERPOINT_VIEW_SIDE`); ORB keeps 960. Housekeeping: SuperPoint already downsized inside, so the DNN cost is unchanged.
 3. [~] Zoom-6 grid: bounded by a 45 s clock after the quick set (`FineBudget`), not made lazy. Crops cut by the clock are dropped, not deferred: a lazy aim-driven step has to re-install the doodle from the capture-time snapshot (ARCore world frame), which is the open world-frame question. Do with item 6.
-4. [ ] Checkpoint per-crop features to disk, keyed on photo hash + settings; resume instead of
-      restart after an interruption.
-   Triage 2026-12-30: needs a decision. The wait it was for is now 45 s at most after the quick set. A killed process also loses the capture photo and pose, so a resume means persisting those too.
-5. [ ] Treat the quick set as "done" for the UI; the tail runs while the app is in use, never as a
-      blocking wait.
-   Triage 2026-12-30: partly. The first run moves on at the first install (`onUsable`). The Doodle button still blocks until the build ends, because the project is saved from the final result; saving twice needs a device check.
+4. [x] Checkpoint per-crop features to disk; resume instead of restart after an interruption.
+   2026-12-30: `PendingCloseUps` (photo, selection, pose, progress), resumed when the project is open. Unbuilt; needs a device.
+5. [x] Treat the quick set as "done" for the UI; the tail runs while the app is in use, never as a
+      blocking wait. 2026-12-30: `CloseUpBackgroundBuilder` appends the tail to the saved Doodle. Unbuilt; needs a device.
 6. [x] Decouple the tail from the capture-time world frame: attach close-ups in the page/photo frame
       through the doodle's own placement, so tracking loss or a world reset does not strand them.
    Triage 2026-12-30: holds already. Every install uses the capture-time view, plane and anchor, and `captureAnchorCam = cvView * anchorModel` has no live world pose in it.
