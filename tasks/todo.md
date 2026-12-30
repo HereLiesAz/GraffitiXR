@@ -417,7 +417,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Additional project-path and inbound-queue hardening: PR #2236.
   - [x] Map and verify closure of the 3 partly addressed findings from #2220 (editor/data/Link audit numbering), checked by reading the source:
     - 12, fragile sessions: closed. The host keeps listening on the same token (`HostSession.waitForGuest`, `HostReconnectTest`). A guest still gives up after the reconnect window; no foreground service exists, and whether a pocketed phone drops is unmeasured.
-    - 13, imports reduced to 2048 px: partly open. The artist is now told; the original is still not kept (product decision).
+    - 13, imports reduced to 2048 px: done. The original is kept and shown while the phone is steady (to be checked on a device).
     - 15, stencil row: docs and AR export closed; the row is still hidden while frozen (product decision).
   - [x] Bound editor-side `heldOps` and `heldGuestEdits`: a newer held op replaces the ones it makes redundant (same rules as the Link queues), so at most one of each kind is held.
 - [~] Wave 1: security, privacy, release, docs, tests
