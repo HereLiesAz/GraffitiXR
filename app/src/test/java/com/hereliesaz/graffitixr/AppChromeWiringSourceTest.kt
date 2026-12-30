@@ -74,4 +74,14 @@ class AppChromeWiringSourceTest {
         assertEquals(2, Regex("bottomClearance = chromeHeight").findAll(activity).count())
         assertFalse(activity.contains("padding(bottom = 160.dp)"))
     }
+
+    @Test
+    fun `the mapping message sits above the stage chrome and Place arms the Doodle first`() {
+        fun src(p: String) = listOf(java.io.File(p), java.io.File("app/$p")).first { it.exists() }.readText()
+        val dir = "src/main/java/com/hereliesaz/graffitixr"
+        assertTrue(src("$dir/MainActivity.kt").contains("bottomClearance = chromeHeight,\n                                uiState"))
+        val chrome = src("$dir/StageChrome.kt")
+        assertTrue(chrome.contains("autoDoodleNow -> onDoodleMode()\n"))
+        assertTrue(chrome.contains("!doodleAvailable && areaReady -> onAreaMode()"))
+    }
 }

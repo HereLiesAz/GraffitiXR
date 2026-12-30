@@ -1453,6 +1453,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         } else {
                             MainScreen(
+                                bottomClearance = chromeHeight,
                                 uiState = editorUiState,
                                 arUiState = arUiState,
                                 isTouchLocked = mainUiState.isTouchLocked,
@@ -2721,9 +2722,6 @@ class MainActivity : AppCompatActivity() {
                     // Nothing in the chrome is usable from the Library or Settings, so none of it is shown there.
                     // Not once a doodle is captured and under review: that flow owns the screen. While it waits for the
                     // tap (the default in Place) the chrome stays, and the capture controls sit above it.
-                    var placeAreaMode by remember {
-                        mutableStateOf(getSharedPreferences("graffitixr_ui", MODE_PRIVATE).getBoolean("place_area_mode", false))
-                    }
                     val chromePolicy = arRailBackendPolicy(
                         arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
                         arCoreAvailable = arUiState.isArCoreAvailable,
@@ -2776,12 +2774,6 @@ class MainActivity : AppCompatActivity() {
                             )
                         },
                         existingDoodle = savedDoodle == true,
-                        // The capture mode last used persists: Place starts in it next time.
-                        areaMode = placeAreaMode,
-                        onModeUsed = { area ->
-                            placeAreaMode = area
-                            getSharedPreferences("graffitixr_ui", MODE_PRIVATE).edit().putBoolean("place_area_mode", area).apply()
-                        },
                         autoDoodle = doodleAvailable && hasCameraPermission && !mainUiState.isWaitingForTap &&
                             savedDoodle == false && arUiState.surfaceOutline.size < 6 && !arUiState.outline.active,
                         onDoodleMode = {

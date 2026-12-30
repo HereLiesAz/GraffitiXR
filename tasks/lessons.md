@@ -1,4 +1,5 @@
 # Lessons
+- Push written code to GitHub at once (draft PR, say what is unchecked); never hold it for local checks, polish or agents. Anything pinned to a screen edge must clear the stage chrome.
 
 ~~~
 - Convey scrub fields live in HereLiesAz/convey, not hereliesaz/conveyance. Conveyance is the ruleset; convey is the library.

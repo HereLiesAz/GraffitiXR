@@ -493,8 +493,6 @@ internal fun StageChromeHost(
     /** The "already set: keep or capture again" popup is up. */
     onPromptShown: (Boolean) -> Unit = {},
     onLeavePlace: () -> Unit = {},
-    areaMode: Boolean = false,
-    onModeUsed: (Boolean) -> Unit = {},
     onDoodleMode: () -> Unit = {},
     onAreaMode: () -> Unit = {},
     frozen: Boolean = false,
@@ -548,11 +546,10 @@ internal fun StageChromeHost(
     // Leaving Paint for Place unlocks the placement, so one stray thumb must not do it.
     var unlockAskedAt by remember { mutableStateOf(0L) }
     val unlockHint = stringResource(DesignR.string.paint_unlock_again)
-    // Entering Place never leaves the user wondering what to do next: it arms the capture last used (Doodle the
-    // first time). When a Doodle already exists it does not skip ahead or recapture on its own: it names the Doodle
+    // Entering Place never leaves the user wondering what to do next: it arms the Doodle: the first way a surface
+    // is fingerprinted. When a Doodle already exists it does not skip ahead or recapture on its own: it names the Doodle
     // and asks. Waits until its mode is ready, acts once per visit, and never overrides a capture already running.
     val autoDoodleNow by rememberUpdatedState(autoDoodle)
-    val areaModeNow by rememberUpdatedState(areaMode)
     val hasEdges = arUiState.surfaceOutline.size >= 6
     val existing = existingDoodle || hasEdges
     // Name what is already set: the Doodle, the edges, or both.
@@ -576,9 +573,9 @@ internal fun StageChromeHost(
             existing && locked -> com.hereliesaz.graffitixr.design.feedback.HudMessages.show(progressMessage, long = true)
             existingDoodle && !hasEdges && areaReady -> return@LaunchedEffect
             existing -> confirmExisting = true
-            areaModeNow && areaReady -> onAreaMode()
             autoDoodleNow -> onDoodleMode()
-            areaReady -> onAreaMode()
+            // Edges arms itself only where there is no Doodle to make; otherwise wait for it to be ready.
+            !doodleAvailable && areaReady -> onAreaMode()
             else -> return@LaunchedEffect
         }
         armedThisVisit = true
@@ -612,7 +609,7 @@ internal fun StageChromeHost(
             secondaryLabel = stringResource(DesignR.string.place_existing_redo),
             onSecondary = {
                 confirmExisting = false
-                if (areaModeNow && areaChip != null && (hasEdges || !existingDoodle)) onAreaMode() else onDoodleMode()
+                if (areaChip != null && hasEdges && !existingDoodle) onAreaMode() else onDoodleMode()
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -727,7 +724,7 @@ internal fun StageChromeHost(
             onFinished = { editorViewModel.onAdjustmentEnd() },
         ),
         // Place has two ways to capture, Doodle and Area (outlining the wall or canvas edges), and both are always
-        // offered: use one, then the other. The one last used starts by itself on entering Place. In Mockup both show too.
+        // offered: use one, then the other. The Doodle starts by itself on entering Place. In Mockup both show too.
         captureHint = captureHintText,
         onHeight = onChromeHeight,
         showModeChips = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP,
@@ -736,9 +733,9 @@ internal fun StageChromeHost(
         mockupState = tool("mode.mockup")?.takeIf { !it.disabled && !inMockup }?.let {
             ChipState(it.text, if (editorUiState.backgroundBitmap != null) "●" else "—", false)
         },
-        onPoints = { enterAr(); onModeUsed(false); onDoodleMode() },
+        onPoints = { enterAr(); onDoodleMode() },
         // A lit chip turns it off again: Edges holds the screen's taps, so there must be a way out in Place.
-        onEdges = { if (outlining) onLeavePlace() else { enterAr(); onModeUsed(true); onAreaMode() } },
+        onEdges = { if (outlining) onLeavePlace() else { enterAr(); onAreaMode() } },
         onMockup = { onRoute(com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP.name) },
         curtainActive = editorUiState.paintCurtain.fraction > 0f,
         isRightHanded = editorUiState.isRightHanded,

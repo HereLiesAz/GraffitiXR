@@ -255,6 +255,8 @@ internal fun shouldUseCoopPeerDoodle(
 @OptIn(ExperimentalCamera2Interop::class)
 @Composable
 fun SphereSlamStandaloneOverlay(
+    /** Height of the stage chrome drawn over the bottom of this overlay. */
+    bottomClearance: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Hairline,
     cameraController: LifecycleCameraController,
     designBitmap: Bitmap?,
     slamManager: SlamManager,
@@ -1626,7 +1628,7 @@ fun SphereSlamStandaloneOverlay(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .padding(bottom = 40.dp)
+                        .padding(bottom = maxOf(40.dp, bottomClearance + 8.dp))
                         .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                 ) {

@@ -78,6 +78,8 @@ import androidx.core.graphics.createBitmap
 
 @Composable
 fun MainScreen(
+    /** Height of the stage chrome at the bottom: anything pinned there sits above it. */
+    bottomClearance: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Hairline,
     uiState: EditorUiState,
     arUiState: ArUiState,
     isTouchLocked: Boolean,
@@ -385,6 +387,7 @@ fun MainScreen(
 
                         val sweepCoverageValue by arViewModel.sphereCoverageFraction.collectAsState()
                         com.hereliesaz.graffitixr.feature.ar.SphereSlamStandaloneOverlay(
+                            bottomClearance = bottomClearance,
                             uiHost = standaloneUiHost,
                             isImperialUnits = arUiState.isImperialUnits,
                             cameraController = cameraController,
