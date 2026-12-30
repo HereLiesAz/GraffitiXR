@@ -1038,7 +1038,7 @@
     <string name="tip_coop_join">Scans the other phone’s code.</string>
     <string name="tip_coop_view">Switches between your camera and the other phone’s.</string>
     <string name="tip_coop_leave">Ends the link between the phones.</string>
-    <string name="tip_layer_all">Shows every stencil sheet.</string>
+    <string name="tip_layer_all">Shows every stencil sheet. Volume down steps through them.</string>
     <string name="tip_layer_one">Shows only this sheet.</string>
     <string name="tip_layer_visible">Shows or hides this sheet.</string>
     <string name="tip_recapture">Saves a new Doodle in place of the old one.</string>
@@ -1124,4 +1124,10 @@
     <string name="tip_step_colour">Coats in colour or in tones. Starts over.</string>
     <string name="tip_step_keep">Covers the Doodle gradually: small coats first. Starts over.</string>
     <string name="tip_step_paint">How much paint each coat takes.</string>
+    <string name="warn_battery_low">Low battery: %1$d%%</string>
+    <string name="warn_phone_hot">Phone hot. It may slow down.</string>
+    <string name="warn_slow">Running slowly.</string>
+    <string name="tip_device_warning">A warning about the battery, heat or speed.</string>
+    <string name="stencil_all_layers">All layers</string>
+    <string name="stencil_layer_position">Layer %1$d of %2$d</string>
 </resources>

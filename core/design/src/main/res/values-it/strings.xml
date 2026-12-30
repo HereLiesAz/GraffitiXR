@@ -1016,7 +1016,7 @@
     <string name="tip_coop_join">Scansiona il codice dell’altro telefono.</string>
     <string name="tip_coop_view">Passa da una fotocamera all’altra.</string>
     <string name="tip_coop_leave">Termina il collegamento.</string>
-    <string name="tip_layer_all">Mostra tutti i fogli.</string>
+    <string name="tip_layer_all">Mostra tutti i fogli. Volume giù li scorre.</string>
     <string name="tip_layer_one">Mostra solo questo foglio.</string>
     <string name="tip_layer_visible">Mostra o nasconde il foglio.</string>
     <string name="tip_recapture">Sostituisce il vecchio Scarabocchio.</string>
@@ -1102,4 +1102,10 @@
     <string name="tip_step_colour">Strati a colori o a toni. Ricomincia.</string>
     <string name="tip_step_keep">Copre gli scarabocchi poco a poco: prima gli strati piccoli. Ricomincia.</string>
     <string name="tip_step_paint">Quanta vernice serve per ogni strato.</string>
+    <string name="warn_battery_low">Batteria scarica: %1$d%%</string>
+    <string name="warn_phone_hot">Telefono caldo. Può rallentare.</string>
+    <string name="warn_slow">Va a rilento.</string>
+    <string name="tip_device_warning">Avviso su batteria, calore o velocità.</string>
+    <string name="stencil_all_layers">Tutti i livelli</string>
+    <string name="stencil_layer_position">Livello %1$d di %2$d</string>
 </resources>

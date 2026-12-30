@@ -1274,6 +1274,10 @@ class ArRenderer(
     // a mono config even while the GL thread is blocked in update() and no tracking callback can fire.
     @Volatile private var cameraNotFeedingReported = false
     var onCameraNotFeeding: ((cameraEverStreamed: Boolean) -> Unit)? = null
+
+    /** Told (on the GL thread) when the frame rate drops badly, and again when it recovers. */
+    var onFrameRateLow: ((Boolean) -> Unit)? = null
+    private val frameRateWatch = com.hereliesaz.graffitixr.feature.ar.FrameRateWatch()
     private var watchdog: Thread? = null
     // Written under `sessionLock` off the GL thread (attachSession, and its catch fallback) and
     // read on the GL thread without it, so it needs the visibility guarantee. It was a plain var:
@@ -2394,6 +2398,7 @@ class ArRenderer(
         if (isDestroying) return
         frameCount++
         frameStartNs = android.os.SystemClock.elapsedRealtimeNanos()
+        frameRateWatch.frame(frameStartNs)?.let { onFrameRateLow?.invoke(it) }
         // Latch the export request HERE, at the top of the frame, not at the readback site near the
         // end. ArViewModel.requestExport sets hideVisualization before exportRequested, so observing
         // the request at frame start guarantees the suppression is already in effect for everything

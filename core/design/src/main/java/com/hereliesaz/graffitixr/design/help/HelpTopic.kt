@@ -74,6 +74,7 @@ enum class HelpTopic(
     COOP_LEAVE(R.string.tip_coop_leave),
     LAYER_ALL(R.string.tip_layer_all),
     LAYER_ONE(R.string.tip_layer_one),
+    DEVICE_WARNING(R.string.tip_device_warning),
     LAYER_VISIBLE(R.string.tip_layer_visible),
     RECAPTURE(R.string.tip_recapture),
     SHUTTER(R.string.tip_shutter),

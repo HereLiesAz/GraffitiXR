@@ -1020,7 +1020,7 @@
     <string name="tip_coop_join">扫描另一部手机的码。</string>
     <string name="tip_coop_view">切换两部手机的画面。</string>
     <string name="tip_coop_leave">断开两部手机。</string>
-    <string name="tip_layer_all">显示全部图层。</string>
+    <string name="tip_layer_all">显示全部图层。按音量减键逐层切换。</string>
     <string name="tip_layer_one">只显示此图层。</string>
     <string name="tip_layer_visible">显示或隐藏此图层。</string>
     <string name="tip_recapture">用新的随手画替换旧的。</string>
@@ -1106,4 +1106,10 @@
     <string name="tip_step_colour">按颜色或色调分层。重新开始。</string>
     <string name="tip_step_keep">逐步盖住涂鸦：先涂小层。重新开始。</string>
     <string name="tip_step_paint">每层需要多少颜料。</string>
+    <string name="warn_battery_low">电量低：%1$d%%</string>
+    <string name="warn_phone_hot">手机发热，可能变慢。</string>
+    <string name="warn_slow">运行缓慢。</string>
+    <string name="tip_device_warning">电量、发热或速度提醒。</string>
+    <string name="stencil_all_layers">所有图层</string>
+    <string name="stencil_layer_position">图层 %1$d／%2$d</string>
 </resources>

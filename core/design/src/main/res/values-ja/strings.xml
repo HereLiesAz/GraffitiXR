@@ -1021,7 +1021,7 @@
     <string name="tip_coop_join">相手のコードを読み取ります。</string>
     <string name="tip_coop_view">2台のカメラ表示を切り替えます。</string>
     <string name="tip_coop_leave">端末の接続を終了します。</string>
-    <string name="tip_layer_all">すべての層を表示します。</string>
+    <string name="tip_layer_all">すべての層を表示します。音量下で切り替えます。</string>
     <string name="tip_layer_one">この層だけを表示します。</string>
     <string name="tip_layer_visible">この層を表示・非表示。</string>
     <string name="tip_recapture">古いらくがきを新しいものに置き換えます。</string>
@@ -1107,4 +1107,10 @@
     <string name="tip_step_colour">色か濃淡の層にします。最初からになります。</string>
     <string name="tip_step_keep">小さい層から塗り、落書きを少しずつ覆います。最初からになります。</string>
     <string name="tip_step_paint">各層に必要な塗料の量です。</string>
+    <string name="warn_battery_low">電池残量が少なめ：%1$d%%</string>
+    <string name="warn_phone_hot">本体が高温です。動きが遅くなることがあります。</string>
+    <string name="warn_slow">動作が遅くなっています。</string>
+    <string name="tip_device_warning">電池、熱、速度の警告です。</string>
+    <string name="stencil_all_layers">全レイヤー</string>
+    <string name="stencil_layer_position">レイヤー %1$d／%2$d</string>
 </resources>

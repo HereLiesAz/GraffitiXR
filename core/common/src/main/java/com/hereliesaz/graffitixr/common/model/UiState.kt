@@ -255,6 +255,12 @@ data class ArUiState(
     val activeRateCeilingFps: Int = 0,
     /** Battery pressure tier: 0 = normal, 1 = medium (≤30%), 2 = low (≤15%). Drives degradation. */
     val batteryTier: Int = 0,
+    /** Battery percent while it is low and not charging, otherwise null. */
+    val batteryLowPercent: Int? = null,
+    /** Android reports thermal throttling (moderate or worse). */
+    val deviceHot: Boolean = false,
+    /** The AR camera view's frame rate has dropped badly and stayed there. */
+    val frameRateLow: Boolean = false,
 
     // Teleological SLAM — fraction [0,1] of locked artwork guide features currently visible
     // on the wall.  0 until addLayerFeaturesToSLAM has been called (layers locked as guide).
