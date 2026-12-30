@@ -460,6 +460,14 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetEarthFrame(JNIE
     return JNI_TRUE;
 }
 
+// Metres from the outlined wall as last calculated from its corners; -1 when not recently calculated.
+JNIEXPORT jfloat JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetOutlineStandoffM(JNIEnv* env, jobject thiz) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return -1.0f;
+    return gSlamEngine->outlineStandoffM();
+}
+
 // Seed the earth frame record; null or short forgets it.
 JNIEXPORT void JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetEarthFrame(JNIEnv* env, jobject thiz, jfloatArray v) {
@@ -2014,10 +2022,10 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetRelocDiagnostic
     // NOT {0, ...}: zero is kRelocOk, so a no-engine fallback of 0 reports a SUCCESSFUL LOCK with
     // zero correspondences — and the reject histogram this feeds would then count "the engine was
     // not initialized" as a win. That is the same defect MobileGS.h guards against in
-    // mLastRelocReject's initializer, reintroduced here two files away. 7 is RelocReject.UNKNOWN,
+    // mLastRelocReject's initializer, reintroduced here two files away. 9 is RelocReject.UNKNOWN,
     // the Kotlin-only code that absorbs anything the native side cannot account for; the counts are
     // -1 (not sampled) rather than 0, because zero matches is a real measurement.
-    static constexpr jint kRelocUnknownOrdinal = 7;
+    static constexpr jint kRelocUnknownOrdinal = 9;
     // [12] and [13] default to the "not run" ordinals (kCorrobNotRun = 6, kGrowNotRun = 0) rather
     // than -1: they are enums, and with no engine nothing ran, which is exactly what those say.
     static constexpr jsize kDiagnosticsCount = 17;   // RELOC_DIAGNOSTICS_ARRAY_SIZE in SlamManager.kt

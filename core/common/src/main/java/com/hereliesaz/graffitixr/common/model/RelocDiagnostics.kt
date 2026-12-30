@@ -222,6 +222,8 @@ enum class RelocReject {
     FEW_INLIERS,
     /** The live descriptors can't compare with the Doodle's (a SuperPoint Doodle, SuperPoint unavailable). */
     TYPE_MISMATCH,
+    /** A pose was solved, but it cannot be a view of the outlined wall (behind it, or a sliver). */
+    WALL_INCONSISTENT,
     /** The native side reported a code this build doesn't know. */
     UNKNOWN,
 }

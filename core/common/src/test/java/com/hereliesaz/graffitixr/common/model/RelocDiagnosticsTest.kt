@@ -20,8 +20,9 @@ class RelocDiagnosticsTest {
         assertEquals(5, RelocReject.PNP_FAILED.ordinal)
         assertEquals(6, RelocReject.FEW_INLIERS.ordinal)
         assertEquals(7, RelocReject.TYPE_MISMATCH.ordinal)
+        assertEquals(8, RelocReject.WALL_INCONSISTENT.ordinal)
         // UNKNOWN is Kotlin-only: it absorbs any code a future native build reports.
-        assertEquals(8, RelocReject.UNKNOWN.ordinal)
+        assertEquals(9, RelocReject.UNKNOWN.ordinal)
     }
 
     @Test

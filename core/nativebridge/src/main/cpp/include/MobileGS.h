@@ -166,6 +166,7 @@ public:
         kRelocPnpFailed = 5,     //!< solvePnPRansac found no consistent pose
         kRelocFewInliers = 6,    //!< PnP solved but fewer than 6 inliers agreed
         kRelocTypeMismatch = 7,  //!< the live descriptors can't compare with the doodle's (e.g. a SuperPoint doodle, SuperPoint unavailable)
+        kRelocWallInconsistent = 8, //!< a pose was solved but it cannot be of the outlined wall (wallPoseVerdict)
     };
 
     /**
@@ -891,6 +892,56 @@ public:
     static constexpr double kOutlineFixMaxShiftM = 15.0;
     static constexpr double kOutlineFixPnpAgreeM = 0.5;
 
+    // ---- The outline as a constraint on the solve (the wall's extent) --------------------------------
+    // All pure. Conservative on purpose: a wrong refusal that stops a lock is worse than no constraint.
+
+    enum WallVerdict { kWallOk = 0, kWallBehind = 1, kWallSliver = 2 };
+
+    /**
+     * The outline's plane, with [front] the normal toward the side the Doodle was captured from (the
+     * capture camera is the doodle frame's origin) and [origin] the corners' centroid. False, and so no
+     * constraint at all, when the corners give no plane, when the Doodle's points do not lie on it
+     * (median over kWallPlaneAgreeM: an outline from another frame, or a stale one), or when the origin
+     * is too close to the plane to say which side is the front (kWallMinCaptureStandoffM).
+     */
+    static bool wallFrontNormal(const std::vector<cv::Point3f>& doodlePts,
+                                const std::vector<cv::Point3f>& corners,
+                                cv::Vec3d& origin, cv::Vec3d& front);
+
+    /**
+     * Whether a camera_from_doodle pose can be a view of this wall. kWallBehind: the camera is more
+     * than kWallBehindM behind it. kWallSliver: every corner is in front of the camera and the whole
+     * wall projects into less than kWallMinAreaPx2 pixels (absurdly far, or edge-on).
+     */
+    static WallVerdict wallPoseVerdict(const cv::Matx33d& R, const cv::Vec3d& t,
+                                       const std::vector<cv::Point3f>& corners,
+                                       const cv::Vec3d& origin, const cv::Vec3d& front, const double K4[4]);
+
+    static constexpr double kWallPlaneAgreeM = 0.25;
+    static constexpr double kWallMinCaptureStandoffM = 0.30;
+    static constexpr double kWallBehindM = 0.25;
+    static constexpr double kWallMinAreaPx2 = 64.0;
+    /** An IPPE solution that fits the wall may replace one that does not at up to this reprojection cost. */
+    static constexpr double kWallPenaltyErrFactor = 1.5;
+    /** After this many refusals in a row the constraint is presumed wrong and lets the pose through. */
+    static constexpr int kWallRejectYieldAfter = 8;
+
+    /**
+     * One more matching pass at the scale the wall plane and the corner fix predict: the live frame
+     * resized by [k] (output pixels per input pixel) so the marks appear the size they were captured,
+     * cropped round [centre] when the whole frame would be too large. False when [k] is within 1.25x of
+     * a scale the plain and scaled passes already cover, or is not a number.
+     */
+    static bool seededScalePass(double k, const cv::Point2f& centre, int frameW, int frameH,
+                                bool superPoint, RelocScalePass& out);
+
+    /**
+     * The camera's distance (metres) from the outlined wall's plane as last calculated from its corners,
+     * or -1 when there is no such calculation in the last kOutlineStandoffMaxAgeMs.
+     */
+    float outlineStandoffM() const;
+    static constexpr int kOutlineStandoffMaxAgeMs = 3000;
+
     static bool poseAgreesWithCorrespondences(const float* camFromFp, const double K4[4],
                                               const std::vector<cv::Point3f>& objPts,
                                               const std::vector<cv::Point2f>& imgPts,
@@ -1351,6 +1402,9 @@ private:
     std::atomic<long> mEdgeFixSeq{0};
     std::chrono::steady_clock::time_point mEdgeFbLastRun{};
     std::chrono::steady_clock::time_point mEdgesWorldFrameTime{};
+    std::atomic<int> mWallRejectStreak{0};              // poses refused by wallPoseVerdict in a row
+    std::atomic<float> mOutlineStandoffM{-1.0f};        // see outlineStandoffM()
+    std::atomic<long long> mOutlineStandoffAtMs{0};
     glm::vec3 mOutlineO{0.f}, mOutlineU{1.f, 0.f, 0.f}, mOutlineV{0.f, 1.f, 0.f}, mOutlineN{0.f, 0.f, 1.f};
     // True when [p] lies on the outline's plane (within kOutlinePlaneSlackM) but outside the shape
     // (beyond kOutlineMarginM). False with no outline. Caller holds mMutex.

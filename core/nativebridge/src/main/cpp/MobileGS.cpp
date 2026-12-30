@@ -1009,6 +1009,85 @@ bool MobileGS::refinePriorFromOutline(const cv::Mat& gray, const double K4[4],
     return true;
 }
 
+bool MobileGS::wallFrontNormal(const std::vector<cv::Point3f>& doodlePts,
+                               const std::vector<cv::Point3f>& corners,
+                               cv::Vec3d& origin, cv::Vec3d& front) {
+    if (corners.size() < 3 || doodlePts.empty()) return false;
+    cv::Vec3d c(0, 0, 0);
+    for (const cv::Point3f& p : corners) c += cv::Vec3d(p.x, p.y, p.z);
+    c *= 1.0 / (double)corners.size();
+    cv::Vec3d n(0, 0, 0);                                   // Newell's method, as setSurfaceOutline
+    for (size_t i = 0; i < corners.size(); ++i) {
+        const cv::Point3f& a = corners[i];
+        const cv::Point3f& b = corners[(i + 1) % corners.size()];
+        n[0] += (double)(a.y - b.y) * (a.z + b.z);
+        n[1] += (double)(a.z - b.z) * (a.x + b.x);
+        n[2] += (double)(a.x - b.x) * (a.y + b.y);
+    }
+    const double len = std::sqrt(n.dot(n));
+    if (!(len > 1e-6)) return false;
+    n *= 1.0 / len;
+    std::vector<double> off; off.reserve(doodlePts.size());
+    for (const cv::Point3f& p : doodlePts) off.push_back(std::fabs(n.dot(cv::Vec3d(p.x, p.y, p.z) - c)));
+    std::nth_element(off.begin(), off.begin() + off.size() / 2, off.end());
+    if (!(off[off.size() / 2] <= kWallPlaneAgreeM)) return false;
+    const double captureSide = n.dot(-c);                   // the capture camera is the origin
+    if (!(std::fabs(captureSide) >= kWallMinCaptureStandoffM)) return false;
+    origin = c;
+    front = captureSide > 0 ? n : cv::Vec3d(-n);
+    return true;
+}
+
+MobileGS::WallVerdict MobileGS::wallPoseVerdict(const cv::Matx33d& R, const cv::Vec3d& t,
+                                                const std::vector<cv::Point3f>& corners,
+                                                const cv::Vec3d& origin, const cv::Vec3d& front,
+                                                const double K4[4]) {
+    const cv::Vec3d centre = -(R.t() * t);
+    if (front.dot(centre - origin) < -kWallBehindM) return kWallBehind;
+    std::vector<cv::Point2d> px; px.reserve(corners.size());
+    for (const cv::Point3f& p : corners) {
+        const cv::Vec3d pc = R * cv::Vec3d(p.x, p.y, p.z) + t;
+        // Part of the wall beside or behind the camera: a close-up, which has no size to judge.
+        if (!(pc[2] > 0.1)) return kWallOk;
+        px.emplace_back(K4[0] * pc[0] / pc[2] + K4[2], K4[1] * pc[1] / pc[2] + K4[3]);
+    }
+    if (px.size() < 3) return kWallOk;
+    double twice = 0.0;
+    for (size_t i = 0; i < px.size(); ++i) {
+        const cv::Point2d& a = px[i];
+        const cv::Point2d& b = px[(i + 1) % px.size()];
+        twice += a.x * b.y - b.x * a.y;
+    }
+    return std::fabs(twice) * 0.5 < kWallMinAreaPx2 ? kWallSliver : kWallOk;
+}
+
+bool MobileGS::seededScalePass(double k, const cv::Point2f& centre, int frameW, int frameH,
+                               bool superPoint, RelocScalePass& out) {
+    if (!std::isfinite(k) || !(k > 0.0) || frameW <= 0 || frameH <= 0 ||
+        !std::isfinite(centre.x) || !std::isfinite(centre.y)) return false;
+    k = std::min(4.0, std::max(0.25, k));
+    const double longest = (double)std::max(frameW, frameH);
+    const double cap = (double)SuperPointDetector::kMaxInputSide;
+    const double plain = superPoint ? std::min(1.0, cap / longest) : 1.0;
+    for (const double have : {0.5 * plain, plain, 2.0 * plain})
+        if (k < have * 1.25 && k > have / 1.25) return false;
+    const double maxOut = superPoint ? cap : 2.0 * longest;
+    const double frac = std::min(1.0, maxOut / (k * longest));
+    const int cw = std::max(8, std::min(frameW, (int)std::lround(frameW * frac)));
+    const int ch = std::max(8, std::min(frameH, (int)std::lround(frameH * frac)));
+    const int x = std::max(0, std::min(frameW - cw, (int)std::lround(centre.x - cw * 0.5)));
+    const int y = std::max(0, std::min(frameH - ch, (int)std::lround(centre.y - ch * 0.5)));
+    out = {cv::Rect(x, y, cw, ch), k};
+    return true;
+}
+
+float MobileGS::outlineStandoffM() const {
+    const float m = mOutlineStandoffM.load(std::memory_order_relaxed);
+    if (!(m > 0.0f) || steadyMs() - mOutlineStandoffAtMs.load(std::memory_order_relaxed) > kOutlineStandoffMaxAgeMs)
+        return -1.0f;
+    return m;
+}
+
 void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude) {
     cv::Mat wallDescs;
     std::vector<cv::Point3f> wallKps3d;
@@ -1074,10 +1153,10 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             for (int r = 0; r < 3; ++r) { for (int k = 0; k < 3; ++k) P[k][r] = (float)Rg(r, k); P[3][r] = (float)tg[r]; }
             memcpy(mapPriorPose, glm::value_ptr(P), 16 * sizeof(float));
             sensorPrior = true;
-            for (const cv::Point2f& q : mOutline2D) {
-                const glm::vec3 w = mOutlineO + mOutlineU * q.x + mOutlineV * q.y;
-                outlineCorners.emplace_back(w.x, w.y, w.z);
-            }
+        }
+        for (const cv::Point2f& q : mOutline2D) {
+            const glm::vec3 w = mOutlineO + mOutlineU * q.x + mOutlineV * q.y;
+            outlineCorners.emplace_back(w.x, w.y, w.z);
         }
         mapConf = mMapConfidence;
         mapObs = mMapObs;
@@ -1227,6 +1306,14 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     double liveK[4];
     const bool liveKReal = relocCameraIntrinsics(liveIntrinsics, fpIntrinsics, gray.cols, gray.rows, liveK);
 
+    // The outlined wall as a constraint, only when its plane agrees with the Doodle's own points (see
+    // wallFrontNormal). Without that, or without an outline, nothing below changes.
+    cv::Vec3d wallOrigin, wallFront;
+    const bool wallKnown = wallFrontNormal(wallKps3d, outlineCorners, wallOrigin, wallFront);
+    // The scale the wall plane and a corner fix predict (seededScalePass); 0 = none.
+    double seedScale = 0.0;
+    cv::Point2f seedCentre(0.f, 0.f);
+
     // Out of a pocket the sensor prior's rotation is trustworthy but its position is only "where the
     // artist last stood". With the outline in view, the corners fix the position by calculation: each
     // is a world ray (attitude gives the rotation), and two or more rays intersect at the camera.
@@ -1236,6 +1323,29 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         if (refinePriorFromOutline(gray, liveK, outlineCorners, mapPriorPose, used, rms)) {
             mLastRelocSensorPrior.store(2, std::memory_order_relaxed);
             __android_log_print(ANDROID_LOG_INFO, "MobileGS", "outline fix: %d corners, rms %.3f m", used, rms);
+            if (wallKnown) {
+                // Depth from the known plane and the position the corners gave: how far the camera
+                // stands from the wall now, against where the Doodle was captured from.
+                const glm::mat4 P = glm::make_mat4(mapPriorPose);
+                cv::Matx33d R;
+                for (int r = 0; r < 3; ++r) for (int k = 0; k < 3; ++k) R(r, k) = P[k][r];
+                const cv::Vec3d t(P[3][0], P[3][1], P[3][2]);
+                const double standLive = wallFront.dot(-(R.t() * t) - wallOrigin);
+                const double standCapture = wallFront.dot(-wallOrigin);
+                if (standLive > 0.05 && standCapture > 0.05) {
+                    mOutlineStandoffM.store((float)standLive, std::memory_order_relaxed);
+                    mOutlineStandoffAtMs.store(steadyMs(), std::memory_order_relaxed);
+                    cv::Vec3d marks(0, 0, 0);
+                    for (const cv::Point3f& p : wallKps3d) marks += cv::Vec3d(p.x, p.y, p.z);
+                    marks *= 1.0 / (double)wallKps3d.size();
+                    const cv::Vec3d pc = R * marks + t;
+                    if (fpIntrinsics[0] > 0.0f && pc[2] > 0.1) {
+                        seedScale = (standLive / standCapture) * ((double)fpIntrinsics[0] / liveK[0]);
+                        seedCentre = cv::Point2f((float)(liveK[0] * pc[0] / pc[2] + liveK[2]),
+                                                 (float)(liveK[1] * pc[1] / pc[2] + liveK[3]));
+                    }
+                }
+            }
         }
     }
 
@@ -1389,18 +1499,27 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // pass looks at a centred window small enough that the magnified crop still fits the cap: the
     // marks are typically centred when the artist aims at them. ORB has no input cap, so its
     // passes are the plain full-frame 0.5x / 2x they always were.
-    for (const RelocScalePass& pass : relocScalePasses(gray.cols, gray.rows, spOk)) {
+    auto matchScaled = [&](const RelocScalePass& pass) {
         cv::Mat src = gray(pass.roi);
         cv::Mat scaled;
         cv::resize(src, scaled, cv::Size(), pass.scale, pass.scale,
                    pass.scale < 1.0 ? cv::INTER_AREA : cv::INTER_LINEAR);
-        if (scaled.cols < 8 || scaled.rows < 8) continue;
+        if (scaled.cols < 8 || scaled.rows < 8) return;
         // scaled pixel -> full-frame pixel: undo the resize, then the crop offset.
         double hdata[] = {1.0 / pass.scale, 0.0, (double)pass.roi.x,
                           0.0, 1.0 / pass.scale, (double)pass.roi.y,
                           0.0, 0.0, 1.0};
         cv::Mat Hback = cv::Mat(3, 3, CV_64F, hdata).clone();
         buildCorr(scaled, Hback, imgPts, objPts, corrFromBackbone);
+    };
+    for (const RelocScalePass& pass : relocScalePasses(gray.cols, gray.rows, spOk)) matchScaled(pass);
+    // And at the distance the outline's corners say the camera stands, when the passes above miss it.
+    RelocScalePass seeded{cv::Rect(), 1.0};
+    if (seededScalePass(seedScale, seedCentre, gray.cols, gray.rows, spOk, seeded)) {
+        const size_t before = imgPts.size();
+        matchScaled(seeded);
+        __android_log_print(ANDROID_LOG_INFO, "MobileGS", "outline scale seed %.2f added %zu corr",
+                            seeded.scale, imgPts.size() - before);
     }
 
     // Plane-guided rectification (perspective robustness for oblique views). The marks lie on a
@@ -1625,6 +1744,15 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                 mLastRelocReject.store(kRelocFewInliers, std::memory_order_relaxed);
             }
             if (inliers.size() >= 6) {
+                // Whether a candidate pose can be a view of the outlined wall. Always kWallOk without one.
+                auto wallVerdictOf = [&](const cv::Mat& rv, const cv::Mat& tv) {
+                    if (!wallKnown) return kWallOk;
+                    cv::Mat Rm;
+                    cv::Rodrigues(rv, Rm);
+                    return wallPoseVerdict((cv::Matx33d)Rm,
+                                           cv::Vec3d(tv.at<double>(0), tv.at<double>(1), tv.at<double>(2)),
+                                           outlineCorners, wallOrigin, wallFront, liveK);
+                };
                 // Refine on the RANSAC inliers. The marks lie on the wall plane, so resolve the
                 // planar two-fold (flip) ambiguity with IPPE and keep whichever pose reprojects
                 // best — but only adopt it if it strictly beats the RANSAC pose, so a non-coplanar
@@ -1650,13 +1778,24 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         return e;
                     };
                     double bestErr = reproj(rvec, tvec);
+                    const double ransacErr = bestErr;
+                    bool bestFitsWall = wallVerdictOf(rvec, tvec) == kWallOk;
                     try {
                         std::vector<cv::Mat> rvecs, tvecs;
                         int n = cv::solvePnPGeneric(inObj, inImg, intr, cv::Mat(), rvecs, tvecs,
                                                     false, cv::SOLVEPNP_IPPE);
                         for (int s = 0; s < n; ++s) {
                             double e = reproj(rvecs[s], tvecs[s]);
-                            if (e < bestErr) { bestErr = e; rvecs[s].copyTo(rvec); tvecs[s].copyTo(tvec); }
+                            const bool fits = wallVerdictOf(rvecs[s], tvecs[s]) == kWallOk;
+                            // A pose the wall allows replaces one it does not, at a bounded cost in error;
+                            // otherwise the smaller error wins, as without an outline.
+                            const bool take = fits
+                                ? (bestFitsWall ? e < bestErr : e <= ransacErr * kWallPenaltyErrFactor)
+                                : (!bestFitsWall && e < bestErr);
+                            if (take) {
+                                bestErr = e; bestFitsWall = fits;
+                                rvecs[s].copyTo(rvec); tvecs[s].copyTo(tvec);
+                            }
                         }
                     } catch (const cv::Exception&) { /* keep RANSAC pose */ }
                     // IMPLEMENTATION.md 4.3 — publish the MEAN, not the sum `reproj` returns.
@@ -1682,6 +1821,21 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     for(int j=0; j<3; ++j) pnpMat[j][i] = (float)R.at<double>(i,j);
                     pnpMat[3][i] = (float)tvec.at<double>(i);
                 }
+                // The wall's extent: refuse a pose that cannot be a view of it, unless it has refused so many
+                // in a row that the outline is more likely wrong than every solve.
+                bool wallRefused = false;
+                const WallVerdict verdict = wallVerdictOf(rvec, tvec);
+                if (verdict == kWallOk) {
+                    mWallRejectStreak.store(0, std::memory_order_relaxed);
+                } else {
+                    const int streak = mWallRejectStreak.fetch_add(1, std::memory_order_relaxed) + 1;
+                    wallRefused = streak <= kWallRejectYieldAfter;
+                    __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS",
+                                        "ARDIAG outline wall: pose %s (%zu/%zu inliers, streak %d): %s",
+                                        verdict == kWallBehind ? "behind the wall" : "sees the wall as a sliver",
+                                        inliers.size(), imgPts.size(), streak,
+                                        wallRefused ? "refused" : "yielding, outline presumed wrong");
+                }
                 if (mBeforeRelocPublishHook) mBeforeRelocPublishHook();
                 // The pose against the pixels of the capture photo, which no descriptor match had a hand in.
                 // It vetoes what a lock may keep, never the lock itself: after paint goes on unseen, a
@@ -1703,7 +1857,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     // in the OLD wall's frame; latching it would cold-snap the new anchor onto the old
                     // wall. Dropped here, under the lock that publishes, so no ordering of the
                     // replacement and the publish can leak it.
-                    if (solveDoodleGeneration == mDoodleGeneration) {
+                    if (solveDoodleGeneration == mDoodleGeneration && !wallRefused) {
                         memcpy(mPnpCamFromFpWorld, glm::value_ptr(pnpMat), 16 * sizeof(float));
                         memcpy(mPnpSolveView, relocView, 16 * sizeof(float));
                         // The camera this pose was solved with, published WITH it, so consumers never
@@ -1776,7 +1930,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         publishedThisPass = true;
                     }
                 }
-                if (!published) {
+                if (!published && wallRefused) {
+                    mLastRelocReject.store(kRelocWallInconsistent, std::memory_order_relaxed);
+                } else if (!published) {
                     LOGI("Relocalization: dropped a PnP solve made against a replaced doodle");
                     // Nothing was published, so the previous attempt's reject code must not stand:
                     // kRelocOk left over here would tell the corroboration gate that
@@ -2063,7 +2219,12 @@ bool MobileGS::outlineRejectsLocked(const cv::Point3f& p) const {
 
 bool MobileGS::setSurfaceOutline(const float* xyz, int n) {
     std::lock_guard<std::mutex> lock(mMutex);
-    if (n == 0) { mOutline2D.clear(); return true; }
+    if (n == 0) {
+        mOutline2D.clear();
+        mWallRejectStreak.store(0, std::memory_order_relaxed);
+        mOutlineStandoffM.store(-1.0f, std::memory_order_relaxed);
+        return true;
+    }
     if (!xyz || n < 3) return false;
     for (int i = 0; i < n * 3; ++i) if (!std::isfinite(xyz[i])) return false;
     glm::vec3 c(0.f);
