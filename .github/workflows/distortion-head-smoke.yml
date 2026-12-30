@@ -1,7 +1,9 @@
 name: Distortion-head MIT backbone smoke test
 
 on:
-  pull_request:
+  push:
+    branches:
+      - distortion/pruna-backbone
     paths:
       - "scripts/distortion_head/**"
       - "scripts/export_superpoint_rpautrat.py"
