@@ -450,3 +450,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Generate and validate the ONNX asset in GitHub Actions.
 - [ ] Measure fp32 vs Pruna latency on the target Android device.
 - [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.
+
+# Release test failure: guest-frame ratio assertion
+
+- [x] Confirm the fifth `relocLoweRatioFor` call is correct: `observeGuestFrame` matches guest camera descriptors against the shared wall map and must use the descriptor-specific ratio.
+- [x] Update the source-pinned test to assert the guest-frame callsite instead of expecting only four uses.
+- [ ] Re-run the release test gate on GitHub after merging the test correction.
