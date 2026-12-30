@@ -1,3 +1,18 @@
+# Doodle: tilted views, and close-ups safe from out-of-date saves (2026-12-30)
+
+- [x] Tilted views (`TiltedViews`): the capture photo warped as seen at ±30° and ±45° yaw and ±30° pitch, detected
+      with the Doodle's detector in `CloseUpBackgroundBuilder`, mapped back to the same wall. Copies of existing rows
+      are dropped; a different look at a known spot takes that row's exact 3D point, and MobileGS treats rows at one
+      point as one (ratio test, one correspondence, backbone count, design fit, guest match).
+  - At most 150 per view (900, about 0.9 MB of SuperPoint rows). Only with close-ups on and a wall plane; the
+    standalone SphereSLAM builder has no camera pose and makes none.
+  - The close-up crops are all square-on; the relocalizer already turns an oblique live frame square-on when it has a
+    pose or the sensors. Whether the tilted rows add locks on top of that needs a device.
+- [x] Out-of-date saves: a writer still holding the quick Doodle no longer puts it back, and an outgoing AR session
+      holding it keeps its paint, map and grown rows (`Doodle.isExtendedBy`). The repository's `lastModified` check
+      already blocked the overwrite in ordinary use; the merge behind it did not.
+- Not compiled or run here (CI's job). On a device: background time for the six views, relock from the side.
+
 # Doodle build: 5-10 min wait
 
 ## Problem
@@ -243,9 +258,10 @@ reading source; nothing here was measured on a device, and the container has no 
        off-screen arrow says "BEHIND" (frame 16); Recapture only after 20 s (`RECAPTURE_AFTER_MS`);
        no low-light diagnosis (frames 9, 14, 15 are mostly black).
    Triage 2026-12-30: dead reckoning turns the overlay while tracking is lost; low-light pill exists; the Doodle arrow is now hidden while lost, so it cannot argue with the search card. The 20 s recapture was ruled not an issue.
-2. [ ] Overlay hides the work. Opaque, hard-edged, hazed sheet (frames 1-13); real paint under it looks
+2. [x] Overlay hides the work. Opaque, hard-edged, hazed sheet (frames 1-13); real paint under it looks
        faded; full-brightness overlay before the surface is learned (frame 1).
    Triage 2026-12-30: needs a decision. Paint has drag opacity, edge curtain and the Eye button; whether to start below full opacity on lock is a design choice.
+   2026-12-30, owner: the issue was the lock/freeze naming and the extra Freeze button, not opacity; both done in #2248.
 3. [x] "% PAINTED" is not paint. `paintingProgress` is realized-descriptor coverage
        (MobileGS `tryUpdateDoodle`), read 0 -> 4 % over 25 min on a mostly painted figure.
    Triage 2026-12-30: progress is now the painted-area grid (paper excluded, `fill` pass, un-counts), see the correction below. Device gap tracked separately.
@@ -457,6 +473,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
   - [x] Privacy policy and one-day Cloud Anchor retention updates: PRs #2233 and #2234.
   - [~] After workflows PR #416 merged, rerun APK/AAB on current main. The first release test gate ran 909 tests and exposed one stale source-pinning assertion (PR #2244); the target release wrappers still use the retired gateway proxy (PR #2245), and the Pruna evaluation APK install used the nonexistent `platforms;android-37` package (PR #2243). Close #2196/#2082 only after clean builds and tests actually execute.
+   2026-12-30: the bot issues #2196 and #2082 are closed.
 - [~] Wave 2: AR paths
   - [x] SLAM-fed image tracking and AR lifecycle fixes: PRs #2219, #2220 and #2228.
   - [ ] Device validation: shared-camera lifecycle and image-database swaps.
