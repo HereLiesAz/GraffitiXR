@@ -699,7 +699,7 @@ fun SphereSlamStandaloneOverlay(
                                     }
                                 }
                             },
-                            modifier = Modifier.padding(bottom = 32.dp),
+                            modifier = Modifier.padding(bottom = maxOf(32.dp, bottomClearance + 8.dp)),
                         )
                     }
                 }
@@ -708,6 +708,7 @@ fun SphereSlamStandaloneOverlay(
             UnwarpScreen(
                 bitmap = raw,
                 points = unwarpPoints,
+                bottomClearance = bottomClearance,
                 onUpdatePoints = { unwarpPoints = it },
                 onConfirm = { points ->
                     scope.launch(Dispatchers.Default) {

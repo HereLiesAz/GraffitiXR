@@ -1584,7 +1584,7 @@ class MainActivity : AppCompatActivity() {
                             !showFirstRunPhotoExplainer &&
                             arUnavailableExplainerPending
                         ) {
-                            com.hereliesaz.graffitixr.onboarding.ArUnavailableOverlay(
+                            Box(Modifier.fillMaxSize().padding(bottom = aboveChrome)) { com.hereliesaz.graffitixr.onboarding.ArUnavailableOverlay(
                                 lines = stringArrayResource(DesignR.array.onboarding_ar_unavailable).toList(),
                                 advanceLabel = strings.common.next,
                                 dismissLabel = strings.common.done,
@@ -1592,7 +1592,7 @@ class MainActivity : AppCompatActivity() {
                                     arUnavailableExplainerDismissed = true
                                     mainViewModel.markTutorialCompletePersistent(AR_UNAVAILABLE_EXPLAINER_KEY)
                                 },
-                            )
+                            ) }
                         }
 
                         // First-run photo explainer: shown once, before the OS photo picker ever
@@ -2013,7 +2013,10 @@ class MainActivity : AppCompatActivity() {
                                         mainUiState.isCapturingDoodle || mainUiState.isWaitingForTap ||
                                         mainUiState.isConfirmingDoodle ||
                                         // Only while the code screen covers the view; the QR outlives it.
-                                        (hostQr != null && coopState is CoopSessionState.WaitingForGuest),
+                                        (hostQr != null && coopState is CoopSessionState.WaitingForGuest) ||
+                                        // The "no Doodle" card is already saying what to do.
+                                        (arUiState.isAnchorEstablished &&
+                                            !hasTrackingTarget(arUiState.wallDoodlePoints, arUiState.surfaceOutline)),
                                     arReady = arUiState.isArReady,
                                     tracking = arUiState.isScanning,
                                     searching = showDoodleSearch,
@@ -2023,7 +2026,13 @@ class MainActivity : AppCompatActivity() {
                                     guest = arUiState.coopRole == CoopRole.GUEST,
                                     reconnecting = coopState is CoopSessionState.Reconnecting,
                                 )?.let { motion ->
-                                    MotionCoach(motion, Modifier.align(Alignment.Center))
+                                    // Centred in what the HUD and the chrome leave; smaller where that is short.
+                                    BoxWithConstraints(
+                                        Modifier.fillMaxSize().padding(top = hudStackHeight, bottom = aboveChrome),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        MotionCoach(motion, figure = if (maxHeight < 320.dp) 96.dp else 180.dp)
+                                    }
                                 }
                             }
 
@@ -2140,50 +2149,53 @@ class MainActivity : AppCompatActivity() {
                             // stays debug-only, but "is relocalization working, and if not which gate
                             // is it missing" is the question an artist in the field needs answered,
                             // and it was only reachable through logcat on a debug build.
-                            if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
-                                !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
-                                RelocDiagnosticsOverlay(
-                                    diagnostics = arUiState.relocDiagnostics,
-                                    corroboration = arUiState.corroborationDiagnostics,
-                                    fusion = arUiState.fusionDiagnostics,
-                                    // `wallDoodlePoints`, NOT `evalLiveMetrics.wallCount`.
-                                    //
-                                    // evalLiveMetrics is only written while a dev eval log is
-                                    // running (`if (evalLogging)` in setTrackingState); in every
-                                    // release build it keeps its default, so this row displayed a
-                                    // hardcoded 0 forever. It read "FP PTS 0" beside "BACKBONE
-                                    // 1500 PTS · 1042 CORR · 1015 IN" on a locked device — and it
-                                    // is what made me tell the artist their target had never been
-                                    // created when the doodle was right there.
-                                    doodlePoints = arUiState.wallDoodlePoints,
-                                    paintingProgress = arUiState.paintingProgress,
-                                    featureProgress = arUiState.featureProgress,
-                                    sphereSlamStatus = arUiState.sphereSlamRuntimeStatus,
-                                    hybridKpm = arUiState.hybridKpmDiagnostics,
-                                    captureCount = diagnosticCaptures,
-                                    onShareReport = { shareDiagnosticBundle() },
-                                    fusionEnabled = evalFusionOn,
-                                    onToggleFusion = { arViewModel.evalSetFusionEnabled(it) },
-                                    selfGrowEnabled = evalSelfGrowOn,
-                                    onToggleSelfGrow = { arViewModel.evalSetSelfGrowEnabled(it) },
-                                    featureMapEnabled = evalFeatureMapOn,
-                                    onToggleFeatureMap = { arViewModel.evalSetFeatureMapEnabled(it) },
-                                    autoFocusEnabled = evalAutoFocusOn,
-                                    onToggleAutoFocus = { arViewModel.evalSetAutoFocusEnabled(it) },
-                                )
-                            }
+                            // The developer panels: one column below the top HUD, never over each other.
+                            Column(Modifier.padding(top = maxOf(HELP_TOGGLE_HEIGHT, hudStackHeight))) {
+                                if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
+                                    !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
+                                    RelocDiagnosticsOverlay(
+                                        diagnostics = arUiState.relocDiagnostics,
+                                        corroboration = arUiState.corroborationDiagnostics,
+                                        fusion = arUiState.fusionDiagnostics,
+                                        // `wallDoodlePoints`, NOT `evalLiveMetrics.wallCount`.
+                                        //
+                                        // evalLiveMetrics is only written while a dev eval log is
+                                        // running (`if (evalLogging)` in setTrackingState); in every
+                                        // release build it keeps its default, so this row displayed a
+                                        // hardcoded 0 forever. It read "FP PTS 0" beside "BACKBONE
+                                        // 1500 PTS · 1042 CORR · 1015 IN" on a locked device — and it
+                                        // is what made me tell the artist their target had never been
+                                        // created when the doodle was right there.
+                                        doodlePoints = arUiState.wallDoodlePoints,
+                                        paintingProgress = arUiState.paintingProgress,
+                                        featureProgress = arUiState.featureProgress,
+                                        sphereSlamStatus = arUiState.sphereSlamRuntimeStatus,
+                                        hybridKpm = arUiState.hybridKpmDiagnostics,
+                                        captureCount = diagnosticCaptures,
+                                        onShareReport = { shareDiagnosticBundle() },
+                                        fusionEnabled = evalFusionOn,
+                                        onToggleFusion = { arViewModel.evalSetFusionEnabled(it) },
+                                        selfGrowEnabled = evalSelfGrowOn,
+                                        onToggleSelfGrow = { arViewModel.evalSetSelfGrowEnabled(it) },
+                                        featureMapEnabled = evalFeatureMapOn,
+                                        onToggleFeatureMap = { arViewModel.evalSetFeatureMapEnabled(it) },
+                                        autoFocusEnabled = evalAutoFocusOn,
+                                        onToggleAutoFocus = { arViewModel.evalSetAutoFocusEnabled(it) },
+                                    )
+                                }
 
-                            // Dev/eval overlay: debug builds only, and off unless the user opts in
-                            // via the Diagnostic Overlay setting (hidden by default).
-                            if (EVAL_OVERLAY_ENABLED && editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
-                                EvalOverlay(
-                                    metrics = arUiState.evalLiveMetrics,
-                                    onStartRecord = { arViewModel.evalStartRecording() },
-                                    onStopRecord = { arViewModel.evalStopRecording() },
-                                    onStartLog = { arViewModel.evalStartLog() },
-                                    onStopLog = { arViewModel.evalStopLog() },
-                                    onInduceLoss = { arViewModel.evalInduceLoss() },
-                                )
+                                // Dev/eval overlay: debug builds only, and off unless the user opts in
+                                // via the Diagnostic Overlay setting (hidden by default).
+                                if (EVAL_OVERLAY_ENABLED && editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
+                                    EvalOverlay(
+                                        metrics = arUiState.evalLiveMetrics,
+                                        onStartRecord = { arViewModel.evalStartRecording() },
+                                        onStopRecord = { arViewModel.evalStopRecording() },
+                                        onStartLog = { arViewModel.evalStartLog() },
+                                        onStopLog = { arViewModel.evalStopLog() },
+                                        onInduceLoss = { arViewModel.evalInduceLoss() },
+                                    )
+                                }
                             }
 
                             if (hudVisible) OffscreenIndicators(

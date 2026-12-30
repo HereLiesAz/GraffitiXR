@@ -136,4 +136,15 @@ class AppChromeWiringSourceTest {
         assertTrue(src("$dir/MainScreen.kt").contains("statusBarsPadding().padding(top = topClearance)"))
         assertTrue(src("$dir/MainActivity.kt").contains("EditorOverlay(editorViewModel, mainUiState, strings, underHud)"))
     }
+
+    @Test
+    fun `the standalone capture and the coach keep off the stage chrome`() {
+        fun src(p: String) = listOf("", "app/", "../feature/ar/", "feature/ar/").map { java.io.File(it + p) }
+            .first { it.exists() }.readText()
+        val overlay = src("src/main/java/com/hereliesaz/graffitixr/feature/ar/SphereSlamStandaloneOverlay.kt")
+        assertTrue(overlay.contains("maxOf(32.dp, bottomClearance + 8.dp)"))
+        assertTrue(overlay.contains("bottomClearance = bottomClearance,"))
+        val activity = src("src/main/java/com/hereliesaz/graffitixr/MainActivity.kt")
+        assertTrue(activity.contains("padding(top = hudStackHeight, bottom = aboveChrome)"))
+    }
 }

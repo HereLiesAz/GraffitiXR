@@ -506,15 +506,21 @@ internal fun UnwarpScreen(
     onUpdatePoints: (List<Offset>) -> Unit,
     onConfirm: (List<Offset>) -> Unit,
     onCancel: () -> Unit,
-    strings: AppStrings
+    strings: AppStrings,
+    /** Height of the stage chrome drawn over the bottom of this screen. */
+    bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // One column: the photo takes what the card and the chrome under it leave.
+    Column(
+        modifier = Modifier.fillMaxSize().padding(top = 40.dp, bottom = maxOf(32.dp, bottomClearance + 8.dp)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 40.dp, bottom = 260.dp)
+                .fillMaxWidth()
+                .weight(1f)
                 .onSizeChanged { boxSize = it },
             contentAlignment = Alignment.TopStart
         ) {
@@ -542,9 +548,7 @@ internal fun UnwarpScreen(
             strings = strings,
             onCancel = onCancel,
             onNext = { onConfirm(points) },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
