@@ -36,6 +36,12 @@ python3 scripts/distortion_head/model.py                 # head shapes / param c
 python3 scripts/distortion_head/train.py --steps 50 --batch 8 --epochs 1 --workers 0
 ```
 
+## Colab (GPU)
+
+Open `train_colab.ipynb` in Colab, pick a GPU runtime and **Run all**. It downloads the Describable
+Textures Dataset, resumes after a disconnect and writes to `MyDrive/graffitixr_distortion/`.
+Regenerate it from the Kaggle builder with `python3 _build_colab_notebook.py`.
+
 ## Kaggle (GPU, recommended)
 
 `train_kaggle.ipynb` is a self-contained notebook (inlines the backbone/dataset/model/train/
