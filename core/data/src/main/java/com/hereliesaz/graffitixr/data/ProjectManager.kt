@@ -217,6 +217,7 @@ class ProjectManager @Inject constructor(
 
     /** Throws [java.io.IOException] when any part of the project folder could not be deleted. */
     fun deleteProject(context: Context, projectName: String) {
+        require(isSafeProjectId(projectName)) { "Unsafe project id" }
         val projectDir = File(context.filesDir, "projects/$projectName")
         synchronized(fileLock) {
             if (projectDir.exists() && !projectDir.deleteRecursively()) {
@@ -278,6 +279,7 @@ class ProjectManager @Inject constructor(
         thumbnail: Bitmap?,
         preserveExistingCaptureState: Boolean,
     ): GraffitiProject {
+        require(isSafeProjectId(projectData.id)) { "Unsafe project id" }
         // A damaged placeholder carries none of the project: writing it would replace what is left.
         if (projectData.isDamaged) throw java.io.IOException("Refusing to save damaged project ${projectData.id}")
         val root = File(context.filesDir, "projects/${projectData.id}")
@@ -498,7 +500,7 @@ class ProjectManager @Inject constructor(
                 writePngAtomically(bitmap, file, "target image")
                 uriProvider.getUriForFile(file)
             }
-            pruneDoodleImages(incoming.doodleImageUris + newUris, keep = incoming.arCoreCaptureImageUri)
+            pruneDoodleImages(incoming.doodleImageUris + newUris, root, keep = incoming.arCoreCaptureImageUri)
         } else {
             incoming.doodleImageUris
         }
@@ -576,12 +578,17 @@ class ProjectManager @Inject constructor(
      * Drops the oldest entries once [uris] exceeds [MAX_TARGET_IMAGES], deleting their backing files
      * so a pruned entry doesn't leak a PNG that nothing references any more.
      */
-    private fun pruneDoodleImages(uris: List<Uri>, keep: Uri? = null): List<Uri> {
+    private fun pruneDoodleImages(uris: List<Uri>, root: File, keep: Uri? = null): List<Uri> {
         val kept = keepNewest(uris, keep)
         if (kept.size == uris.size) return uris
+        val canonicalRoot = root.canonicalFile
         (uris - kept.toSet()).forEach { uri ->
             try {
-                uri.path?.let { File(it).delete() }
+                val file = uri.path?.let { File(it).canonicalFile }
+                if (
+                    uri.scheme == "file" && file != null && file.parentFile == canonicalRoot &&
+                    file.name.startsWith("target_") && file.extension == "png"
+                ) file.delete()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -612,6 +619,7 @@ class ProjectManager @Inject constructor(
         projectId: String,
         bitmap: Bitmap,
     ): Uri = withContext(Dispatchers.IO) {
+        require(isSafeProjectId(projectId)) { "Unsafe project id" }
         val root = File(context.filesDir, "projects/$projectId").also { if (!it.exists()) it.mkdirs() }
         val target = File(root, "sphereslam_reference_${UUID.randomUUID()}.png")
         val tmp = File.createTempFile("sphereslam_reference_", ".tmp", root)
@@ -641,6 +649,7 @@ class ProjectManager @Inject constructor(
         projectId: String,
         uri: Uri?,
     ) = withContext(Dispatchers.IO) {
+        if (!isSafeProjectId(projectId)) return@withContext
         val path = uri?.path ?: return@withContext
         val root = File(context.filesDir, "projects/$projectId").canonicalFile
         val file = File(path).canonicalFile
@@ -698,6 +707,7 @@ class ProjectManager @Inject constructor(
         luma: ByteArray,
     ): Uri = withContext(Dispatchers.IO) {
         require(luma.isNotEmpty())
+        require(isSafeProjectId(projectId)) { "Unsafe project id" }
         val root = File(context.filesDir, "projects/$projectId").also { if (!it.exists()) it.mkdirs() }
         val target = File(root, "${HYBRID_KPM_PAGE_PREFIX}${UUID.randomUUID()}$HYBRID_KPM_PAGE_SUFFIX")
         val tmp = File.createTempFile(HYBRID_KPM_PAGE_PREFIX, ".tmp", root)
@@ -746,6 +756,7 @@ class ProjectManager @Inject constructor(
         projectId: String,
         uri: Uri?,
     ) = withContext(Dispatchers.IO) {
+        if (!isSafeProjectId(projectId)) return@withContext
         val path = uri?.path ?: return@withContext
         val root = File(context.filesDir, "projects/$projectId").canonicalFile
         val file = File(path).canonicalFile
@@ -761,6 +772,7 @@ class ProjectManager @Inject constructor(
         bitmap: Bitmap,
     ): Uri = withContext(Dispatchers.IO) {
         require(pageNo > 0)
+        require(isSafeProjectId(projectId)) { "Unsafe project id" }
         val root = File(context.filesDir, "projects/$projectId").also { if (!it.exists()) it.mkdirs() }
         val target = File(root, "sphereslam_page_${pageNo}_${UUID.randomUUID()}.png")
         val tmp = File.createTempFile("sphereslam_page_${pageNo}_", ".tmp", root)
@@ -784,6 +796,7 @@ class ProjectManager @Inject constructor(
         projectId: String,
         uri: Uri?,
     ) = withContext(Dispatchers.IO) {
+        if (!isSafeProjectId(projectId)) return@withContext
         val path = uri?.path ?: return@withContext
         val root = File(context.filesDir, "projects/$projectId").canonicalFile
         val file = File(path).canonicalFile
@@ -806,6 +819,7 @@ class ProjectManager @Inject constructor(
         bitmap: Bitmap,
         keep: Uri? = null,
     ): List<Uri> = withContext(Dispatchers.IO) {
+        require(isSafeProjectId(projectId)) { "Unsafe project id" }
         val root = File(context.filesDir, "projects/$projectId").also { if (!it.exists()) it.mkdirs() }
         // Unique filename, not size-indexed — see the comment in saveProject's target-image block for
         // why an index derived from (possibly already-pruned) list size would collide.
@@ -822,10 +836,17 @@ class ProjectManager @Inject constructor(
      * [appendDoodleImage] pruned), or a new one whose commit lost the race. Best-effort.
      */
     suspend fun deleteDoodleImages(uris: Collection<Uri>) = withContext(Dispatchers.IO) {
+        val projectsRoot = File(context.filesDir, "projects").canonicalFile
         synchronized(fileLock) {
             uris.forEach { uri ->
                 try {
-                    uri.path?.let { File(it).delete() }
+                    val file = uri.path?.let { File(it).canonicalFile }
+                    val projectDir = file?.parentFile
+                    if (
+                        uri.scheme == "file" && file != null && projectDir != null &&
+                        projectDir.parentFile == projectsRoot && projectDir.isDirectory &&
+                        file.name.startsWith("target_") && file.extension == "png"
+                    ) file.delete()
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -1042,6 +1063,7 @@ class ProjectManager @Inject constructor(
      * project [importProjectFromUri] would refuse: a missing required file, or over the import limits.
      */
     fun exportProjectToUri(context: Context, projectId: String, uri: Uri): Boolean {
+        if (!isSafeProjectId(projectId)) return false
         val sourceFolder = File(context.filesDir, "projects/$projectId")
         if (!sourceFolder.exists()) return false
 
@@ -1074,6 +1096,7 @@ class ProjectManager @Inject constructor(
      * out. Not an importable .gxr. The manifest goes in only if it parses, with location removed.
      */
     fun exportDamagedProjectToUri(context: Context, projectId: String, uri: Uri): Boolean {
+        if (!isSafeProjectId(projectId)) return false
         val folder = File(context.filesDir, "projects/$projectId")
         if (!isSafeProjectId(projectId) || !folder.isDirectory) return false
         return try {
@@ -1440,13 +1463,6 @@ class ProjectManager @Inject constructor(
         return if (canonical.startsWith(destDir.canonicalPath + File.separator)) candidate else null
     }
 
-    /**
-     * Project ids become a path segment under filesDir/projects; ids parsed out of imported or
-     * peer-received archives must not be able to traverse out of it.
-     */
-    private fun isSafeProjectId(id: String): Boolean =
-        id.isNotEmpty() && id.length <= 128 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }
-
     private fun ComposeBlendMode.toModelBlendMode(): ModelBlendMode = when (this) {
         ComposeBlendMode.Multiply   -> ModelBlendMode.Multiply
         ComposeBlendMode.Screen     -> ModelBlendMode.Screen
@@ -1496,6 +1512,7 @@ class ProjectManager @Inject constructor(
      */
     suspend fun serializeCurrentProject(): ByteArray = withContext(Dispatchers.IO) {
         val project = projectRepositoryProvider.get().currentProject.value ?: return@withContext ByteArray(0)
+        if (!isSafeProjectId(project.id)) return@withContext ByteArray(0)
         val sourceFolder = File(appContext.filesDir, "projects/${project.id}")
         if (!sourceFolder.exists()) return@withContext ByteArray(0)
 
@@ -1782,3 +1799,7 @@ class ProjectManager @Inject constructor(
         }
     }
 }
+
+/** Project IDs are a single bounded path segment under filesDir/projects. */
+internal fun isSafeProjectId(id: String): Boolean =
+    id.isNotEmpty() && id.length <= 128 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }

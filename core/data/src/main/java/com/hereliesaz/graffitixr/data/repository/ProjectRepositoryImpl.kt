@@ -3,6 +3,7 @@ package com.hereliesaz.graffitixr.data.repository
 import android.content.Context
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.data.ProjectManager
+import com.hereliesaz.graffitixr.data.isSafeProjectId
 import com.hereliesaz.graffitixr.domain.repository.ProjectRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -181,18 +182,21 @@ class ProjectRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun saveArtifact(projectId: String, filename: String, data: ByteArray): String = withContext(Dispatchers.IO) {
-        // filename becomes a path segment under the project root; reject anything that could escape
-        // it (a path separator or a ".." component), mirroring ProjectManager's isSafeProjectId /
-        // resolveInside hardening for the same class of input. Only literal/UUID filenames are used
-        // by any caller today, so this is not currently exploitable, but it's cheap to close off.
-        require(filename.isNotEmpty() && filename != "." && filename != ".." &&
-            '/' !in filename && '\\' !in filename) {
-            "Unsafe artifact filename: $filename"
-        }
-        val root = File(context.filesDir, "projects/$projectId")
-        if (!root.exists()) root.mkdirs()
-        val file = File(root, filename)
+    override suspend fun saveArtifact(projectId: String, filename: String, data: ByteArray): String = saveMutex.withLock {
+        withContext(Dispatchers.IO) {
+            require(isSafeProjectId(projectId)) { "Unsafe project id" }
+            require(filename.isNotEmpty() && filename != "." && filename != ".." &&
+                '/' !in filename && '\\' !in filename) {
+                "Unsafe artifact filename: $filename"
+            }
+            // Do not recreate a project that was deleted while an editor job was finishing.
+            val projectsRoot = File(context.filesDir, "projects").canonicalFile
+            val root = File(projectsRoot, projectId).canonicalFile
+            check(root.parentFile == projectsRoot && root.isDirectory && File(root, "project.json").isFile) {
+                "Project $projectId no longer exists"
+            }
+            val file = File(root, filename).canonicalFile
+            check(file.parentFile == root) { "Unsafe artifact filename: $filename" }
         // Atomic write: a half-written map.bin / doodle can crash native loaders.
         val tmp = File.createTempFile("${file.name}.", ".tmp", root)
         try {
@@ -207,7 +211,8 @@ class ProjectRepositoryImpl @Inject constructor(
         } finally {
             tmp.delete()
         }
-        file.absolutePath
+            file.absolutePath
+        }
     }
 
     override suspend fun updateDoodleData(projectId: String, path: String) {
