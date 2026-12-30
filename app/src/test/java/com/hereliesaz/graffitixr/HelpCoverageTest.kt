@@ -33,7 +33,7 @@ class HelpCoverageTest {
             .readText()
         val keys = Regex("""\(R\.string\.(\w+)""").findAll(topics).map { it.groupValues[1] }.toList() +
             listOf("tip_button", "hint_recapture", "hint_practice", "hint_unread") +
-            listOf("hint_place", "hint_paint", "hint_cover_doodles")
+            listOf("hint_place", "hint_paint", "hint_cover_doodles", "hint_steps", "steps_warning")
         assertTrue("HelpTopic has changed shape", keys.size > 80)
         for (dir in locales) {
             val have = strings(dir)

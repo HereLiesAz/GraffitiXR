@@ -5,6 +5,7 @@ import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.systemGestureExclusion
 import com.hereliesaz.graffitixr.common.model.shown
+import com.hereliesaz.graffitixr.common.model.stepLayer
 import com.hereliesaz.graffitixr.design.components.checkerboard
 import androidx.compose.ui.graphics.drawscope.clipRect
 import android.graphics.Canvas
@@ -334,6 +335,8 @@ fun MainScreen(
                             standaloneDesign,
                             uiState.soloSheetBitmap,
                             uiState.selectedStencilSheet,
+                            uiState.stepLayer,
+                            isExporting,
                             standaloneAdj?.brightness,
                             standaloneAdj?.contrast,
                             standaloneAdj?.saturation,
@@ -345,7 +348,7 @@ fun MainScreen(
                                 null
                             } else {
                                 withContext(Dispatchers.Default) {
-                                    compositeDesignForAr(uiState.shown(standaloneDesign), standaloneAdj)
+                                    compositeDesignForAr(uiState.shown(standaloneDesign, steps = !isExporting), standaloneAdj)
                                         .withDesignGrid(showGrid)
                                 }
                             }
@@ -663,7 +666,7 @@ fun MainScreen(
                         }
                         LaunchedEffect(
                             visibleDesign, arUiState.isAnchorEstablished, arToneKey,
-                            uiState.soloSheetBitmap, uiState.selectedStencilSheet, showGrid,
+                            uiState.soloSheetBitmap, uiState.selectedStencilSheet, showGrid, uiState.stepLayer, isExporting,
                         ) {
                             if (!arUiState.isAnchorEstablished || visibleDesign == null) {
                                 rendererRef.value?.updateOverlayBitmap(null)
@@ -671,7 +674,7 @@ fun MainScreen(
                             }
     
                             val composite = withContext(Dispatchers.Default) {
-                                compositeDesignForAr(uiState.shown(visibleDesign), arOverlayAdj).withDesignGrid(showGrid)
+                                compositeDesignForAr(uiState.shown(visibleDesign, steps = !isExporting), arOverlayAdj).withDesignGrid(showGrid)
                             }
                             rendererRef.value?.updateOverlayBitmap(composite)
                         }
@@ -1019,7 +1022,7 @@ fun MainScreen(
                             androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     }
             ) {
-                uiState.design?.takeIf { it.isVisible }?.let { uiState.shown(it) }?.let { layer ->
+                uiState.design?.takeIf { it.isVisible }?.let { uiState.shown(it, steps = !isExporting) }?.let { layer ->
                     androidx.compose.runtime.key(layer.id) {
                         layer.bitmap?.let { displayBmp ->
                             val imageBitmap = remember(displayBmp) { displayBmp.asImageBitmap() }

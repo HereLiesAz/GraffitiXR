@@ -141,6 +141,9 @@ internal fun StageChrome(
     onUnlockHint: () -> Unit = {},
     /** Offered in Paint: the one tap that locks the touchscreen for painting. */
     onFreeze: (() -> Unit)? = null,
+    /** Offered where painting happens: turns Steps on and off. */
+    onSteps: (() -> Unit)? = null,
+    stepsOn: Boolean = false,
     /** Offered in Place when the design has moved since it was last locked. */
     onRestoreLock: (() -> Unit)? = null,
     /** The design's width on the wall, offered in Place when it is known; a tap types a new one. */
@@ -279,7 +282,7 @@ internal fun StageChrome(
                 // History and the stage's own actions: each shows only while it has something to do
                 // (what cannot be used is hidden).
                 val historyShown = hasPicture && (undoCount > 0 || redoCount > 0 || resetActive)
-                if (historyShown || onFreeze != null || onRestoreLock != null || widthLabel != null) {
+                if (historyShown || onFreeze != null || onSteps != null || onRestoreLock != null || widthLabel != null) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -295,6 +298,7 @@ internal fun StageChrome(
                         if (historyShown && resetActive) Pill(stringResource(DesignR.string.adj_reset), true, HelpTopic.RESET, onReset)
                         if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, HelpTopic.LAST_LOCK, onRestoreLock)
                         if (widthLabel != null) Pill(widthLabel, false, HelpTopic.WIDTH, onWidth)
+                        if (onSteps != null) Pill(stringResource(DesignR.string.steps_button), stepsOn, HelpTopic.STEPS, onSteps)
                         if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, HelpTopic.FREEZE, onFreeze)
                         if (historyShown && redoCount > 0) {
                             com.hereliesaz.graffitixr.design.components.GxrIconButton(
@@ -743,6 +747,10 @@ internal fun StageChromeHost(
                 (stage == Stage.PLACE && editorUiState.modeAdjustments[ar]?.isPlaced() == true)
             ),
         onFreeze = onFreeze.takeIf { stage == Stage.PAINT },
+        onSteps = ({
+            if (editorUiState.stepPlan?.on == true) editorViewModel.closeSteps() else editorViewModel.openSteps()
+        }).takeIf { com.hereliesaz.graffitixr.common.model.stepsApply(mode, hasPicture, locked) },
+        stepsOn = editorUiState.stepPlan?.on == true,
         onRestoreLock = editorUiState.lastLockedPlacement
             ?.takeIf { stage == Stage.PLACE && editorUiState.modeAdjustments[ar]?.samePlacement(it) == false }
             ?.let { { editorViewModel.restoreLockedPlacement() } },

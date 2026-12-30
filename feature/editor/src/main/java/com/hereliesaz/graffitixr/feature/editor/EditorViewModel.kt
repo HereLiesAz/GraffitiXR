@@ -32,6 +32,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -47,6 +50,7 @@ import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import androidx.core.net.toUri
+import kotlin.math.roundToInt
 
 internal fun ModeAdjustment.withoutSpatialPlacement(): ModeAdjustment = copy(
     offsetX = 0f,
@@ -195,6 +199,11 @@ class EditorViewModel @Inject constructor(
     // Render caches. Declared above the init block, whose project collector clears them.
     private val effectMutex = Mutex()
     private val sheetCache = SheetCache(Runtime.getRuntime().maxMemory() / 4)
+    /** Steps: the picture's width on the wall, rounded, so specks are sized for what can be painted. */
+    private val stepWallWidth = MutableStateFlow<Float?>(null)
+    private val stepRenderer = StepRenderer { sheet, maxDimension ->
+        sheetCache[sheet.uri] ?: ImageUtils.loadBitmapAsync(context, sheet.uri.toUri(), maxDimension = maxDimension)
+    }
 
     // Subject isolation of one source bitmap, kept so toggling Isolate or cycling the Stencil view does
     // not repeat the slow segmentation for the same image. Only a success is kept: a failure is tried
@@ -239,6 +248,9 @@ class EditorViewModel @Inject constructor(
                     android.util.Log.e("EditorViewModel", "co-op send failed", e)
                 }
             }
+        }
+        viewModelScope.launch(dispatchers.main) {
+            combine(_uiState, stepWallWidth, ::stepKey).distinctUntilChanged().collectLatest { buildStep(it) }
         }
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
@@ -396,7 +408,7 @@ class EditorViewModel @Inject constructor(
             if (current != null && current.uri == design.uri) design.copy(bitmap = current.bitmap) else design
         }
 
-        dispatch(EditorIntent.LoadedProject(project.id, loaded))
+        dispatch(EditorIntent.LoadedProject(project.id, loaded, project.stepPlan))
 
         standaloneArPlacementGeneration = project.sphereSlamPlacementAnchorGeneration
         val loadedModeAdjustments = project.modeAdjustments.mapNotNull { (key, value) ->
@@ -1138,6 +1150,7 @@ class EditorViewModel @Inject constructor(
                                     name = name ?: "New Project",
                                     design = updatedDesign,
                                     modeAdjustments = modeAdjustments,
+                                    stepPlan = snapshot.stepPlan,
                                 )
                             )
                         } else {
@@ -1168,6 +1181,7 @@ class EditorViewModel @Inject constructor(
                                     name = name ?: current.name,
                                     design = updatedDesign,
                                     modeAdjustments = persistedModeAdjustments,
+                                    stepPlan = snapshot.stepPlan ?: current.stepPlan,
                                     sphereSlamModeAdjustment =
                                         if (standaloneActive) {
                                             standaloneAdjustment
@@ -1817,6 +1831,124 @@ class EditorViewModel @Inject constructor(
     }
 
     /** A sheet's brush for compositing: its own opacity, brightness, contrast, saturation, colour balance and invert. */
+    // --- Steps (tasks/step-mode.md) ---------------------------------------------------------------
+
+    /** Everything the step highlight is drawn from; null while Steps is not on screen. */
+    private data class StepKey(val bitmap: Bitmap, val design: Layer, val plan: StepPlan, val wallWidthMeters: Float?)
+
+    private fun stepKey(state: EditorUiState, wallWidthMeters: Float?): StepKey? {
+        if (!state.stepsShowing) return null
+        val design = state.design ?: return null
+        val bitmap = design.bitmap ?: return null
+        // Moving, scaling or fading the picture does not change its coats.
+        val coats = design.copy(
+            offset = Offset.Zero, scale = 1f, rotationX = 0f, rotationY = 0f, rotationZ = 0f, opacity = 1f,
+            isImageLocked = false,
+        )
+        return StepKey(bitmap, coats, state.stepPlan ?: return null, wallWidthMeters)
+    }
+
+    private suspend fun buildStep(key: StepKey?) {
+        if (key == null) {
+            stepRenderer.clear()
+            _uiState.update {
+                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepSourceBitmap = null)
+            }
+            return
+        }
+        val plan = key.plan.forPicture(stepPictureKey(key.design), stepSource(key.design))
+        if (plan != key.plan) {
+            // Another picture: nothing cut from the old one stays up, and progress starts again.
+            _uiState.update {
+                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepWarningSeen = false)
+            }
+            saveProject()
+            return
+        }
+        val render = withContext(dispatchers.default) {
+            try {
+                stepRenderer.render(key.design, plan, key.wallWidthMeters)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("EditorViewModel", "Couldn't cut the step", e)
+                null
+            } catch (e: OutOfMemoryError) {
+                android.util.Log.e("EditorViewModel", "Not enough memory to cut the step", e)
+                null
+            }
+        }
+        if (render == null) {
+            com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(DesignR.string.steps_failed),
+                long = true, error = true,
+            )
+        }
+        val coats = render?.swatches?.size ?: 0
+        // A picture can hold fewer tones than asked for, leaving the saved step past the end.
+        if (render != null && plan.current > coats) {
+            _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats)) }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                stepSwatches = render?.swatches.orEmpty(),
+                stepBitmap = render?.layer,
+                stepSourceBitmap = key.bitmap,
+            )
+        }
+    }
+
+    private fun stepSource(design: Layer): StepSource =
+        if (design.stencilSheets.any { it.visible }) StepSource.SHEETS else StepSource.TONES
+
+    /** Turns Steps on, resuming this picture's progress. */
+    fun openSteps() {
+        val design = _uiState.value.design ?: return
+        // The highlight replaces the picture, so no single sheet is being viewed or edited.
+        if (_uiState.value.selectedStencilSheet != null) onSelectStencilSheet(null)
+        _uiState.update {
+            val plan = (it.stepPlan ?: StepPlan()).forPicture(stepPictureKey(design), stepSource(design))
+            it.copy(stepPlan = plan.copy(on = true), stepWarningSeen = false)
+        }
+        saveProject()
+    }
+
+    /** Turns Steps off; the progress stays in the project. */
+    fun closeSteps() = changeSteps { it.copy(on = false) }
+
+    fun onStepDone() = changeSteps { it.markDone(_uiState.value.stepSwatches.size) }
+
+    fun onStepBack() = changeSteps { it.back() }
+
+    fun onStepSelected(step: Int) {
+        val coats = _uiState.value.stepSwatches.size
+        if (coats > 0) changeSteps { it.goTo(step, coats) }
+    }
+
+    fun onStepTones(count: Int) = changeSteps { it.withTones(count) }
+
+    fun onStepCoverUnder(coverUnder: Boolean) {
+        // Turning it back on before anything is painted is a new base coat: warn again.
+        if (coverUnder) _uiState.update { it.copy(stepWarningSeen = false) }
+        changeSteps { it.copy(coverUnder = coverUnder) }
+    }
+
+    fun onStepWarningSeen() = _uiState.update { it.copy(stepWarningSeen = true) }
+
+    fun setStepWallWidth(meters: Float?) {
+        // Quarter metres: the AR fit drifts by millimetres, and each change cuts the tones again.
+        stepWallWidth.value = meters?.takeIf { it > 0f }?.let { (it * 4f).roundToInt().coerceAtLeast(1) / 4f }
+    }
+
+    private fun changeSteps(change: (StepPlan) -> StepPlan) {
+        val plan = _uiState.value.stepPlan ?: return
+        val next = change(plan)
+        if (next == plan) return
+        _uiState.update { it.copy(stepPlan = next) }
+        saveProject()
+    }
+
     private fun sheetPaint(sheet: StencilSheetSource): Paint {
         // The same matrix the whole design is toned with, so both apply the adjustments in one order.
         val matrix = android.graphics.ColorMatrix(

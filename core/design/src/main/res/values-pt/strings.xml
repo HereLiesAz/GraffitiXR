@@ -1057,4 +1057,24 @@
     <string name="tip_set_value">Arraste para ajustar.</string>
     <string name="tip_type">Digite aqui.</string>
     <string name="tip_confirm_save">Salva.</string>
+    <string name="steps_button">Passos</string>
+    <string name="steps_count">Passo %1$d de %2$d</string>
+    <string name="steps_tones">Tons: %1$d</string>
+    <string name="steps_fewer">Menos tons</string>
+    <string name="steps_more">Mais tons</string>
+    <string name="steps_cover">Cobrir por baixo</string>
+    <string name="steps_back">Voltar</string>
+    <string name="steps_warning">O passo 1 cobre quase tudo. Não cubra os rabiscos de uma vez, e faça isso diante da câmera.</string>
+    <string name="steps_start">Começar</string>
+    <string name="steps_failed">Não foi possível criar passos desta imagem.</string>
+    <string name="hint_steps">Pinte o verde e toque em Concluído.</string>
+    <string name="tip_steps">Pinta a imagem uma camada de cada vez.</string>
+    <string name="tip_step_pick">Mostra este passo.</string>
+    <string name="tip_step_whole">Mostra a imagem inteira.</string>
+    <string name="tip_step_done">Marca o passo e mostra o seguinte.</string>
+    <string name="tip_step_back">Mostra o passo anterior.</string>
+    <string name="tip_step_fewer">Um tom a menos. Recomeça.</string>
+    <string name="tip_step_more">Um tom a mais. Recomeça.</string>
+    <string name="tip_step_cover">Também preenche o que as camadas seguintes vão cobrir.</string>
+    <string name="tip_step_start">Mostra o passo 1.</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import com.hereliesaz.graffitixr.common.model.EditorMode
 import com.hereliesaz.graffitixr.common.model.Layer
+import com.hereliesaz.graffitixr.common.model.StepPlan
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.LayerProps
 
@@ -91,6 +92,6 @@ internal sealed interface EditorIntent {
     data object BeginGesture : EditorIntent
     /** Replaces the design outright (undo restore, reload). Null clears it. */
     data class RestoreDesign(val design: Layer?) : EditorIntent
-    data class LoadedProject(val projectId: String, val design: Layer?) : EditorIntent
+    data class LoadedProject(val projectId: String, val design: Layer?, val stepPlan: StepPlan? = null) : EditorIntent
     data object ClearProject : EditorIntent
 }
