@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.hereliesaz.graffitixr.nativebridge"
     compileSdk = 37
+    compileSdkMinor = 0
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
