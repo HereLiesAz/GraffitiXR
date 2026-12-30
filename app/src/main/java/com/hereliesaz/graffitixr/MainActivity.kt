@@ -2732,12 +2732,19 @@ class MainActivity : AppCompatActivity() {
                         arUiState, mainUiState.hasArCoreDoodle, mainUiState.hasSphereSlamTarget,
                     )
                     var chromePrompt by remember { mutableStateOf(false) }
+                    val linkScreenUp = hostQr != null && coopState is CoopSessionState.WaitingForGuest
+                    val glassesSetup by arViewModel.glassesSessionState.collectAsState()
+                    val glassesScreenUp =
+                        glassesSetup is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.PairingPrompt ||
+                            glassesSetup is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.CalibrationPrompt
                     if (!showLibrary && !showSettings && firstRunStage == FirstRunStage.NONE &&
                         // A confirmation sheet is a full-screen layer of its own: the chrome would draw over its
                         // buttons (the first-run photo sheet showed no way to choose a photo).
                         !showFirstRunPhotoExplainer && editorUiState.pendingReplaceUri == null &&
                         !(showStencilLayers && editorUiState.design?.isStencil == true) &&
                         !askWallPhotoAsCleanWall && !showSaveDialog && !dashboardUiState.showNewProjectDialog &&
+                        // Link's code and the glasses' setup screens are full-screen too.
+                        !linkScreenUp && !glassesScreenUp &&
                         pendingCrashReport == null) StageChromeHost(
                         editorViewModel = editorViewModel,
                         editorUiState = editorUiState,

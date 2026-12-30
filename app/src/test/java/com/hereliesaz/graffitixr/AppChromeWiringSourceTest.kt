@@ -101,4 +101,11 @@ class AppChromeWiringSourceTest {
             .first { it.exists() }.readText()
         assertTrue(activity.contains("HudMessageHost(bottomClearance = chromeHeight)"))
     }
+
+    @Test
+    fun `the stage chrome is not drawn over the full-screen Link and glasses screens`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("!linkScreenUp && !glassesScreenUp &&"))
+    }
 }
