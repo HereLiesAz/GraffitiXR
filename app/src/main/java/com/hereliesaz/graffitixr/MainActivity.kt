@@ -258,6 +258,8 @@ private enum class FirstRunStage { NONE, DRAW, DETECT }
 private const val AR_UNAVAILABLE_EXPLAINER_KEY = "ar_unavailable_explainer"
 /** Width the top-right "?" toggle takes; top-row HUD items end before it. */
 private val HELP_TOGGLE_CLEARANCE = 48.dp
+/** The "?" and its margin: a full-width item at the top starts below it. */
+private val HELP_TOGGLE_HEIGHT = 56.dp
 
 private const val DOODLE_EXPLAINER_KEY = "doodle_explainer"
 
@@ -1539,6 +1541,8 @@ class MainActivity : AppCompatActivity() {
                         // the top starts below it.
                         val layerSheets = editorUiState.design?.stencilSheets.orEmpty()
                         var layerBarHeightPx by remember { mutableStateOf(0) }
+                        // The top HUD stack's measured height (layer bar included): what else sits at the top starts below it.
+                        var hudStackHeightPx by remember { mutableStateOf(0) }
                         val topBarAllowed = !showLibrary && !showSettings &&
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
                         // Learning owns the top row while it shows: the sheets are its coats.
@@ -1554,7 +1558,8 @@ class MainActivity : AppCompatActivity() {
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
                             !mainUiState.isConfirmingDoodle
                         ) {
-                            Box(Modifier.fillMaxSize().padding(top = layerBarHeight)) {
+                            val underHud = maxOf(HELP_TOGGLE_HEIGHT, with(LocalDensity.current) { hudStackHeightPx.toDp() })
+                            Box(Modifier.fillMaxSize().padding(top = maxOf(layerBarHeight, underHud))) {
                                 com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUi(standaloneUiHost)
                             }
                         }
@@ -1802,22 +1807,6 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
 
-                            // MainScreen's own camera-preview gate (hasCameraPermission &&
-                            // isCameraActive && mode != TRACE) needs the camera in Overlay too, not
-                            // just AR — Overlay with permission denied was a blank screen with no
-                            // explanation and no route to Settings, since this banner was AR-only.
-                            if ((editorUiState.editorMode == EditorMode.AR || editorUiState.editorMode == EditorMode.OVERLAY)
-                                && permissionRequestedAtLeastOnce
-                                && !arUiState.hasCameraPermission
-                                && !showLibrary && !showSettings
-                            ) {
-                                CameraPermissionDeniedBanner(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 16.dp + layerBarHeight, start = HELP_TOGGLE_CLEARANCE, end = HELP_TOGGLE_CLEARANCE)
-                                )
-                            }
-
                             // Confirming a target unmounts DoodleCreationUi right away, and the
                             // doodle build (awaitAnchorTransform, the ORB/SuperPoint pass, the
                             // close-ups) carries on in the background. There is deliberately NO spinner
@@ -1903,7 +1892,6 @@ class MainActivity : AppCompatActivity() {
 
                             // The stack's own height, so the outline's readout chip (a full-screen overlay
                             // with its own crosshair canvas) can start below it.
-                            var hudStackHeightPx by remember { mutableStateOf(0) }
                             val hudStackHeight = with(LocalDensity.current) { hudStackHeightPx.toDp() }
                             Column(
                                 modifier = Modifier
@@ -1915,6 +1903,19 @@ class MainActivity : AppCompatActivity() {
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 if (hudVisible) TimelapseIndicator(timelapse)
+
+                                // Without the camera AR and Overlay are a blank screen: say why, and offer Settings.
+                                if ((editorUiState.editorMode == EditorMode.AR || editorUiState.editorMode == EditorMode.OVERLAY) &&
+                                    permissionRequestedAtLeastOnce && !arUiState.hasCameraPermission && hudVisible
+                                ) {
+                                    CameraPermissionDeniedBanner(modifier = Modifier.padding(horizontal = 32.dp))
+                                }
+
+                                SyncingBadge(
+                                    isSyncing = coopState is CoopSessionState.Connected
+                                            || coopState is CoopSessionState.Reconnecting,
+                                    strings = strings
+                                )
 
                                 // 1. Distance (start) and relocalization badge (end), one row.
                                 if (showDistance || showRelocBadge) {
@@ -1945,6 +1946,7 @@ class MainActivity : AppCompatActivity() {
                                     if (hudVisible) {
                                         Column(
                                             modifier = Modifier
+                                                .padding(horizontal = 40.dp)
                                                 .widthIn(max = 420.dp)
                                                 .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
                                                 .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -1966,6 +1968,7 @@ class MainActivity : AppCompatActivity() {
                                 if (inAr && hudVisible && lowLight) {
                                     Row(
                                         modifier = Modifier
+                                            .padding(horizontal = 40.dp)
                                             .widthIn(max = 420.dp)
                                             .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
                                             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -2179,15 +2182,6 @@ class MainActivity : AppCompatActivity() {
                                     onInduceLoss = { arViewModel.evalInduceLoss() },
                                 )
                             }
-
-                            SyncingBadge(
-                                isSyncing = coopState is CoopSessionState.Connected
-                                        || coopState is CoopSessionState.Reconnecting,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .padding(bottom = 120.dp),
-                                strings = strings
-                            )
 
                             if (hudVisible) OffscreenIndicators(
                                 uiState = editorUiState,

@@ -108,4 +108,15 @@ class AppChromeWiringSourceTest {
             .first { it.exists() }.readText()
         assertTrue(activity.contains("!linkScreenUp && !glassesScreenUp &&"))
     }
+
+    @Test
+    fun `the tracking status, camera banner and Link badge go under the top HUD stack, not over it`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("padding(top = maxOf(layerBarHeight, underHud))"))
+        val stack = activity.substringAfter("if (hudVisible) TimelapseIndicator(timelapse)").substringBefore("// 5. Diagnostic stats panel")
+        assertTrue(stack.contains("CameraPermissionDeniedBanner("))
+        assertTrue(stack.contains("SyncingBadge("))
+        assertFalse(activity.contains(".padding(bottom = 120.dp)"))
+    }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -237,7 +238,8 @@ fun MainScreen(
                                 text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.status_preparing_tracking),
                                 color = Color.White,
                                 modifier = Modifier
-                                    .padding(top = 32.dp)
+                                    .statusBarsPadding()
+                                    .padding(top = 56.dp, start = 16.dp, end = 16.dp)
                                     .background(
                                         Color.Black.copy(alpha = 0.55f),
                                         androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
