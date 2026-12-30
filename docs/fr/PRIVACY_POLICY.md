@@ -84,7 +84,7 @@ Si vous activez **Diagnostics et captures automatiques**, l'application enregist
 ## Mises à jour et téléchargements
 
 *   **Recherche de mise à jour :** à chaque démarrage, l'application cherche une version plus récente. Aucun réglage ne le désactive. Une installation Google Play interroge Google Play ; les autres interrogent GitHub. Rien sur vos projets n'est envoyé. Le serveur voit votre adresse IP, comme pour toute requête web. Rien n'est installé sans votre choix.
-*   **Dessin au trait :** si vous activez les traits (dans les versions qui le proposent), l'application demande avant de télécharger depuis huggingface.co un modèle d'environ 17 Mo. La requête ne contient rien sur vous ni sur vos projets ; le serveur voit votre adresse IP. Le dessin se fait ensuite sur votre téléphone.
+*   **Dessin au trait :** si vous activez les traits (dans les versions qui le proposent), l'application demande avant de télécharger depuis huggingface.co un modèle d'environ 34 Mo. La requête ne contient rien sur vous ni sur vos projets ; le serveur voit votre adresse IP. Le dessin se fait ensuite sur votre téléphone.
 
 ## Sauvegardes et nouveau téléphone
 

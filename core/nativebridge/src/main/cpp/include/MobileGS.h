@@ -1293,9 +1293,25 @@ public:
      * consecutive-confirmation count and promoted flag, artwork first, then each filter's target set.
      */
     std::vector<uint8_t> exportPaintGrid() const;
-    // Snapshot of the live paint grid: [cols, rows, flags...]; bit 0 painted, bit 1 paper. No pixel data.
-    std::vector<int> getPaintedGrid() const;
     void restorePaintGrid(const std::vector<uint8_t>& blob);
+    /**
+     * The area grid for Learning's "looks covered" hint: {cols, rows, one byte per cell, row 0 at the top}
+     * where 0 = not judged (no design there, as light as the bare wall, or off the outlined surface),
+     * 1 = not seen painted, 2 = painted. Empty without a grid or a design placement, or while the grid is
+     * still the one from before the current Doodle.
+     */
+    std::vector<uint8_t> paintCells() const;
+    /**
+     * Learning's stroke follower: where to read the wall. [uv] is u,v pairs on the design's placed box
+     * (0..1, v down), [id] names the set. Read from every frame the paint grid is, through the same pose;
+     * an empty set stops.
+     */
+    void setStrokeProbes(const std::vector<float>& uv, int id);
+    /**
+     * The last reading: {frame sequence, id, one luminance (0..255) per probe, -1 where the camera does not
+     * see it or it is off the outlined surface}. Empty until a frame has been read for this set.
+     */
+    std::vector<float> strokeProbes() const;
     float getFeatureProgress() const { return mFeatureProgress.load(std::memory_order_relaxed); }
     /** Running numbers for pass [pass]: {ticks, observed, present, lastObserved, lastPresent}. False for an unknown pass. */
     bool getPassStats(int pass, long out5[5]) const;
@@ -1410,6 +1426,10 @@ private:
     float mDesignHalfW = 0.0f;
     float mDesignHalfH = 0.0f;
     bool mHasDesignPlacement = false;
+    // Stroke follower probes (setStrokeProbes), guarded by mMutex.
+    std::vector<float> mProbeUv, mProbeValues;
+    int mProbeId = 0;
+    int mProbeSeq = 0;
     // VIO view matrix at doodle-capture time + flag; used to rectify oblique live views to the
     // doodle's frontal frame before matching (perspective-robust matching). False for doodles
     // restored without a capture view (rectification is then skipped — plain matching still runs).

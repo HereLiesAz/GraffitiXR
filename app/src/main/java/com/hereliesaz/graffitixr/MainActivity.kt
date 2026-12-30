@@ -9,6 +9,7 @@ import com.hereliesaz.graffitixr.design.help.LocalHelp
 import com.hereliesaz.graffitixr.design.help.HelpState
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.boundsInRoot
 import com.hereliesaz.graffitixr.ui.coop.linkViewSwipe
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
@@ -106,7 +107,10 @@ import com.hereliesaz.graffitixr.common.model.EditorPanel
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.StepPlan
+import com.hereliesaz.graffitixr.common.model.linesDue
+import com.hereliesaz.graffitixr.common.model.linesApply
 import com.hereliesaz.graffitixr.common.model.StepSource
+import com.hereliesaz.graffitixr.common.model.freezeOffered
 import com.hereliesaz.graffitixr.common.model.stepLayer
 import com.hereliesaz.graffitixr.common.model.stepWarningDue
 import com.hereliesaz.graffitixr.common.model.stepsShowing
@@ -181,6 +185,29 @@ import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
 import com.hereliesaz.graffitixr.design.theme.rememberNavStrings
 import timber.log.Timber
 import kotlin.math.abs
+
+/** How often Learning reads the painted grid; the engine judges about once a second. */
+private const val STEP_COVER_POLL_MS = 1_000L
+private const val STROKE_POLL_MS = 400L
+
+/** What the Learning bar says about lines: null when this screen has none to offer. */
+private fun stepBarLines(state: EditorUiState, plan: StepPlan): com.hereliesaz.graffitixr.design.convey.StepBarLines? {
+    val art = state.stepLineArt?.takeIf { state.stepLineBitmap === state.design?.bitmap }
+    val offered = state.linesApply && plan.untouched && (art != null || !plan.lines)
+    val backToLines = state.linesApply && art != null && plan.current == 0 && plan.linesOver && plan.untouched
+    if (!offered && !state.linesDue) return null
+    val showing = state.linesDue && art != null
+    val pass = art?.strokes?.getOrNull(plan.line)?.pass
+    return com.hereliesaz.graffitixr.design.convey.StepBarLines(
+        on = plan.lines,
+        showing = showing,
+        line = if (showing) plan.line else 0,
+        count = art?.strokes?.size ?: 0,
+        pass = pass?.plus(1) ?: 0,
+        passes = art?.passes ?: 0,
+        canBack = if (showing) plan.lineTrail.isNotEmpty() else backToLines,
+    )
+}
 
 private const val LIBRARY_ROUTE = "library"
 
@@ -1426,6 +1453,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         } else {
                             MainScreen(
+                                bottomClearance = chromeHeight,
                                 uiState = editorUiState,
                                 arUiState = arUiState,
                                 isTouchLocked = mainUiState.isTouchLocked,
@@ -1511,7 +1539,7 @@ class MainActivity : AppCompatActivity() {
                         var layerBarHeightPx by remember { mutableStateOf(0) }
                         val topBarAllowed = !showLibrary && !showSettings &&
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
-                        // Steps owns the top row while it shows: the sheets are its coats.
+                        // Learning owns the top row while it shows: the sheets are its coats.
                         val showStepBar = editorUiState.stepsShowing && editorUiState.stepSwatches.isNotEmpty() &&
                             topBarAllowed
                         val showLayerBar = layerSheets.isNotEmpty() && !editorUiState.stepsShowing && topBarAllowed
@@ -2048,15 +2076,18 @@ class MainActivity : AppCompatActivity() {
                                     tones = stepPlan.tones.takeIf { stepPlan.source == StepSource.TONES },
                                     toneRange = StepPlan.MIN_TONES..StepPlan.MAX_TONES,
                                     coverUnder = stepPlan.coverUnder,
+                                    lines = stepBarLines(editorUiState, stepPlan),
                                     actions = com.hereliesaz.graffitixr.design.convey.StepBarActions(
+                                        onLines = { editorViewModel.onStepLines(it) },
                                         onSelect = { editorViewModel.onStepSelected(it) },
-                                        onDone = { editorViewModel.onStepDone() },
                                         onBack = { editorViewModel.onStepBack() },
                                         onTones = { editorViewModel.onStepTones(it) },
                                         onCoverUnder = { editorViewModel.onStepCoverUnder(it) },
                                     ),
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
+                                        // Over the tripod's view too: either phone can change coats.
+                                        .zIndex(1f)
                                         .padding(top = 8.dp, end = HELP_TOGGLE_CLEARANCE)
                                         .onSizeChanged { layerBarHeightPx = it.height }
                                         .onGloballyPositioned { layerBarBottomPx = it.boundsInRoot().bottom },
@@ -2691,9 +2722,6 @@ class MainActivity : AppCompatActivity() {
                     // Nothing in the chrome is usable from the Library or Settings, so none of it is shown there.
                     // Not once a doodle is captured and under review: that flow owns the screen. While it waits for the
                     // tap (the default in Place) the chrome stays, and the capture controls sit above it.
-                    var placeAreaMode by remember {
-                        mutableStateOf(getSharedPreferences("graffitixr_ui", MODE_PRIVATE).getBoolean("place_area_mode", false))
-                    }
                     val chromePolicy = arRailBackendPolicy(
                         arCoreAvailabilityResolved = arUiState.isArCoreAvailabilityResolved,
                         arCoreAvailable = arUiState.isArCoreAvailable,
@@ -2746,12 +2774,6 @@ class MainActivity : AppCompatActivity() {
                             )
                         },
                         existingDoodle = savedDoodle == true,
-                        // The capture mode last used persists: Place starts in it next time.
-                        areaMode = placeAreaMode,
-                        onModeUsed = { area ->
-                            placeAreaMode = area
-                            getSharedPreferences("graffitixr_ui", MODE_PRIVATE).edit().putBoolean("place_area_mode", area).apply()
-                        },
                         autoDoodle = doodleAvailable && hasCameraPermission && !mainUiState.isWaitingForTap &&
                             savedDoodle == false && arUiState.surfaceOutline.size < 6 && !arUiState.outline.active,
                         onDoodleMode = {
@@ -2797,6 +2819,44 @@ class MainActivity : AppCompatActivity() {
                                 editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
                             }
                         )
+                    }
+                    // Freeze and Learning are never on together, however either was reached.
+                    LaunchedEffect(editorUiState.freezeOffered, mainUiState.isTouchLocked) {
+                        if (!editorUiState.freezeOffered && mainUiState.isTouchLocked) {
+                            mainViewModel.setTouchLocked(false)
+                        }
+                    }
+                    // The painted grid, read only while Learning shows a coat, on the phone that
+                    // tracks the paint: a covered coat moves on by itself.
+                    val watchCover = editorUiState.stepsShowing && editorUiState.editorMode == EditorMode.AR &&
+                        arUiState.isAnchorEstablished && arUiState.coopRole != CoopRole.GUEST &&
+                        editorUiState.stepPlan?.let { it.current < editorUiState.stepSwatches.size } == true
+                    LaunchedEffect(watchCover) {
+                        while (watchCover) {
+                            editorViewModel.checkStepCover(withContext(Dispatchers.IO) { arViewModel.paintCells() })
+                            kotlinx.coroutines.delay(STEP_COVER_POLL_MS)
+                        }
+                    }
+                    // Following the current stroke, on the camera phone: the engine reads the wall at these
+                    // points, and the stroke moves on when it has been seen drawn.
+                    val probes = editorUiState.stepProbes.takeIf {
+                        editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished &&
+                            arUiState.coopRole != CoopRole.GUEST && !covered
+                    }
+                    LaunchedEffect(probes) {
+                        arViewModel.setStrokeProbes(probes?.uv ?: FloatArray(0), probes?.id ?: 0)
+                        while (probes != null) {
+                            kotlinx.coroutines.delay(STROKE_POLL_MS)
+                            editorViewModel.onStrokeReading(
+                                withContext(Dispatchers.IO) { arViewModel.strokeProbes() }
+                            )
+                        }
+                    }
+                    // A phone that joins gets the plan; a hand phone that left keeps its own.
+                    val linked = arUiState.coopSessionState is CoopSessionState.Connected
+                    LaunchedEffect(linked, arUiState.coopRole) {
+                        if (linked && arUiState.coopRole == CoopRole.HOST) editorViewModel.onPeerJoined()
+                        if (arUiState.coopRole == CoopRole.NONE) editorViewModel.forgetStepPeer()
                     }
                     // Before the base coat, which with Cover under paints nearly the whole Doodle.
                     if (editorUiState.stepWarningDue && !covered) {
@@ -3307,7 +3367,7 @@ class MainActivity : AppCompatActivity() {
                     )
                     // Freeze in AR, as in Trace: the whole touchscreen locked while painting, so a
                     // hand, a sleeve or a pocket can't drag the design, switch modes or re-capture.
-                    azRailSubItem(
+                    if (editorUiState.freezeOffered) azRailSubItem(
                         id = "mode.ar.freeze",
                         hostId = railHostOf("mode.ar.freeze"),
                         help = HelpTopic.FREEZE,
@@ -3582,7 +3642,7 @@ class MainActivity : AppCompatActivity() {
                 route = EditorMode.TRACE.name,
                 disabled = showLibrary,
             )
-            if (editorUiState.editorMode == EditorMode.TRACE) {
+            if (editorUiState.editorMode == EditorMode.TRACE && editorUiState.freezeOffered) {
                 azRailSubItem(
                     id = "mode.trace.freeze",
                     hostId = railHostOf("mode.trace.freeze"),

@@ -84,7 +84,7 @@ Kung i-on mo ang **Diagnostics at Awtomatikong Screenshot**, nagse-save ang app 
 ## Mga update at download
 
 *   **Pagsusuri ng update:** tuwing bubukas ang app, naghahanap ito ng mas bagong bersyon. Walang setting para patayin ito. Sa Google Play nagtatanong ang install mula sa Google Play; sa GitHub ang iba. Walang ipinapadala tungkol sa mga proyekto mo. Nakikita ng server ang IP address mo, gaya ng anumang web request. Walang ini-install kung hindi mo pipiliin.
-*   **Line drawing:** kung i-on mo ang Mga linya (sa mga bersyong mayroon nito), magtatanong muna ang app bago mag-download mula sa huggingface.co ng modelong mga 17 MB. Walang dalang impormasyon tungkol sa iyo o sa mga proyekto mo ang kahilingan; nakikita ng server ang IP address mo. Sa telepono mo na ginagawa ang guhit pagkatapos.
+*   **Line drawing:** kung i-on mo ang Mga linya (sa mga bersyong mayroon nito), magtatanong muna ang app bago mag-download mula sa huggingface.co ng modelong mga 34 MB. Walang dalang impormasyon tungkol sa iyo o sa mga proyekto mo ang kahilingan; nakikita ng server ang IP address mo. Sa telepono mo na ginagawa ang guhit pagkatapos.
 
 ## Backup at bagong telepono
 

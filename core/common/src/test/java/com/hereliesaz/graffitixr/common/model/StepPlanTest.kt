@@ -23,16 +23,26 @@ class StepPlanTest {
         )
 
     @Test
-    fun `done ticks the coat and moves on, ending at the whole picture`() {
+    fun `a covered coat is ticked and the next one shown, ending at the whole picture`() {
         var plan = StepPlan()
         plan = plan.markDone(3)
         assertEquals(1, plan.current)
-        plan = plan.goTo(2, 3).markDone(3)
+        plan = plan.copy(current = 2).markDone(3)
         assertEquals(setOf(0, 2), plan.done)
         assertEquals(3, plan.current)
         assertEquals(plan, plan.markDone(3))
-        assertEquals(2, plan.back().current)
-        assertEquals(0, StepPlan().back().current)
+    }
+
+    @Test
+    fun `tapping the next number ticks the coat left behind, back and jumps do not`() {
+        val next = StepPlan().goTo(1, 3)
+        assertEquals(setOf(0), next.done)
+        assertEquals(emptySet<Int>(), StepPlan().goTo(2, 3).done)
+        assertEquals(setOf(0), next.goTo(0, 3).done)
+        assertEquals(setOf(0, 2), next.copy(current = 2).goTo(3, 3).done)
+        // Back undoes a coat that moved on too soon.
+        assertEquals(StepPlan(), next.back())
+        assertEquals(StepPlan(), StepPlan().back())
     }
 
     @Test
@@ -110,5 +120,13 @@ class StepPlanTest {
         val text = json.encodeToString(GraffitiProject.serializer(), project)
         assertEquals(project.stepPlan, json.decodeFromString(GraffitiProject.serializer(), text).stepPlan)
         assertNull(json.decodeFromString(GraffitiProject.serializer(), """{"id":"old"}""").stepPlan)
+    }
+
+    @Test
+    fun `freeze is not offered while Learning shows, and is again after`() {
+        assertFalse(showing().freezeOffered)
+        assertFalse(showing(EditorMode.TRACE).freezeOffered)
+        assertTrue(showing(plan = StepPlan(on = false)).freezeOffered)
+        assertTrue(showing(EditorMode.MOCKUP).freezeOffered)
     }
 }

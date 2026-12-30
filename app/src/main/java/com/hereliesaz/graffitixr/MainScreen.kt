@@ -6,9 +6,6 @@ import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.systemGestureExclusion
 import com.hereliesaz.graffitixr.common.model.shown
 import com.hereliesaz.graffitixr.common.model.stepLayer
-import com.hereliesaz.graffitixr.common.model.stepsShowing
-import com.hereliesaz.graffitixr.common.model.stepWarningDue
-import com.hereliesaz.graffitixr.common.util.StepCoverage
 import com.hereliesaz.graffitixr.design.components.checkerboard
 import androidx.compose.ui.graphics.drawscope.clipRect
 import android.graphics.Canvas
@@ -61,6 +58,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.model.EditorMode
+import com.hereliesaz.graffitixr.common.util.LineHit
+import com.hereliesaz.graffitixr.common.model.linesShowing
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.FeedbackEvent
@@ -79,6 +78,8 @@ import androidx.core.graphics.createBitmap
 
 @Composable
 fun MainScreen(
+    /** Height of the stage chrome at the bottom: anything pinned there sits above it. */
+    bottomClearance: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Hairline,
     uiState: EditorUiState,
     arUiState: ArUiState,
     isTouchLocked: Boolean,
@@ -143,60 +144,6 @@ fun MainScreen(
     // ARCore mode publishes metres/pixel through ArRenderer. Standalone SphereSLAM has no
     // ArRenderer, so its CameraX/KPM path publishes the same wall-unit/pixel quantity here.
     var standaloneArUnitsPerPixel by remember { mutableFloatStateOf(0f) }
-
-    // Steps only suggests Done; it never advances. The native grid is sampled off the UI thread,
-    // and the hint is deliberately gated on a real, locked AR placement.
-    var coverageHintShown by remember(
-        uiState.stepPlan, uiState.stepBitmap, uiState.stepSourceBitmap,
-    ) { mutableStateOf(false) }
-    LaunchedEffect(
-        uiState.stepsShowing, uiState.editorMode, arUiState.isAnchorEstablished, isCameraActive,
-        uiState.stepWarningDue, uiState.stepPlan, uiState.stepSwatches,
-        uiState.stepBitmap, uiState.stepSourceBitmap, uiState.stepRenderedPlan, uiState.design?.bitmap,
-    ) {
-        if (!uiState.stepsShowing || uiState.editorMode != EditorMode.AR ||
-            !arUiState.isAnchorEstablished || !isCameraActive || uiState.stepWarningDue ||
-            uiState.stepSwatches.isEmpty()
-        ) return@LaunchedEffect
-        val designBitmap = uiState.design?.bitmap ?: return@LaunchedEffect
-        if (uiState.stepSourceBitmap !== designBitmap) return@LaunchedEffect
-        val plan = uiState.stepPlan ?: return@LaunchedEffect
-        if (!StepCoverage.isRenderedForActivePlan(plan, uiState.stepRenderedPlan)) return@LaunchedEffect
-        if (uiState.stepBitmap == null && plan.current < uiState.stepSwatches.size) return@LaunchedEffect
-        val maskBitmap = uiState.stepBitmap ?: designBitmap // final step is the whole picture
-        while (true) {
-            val coverage = withContext(Dispatchers.Default) {
-                val grid = slamManager.getPaintedGrid() ?: return@withContext null
-                if (grid.size < 3 || maskBitmap.width <= 0 || maskBitmap.height <= 0) return@withContext null
-                val columns = grid[0]
-                val rows = grid[1]
-                if (columns <= 0 || rows <= 0 ||
-                    columns.toLong() * rows != (grid.size - 2).toLong()
-                ) return@withContext null
-                // Downsample to the native grid so thin Doodle regions contribute by area, not one centre pixel.
-                val sampledMask = AndroidBitmap.createScaledBitmap(maskBitmap, columns, rows, true)
-                try {
-                    val pixels = IntArray(columns * rows)
-                    sampledMask.getPixels(pixels, 0, columns, 0, 0, columns, rows)
-                    val alpha = ByteArray(pixels.size) { (pixels[it] ushr 24).toByte() }
-                    StepCoverage.fraction(alpha, columns, rows, grid)
-                } finally {
-                    if (sampledMask !== maskBitmap) sampledMask.recycle()
-                }
-            }
-            if (StepCoverage.shouldSuggestDone(coverage)) {
-                if (!coverageHintShown) {
-                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
-                        com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(DesignR.string.steps_looks_covered),
-                        long = false,
-                    )
-                    coverageHintShown = true
-                }
-                break
-            }
-            kotlinx.coroutines.delay(1_000L)
-        }
-    }
 
     val bgColor = if (uiState.editorMode == EditorMode.AR || uiState.editorMode == EditorMode.OVERLAY) Transparent else uiState.canvasBackground
     // The checkerboard choice is a transparent grey sentinel (CanvasBackground.CHECKERBOARD): drawn as a pattern.
@@ -440,6 +387,7 @@ fun MainScreen(
 
                         val sweepCoverageValue by arViewModel.sphereCoverageFraction.collectAsState()
                         com.hereliesaz.graffitixr.feature.ar.SphereSlamStandaloneOverlay(
+                            bottomClearance = bottomClearance,
                             uiHost = standaloneUiHost,
                             isImperialUnits = arUiState.isImperialUnits,
                             cameraController = cameraController,
@@ -941,6 +889,13 @@ fun MainScreen(
         // Isolate/Outline falling back to the unchanged input (see EditorUiState.
         // effectFailureMessage's doc) used to leave the rail's "done" highlight lit with no other
         // sign the effect didn't apply.
+        LineModelPrompt(
+            state = uiState.lineModel,
+            megabytes = uiState.lineModelMegabytes,
+            onAccept = { editorViewModel.onLineModelAccepted() },
+            onDecline = { editorViewModel.onLineModelDeclined() },
+            onFailureShown = { editorViewModel.onLineModelFailureShown() },
+        )
         LaunchedEffect(uiState.effectFailureMessage) {
             val message = uiState.effectFailureMessage
             if (message != null) {
@@ -1225,6 +1180,7 @@ fun MainScreen(
                         if (!isPaintStage || isTouchLocked) return@pointerInput
                         val cfg = com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig(pxPerDp = density)
                         var g = com.hereliesaz.graffitixr.common.gesture.PaintGestureState()
+                        val tapSlop = viewConfiguration.touchSlop
                         // One opacity drag is one undo step, saved and shared when it ends.
                         var opacityStarted = false
                         fun push(r: com.hereliesaz.graffitixr.common.gesture.PaintGestureResult) {
@@ -1252,17 +1208,25 @@ fun MainScreen(
                                 push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                     g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Down(
                                         down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()), cfg))
+                                // A short touch that stays put is a tap: in Learning, on a line.
+                                var tap = true
                                 while (true) {
                                     val ev = withTimeoutOrNull(com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig.HOLD_MS) {
                                         awaitPointerEvent()
                                     }
                                     if (ev == null) {
+                                        tap = false
                                         push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                             g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.HoldElapsed, cfg))
                                         continue
                                     }
                                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!ch.pressed) { ch.consume(); break }
+                                    if ((ch.position - down.position).getDistance() > tapSlop) tap = false
+                                    if (!ch.pressed) {
+                                        ch.consume()
+                                        if (tap) onTapLine(editorViewModel, down.position, size)
+                                        break
+                                    }
                                     push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                         g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Move(ch.position.x, ch.position.y), cfg))
                                     ch.consume()
@@ -1310,7 +1274,10 @@ fun MainScreen(
                                 // happens while the Target button is selected (isWaitingForTap):
                                 // once a target is accepted the user must re-select that button to
                                 // make another, and the active layer takes over screen gestures.
-                                onTap = { editorViewModel.onDismissPanel() }
+                                onTap = {
+                                    editorViewModel.onDismissPanel()
+                                    onTapLine(editorViewModel, it, size)
+                                }
                             )
                         }
                     }
@@ -1378,6 +1345,32 @@ fun MainScreen(
         }
 
     }
+}
+
+/** A tap on the picture while Learning shows its lines: the line under the finger is drawn instead. */
+private fun onTapLine(
+    viewModel: EditorViewModel,
+    at: androidx.compose.ui.geometry.Offset,
+    view: IntSize,
+) {
+    val state = viewModel.uiState.value
+    if (!state.linesShowing || view.width <= 0 || view.height <= 0) return
+    val art = state.stepLineArt ?: return
+    val design = state.design ?: return
+    val point = if (state.editorMode == EditorMode.AR) {
+        val (u, v) = com.hereliesaz.graffitixr.feature.ar.rendering.ScreenQuad.textureAt(
+            2f * at.x / view.width - 1f, 1f - 2f * at.y / view.height,
+        ) ?: return
+        LineHit.fromTexture(u, v, art.width, art.height, design.rotationZ)
+    } else {
+        val mode = state.modeAdjustments[state.editorMode] ?: com.hereliesaz.graffitixr.common.model.ModeAdjustment()
+        LineHit.fromScreen(
+            at.x, at.y, view.width.toFloat(), view.height.toFloat(), art.width, art.height,
+            LineHit.FlatTransform(design.offset.x, design.offset.y, design.scale, design.rotationZ),
+            LineHit.FlatTransform(mode.offsetX, mode.offsetY, mode.scale, mode.rotation),
+        ) ?: return
+    }
+    viewModel.onLineTapped(point.first, point.second)
 }
 
 /**

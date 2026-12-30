@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.core.collaboration.wire
 
+import com.hereliesaz.graffitixr.common.model.StepSource
 import com.hereliesaz.graffitixr.common.model.CoopSessionState
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend
 import com.hereliesaz.graffitixr.core.collaboration.testSpatialFrame
@@ -71,23 +72,28 @@ class OpCodecTest {
     }
 
     @Test
-    fun `Delta and GuestOp round-trip with Steps plan`() {
-        val plan = com.hereliesaz.graffitixr.common.model.StepPlan(
-            source = com.hereliesaz.graffitixr.common.model.StepSource.SHEETS,
-            tones = 6, current = 2, done = setOf(0, 1), coverUnder = false,
-            picture = "picture-key", on = true,
-        )
-        val delta = DeltaPayload(seq = 9L, op = Op.StepPlanChange(plan))
-        assertEquals(delta, OpCodec.decode<DeltaPayload>(OpCodec.encode(delta)))
-        val guest = GuestOpPayload(guestInstance = "g1", guestSeq = 5L, op = Op.StepPlanChange(plan))
-        assertEquals(guest, OpCodec.decode<GuestOpPayload>(OpCodec.encode(guest)))
-    }
-
-    @Test
     fun `Bye round-trips with each reason`() {
         CoopSessionState.EndReason.entries.forEach { reason ->
             val original = ByePayload(reason)
             assertEquals(original, OpCodec.decode<ByePayload>(OpCodec.encode(original)))
         }
+    }
+
+    @Test
+    fun `Delta and GuestOp round-trip with the Learning ops`() {
+        val share = Op.StepShare(StepSource.TONES, 4, 1, listOf(0), true, true, emptyList(), List(64) { 10 }, 1f)
+        val delta = DeltaPayload(seq = 9L, op = share)
+        assertEquals(delta, OpCodec.decode<DeltaPayload>(OpCodec.encode(delta)))
+        val guestOp = GuestOpPayload(guestInstance = "g1", guestSeq = 5L, op = share)
+        assertEquals(guestOp, OpCodec.decode<GuestOpPayload>(OpCodec.encode(guestOp)))
+        val strokes = DeltaPayload(seq = 12L, op = Op.StepLines("2.a;1.b", listOf(0, 1), listOf(listOf(0, 0, 9, 9), listOf(1, 2, 3, 4))))
+        assertEquals(strokes, OpCodec.decode<DeltaPayload>(OpCodec.encode(strokes)))
+        val onLines = DeltaPayload(seq = 13L, op = share.copy(linesAvailable = true, line = 3, lineDone = listOf(0, 1), lineKey = "2.a"))
+        assertEquals(onLines, OpCodec.decode<DeltaPayload>(OpCodec.encode(onLines)))
+        val sheets = share.copy(source = StepSource.SHEETS, sheets = listOf(0xFF000000L, 0xFFFFFFFFL), coverUnder = false)
+        val sheetDelta = DeltaPayload(seq = 11L, op = sheets)
+        assertEquals(sheetDelta, OpCodec.decode<DeltaPayload>(OpCodec.encode(sheetDelta)))
+        val covered = DeltaPayload(seq = 10L, op = share.copy(covered = 0))
+        assertEquals(covered, OpCodec.decode<DeltaPayload>(OpCodec.encode(covered)))
     }
 }

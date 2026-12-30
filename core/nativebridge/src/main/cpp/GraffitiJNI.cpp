@@ -1700,16 +1700,38 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeExportPaintGrid(JN
     return out;
 }
 
-JNIEXPORT jintArray JNICALL
-Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetPaintedGrid(JNIEnv* env, jobject thiz) {
+// The painted grid cell by cell (MobileGS::paintCells), for Learning's hint. Null without a placement.
+JNIEXPORT jbyteArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetPaintCells(JNIEnv* env, jobject) {
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
     if (!gSlamEngine) return nullptr;
-    const std::vector<int> grid = gSlamEngine->getPaintedGrid();
-    if (grid.size() < 3) return nullptr;
-    std::vector<jint> values(grid.begin(), grid.end());
-    jintArray out = env->NewIntArray((jsize)values.size());
+    const std::vector<uint8_t> cells = gSlamEngine->paintCells();
+    if (cells.empty()) return nullptr;
+    jbyteArray out = env->NewByteArray((jsize)cells.size());
     if (!out) return nullptr;
-    env->SetIntArrayRegion(out, 0, (jsize)values.size(), values.data());
+    env->SetByteArrayRegion(out, 0, (jsize)cells.size(), reinterpret_cast<const jbyte*>(cells.data()));
+    return out;
+}
+
+// Learning's stroke follower (MobileGS::setStrokeProbes / strokeProbes).
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetStrokeProbes(JNIEnv* env, jobject, jfloatArray uv, jint id) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine || !uv) return;
+    std::vector<float> in((size_t)env->GetArrayLength(uv));
+    if (!in.empty()) env->GetFloatArrayRegion(uv, 0, (jsize)in.size(), in.data());
+    gSlamEngine->setStrokeProbes(in, (int)id);
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetStrokeProbes(JNIEnv* env, jobject) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return nullptr;
+    const std::vector<float> values = gSlamEngine->strokeProbes();
+    if (values.empty()) return nullptr;
+    jfloatArray out = env->NewFloatArray((jsize)values.size());
+    if (!out) return nullptr;
+    env->SetFloatArrayRegion(out, 0, (jsize)values.size(), values.data());
     return out;
 }
 

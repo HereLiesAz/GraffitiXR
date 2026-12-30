@@ -8,7 +8,7 @@ fun List<StencilSheetSource>.sheetsToShow(only: Int?): List<StencilSheetSource> 
     only?.let { getOrNull(it) }?.let { listOf(it) } ?: filter { it.visible }
 
 /**
- * [design] as it is drawn on screen: the current step's highlight while Steps shows it, else the selected
+ * [design] as it is drawn on screen: the current step's highlight while Learning shows it, else the selected
  * sheet alone when one is chosen. Display only: the design itself is never changed.
  *
  * The highlight keeps the design's placement, transform and opacity. Its own colour adjustments are reset,

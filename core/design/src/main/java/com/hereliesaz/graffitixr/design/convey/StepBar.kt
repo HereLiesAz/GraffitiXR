@@ -30,19 +30,35 @@ import com.hereliesaz.graffitixr.design.theme.HudScrim
 /** What [StepBar] can be asked to do. */
 class StepBarActions(
     val onSelect: (Int) -> Unit,
-    val onDone: () -> Unit,
     val onBack: () -> Unit,
     val onTones: (Int) -> Unit,
     val onCoverUnder: (Boolean) -> Unit,
+    val onLines: (Boolean) -> Unit,
 )
 
 /**
- * Steps: a numbered swatch per coat in its own tone or sheet colour, then one for the whole picture, and
- * under them Back, Done, the step count, the number of tones and Cover under. What has nothing to do on
+ * The lines that come before the coats. [showing]: one is on the wall ([line] of [count], pass [pass] of
+ * [passes]; [line] == [count] is the whole drawing, to check). [on] is the switch.
+ */
+class StepBarLines(
+    val on: Boolean,
+    val showing: Boolean,
+    val line: Int,
+    val count: Int,
+    val pass: Int,
+    val passes: Int,
+    val canBack: Boolean,
+)
+
+/**
+ * Learning: a numbered swatch per coat in its own tone or sheet colour, then one for the whole picture, and
+ * under them Back, the step count, the number of tones and Cover under. What has nothing to do on
  * the current step is hidden.
  *
  * [current] runs from 0 to `swatches.size`, the last being the whole picture. [tones] is the number asked
- * for, or null when the coats are imported sheets.
+ * for, or null when the coats are imported sheets. There is nothing to confirm: the camera moves on from a
+ * covered coat, and the numbers are the way on where it cannot tell. While [lines] is showing no coat is
+ * chosen, and the count is of lines.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -55,9 +71,11 @@ fun StepBar(
     coverUnder: Boolean,
     actions: StepBarActions,
     modifier: Modifier = Modifier,
+    lines: StepBarLines? = null,
 ) {
     val coats = swatches.size
-    val whole = current >= coats
+    val inLines = lines?.showing == true
+    val whole = !inLines && current >= coats
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -69,12 +87,12 @@ fun StepBar(
             verticalAlignment = Alignment.Top,
         ) {
             swatches.forEachIndexed { index, argb ->
-                val name = stringResource(R.string.steps_count, index + 1, coats + 1)
+                val name = stringResource(R.string.steps_count, index + 1, coats)
                 Swatch(
                     // A painted coat shows a tick in place of its number; its place in the row still says which.
                     text = if (index in done) "✓" else "${index + 1}",
                     description = if (index in done) "$name, ${stringResource(R.string.done_button)}" else name,
-                    chosen = current == index,
+                    chosen = !inLines && current == index,
                     fill = swatchColor(argb),
                     ink = swatchNumberColor(argb),
                     help = HelpTopic.STEP_PICK,
@@ -98,18 +116,26 @@ fun StepBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (current > 0) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
-            Text(
-                text = stringResource(R.string.steps_count, current.coerceAtMost(coats) + 1, coats + 1),
-                color = androidx.compose.ui.graphics.Color.White,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .background(HudScrim, HudPillShape)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-            if (!whole) {
-                Chip(stringResource(R.string.done_button), HelpTopic.STEP_DONE) { actions.onDone() }
+            val back = if (inLines) lines?.canBack == true else current > 0 || lines?.canBack == true
+            if (back) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
+            if (lines != null && inLines) {
+                val text = when {
+                    lines.line >= lines.count -> stringResource(R.string.steps_lines_all)
+                    lines.passes > 1 -> stringResource(R.string.steps_line_pass, lines.line + 1, lines.count, lines.pass)
+                    else -> stringResource(R.string.steps_line, lines.line + 1, lines.count)
+                }
+                Label(text, Modifier.align(Alignment.CenterVertically))
+            }
+            if (lines != null) {
+                Chip(stringResource(R.string.steps_lines), HelpTopic.STEP_LINES, selected = lines.on, role = Role.Switch) {
+                    actions.onLines(!lines.on)
+                }
+            }
+            // The whole picture is not a coat; its chip above says where the artist is.
+            if (!whole && !inLines) {
+                Label(stringResource(R.string.steps_count, current + 1, coats), Modifier.align(Alignment.CenterVertically))
+            }
+            if (!whole && !inLines) {
                 Chip(
                     stringResource(R.string.steps_cover),
                     HelpTopic.STEP_COVER,
@@ -117,19 +143,14 @@ fun StepBar(
                     role = Role.Switch,
                 ) { actions.onCoverUnder(!coverUnder) }
             }
-            if (tones != null) {
+            if (tones != null && !inLines) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (tones > toneRange.first) {
                         Chip("−", HelpTopic.STEP_FEWER, description = stringResource(R.string.steps_fewer)) {
                             actions.onTones(tones - 1)
                         }
                     }
-                    Text(
-                        text = stringResource(R.string.steps_tones, tones),
-                        color = androidx.compose.ui.graphics.Color.White,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.background(HudScrim, HudPillShape).padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    Label(stringResource(R.string.steps_tones, tones))
                     if (tones < toneRange.last) {
                         Chip("+", HelpTopic.STEP_MORE, description = stringResource(R.string.steps_more)) {
                             actions.onTones(tones + 1)
@@ -139,6 +160,16 @@ fun StepBar(
             }
         }
     }
+}
+
+@Composable
+private fun Label(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        color = androidx.compose.ui.graphics.Color.White,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier.background(HudScrim, HudPillShape).padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

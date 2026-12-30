@@ -11,6 +11,22 @@ Third-party weights keep their upstream license (see `docs/LICENSING.md`, "Bundl
 | `midas_v21_small_256_fp16.tflite` (from SphereSLAM `:models`) | [isl-org/MiDaS](https://github.com/isl-org/MiDaS) v2.1 Small | MIT — text beside it (`midas_v21_small_256_fp16.LICENSE.txt`) | Monocular depth for the standalone (non-ARCore) map, on LiteRT. |
 | `u2netp.onnx` (editor) | [xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net) small model `u2netp`, ONNX export from [danielgatis/rembg](https://github.com/danielgatis/rembg) release v0.0.0 | U²-Net Apache-2.0; rembg export MIT — full texts in `feature/editor/src/main/assets/u2netp.LICENSE.txt` | Subject isolation (`SubjectIsolator.kt`, OpenCV DNN). Input `[1,3,320,320]` RGB, ImageNet-normalised; first output is the fused saliency map, min-max normalised. 4,574,861 B, sha256 `309c8469…ddd8`. Pinned by `SubjectModelTest` (native host tests). |
 
+## Downloaded after install
+
+Not in the APK: fetched into `noBackupFilesDir` only when the artist agrees (`LineModel.kt`), checked against the
+pinned size and SHA-256 before it is kept and again before it is loaded.
+
+| File | Weights | License | Notes |
+|---|---|---|---|
+| `informative_drawings_anime.onnx` (editor) | [carolineec/informative-drawings](https://github.com/carolineec/informative-drawings) `anime_style/netG_A_latest.pth`, ONNX export from [hironow/informative-drawings-anime-ONNX](https://huggingface.co/hironow/informative-drawings-anime-ONNX) `onnx/anime_fp32.onnx` @ `a6926155…` | Same as below (the export's card: MIT, © Caroline Chan). | Lines, second pass. Same input and output as below. 17,185,981 B, sha256 `aee69180…c1b0`. |
+| `informative_drawings_opensketch.onnx` (editor) | [carolineec/informative-drawings](https://github.com/carolineec/informative-drawings) `opensketch_style/netG_A_latest.pth`, ONNX export from [backnotprop/informative-drawings-image-to-opensketch-onnx](https://huggingface.co/backnotprop/informative-drawings-image-to-opensketch-onnx) `model.onnx` @ `b18595c1…` | Code MIT, © 2022 Caroline Chan (`feature/editor/src/main/assets/informative_drawings.LICENSE.txt`). The authors state no separate weight licence and the training drawings are a third-party set; the app's use is non-commercial. | Lines (`LineArtExtractor.kt`, OpenCV DNN). Input `[1,3,H,W]` RGB 0..1, longer side 768 (512 under 4 GB RAM), multiples of 8; output `[1,1,H,W]`, lines dark, shown as it comes out. 17,198,443 B, sha256 `4ed7a5c2…bb4b`. |
+
+Checked 2026-12-30: the authors' `model.zip` (sha256 `00e845f8…d1b2`, linked from their README) holds
+`opensketch_style` with sha256 `30a53478…74e0`; the ONNX file's output in OpenCV 5.1.0 differs from those
+weights in PyTorch by at most 3e-6. The anime export against `anime_style` (sha256 `c686ced2…f0c6` in the same
+zip) differs by at most 2e-6. Opensketch is the first pass, anime the second; the owner rejected contour. If a
+mirror goes away, change its URL, SHA-256 and size in `LineModel.kt`.
+
 ## Corrections
 
 - `superpoint.onnx` is **not** Magic Leap's `SuperPointPretrainedNetwork` (`superpoint_v1.pth`, a

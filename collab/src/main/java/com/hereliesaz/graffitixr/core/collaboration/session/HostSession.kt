@@ -107,7 +107,6 @@ internal class HostSession(
     }
 
     // ── Protocol v12: the guest's camera ─────────────────────────────────────────────────────
-    // v13 adds the shared Steps plan as a normal bounded Op.
     // Latest wins: a frame the owner hasn't taken yet is replaced, never queued behind.
     private val _guestViews = kotlinx.coroutines.flow.MutableSharedFlow<GuestView>(
         extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,

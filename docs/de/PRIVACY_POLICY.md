@@ -84,7 +84,7 @@ Schaltest du **Diagnose & Auto-Screenshots** ein, speichert die App Screenshots 
 ## Updates und Downloads
 
 *   **Update-Prüfung:** Bei jedem Start sucht die App nach einer neueren Version. Das lässt sich nicht abschalten. Eine Installation aus Google Play fragt Google Play, andere fragen GitHub. Nichts über deine Projekte wird gesendet. Der Server sieht wie bei jeder Webanfrage deine IP-Adresse. Installiert wird nur, wenn du es willst.
-*   **Linienzeichnung:** Wenn du Linien einschaltest (in Versionen, die das haben), fragt die App, bevor sie ein Modell von etwa 17 MB von huggingface.co herunterlädt. Die Anfrage enthält nichts über dich oder deine Projekte; der Server sieht deine IP-Adresse. Gezeichnet wird dann auf deinem Telefon.
+*   **Linienzeichnung:** Wenn du Linien einschaltest (in Versionen, die das haben), fragt die App, bevor sie ein Modell von etwa 34 MB von huggingface.co herunterlädt. Die Anfrage enthält nichts über dich oder deine Projekte; der Server sieht deine IP-Adresse. Gezeichnet wird dann auf deinem Telefon.
 
 ## Backups und neue Telefone
 

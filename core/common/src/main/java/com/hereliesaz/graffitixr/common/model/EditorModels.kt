@@ -218,6 +218,8 @@ data class TransformStash(
     val modeRotationY: Float,
 )
 
+enum class LineModelState { IDLE, ASK, DOWNLOADING, FAILED }
+
 /**
  * The global state for the Editor UI, including AR and Gesture feedback flags.
  */
@@ -255,18 +257,32 @@ data class EditorUiState(
      * composite: the AR guide, saving, the thumbnail, export and co-op read that, never this.
      */
     val soloSheetBitmap: Bitmap? = null,
-    /** Steps: the saved plan, null until Steps is first opened in this project. */
+    /** Learning: the saved plan, null until Learning is first opened in this project. */
     val stepPlan: StepPlan? = null,
-    /** Steps: one ARGB colour per coat, in paint order; empty until the picture is cut. */
+    /** Learning: one ARGB colour per coat, in paint order; empty until the picture is cut. */
     val stepSwatches: List<Long> = emptyList(),
-    /** Steps: the current coat's highlight, for this screen only; see [stepLayer]. */
+    /** Learning: the current coat's highlight, for this screen only; see [stepLayer]. */
     val stepBitmap: Bitmap? = null,
+    /** Learning: where the current coat's colour is the final one, which is what the camera judges. */
+    val stepJudge: Bitmap? = null,
     /** The design bitmap [stepBitmap] was cut from. */
     val stepSourceBitmap: Bitmap? = null,
-    /** Full plan key the display-only mask was rendered for; prevents stale masks driving camera hints. */
+    /** Full plan the masks were cut for; a stale mask must not be read against another coat. */
     val stepRenderedPlan: StepPlan? = null,
-    /** The base-coat warning has been acknowledged for this run of Steps. */
+    /** The base-coat warning has been acknowledged for this run of Learning. */
     val stepWarningSeen: Boolean = false,
+    /** Learning, lines first: the strokes of [stepLineBitmap]'s drawing; null without them. */
+    val stepLineArt: com.hereliesaz.graffitixr.common.util.LineArt? = null,
+    /** The strokes on the wall now, the size of the picture; see [stepLayer]. */
+    val stepLineLayer: Bitmap? = null,
+    /** The design bitmap [stepLineArt] belongs to. */
+    val stepLineBitmap: Bitmap? = null,
+    /** The drawing is being made: the coats wait for it. */
+    val stepLinesPending: Boolean = false,
+    /** Where on the wall the camera is to look to follow the current stroke. */
+    val stepProbes: com.hereliesaz.graffitixr.common.util.ProbeRequest? = null,
+    /** Learning in Link, hand phone: the plan the two phones last shared. */
+    val stepPeer: Op.StepShare? = null,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
     val paintTrayRequested: Boolean = false,
     /** Bumped on every touch in Paint so the tray's idle timer restarts. */
@@ -295,6 +311,10 @@ data class EditorUiState(
     // (spinner, then nothing). Generic text rather than a sealed type since every current use is
     // "tell the user this one action didn't work," with no differing UI per cause.
     val effectFailureMessage: String? = null,
+    /** Where the offer and download of the line-drawing model stand. Never saved. */
+    val lineModel: LineModelState = LineModelState.IDLE,
+    /** What the line models still missing would download, in MB. */
+    val lineModelMegabytes: Int = 0,
     /**
      * Transient, self-clearing — a content:// Uri for the current project's `.gxr`, freshly
      * written to cache, ready for MainActivity to hand to an ACTION_SEND chooser ("share this

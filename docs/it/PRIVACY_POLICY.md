@@ -84,7 +84,7 @@ Se attivi **Diagnostica e screenshot automatici**, l'app salva sul telefono scre
 ## Aggiornamenti e download
 
 *   **Controllo aggiornamenti:** a ogni avvio l'app cerca una versione più recente. Nessuna impostazione lo disattiva. Un'installazione da Google Play chiede a Google Play; le altre a GitHub. Non viene inviato nulla sui tuoi progetti. Il server vede il tuo indirizzo IP, come in ogni richiesta web. Nulla viene installato se non lo scegli tu.
-*   **Disegno a linee:** se attivi le Linee (nelle versioni che le hanno), l'app chiede prima di scaricare da huggingface.co un modello di circa 17 MB. La richiesta non contiene nulla su di te o sui tuoi progetti; il server vede il tuo indirizzo IP. Il disegno viene poi fatto sul telefono.
+*   **Disegno a linee:** se attivi le Linee (nelle versioni che le hanno), l'app chiede prima di scaricare da huggingface.co un modello di circa 34 MB. La richiesta non contiene nulla su di te o sui tuoi progetti; il server vede il tuo indirizzo IP. Il disegno viene poi fatto sul telefono.
 
 ## Backup e nuovo telefono
 

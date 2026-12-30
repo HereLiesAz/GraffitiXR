@@ -1,6 +1,7 @@
 package com.hereliesaz.graffitixr.feature.editor
 
 import android.content.ContentResolver
+import com.hereliesaz.graffitixr.common.model.LineModelState
 import com.hereliesaz.graffitixr.common.model.OverlayLayer
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.util.ImageUtils
@@ -53,6 +54,10 @@ class EditorViewModelTest {
     private val exportManager: com.hereliesaz.graffitixr.feature.editor.export.ExportManager = mockk(relaxed = true)
     private val opEmitter: OpEmitter = mockk(relaxed = true)
     private val subjectIsolator: SubjectIsolator = mockk(relaxed = true)
+    private val lineArtExtractor: LineArtExtractor = mockk(relaxed = true) {
+        every { isModelReady } returns true
+        coEvery { sketch(any(), any()) } returns null
+    }
     private val testDispatcher = StandardTestDispatcher()
 
     @Before
@@ -130,7 +135,7 @@ class EditorViewModelTest {
 
         viewModel = EditorViewModel(
             projectRepository, settingsRepository, projectManager, exportManager, context,
-            testDispatcherProvider, opEmitter, subjectIsolator
+            testDispatcherProvider, opEmitter, subjectIsolator, lineArtExtractor
         )
     }
 
@@ -899,7 +904,7 @@ class EditorViewModelTest {
                 override val io: kotlinx.coroutines.CoroutineDispatcher = testDispatcher
                 override val default: kotlinx.coroutines.CoroutineDispatcher = testDispatcher
                 override val unconfined: kotlinx.coroutines.CoroutineDispatcher = testDispatcher
-            }, opEmitter, subjectIsolator
+            }, opEmitter, subjectIsolator, lineArtExtractor
         )
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(restoredViewModel.uiState.value.isRightHanded)
@@ -1256,6 +1261,63 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `outline shows the line model drawing when there is one`() = runTest {
+        val drawn = mockk<Bitmap>(relaxed = true)
+        coEvery { lineArtExtractor.sketch(any(), any()) } returns drawn
+        addDesign()
+        viewModel.onToggleOutline()
+        testDispatcher.scheduler.advanceUntilIdle()
+        org.junit.Assert.assertSame(drawn, viewModel.uiState.value.design!!.bitmap)
+    }
+
+    @Test
+    fun `without the line model outline offers the download and fetches only on yes`() = runTest {
+        every { lineArtExtractor.isModelReady } returns false
+        coEvery { lineArtExtractor.download() } returns Result.success(Unit)
+        coEvery { lineArtExtractor.sketch(any(), any()) } returns mockk(relaxed = true)
+        addDesign()
+        viewModel.onToggleOutline()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LineModelState.ASK, viewModel.uiState.value.lineModel)
+        coVerify(exactly = 0) { lineArtExtractor.download() }
+        viewModel.onLineModelAccepted()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { lineArtExtractor.download() }
+        assertEquals(LineModelState.IDLE, viewModel.uiState.value.lineModel)
+    }
+
+    @Test
+    fun `a declined line model is not offered again and a failed download says so`() = runTest {
+        every { lineArtExtractor.isModelReady } returns false
+        coEvery { lineArtExtractor.download() } returns Result.failure(java.io.IOException())
+        coEvery { lineArtExtractor.sketch(any(), any()) } returns mockk(relaxed = true)
+        addDesign()
+        viewModel.onToggleOutline()
+        viewModel.onLineModelAccepted()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LineModelState.FAILED, viewModel.uiState.value.lineModel)
+        viewModel.onLineModelFailureShown()
+        viewModel.onToggleOutline()
+        viewModel.onToggleOutline()
+        assertEquals(LineModelState.ASK, viewModel.uiState.value.lineModel)
+        viewModel.onLineModelDeclined()
+        viewModel.onToggleOutline()
+        viewModel.onToggleOutline()
+        assertEquals(LineModelState.IDLE, viewModel.uiState.value.lineModel)
+    }
+
+    @Test
+    fun `opening Learning while painting asks for the line models`() = runTest {
+        every { lineArtExtractor.isModelReady } returns false
+        every { lineArtExtractor.missingMegabytes } returns 34
+        addDesign()
+        viewModel.openSteps()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LineModelState.ASK, viewModel.uiState.value.lineModel)
+        assertEquals(34, viewModel.uiState.value.lineModelMegabytes)
+    }
+
+    @Test
     fun `isolation that finds no subject keeps the picture and says so`() = runTest {
         coEvery { subjectIsolator.isolate(any()) } returns Result.failure(SubjectNotFoundException())
         addDesign()
@@ -1567,5 +1629,26 @@ class EditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value.showDesignGrid)
         assertEquals(planes, viewModel.uiState.value.showPlaneGrids)
+    }
+
+    @Test
+    fun `a peer opening Learning ends freeze at once`() = runTest {
+        liveRepo()
+        open(GraffitiProject(id = "a", design = design("a1")))
+        viewModel.setEditorMode(EditorMode.TRACE)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setFrozen(true)
+
+        // The mocked picture is blank all over, which the fingerprint says as -1 in every cell.
+        viewModel.applyGuestOp(
+            com.hereliesaz.graffitixr.common.model.Op.StepShare(
+                com.hereliesaz.graffitixr.common.model.StepSource.TONES, 4, 1, listOf(0), true, true,
+                emptyList(), List(64) { -1 }, 1f,
+            )
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.stepPlan?.current)
+        assertEquals(true, viewModel.uiState.value.stepPlan?.on)
     }
 }

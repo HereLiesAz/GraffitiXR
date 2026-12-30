@@ -91,6 +91,8 @@ internal class DeltaBuffer(
      *  * [Op.DesignReplace] replaces the whole design object — pixels, transform and tone — so
      *    nothing design-scoped buffered before it can still matter. It does NOT subsume
      *    [Op.ModeTransform], [Op.WallWidth] or [Op.SurfaceOutline] for the reason above.
+     *    Nor [Op.StepShare] (the project's Learning plan). [Op.StepShare] is absolute
+     *    too: only the newest is replayed.
      *  * [Op.DesignBitmapReplace] defines the pixels outright, so it subsumes earlier pixel ops
      *    (another bitmap replace, or a completed stroke) but NOT transform or tone, which are
      *    separate state a replacement does not carry.

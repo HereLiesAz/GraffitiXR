@@ -121,7 +121,6 @@ internal class GuestSession(
         }
     }
     // ── Protocol v12: this phone's camera, offered to the host ───────────────────────────────
-    // v13 adds the shared Steps plan as a normal bounded Op.
     private val _guestViewResults = MutableSharedFlow<Boolean>(extraBufferCapacity = 4)
 
     /** One per frame the host answered: true when it verified against the host's wall and was used. */

@@ -84,7 +84,7 @@ Se você ativar **Diagnóstico e capturas automáticas**, o app salva no telefon
 ## Atualizações e downloads
 
 *   **Verificação de atualização:** a cada abertura, o app procura uma versão mais nova. Nenhuma configuração desativa isso. Uma instalação do Google Play consulta o Google Play; as demais, o GitHub. Nada sobre seus projetos é enviado. O servidor vê seu endereço IP, como em qualquer solicitação web. Nada é instalado sem você escolher.
-*   **Desenho de linhas:** se você ativar Linhas (nas versões que têm o recurso), o app pergunta antes de baixar de huggingface.co um modelo de cerca de 17 MB. A solicitação não leva nada sobre você ou seus projetos; o servidor vê seu endereço IP. O desenho é feito depois no telefone.
+*   **Desenho de linhas:** se você ativar Linhas (nas versões que têm o recurso), o app pergunta antes de baixar de huggingface.co um modelo de cerca de 34 MB. A solicitação não leva nada sobre você ou seus projetos; o servidor vê seu endereço IP. O desenho é feito depois no telefone.
 
 ## Backup e telefone novo
 

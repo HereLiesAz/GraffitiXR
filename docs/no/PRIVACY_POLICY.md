@@ -84,7 +84,7 @@ Slår du på **Diagnostikk og automatiske skjermbilder**, lagrer appen skjermbil
 ## Oppdateringer og nedlastinger
 
 *   **Oppdateringssjekk:** hver gang appen starter, ser den etter en nyere versjon. Det kan ikke slås av. En installasjon fra Google Play spør Google Play, andre spør GitHub. Ingenting om prosjektene dine sendes. Serveren ser IP-adressen din, som ved alle nettforespørsler. Ingenting installeres uten at du velger det.
-*   **Strektegning:** slår du på Streker (i versjoner som har det), spør appen før den laster ned en modell på ca. 17 MB fra huggingface.co. Forespørselen inneholder ingenting om deg eller prosjektene dine; serveren ser IP-adressen din. Tegningen skjer deretter på telefonen.
+*   **Strektegning:** slår du på Streker (i versjoner som har det), spør appen før den laster ned en modell på ca. 34 MB fra huggingface.co. Forespørselen inneholder ingenting om deg eller prosjektene dine; serveren ser IP-adressen din. Tegningen skjer deretter på telefonen.
 
 ## Sikkerhetskopi og ny telefon
 

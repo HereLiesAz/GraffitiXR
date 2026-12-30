@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.opengl.GLES30
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import com.hereliesaz.graffitixr.common.util.LineHit
 import com.hereliesaz.graffitixr.common.util.GlReleasable
 import com.hereliesaz.graffitixr.design.rendering.ShaderUtil
 import java.nio.ByteBuffer
@@ -254,6 +255,7 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
 
         Matrix.multiplyMM(mvpMatrix, 0, viewMatrix, 0, anchorMatrix, 0)
         Matrix.multiplyMM(mvpMatrix, 0, projMatrix, 0, mvpMatrix, 0)
+        ScreenQuad.publish(mvpMatrix, halfW, halfH)
 
         GLES30.glUseProgram(program)
         GLES30.glUniformMatrix4fv(mvpMatrixHandle, 1, false, mvpMatrix, 0)
@@ -477,4 +479,32 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
             }
         """
     }
+}
+
+/** Where the design's quad was last drawn, so a tap on the wall can be placed on the picture. */
+object ScreenQuad {
+    private const val STALE_NANOS = 500_000_000L
+    private val mvp = FloatArray(16)
+    private var halfW = 0f
+    private var halfH = 0f
+    private var drawnAt = 0L
+    private var drawn = false
+
+    @Synchronized
+    internal fun publish(matrix: FloatArray, halfW: Float, halfH: Float) {
+        matrix.copyInto(mvp, 0, 0, 16)
+        this.halfW = halfW
+        this.halfH = halfH
+        drawnAt = System.nanoTime()
+        drawn = true
+    }
+
+    /**
+     * The point of the design under normalised device coordinates ([ndcX], [ndcY]), as 0..1 across and down
+     * its texture; null when the design has not just been drawn or the ray misses its plane.
+     */
+    @Synchronized
+    fun textureAt(ndcX: Float, ndcY: Float): Pair<Float, Float>? =
+        if (!drawn || System.nanoTime() - drawnAt > STALE_NANOS) null
+        else LineHit.onPlane(mvp, halfW, halfH, ndcX, ndcY)
 }

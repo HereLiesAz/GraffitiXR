@@ -84,7 +84,7 @@ If you turn on **Diagnostics & Auto-Screenshots**, the app saves screenshots (wh
 ## Updates and downloads
 
 *   **Update check:** each time the app starts, it looks for a newer version. No setting turns this off. A Google Play install asks Google Play; other installs ask GitHub. Nothing about your projects is sent. The server sees your IP address, as with any web request. Nothing is installed unless you choose to get it.
-*   **Line drawing:** if you turn on Lines (in versions that have it), the app asks before downloading a model of about 17 MB from huggingface.co. The request carries nothing about you or your projects; the server sees your IP address. The drawing is then done on your phone.
+*   **Line drawing:** if you turn on Lines (in versions that have it), the app asks before downloading a model of about 34 MB from huggingface.co. The request carries nothing about you or your projects; the server sees your IP address. The drawing is then done on your phone.
 
 ## Backups and new phones
 

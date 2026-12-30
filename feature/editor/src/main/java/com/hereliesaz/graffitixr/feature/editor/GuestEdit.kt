@@ -3,6 +3,8 @@ package com.hereliesaz.graffitixr.feature.editor
 import com.hereliesaz.graffitixr.common.model.EditorMode
 import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.common.model.Op
+import com.hereliesaz.graffitixr.common.model.StepLink
+import com.hereliesaz.graffitixr.common.model.stepPictureKey
 
 /**
  * This stored project with a co-op guest's [op] written into it, for an edit that cannot be shown yet
@@ -43,6 +45,8 @@ internal fun GraffitiProject.withGuestEdit(op: Op, standalone: Boolean): Graffit
         surfaceOutlineCloudHostedAtMillis = 0L,
         surfaceOutlineCloudTtlDays = 0,
     )
-    is Op.StepPlanChange -> copy(stepPlan = op.plan)
+    is Op.StepShare ->
+        if (!StepLink.plausible(op)) this
+        else copy(stepPlan = StepLink.plan(op, design?.toLayer()?.let(::stepPictureKey) ?: stepPlan?.picture.orEmpty()))
     else -> this
 }

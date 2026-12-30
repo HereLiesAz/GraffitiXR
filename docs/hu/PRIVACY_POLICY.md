@@ -84,7 +84,7 @@ Ha bekapcsolod a **Diagnosztika és automatikus képernyőképek** lehetőséget
 ## Frissítések és letöltések
 
 *   **Frissítéskeresés:** az alkalmazás minden indításkor újabb verziót keres. Ez nem kapcsolható ki. A Google Playről telepített a Google Playt, a többi a GitHubot kérdezi. A projektjeidről semmit nem küld. A szerver, mint minden webes kérésnél, látja az IP-címedet. Semmi nem települ, amíg nem választod.
-*   **Vonalrajz:** ha bekapcsolod a Vonalakat (az ezt tartalmazó verziókban), az alkalmazás rákérdez, mielőtt a huggingface.co-ról letölt egy kb. 17 MB-os modellt. A kérés semmit nem tartalmaz rólad vagy a projektjeidről; a szerver látja az IP-címedet. A rajzolás ezután a telefonodon történik.
+*   **Vonalrajz:** ha bekapcsolod a Vonalakat (az ezt tartalmazó verziókban), az alkalmazás rákérdez, mielőtt a huggingface.co-ról letölt egy kb. 34 MB-os modellt. A kérés semmit nem tartalmaz rólad vagy a projektjeidről; a szerver látja az IP-címedet. A rajzolás ezután a telefonodon történik.
 
 ## Biztonsági mentés és új telefon
 

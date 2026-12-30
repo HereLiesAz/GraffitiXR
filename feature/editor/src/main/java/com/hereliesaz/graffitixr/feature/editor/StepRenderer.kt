@@ -26,8 +26,14 @@ internal const val STEP_HIGHLIGHT = 0xFF39FF14.toInt()
 /** Long side of a mask. The highlight is scaled up from it to the picture's size. */
 private const val MASK_DIMENSION = 1024
 
-/** [swatches]: one ARGB per coat in paint order. [layer]: the highlight, or null on the whole-picture step. */
-internal class StepRender(val swatches: List<Long>, val layer: Bitmap?)
+/**
+ * [swatches]: one ARGB per coat in paint order. [layer]: the highlight, or null on the whole-picture step.
+ *
+ * [judge]: an 8-bit mask, at mask size, of where the current coat's colour is the picture's final colour:
+ * its own area less what later coats go over, whatever the highlight shows. It is all the camera can
+ * compare with the finished picture.
+ */
+internal class StepRender(val swatches: List<Long>, val layer: Bitmap?, val judge: Bitmap? = null)
 
 /**
  * Cuts the current coat out of the picture and draws it as a highlight the size of the picture. It only
@@ -84,14 +90,19 @@ internal class StepRenderer(private val loadSheet: suspend (StencilSheetSource, 
         if (coats == 0) return null
         val swatches = cut.tones.map { 0xFF000000L or (it.toLong() * 0x010101L) }
         if (plan.current >= coats) return StepRender(swatches, null)
-        val mask = StepMasks.mask(cut.labels, plan.current, plan.coverUnder)
+        val shown = mask8(StepMasks.mask(cut.labels, plan.current, plan.coverUnder), width, height)
+        val judge = mask8(StepMasks.mask(cut.labels, plan.current, coverUnder = false), width, height)
+        return StepRender(swatches, highlight(shown, bitmap), judge)
+    }
+
+    private fun mask8(mask: ByteArray, width: Int, height: Int): Bitmap {
         val alpha = Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
         // ALPHA_8 rows can be padded past the width.
         val stride = alpha.rowBytes.coerceAtLeast(width)
         val bytes = ByteArray(stride * height)
         for (y in 0 until height) mask.copyInto(bytes, y * stride, y * width, (y + 1) * width)
         alpha.copyPixelsFromBuffer(ByteBuffer.wrap(bytes))
-        return StepRender(swatches, highlight(alpha, bitmap))
+        return alpha
     }
 
     /** Luminance of the picture as its colour adjustments show it, -1 where it is transparent. */
@@ -133,12 +144,23 @@ internal class StepRenderer(private val loadSheet: suspend (StencilSheetSource, 
         if (plan.current >= coats.size) return StepRender(swatches, null)
         val alpha = Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
         val canvas = Canvas(alpha)
+        var judge: Bitmap? = Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8)
         val whole = Rect(0, 0, width, height)
-        val last = if (plan.coverUnder) coats.lastIndex else plan.current
-        for (index in plan.current..last) {
+        val draw = Paint(Paint.FILTER_BITMAP_FLAG)
+        val cutAway = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+        }
+        for (index in plan.current..coats.lastIndex) {
             currentCoroutineContext().ensureActive()
-            val sheet = loadSheet(coats[index], MASK_DIMENSION) ?: return null
-            canvas.drawBitmap(sheet, null, whole, Paint(Paint.FILTER_BITMAP_FLAG))
+            val sheet = loadSheet(coats[index], MASK_DIMENSION)
+            if (sheet == null) {
+                // Needed for the highlight: nothing to show. Needed only to judge: nothing is judged.
+                if (index == plan.current || plan.coverUnder) return null
+                judge = null
+                break
+            }
+            if (index == plan.current || plan.coverUnder) canvas.drawBitmap(sheet, null, whole, draw)
+            judge?.let { Canvas(it).drawBitmap(sheet, null, whole, if (index == plan.current) draw else cutAway) }
         }
         // A cut-out picture shows only the subject, so only the subject is painted.
         if (design.isSubjectIsolated) {
@@ -146,8 +168,9 @@ internal class StepRenderer(private val loadSheet: suspend (StencilSheetSource, 
                 xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
             }
             canvas.drawBitmap(bitmap, null, whole, keep)
+            judge?.let { Canvas(it).drawBitmap(bitmap, null, whole, keep) }
         }
-        return StepRender(swatches, highlight(alpha, bitmap))
+        return StepRender(swatches, highlight(alpha, bitmap), judge)
     }
 
     /** [mask] in the highlight colour, the size of the picture so it sits exactly where the picture does. */

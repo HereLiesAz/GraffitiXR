@@ -84,7 +84,7 @@ Zet je **Diagnostiek en automatische schermafbeeldingen** aan, dan bewaart de ap
 ## Updates en downloads
 
 *   **Updatecontrole:** bij elke start zoekt de app naar een nieuwere versie. Dat kun je niet uitzetten. Een installatie via Google Play vraagt Google Play, andere vragen GitHub. Niets over je projecten wordt verzonden. De server ziet je IP-adres, zoals bij elk webverzoek. Er wordt niets geïnstalleerd tenzij jij dat kiest.
-*   **Lijntekening:** zet je Lijnen aan (in versies die dat hebben), dan vraagt de app eerst of hij een model van ongeveer 17 MB van huggingface.co mag downloaden. Het verzoek bevat niets over jou of je projecten; de server ziet je IP-adres. Het tekenen gebeurt daarna op je telefoon.
+*   **Lijntekening:** zet je Lijnen aan (in versies die dat hebben), dan vraagt de app eerst of hij een model van ongeveer 34 MB van huggingface.co mag downloaden. Het verzoek bevat niets over jou of je projecten; de server ziet je IP-adres. Het tekenen gebeurt daarna op je telefoon.
 
 ## Back-ups en nieuwe telefoons
 

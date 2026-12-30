@@ -84,7 +84,7 @@ Slår du på **Diagnostik och automatiska skärmbilder** sparar appen skärmbild
 ## Uppdateringar och nedladdningar
 
 *   **Uppdateringskontroll:** varje gång appen startar letar den efter en nyare version. Det går inte att stänga av. En installation från Google Play frågar Google Play, andra frågar GitHub. Inget om dina projekt skickas. Servern ser din IP-adress, som vid alla webbförfrågningar. Inget installeras om du inte väljer det.
-*   **Linjeteckning:** slår du på Linjer (i versioner som har det) frågar appen innan den laddar ner en modell på cirka 17 MB från huggingface.co. Begäran innehåller inget om dig eller dina projekt; servern ser din IP-adress. Teckningen görs sedan på telefonen.
+*   **Linjeteckning:** slår du på Linjer (i versioner som har det) frågar appen innan den laddar ner en modell på cirka 34 MB från huggingface.co. Begäran innehåller inget om dig eller dina projekt; servern ser din IP-adress. Teckningen görs sedan på telefonen.
 
 ## Säkerhetskopior och ny telefon
 

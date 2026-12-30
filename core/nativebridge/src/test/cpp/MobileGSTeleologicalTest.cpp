@@ -585,6 +585,33 @@ TEST(MobileGSTeleological, PaintedDesignCorroboratesAndTheBareWallDoesNot) {
     EXPECT_LE(bare.g.corrobMatched() * 4, painted.g.corrobMatched()) << "the bare wall corroborated like paint";
 }
 
+// Learning's stroke follower reads the wall at points on the design's box, through the grid's own pose.
+TEST(MobileGSTeleological, StrokeProbesReadTheWallWhereTheDesignPutsThem) {
+    PaintedRig rig; rig.build(false);
+    ASSERT_EQ(MobileGS::kRelocOk, rig.g.lastRelocReject());
+    EXPECT_TRUE(rig.g.strokeProbes().empty()) << "nothing was asked for yet";
+    // The box is the whole frame: (0.5, 0.5) is its middle; (1.5, 0.5) is off the camera's picture.
+    rig.g.setStrokeProbes({0.5f, 0.5f, 0.25f, 0.75f, 1.5f, 0.5f}, 7);
+    EXPECT_TRUE(rig.g.strokeProbes().empty()) << "no frame has been read for this set";
+    rig.g.scheduleRelocCheck(rig.live);
+    ASSERT_EQ(MobileGS::kRelocOk, rig.g.lastRelocReject());
+    const std::vector<float> got = rig.g.strokeProbes();
+    ASSERT_EQ(5u, got.size());
+    EXPECT_EQ(7.0f, got[1]);
+    auto luma = [&](int x, int y) {
+        const cv::Scalar m = cv::mean(rig.live(cv::Rect(x - 1, y - 1, 3, 3)));
+        return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2];
+    };
+    EXPECT_NEAR(luma(400, 300), got[2], 25.0);
+    EXPECT_NEAR(luma(200, 450), got[3], 25.0);
+    EXPECT_EQ(-1.0f, got[4]);
+    rig.g.scheduleRelocCheck(rig.live);
+    EXPECT_GT(rig.g.strokeProbes()[0], got[0]) << "a new frame must be told apart from the last";
+    rig.g.setStrokeProbes({}, 8);
+    rig.g.scheduleRelocCheck(rig.live);
+    EXPECT_TRUE(rig.g.strokeProbes().empty());
+}
+
 // The Doodle is for reloc, never bare wall: a Doodle captured on a wall that already carries the
 // painted design must not veto that paint. (Bare wall comes only from a clean-wall photo; none here.)
 TEST(MobileGSTeleological, ADoodleOfPaintedWallDoesNotVetoThePaint) {
@@ -1162,4 +1189,33 @@ TEST(MobileGSGuestView, TheHostsOwnViewOverrulesTheGuestOnce) {
     for (int i = 0; i < 4; ++i) r.g.observeGuestFrame(r.painted, r.K);
     EXPECT_LT(MobileGSTestPeer::paintedCells(r.g) * 2, claimed) << "the guest put back what the host overruled";
     r.g.setEvalSyncReloc(false, 1);
+}
+
+// Learning's "looks covered" hint reads the grid cell by cell: nothing without a placement, and off the
+// outlined surface a cell is not judged, painted or not.
+TEST(MobileGSPaintCells, NothingWithoutAPlacementAndNoVerdictOffTheSurface) {
+    GuestRig r;
+    const int n = MobileGSTestPeer::gridCells(r.g);
+    ASSERT_GT(n, 0);
+    MobileGSTestPeer::markCells(r.g, false, false);
+    std::vector<uint8_t> cells = r.g.paintCells();
+    ASSERT_EQ((size_t)n + 2, cells.size());
+    EXPECT_EQ(n, (int)cells[0] * (int)cells[1]);
+    EXPECT_EQ(0, (int)std::count(cells.begin() + 2, cells.end(), 2));
+    EXPECT_GT((int)std::count(cells.begin() + 2, cells.end(), 1), 0);
+    MobileGSTestPeer::markCells(r.g, true, false);
+    cells = r.g.paintCells();
+    EXPECT_EQ(0, (int)std::count(cells.begin() + 2, cells.end(), 1));
+    const int judged = (int)std::count(cells.begin() + 2, cells.end(), 2);
+    EXPECT_GT(judged, 0);
+
+    // An outline round the left half only: the right half's cells are left alone.
+    const float halfW = 800.f / (2.0f * r.K[0]), halfH = 600.f / (2.0f * r.K[1]);
+    const float left[12] = {-halfW, -halfH, 1.f, 0.f, -halfH, 1.f, 0.f, halfH, 1.f, -halfW, halfH, 1.f};
+    ASSERT_TRUE(r.g.setSurfaceOutline(left, 4));
+    cells = r.g.paintCells();
+    EXPECT_LT((int)std::count(cells.begin() + 2, cells.end(), 2), judged);
+
+    r.g.setDesignPlacement(nullptr, 0.f, 0.f);
+    EXPECT_TRUE(r.g.paintCells().empty());
 }

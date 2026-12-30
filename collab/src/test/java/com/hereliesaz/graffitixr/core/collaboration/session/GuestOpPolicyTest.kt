@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.core.collaboration.session
 
+import com.hereliesaz.graffitixr.common.model.StepLink
+import com.hereliesaz.graffitixr.common.model.StepSource
 import com.hereliesaz.graffitixr.common.model.BrushStroke
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend.ARCORE
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend.SPHERESLAM
@@ -66,22 +68,31 @@ class GuestOpPolicyTest {
     }
 
     @Test
-    fun `Steps plan is shared between tracking backends when bounded`() {
-        val plan = com.hereliesaz.graffitixr.common.model.StepPlan(
-            source = com.hereliesaz.graffitixr.common.model.StepSource.SHEETS,
-            tones = 6, current = 2, done = setOf(0, 1), picture = "picture-key", on = true,
-        )
-        assertTrue(GuestOpPolicy.allows(Op.StepPlanChange(plan), ARCORE, SPHERESLAM))
-        assertTrue(GuestOpPolicy.allows(Op.StepPlanChange(plan), null, ARCORE))
-        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(current = GuestOpPolicy.MAX_STEPS + 1)), ARCORE, ARCORE))
-        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(tones = 99)), ARCORE, ARCORE))
-        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(done = setOf(GuestOpPolicy.MAX_STEPS))), ARCORE, ARCORE))
-        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(picture = "x".repeat(GuestOpPolicy.MAX_PICTURE_KEY_CHARS + 1))), ARCORE, ARCORE))
-    }
-
-    @Test
     fun `authoring ops this app ignores are not sent`() {
         assertFalse(GuestOpPolicy.allows(Op.StrokeComplete(BrushStroke(points = listOf(1f))), ARCORE, ARCORE))
         assertFalse(GuestOpPolicy.allows(Op.TextContentChange("x"), ARCORE, ARCORE))
+    }
+
+    @Test
+    fun `a guest may move the Learning plan but not say what was seen covered`() {
+        val share = Op.StepShare(StepSource.TONES, 4, 1, listOf(0), true, true, emptyList(), List(64) { 10 }, 1f)
+        assertTrue(GuestOpPolicy.allows(share, ARCORE, SPHERESLAM))
+        assertTrue(GuestOpPolicy.allows(share, null, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(current = StepLink.MAX_COATS + 1), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(done = listOf(StepLink.MAX_COATS)), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(tones = 99), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(sheets = List(StepLink.MAX_COATS + 1) { 0L }), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(current = 4096), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(signature = emptyList()), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(covered = 0), ARCORE, ARCORE))
+        assertTrue(GuestOpPolicy.allows(share.copy(line = 11, lineDone = listOf(10)), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(line = -1), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(lineDone = listOf(1_000_000)), ARCORE, ARCORE))
+    }
+
+    @Test
+    fun `only the camera phone sends the strokes`() {
+        val lines = Op.StepLines("1.a", listOf(0), listOf(listOf(0, 0, 10, 10)))
+        assertFalse(GuestOpPolicy.allows(lines, ARCORE, ARCORE))
     }
 }

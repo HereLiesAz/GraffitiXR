@@ -29,7 +29,7 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 
 | When | Says |
 |---|---|
-| First time Steps shows | "Paint the green, then tap Done." |
+| First time Learning shows | "Paint the green. The camera moves on, or tap a number." |
 | First time in Place with a picture | drag, pinch, twist; Paint locks it |
 | First time in Paint | drag to fade; drag from an edge hides part, the eye restores; Freeze before painting |
 | Then, with a Doodle | "Don't cover doodles all at once, and do it on camera." |
@@ -38,17 +38,39 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 
 **"?" help:** a square "?" top right, on every screen (not while touch is frozen). Outlined is off; filled is on. While on, a tap shows what the control does and does **not** do it. Controls that only reveal more (stage switch, Tools, expanders, Settings, Back/Close/Next) still act. The camera view is explained and its gestures swallowed. `HelpTopic` is the list; `Modifier.helped(topic)` applies it. The app's button, chip, popup, dialog, Tools-entry and settings-row components require a topic, so a new one won't compile without help; `HelpCoverageTest` catches hand-built clickables and missing translations. Not covered: folder rows inside the Tools menu, system dialogs and pickers, and screen-reader activation (it acts as usual).
 
-## 1b. Steps: painting one coat at a time
+## 1b. Learning: painting one coat at a time
 
-**Steps** is a chip in the bottom chrome's action row, offered in Paint and in Overlay and Trace (the fallbacks where painting happens). Filled while on; tapping it again leaves, keeping the progress. Not offered in Picture, Place or Mockup: those show the whole picture.
+**Learning** is a chip in the bottom chrome's action row, offered in Paint and in Overlay and Trace (the fallbacks where painting happens). Filled while on; tapping it again leaves, keeping the progress. Not offered in Picture, Place or Mockup: those show the whole picture.
 
 - **Coats.** Imported `.fux` sheets (the visible ones) in their paint order; otherwise 2–8 grey tones cut from the picture (4 to start), dark to light for a mostly dark picture and light to dark for a mostly light one. No colour extraction.
 - **On the wall.** The current coat alone, in flat neon green (hot pink marks controls, cyan marks AR guides). It sits where the picture sits, with the picture's placement, transform and opacity, the mode's tone fields, the curtain and the grid. It replaces the picture on screen only; tracking and progress keep reading the untouched design.
-- **Top row** (where the sheet bar sits, which it replaces): a swatch per coat in its tone or sheet colour (a tick once done), **All** for the whole picture, then **Back**, the step count, **Done**, **Cover under** and **− Tones +**. Whatever has nothing to do is hidden. Hidden while frozen or capturing; the highlight stays.
+- **Top row** (where the sheet bar sits, which it replaces): a swatch per coat in its tone or sheet colour (a tick once done), **All** for the whole picture, then **Back**, "Coat 1 of 4" (not on the whole picture), **Cover under** and **− Tones +**. Whatever has nothing to do is hidden. Hidden while frozen or capturing; the highlight stays.
 - **Cover under** (on by default): each coat also fills what later coats will cover. Off: only the coat's own area (for sheets, the sheet as drawn).
-- **Base coat warning.** Before step 1 with Cover under on and nothing ticked, a popup: step 1 covers almost everything; don't cover doodles all at once, and do it on camera. The highlight waits for **Start**; Cancel leaves Steps.
+- **Base coat warning.** Before coat 1 with Cover under on and nothing ticked, a popup: coat 1 covers almost everything; don't cover doodles all at once, and do it on camera. The highlight waits for **Start**; Cancel leaves Learning.
 - **Specks.** Tone areas are smoothed and areas under about 2 cm on the wall (a small fraction of the picture when its size is not known) join their neighbour. Sheets are left as drawn.
-- **Kept.** The plan, current step and ticks are saved in the project and travel in `.gxr`. A different picture, effect, sheet set or number of tones starts the steps again. The masks are never stored.
+- **Kept.** The plan, current coat and ticks are saved in the project and travel in `.gxr`. A different picture, effect, sheet set or number of tones starts again. The masks are never stored.
+- **Moving on.** There is no Done button and nothing to confirm. When the camera sees the coat covered it ticks it, says "Coat 1 covered." and shows the next. Tapping the next number does the same by hand; jumping elsewhere ticks nothing. **Back** shows the coat before and unticks it; a coat gone back to is not moved on from unless it is seen mostly unpainted again.
+- **When the camera can tell.** Only in AR with the surface anchored. The coat must first have been seen mostly unpainted, 85% of its grid cells must read as painted, and at least two thirds of them must be ones the engine judges (not as light as the bare wall, not off the outlined surface). Each coat is judged on its own area only, where its colour is the picture's final one (its area less what later coats go over), with **Cover under** on or off; the wall still shows the whole highlight. A coat with too little of its own to see stays for you to move on. Everywhere else (and in Overlay and Trace) the numbers are the way on.
+- **No Freeze.** While Learning shows, Freeze is not offered anywhere (Paint bar, AR and Trace Tools), and a screen already frozen when it opens (from either phone) is unfrozen. Leaving Learning brings Freeze back. The screen still locks while the proximity sensor is covered.
+- **Link.** Both phones show the same coat, and a number, Back or a setting on either moves both (also with the hand phone in view-only mode, where the strip sits over the tripod's view). Only the plan travels, never pixels. The tripod phone judges what is covered. A hand phone whose picture or sheets differ shows no coat and says so.
+
+### Lines first
+
+Before the coats, on the anchored screen (Paint in AR), the drawing goes onto the wall one stroke at a time.
+
+- **Two passes.** The construction, then the additions. The count is "12 / 80 · Pass 1".
+- **On the wall.** The current stroke glows; what the camera has seen drawn of it turns white; finished strokes are dim; the rest of the pass is faint. Every visible line is the sketch's own pixels.
+- **Advance.** By itself, when the camera has seen the stroke mostly drawn. No Done button.
+- **By hand.** Tap a line on the wall to draw that one instead; tapping the next one in order ticks the one left. **Back** undoes.
+- **End.** After the last stroke the whole drawing shows once, to check what strokes miss. A coat number goes on to the coats; **Back** on coat 1 returns.
+- **Skip.** The **Lines** chip turns them off; a coat number skips ahead. With no model, lines off or Overlay/Trace, Learning starts at the coats.
+- **Link.** The camera phone sends its strokes as geometry (`Op.StepLines`); the hand phone shows the same stroke with its own picture's pixels, and can tap or go back. Without the model it shows no strokes, only what Learning shows otherwise.
+
+## 1c. Lines: a drawing, not a filter
+
+**Lines** shows two line networks' own sketches of the picture (opensketch and anime styles) laid over each other (the darker ink at each pixel), searching strokes and all, as alpha lines (`LineArtExtractor`). Nothing is thresholded, thinned or redrawn. The first time it is turned on with a model missing, a popup gives the size of what is missing (34 MB for both) and asks: **Download** or **Not now** (not asked again until the app restarts). A missing model drops its share; with neither, Lines is the old pencil effect. Once downloaded it works offline. Credit: Settings > App information.
+
+For going through the drawing stroke by stroke: `EditorViewModel.designLineDrawing()` gives the sketch plus its strokes (`LineArt`, picture pixels, with lengths): first the long strokes of the opensketch map (the construction), then only what the anime map adds that is not already there (`LineLayers`), each pass longest first. The strokes are geometry only and are never drawn; `LineDrawing.reveal(indices)` shows the sketch's own pixels in a band around the chosen ones.
 
 ## 2. The Viewport & Gestures
 
@@ -135,9 +157,9 @@ The Tools menu is a convey `ConveyMenu` drop-up (gear icon trigger, `iconOnly`; 
 
 Overlay is a fallback (offered only when AR cannot track) and has no stage, but it has AR's adjustment tools: the tone tray with opacity is always up when there is a picture, and a drag that starts at a screen edge pulls the curtain along that axis, with the eye button to show the whole picture again. A drag that starts anywhere else still moves the design. The curtain is drawn in Compose here (`MainScreen.kt`), not in the AR renderer's shader.
 
-## Place: Doodle and Edges, last used first
+## Place: Doodle first, then Edges
 
-Place has two ways to capture: Doodle, and Edges (outlining the wall or canvas edges). They are independent and can be combined: on a new project both are offered at once, and starting Edges places the wall anchor itself. Once a Doodle exists and Edges can be marked (the wall is found), the Edges chip takes the Doodle chip's place and Edges starts by itself, including right after the capture (once per visit, and not on a placement already locked); the Doodle is then made again from Tools. A Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The one last used starts by itself on entering Place and is remembered across launches (Doodle the first time; when a Doodle or the surface edges already exist, which of them is named and the user is asked: use it, or capture again (unless a placement is already kept: then the Doodle and that progress are shown instead, and nothing is asked); Place never skips ahead to Paint on its own). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. The stage chrome stays up while Doodle capture runs (the flashlight chip, the stage bar and the Doodle/Edges chips are all still there; the capture's own controls sit above it) through the whole capture, review included (Retake and Confirm sit above it). There is no second flashlight chip on the capture screen: one function, one place.
+Place has two ways to capture: Doodle, and Edges (outlining the wall or canvas edges). They are independent and can be combined: on a new project both are offered at once, and starting Edges places the wall anchor itself. Once a Doodle exists and Edges can be marked (the wall is found), the Edges chip takes the Doodle chip's place and Edges starts by itself, including right after the capture (once per visit, and not on a placement already locked); the Doodle is then made again from Tools. A Doodle and an outline can both be made, one after the other (an outline's saved shape and a Doodle live side by side; switching drops only an unsaved outline in progress). The Doodle always starts first on entering Place; Edges starts by itself only once a Doodle exists, or where no Doodle can be made (when a Doodle or the surface edges already exist, which of them is named and the user is asked: use it, or capture again (unless a placement is already kept: then the Doodle and that progress are shown instead, and nothing is asked); Place never skips ahead to Paint on its own). It waits until its mode is ready, fires once per visit, and never overrides a capture already running. In Mockup both chips show too. The stage chrome stays up while Doodle capture runs (the flashlight chip, the stage bar and the Doodle/Edges chips are all still there; the capture's own controls sit above it) through the whole capture, review included (Retake and Confirm sit above it). There is no second flashlight chip on the capture screen: one function, one place.
 
 A project with saved Edges and no Doodle is tracked by the Edges: on reopen, and after tracking is lost, the app finds the wall again from the corners it saved and the compass, with no Doodle capture, and the design, paint progress and capture photo come back the way a Doodle project's do. Point the phone at the outlined wall (at least three corners in view helps most). The compass sets the turn of the wall, so if the outline looks turned against the wall, outline the Edges again. With a Doodle present, the Doodle finds the wall as before; if it cannot (dim light), the Edges give a rough placement until it can, and the Doodle takes over the moment it does.
 

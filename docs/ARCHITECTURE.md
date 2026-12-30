@@ -251,8 +251,8 @@ would recreate the frame ambiguity v3 exists to remove.
 The feature is called **Link** in the app (one person with two devices is as likely as two people); the
 code, protocol and these docs still say co-op/host/guest.
 
-The current protocol is **v13** (`wire/ProtocolVersion.kt`; v13 adds `Op.StepPlanChange` so Link peers share
-Steps progress, v12 adds the guest camera stream, and v11 adds `Op.DesignCleared` plus multi-address QR); v12 and older peers are rejected as
+The current protocol is **v15** (`wire/ProtocolVersion.kt`; v15 adds `Op.StepLines`, Learning's strokes; v14 replaces v13's `Op.StepPlanChange` with `Op.StepShare`,
+Learning on both phones, v12 adds the guest camera stream, and v11 adds `Op.DesignCleared` plus multi-address QR); v14 and older peers are rejected as
 `VersionMismatch`. v4 added guest→host edits (`GUEST_OP`/`GUEST_OP_ACK`: queued until acknowledged,
 deduped and applied by the host as undoable persisted edits); v5 added `Op.WallWidth` so Measure
 results are shared both ways; v6 added the shared `Layer` fields `isStencil`, `stencilView` and

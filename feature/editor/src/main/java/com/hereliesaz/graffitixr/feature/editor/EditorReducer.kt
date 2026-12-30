@@ -133,8 +133,9 @@ internal object EditorReducer {
                 backgroundBitmap = null, pendingReplaceUri = null, isLoading = false, activePanel = EditorPanel.NONE,
                 // A sheet index, a curtain and a locked placement describe the picture being left.
                 selectedStencilSheet = null, paintCurtain = Curtain.NONE, lastLockedPlacement = null,
-                stepPlan = intent.stepPlan, stepSwatches = emptyList(), stepBitmap = null,
-                stepSourceBitmap = null, stepRenderedPlan = null, stepWarningSeen = false)
+                stepPlan = intent.stepPlan, stepSwatches = emptyList(), stepBitmap = null, stepJudge = null,
+                stepSourceBitmap = null, stepRenderedPlan = null, stepWarningSeen = false,
+                stepPeer = null)
         EditorIntent.ClearProject -> state.copy(
             projectId = null,
             design = null,
@@ -147,9 +148,11 @@ internal object EditorReducer {
             stepPlan = null,
             stepSwatches = emptyList(),
             stepBitmap = null,
+            stepJudge = null,
             stepSourceBitmap = null,
             stepRenderedPlan = null,
             stepWarningSeen = false,
+            stepPeer = null,
             selectedStencilSheet = null,
             paintCurtain = Curtain.NONE,
             lastLockedPlacement = null,

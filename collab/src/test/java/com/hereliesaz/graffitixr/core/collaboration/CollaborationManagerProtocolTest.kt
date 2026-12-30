@@ -33,9 +33,14 @@ class CollaborationManagerProtocolTest {
     }
 
     @Test
-    fun `Steps plan sync is a v13 protocol feature`() {
-        // Op.StepPlanChange must not be sent to a v12 peer that cannot decode it.
-        assertTrue(ProtocolVersion.CURRENT >= 13)
+    fun `Learning plan sync is a v14 protocol feature`() {
+        // Op.StepShare must not be sent to a v13 peer, which has Op.StepPlanChange in its place.
+        assertTrue(ProtocolVersion.CURRENT >= 14)
+    }
+
+    @Test
+    fun `Learning strokes are a v15 protocol feature`() {
+        assertTrue(ProtocolVersion.CURRENT >= 15)
     }
 
     @Test
