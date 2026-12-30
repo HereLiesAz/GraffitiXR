@@ -463,3 +463,8 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Correct `docs/AUDIT.md`: `saveBitmapToCache` and `resizeBitmapForArCore` are not present in the current tree; retain the live native diagnostics and the SmartGlass provider registration extension point pending explicit product decisions.
 - [x] Close the stage-timing sentinel follow-up: HUD formatting and CSV handling already preserve the not-measured contract.
 - [ ] GitHub CI verification for this cleanup PR.
+
+# Central APK/AAB workflow hand-off
+
+- [x] Replace the legacy gateway-dispatch proxies with inert trackers for APK and AAB, preserving the registered push and manual-dispatch inputs.
+- [ ] Verify the repository webhook starts the central APK/AAB workflows and the target commit receives terminal status/check results.
