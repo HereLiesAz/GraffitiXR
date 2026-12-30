@@ -161,10 +161,10 @@ class CorroborationTranslitTest {
 
     /**
      * SuperPoint's descriptors (float, L2) need a looser reloc ratio than ORB's: at the shared 0.75 most of
-     * their true matches were rejected (host measurement, see `MobileGS.h`). The three global reloc
-     * matches (wall, paint, map) and map growth's association must take the ratio for their descriptor
-     * kind (at 0.75 association missed SuperPoint points already in the map and added them again); the
-     * pre-Phase-4 corroboration match keeps the plain one.
+     * their true matches were rejected (host measurement, see `MobileGS.h`). The wall, paint and map
+     * reloc matches, map growth's association, and guest-frame pose matching all use the ratio for their
+     * descriptor kind (at 0.75 association missed SuperPoint points already in the map and added them
+     * again); the pre-Phase-4 corroboration match keeps the plain one.
      */
     @Test
     fun `SuperPoint relocalization uses its own, looser Lowe ratio`() {
@@ -175,13 +175,15 @@ class CorroborationTranslitTest {
         assertEquals(0.9f, sp, 0f)
         val cpp = source("core/nativebridge/src/main/cpp/MobileGS.cpp").readText()
         assertEquals(
-            "the wall, paint and map reloc matches and map association must use relocLoweRatioFor",
-            4, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
+            "wall, paint, map reloc, map association and guest pose matching must use relocLoweRatioFor",
+            5, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
         )
         assertTrue("the wall match", cpp.contains("match[0].distance < relocLoweRatioFor(descs) * match[1].distance"))
         assertTrue("the paint match", cpp.contains("!(m[0].distance < relocLoweRatioFor(descs) * m[1].distance)"))
         assertTrue("map association", cpp.contains("if (m[0].distance < relocLoweRatioFor(descs) * m[1].distance) {"))
         assertTrue("the map match", cpp.contains("m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance"))
+        assertTrue("guest pose matching", cpp.contains("const float ratio = relocLoweRatioFor(descs);") &&
+            cpp.contains("m[0].distance < ratio * m[1].distance"))
     }
 
     /**
