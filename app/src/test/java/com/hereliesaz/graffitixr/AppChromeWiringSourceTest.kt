@@ -119,4 +119,13 @@ class AppChromeWiringSourceTest {
         assertTrue(stack.contains("SyncingBadge("))
         assertFalse(activity.contains(".padding(bottom = 120.dp)"))
     }
+
+    @Test
+    fun `the capture screens sit on the stage chrome and leave the middle clear`() {
+        val path = "src/main/java/com/hereliesaz/graffitixr/feature/ar/DoodleCreationFlow.kt"
+        val flow = listOf("../feature/ar/", "feature/ar/").map { java.io.File(it + path) }.first { it.exists() }.readText()
+        assertFalse(flow.contains("bottom = 148.dp"))
+        assertFalse(flow.contains("offset(y = (-96).dp)"))
+        assertTrue(flow.contains("bottom = bottomClearance + 12.dp"))
+    }
 }

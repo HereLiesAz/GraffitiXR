@@ -124,22 +124,17 @@ fun DoodleCreationUi(
                         }
                     },
                     onRetake = onRetake,
-                    onEraseAtPoint = onEraseAtPoint
+                    onEraseAtPoint = onEraseAtPoint,
+                    bottomClearance = bottomClearance,
                 )
             }
 
             else -> {
                 if (isWaitingForTap) {
                     Box(Modifier.fillMaxSize()) {
-                        // Over the middle: the grid is what gets tapped.
+                        // At the bottom with the other controls: the middle stays clear, the grid is what gets tapped.
                         // Where the stage chrome shows its Edges chip, the chrome draws the sentence right above it
-                        // (so it reads into the chip) and this centred hint is left out.
-                        if (!edgesAvailable) DoodleHint(
-                            text = stringResource(DesignR.string.doodle_tap_grid_hint),
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .offset(y = (-96).dp)
-                        )
+                        // (so it reads into the chip) and this one is left out.
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
@@ -147,6 +142,10 @@ fun DoodleCreationUi(
                                 .padding(bottom = bottomClearance + 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            if (!edgesAvailable) {
+                                DoodleHint(text = stringResource(DesignR.string.doodle_tap_grid_hint))
+                                Spacer(Modifier.height(12.dp))
+                            }
                             if (onCleanWallPhoto != null) {
                                 DoodleHint(
                                     text = stringResource(
@@ -307,7 +306,8 @@ private fun FeatureSelectionReview(
     strings: AppStrings,
     onConfirm: () -> Unit,
     onRetake: () -> Unit,
-    onEraseAtPoint: (Float, Float) -> Unit
+    onEraseAtPoint: (Float, Float) -> Unit,
+    bottomClearance: androidx.compose.ui.unit.Dp,
 ) {
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     // The gesture handler below outlives recompositions; read the callback through this so it never
@@ -463,7 +463,8 @@ private fun FeatureSelectionReview(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 12.dp, start = 24.dp, end = 24.dp)
+                // Below the counts (top left) and the "?" button (top right).
+                .padding(top = 56.dp, start = 24.dp, end = 24.dp)
                 .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
                 .padding(horizontal = 16.dp, vertical = 6.dp)
         )
@@ -472,9 +473,8 @@ private fun FeatureSelectionReview(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
                 // Above the stage chrome, which stays up through the whole capture, review included.
-                .padding(start = 32.dp, end = 32.dp, top = 32.dp, bottom = 148.dp)
+                .padding(start = 32.dp, end = 32.dp, bottom = bottomClearance + 12.dp)
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {

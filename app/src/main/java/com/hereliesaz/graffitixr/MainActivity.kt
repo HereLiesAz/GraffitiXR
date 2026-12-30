@@ -1845,7 +1845,9 @@ class MainActivity : AppCompatActivity() {
                             // takes the height it needs and the next starts below it, at any width.
                             val closeUpProgress by com.hereliesaz.graffitixr.feature.ar.anchor.DoodleBuildProgress.state
                                 .collectAsState()
-                            val hudVisible = !showLibrary && !showSettings
+                            // The capture review is a screen of its own: nothing of the HUD is drawn over it.
+                            val hudVisible = !showLibrary && !showSettings && !(mainUiState.isCapturingDoodle &&
+                                mainUiState.captureStep.let { it == CaptureStep.REVIEW || it == CaptureStep.MASK })
                             val inAr = editorUiState.editorMode == EditorMode.AR
 
                                                         // RelocState.IDLE means "target not yet confirmed" (UiState.kt) - SEARCHING/
