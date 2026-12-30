@@ -1,16 +1,18 @@
-// The relocalizer's GPU work (OpenGL ES 3.1 compute): descriptor matching for a whole pass in one
-// submission, and the upright solver's hypothesis generation and scoring. The pinned OpenCV SDK is built
+// The relocalizer's GPU work (OpenGL ES 3.1 compute): the pass's image warps in one submission, SuperPoint's
+// post-processing chained into descriptor matching in a second, and the upright solver's hypothesis
+// generation and scoring. The pinned OpenCV SDK is built
 // without OpenCL (cvconfig.h: HAVE_OPENCL undefined), so cv::ocl is not an option.
 //
 // Everything here except the functions at the bottom (GpuReloc.cpp) is pure and host-tested
-// (core/nativebridge/src/test/cpp/GpuRelocTest.cpp). The GLSL in GpuReloc.cpp mirrors kernelPair and
-// insertTopK below: change them together.
+// (core/nativebridge/src/test/cpp/GpuRelocTest.cpp). The GLSL in GpuReloc.cpp mirrors kernelPair,
+// insertTopK, kernelWarpPixel, spSelect and spSample below: change them together.
 //
 // Every GPU entry point returns false on any doubt, and the caller then runs the CPU path.
 #pragma once
 
 #include <opencv2/core.hpp>
 #include <opencv2/core/hal/hal.hpp>
+#include <opencv2/imgproc.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -136,6 +138,246 @@ inline bool sameRow(const std::vector<cv::DMatch>& a, const std::vector<cv::DMat
     return true;
 }
 
+// --- Image warps ----------------------------------------------------------------------------------
+//
+// The pass's derived images (rectified or turned view, scaled crops). Features are still found on the CPU
+// (cv::dnn, ORB), so the pixels come back. The GPU version is not bit-exact with OpenCV: single-precision
+// coordinates and weights, so a level or so of difference here and there.
+
+enum WarpKind { kWarpPerspective = 0, kResizeLinear = 1, kResizeArea = 2 };
+
+struct Warp {
+    WarpKind kind = kWarpPerspective;
+    cv::Mat H;              //!< perspective: source -> output, as cv::warpPerspective takes it
+    cv::Rect roi;           //!< resize: the source crop
+    double scale = 1.0;     //!< resize: the factor, both axes
+    cv::Size size;          //!< output size
+    cv::Mat out;            //!< CV_8UC1
+};
+
+/** cv::warpPerspective(gray, out, H, gray.size()) with [flags] INTER_LINEAR, constant black border. */
+inline Warp perspectiveWarp(const cv::Mat& H, const cv::Size& size) {
+    Warp w;
+    w.H = H;
+    w.size = size;
+    return w;
+}
+
+/** cv::resize(gray(roi), out, Size(), scale, scale), INTER_AREA when shrinking, else INTER_LINEAR. */
+inline Warp resizeWarp(const cv::Rect& roi, double scale) {
+    Warp w;
+    w.kind = scale < 1.0 ? kResizeArea : kResizeLinear;
+    w.roi = roi;
+    w.scale = scale;
+    w.size = cv::Size(cv::saturate_cast<int>(roi.width * scale), cv::saturate_cast<int>(roi.height * scale));
+    return w;
+}
+
+inline void cpuWarp(const cv::Mat& gray, Warp& w) {
+    if (w.kind == kWarpPerspective)
+        cv::warpPerspective(gray, w.out, w.H, w.size, cv::INTER_LINEAR, cv::BORDER_CONSTANT);
+    else
+        cv::resize(gray(w.roi), w.out, cv::Size(), w.scale, w.scale,
+                   w.kind == kResizeArea ? cv::INTER_AREA : cv::INTER_LINEAR);
+}
+
+/** Output -> source, for the perspective kernel (the identity for a resize). */
+inline cv::Matx33f warpInverse(const Warp& w) {
+    if (w.kind != kWarpPerspective) return cv::Matx33f::eye();
+    cv::Mat H64;
+    w.H.convertTo(H64, CV_64F);
+    cv::Matx33d H;
+    for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) H(r, c) = H64.at<double>(r, c);
+    return (cv::Matx33f)H.inv();
+}
+
+/** One output pixel, as the warp kernel computes it. */
+inline uint8_t kernelWarpPixel(const cv::Mat& gray, const Warp& w, const cv::Matx33f& inv, int x, int y) {
+    float v = 0.0f;
+    if (w.kind == kWarpPerspective) {
+        const float z = inv(2, 0) * (float)x + inv(2, 1) * (float)y + inv(2, 2);
+        const float iz = z != 0.0f ? 1.0f / z : 0.0f;
+        const float sx = (inv(0, 0) * (float)x + inv(0, 1) * (float)y + inv(0, 2)) * iz;
+        const float sy = (inv(1, 0) * (float)x + inv(1, 1) * (float)y + inv(1, 2)) * iz;
+        if (sx > -1.0f && sy > -1.0f && sx < (float)gray.cols && sy < (float)gray.rows) {
+            const int x0 = (int)std::floor(sx), y0 = (int)std::floor(sy);
+            const float fx = sx - (float)x0, fy = sy - (float)y0;
+            auto at = [&](int px, int py) {
+                return px >= 0 && py >= 0 && px < gray.cols && py < gray.rows ? (float)gray.at<uint8_t>(py, px) : 0.0f;
+            };
+            v = (at(x0, y0) * (1.0f - fx) + at(x0 + 1, y0) * fx) * (1.0f - fy) +
+                (at(x0, y0 + 1) * (1.0f - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+        }
+    } else {
+        const float step = (float)(1.0 / w.scale);
+        const int sw = w.roi.width, sh = w.roi.height;
+        auto at = [&](int px, int py) { return (float)gray.at<uint8_t>(w.roi.y + py, w.roi.x + px); };
+        if (w.kind == kResizeLinear) {
+            float sx = ((float)x + 0.5f) * step - 0.5f, sy = ((float)y + 0.5f) * step - 0.5f;
+            sx = std::min(std::max(sx, 0.0f), (float)(sw - 1));
+            sy = std::min(std::max(sy, 0.0f), (float)(sh - 1));
+            const int x0 = (int)sx, y0 = (int)sy;
+            const int x1 = std::min(x0 + 1, sw - 1), y1 = std::min(y0 + 1, sh - 1);
+            const float fx = sx - (float)x0, fy = sy - (float)y0;
+            v = (at(x0, y0) * (1.0f - fx) + at(x1, y0) * fx) * (1.0f - fy) +
+                (at(x0, y1) * (1.0f - fx) + at(x1, y1) * fx) * fy;
+        } else {
+            const float ax = (float)x * step, bx = std::min(ax + step, (float)sw);
+            const float ay = (float)y * step, by = std::min(ay + step, (float)sh);
+            float sum = 0.0f, total = 0.0f;
+            for (int py = (int)ay; py < sh && (float)py < by; ++py) {
+                const float wy = std::min((float)(py + 1), by) - std::max((float)py, ay);
+                for (int px = (int)ax; px < sw && (float)px < bx; ++px) {
+                    const float ww = wy * (std::min((float)(px + 1), bx) - std::max((float)px, ax));
+                    sum += ww * at(px, py);
+                    total += ww;
+                }
+            }
+            v = total > 0.0f ? sum / total : 0.0f;
+        }
+    }
+    return (uint8_t)std::min(255.0f, std::max(0.0f, std::floor(v + 0.5f)));
+}
+
+inline bool warpSupported(const cv::Mat& gray, const Warp& w) {
+    if (gray.type() != CV_8UC1 || w.size.width <= 0 || w.size.height <= 0) return false;
+    if (w.kind == kWarpPerspective) return w.H.rows == 3 && w.H.cols == 3;
+    return w.scale > 0.0 && w.roi.width > 0 && w.roi.height > 0 &&
+           (w.roi & cv::Rect(0, 0, gray.cols, gray.rows)) == w.roi;
+}
+
+// --- SuperPoint post-processing -------------------------------------------------------------------
+//
+// SuperPointDetector::extractKeypoints and sampleDescriptors, for the unmasked case: 65-way softmax per
+// 8x8 cell, 9x9 non-maximum suppression with a 4 px border, the padding dropped, strongest first (ties by
+// pixel index), top maxKps, bilinear descriptor sampling, L2 norm. On the GPU the softmax is single
+// precision with the driver's exp(), so a score within rounding of the threshold or of a neighbour can
+// fall the other way.
+
+constexpr int kSpRadius = 4;               //!< NMS radius, and the border
+constexpr int kSpBins = 65;
+constexpr int kSpDim = 256;
+constexpr int kSpMaxCandidates = 8192;     //!< more NMS survivors than this: the CPU does the pass
+
+/** One network output to post-process. */
+struct SpImage {
+    cv::Mat semi, desc;                    //!< [1,65,Hc,Wc] and [1,256,Hc,Wc], CV_32F
+    int validW = 0, validH = 0;            //!< network-input area that is image, not padding
+    std::vector<cv::KeyPoint> kps;         //!< out: network-input pixels
+    cv::Mat descs;                         //!< out: one row per keypoint
+};
+
+struct Selected {
+    uint32_t idx;                          //!< y * (8 Wc) + x
+    float score;
+};
+
+inline bool spSupported(const SpImage& im) {
+    const cv::Mat& s = im.semi;
+    const cv::Mat& d = im.desc;
+    return s.dims == 4 && d.dims == 4 && s.type() == CV_32F && d.type() == CV_32F && s.isContinuous() &&
+           d.isContinuous() && s.size[1] == kSpBins && d.size[1] == kSpDim && s.size[2] > 0 && s.size[3] > 0 &&
+           d.size[2] == s.size[2] && d.size[3] == s.size[3];
+}
+
+/** The pixel bins' probabilities for one cell. */
+inline void spCellScores(const float* semi, int cells, int cell, float out[kSpBins]) {
+    float mx = semi[cell];
+    for (int k = 1; k < kSpBins; ++k) mx = std::max(mx, semi[k * cells + cell]);
+    float sum = 0.0f;
+    for (int k = 0; k < kSpBins; ++k) {
+        out[k] = std::exp(semi[k * cells + cell] - mx);
+        sum += out[k];
+    }
+    for (int k = 0; k < kSpBins; ++k) out[k] /= sum;
+}
+
+/** Strongest first, ties by pixel index: the order both the kernel and the CPU detector emit. */
+inline bool spBefore(const Selected& a, const Selected& b) {
+    return a.score > b.score || (a.score == b.score && a.idx < b.idx);
+}
+
+inline std::vector<Selected> spSelect(const float* semi, int Hc, int Wc, int validW, int validH, float thresh,
+                                      int maxKps) {
+    const int W = Wc * 8, H = Hc * 8;
+    std::vector<float> scores((size_t)W * (size_t)H);
+    float cell[kSpBins];
+    for (int r = 0; r < Hc; ++r)
+        for (int c = 0; c < Wc; ++c) {
+            spCellScores(semi, Hc * Wc, r * Wc + c, cell);
+            for (int dy = 0; dy < 8; ++dy)
+                for (int dx = 0; dx < 8; ++dx) scores[(size_t)((r * 8 + dy) * W + c * 8 + dx)] = cell[dy * 8 + dx];
+        }
+    std::vector<Selected> out;
+    for (int y = kSpRadius; y < std::min(H - kSpRadius, validH); ++y)
+        for (int x = kSpRadius; x < std::min(W - kSpRadius, validW); ++x) {
+            const float v = scores[(size_t)(y * W + x)];
+            if (!(v >= thresh)) continue;
+            bool isMax = true;
+            for (int dr = -kSpRadius; dr <= kSpRadius && isMax; ++dr)
+                for (int dc = -kSpRadius; dc <= kSpRadius && isMax; ++dc)
+                    if (scores[(size_t)((y + dr) * W + x + dc)] > v) isMax = false;
+            if (isMax) out.push_back(Selected{(uint32_t)(y * W + x), v});
+        }
+    std::sort(out.begin(), out.end(), spBefore);
+    if ((int)out.size() > maxKps) out.resize((size_t)std::max(0, maxKps));
+    return out;
+}
+
+/** The descriptor at network-input pixel (x, y): kSpDim values into [row]. */
+inline void spSample(const float* desc, int Hd, int Wd, float x, float y, float* row) {
+    const float u = std::max(0.0f, std::min((float)(Wd - 1), x / 8.0f));
+    const float v = std::max(0.0f, std::min((float)(Hd - 1), y / 8.0f));
+    const int u0 = (int)u, v0 = (int)v;
+    const int u1 = std::min(Wd - 1, u0 + 1), v1 = std::min(Hd - 1, v0 + 1);
+    const float fu = u - (float)u0, fv = v - (float)v0;
+    float len = 1e-8f;
+    for (int d = 0; d < kSpDim; ++d) {
+        const float* p = desc + (size_t)d * (size_t)Hd * (size_t)Wd;
+        const float val = p[v0 * Wd + u0] * (1 - fu) * (1 - fv) + p[v0 * Wd + u1] * fu * (1 - fv) +
+                          p[v1 * Wd + u0] * (1 - fu) * fv + p[v1 * Wd + u1] * fu * fv;
+        row[d] = val;
+        len += val * val;
+    }
+    len = std::sqrt(len);
+    for (int d = 0; d < kSpDim; ++d) row[d] /= len;
+}
+
+/**
+ * Whether the GPU's keypoints and descriptors for [im] are believable: in range, in order, and a few of them
+ * recomputed on the CPU (the score, that it is a maximum, the descriptor) within float tolerance.
+ */
+inline bool spPlausible(const SpImage& im, const std::vector<Selected>& sel, float thresh) {
+    if ((int)sel.size() != im.descs.rows) return false;
+    const int Hc = im.semi.size[2], Wc = im.semi.size[3], W = Wc * 8, H = Hc * 8;
+    for (size_t i = 0; i < sel.size(); ++i) {
+        const int x = (int)(sel[i].idx % (uint32_t)W), y = (int)(sel[i].idx / (uint32_t)W);
+        if (sel[i].idx >= (uint32_t)(W * H) || x < kSpRadius || y < kSpRadius || x >= std::min(W - kSpRadius, im.validW) ||
+            y >= std::min(H - kSpRadius, im.validH) || !(sel[i].score >= thresh)) return false;
+        if (i > 0 && !spBefore(sel[i - 1], sel[i])) return false;
+    }
+    if (sel.empty()) return true;
+    const float* semi = im.semi.ptr<float>();
+    auto scoreAt = [&](int x, int y) {
+        float cell[kSpBins];
+        spCellScores(semi, Hc * Wc, (y / 8) * Wc + x / 8, cell);
+        return cell[(y % 8) * 8 + x % 8];
+    };
+    std::vector<float> row(kSpDim);
+    for (const size_t i : {(size_t)0, sel.size() / 2, sel.size() - 1}) {
+        const int x = (int)(sel[i].idx % (uint32_t)W), y = (int)(sel[i].idx / (uint32_t)W);
+        const float v = scoreAt(x, y), tol = 1e-3f * v + 1e-6f;
+        if (!(std::abs(v - sel[i].score) <= tol)) return false;
+        if (scoreAt(x - 1, y) > v + tol || scoreAt(x + 1, y) > v + tol || scoreAt(x, y - 1) > v + tol ||
+            scoreAt(x, y + 1) > v + tol) return false;
+        spSample(im.desc.ptr<float>(), Hc, Wc, (float)x, (float)y, row.data());
+        const float* got = im.descs.ptr<float>((int)i);
+        for (int d = 0; d < kSpDim; ++d)
+            if (!(std::abs(got[d] - row[(size_t)d]) <= 2e-3f)) return false;
+    }
+    return true;
+}
+
 // --- Upright hypotheses ---------------------------------------------------------------------------
 
 struct Pair { uint32_t i, j; };
@@ -247,6 +489,20 @@ inline bool finishUpright(const std::vector<Pair>& pairs, const std::vector<Scor
 void attachThread();
 /** Destroys the calling thread's context. */
 void releaseThread();
+
+/**
+ * All of [warps] from one upload of [gray], in one submission and one readback. False = run them with
+ * cpuWarp (any [out] already written is to be overwritten).
+ */
+bool warpBatch(const cv::Mat& gray, std::vector<Warp>& warps);
+
+/**
+ * SuperPoint post-processing of every image and then every job, in one submission and one readback: a job
+ * whose queryImage[j] is >= 0 takes that image's descriptors as its query where they are made, on the GPU
+ * (its [query] is filled in from the readback). False = nothing is to be used; do it all on the CPU.
+ */
+bool postAndMatch(std::vector<SpImage>& images, std::vector<Job>& jobs, const std::vector<int>& queryImage,
+                  float scoreThresh, int maxKps);
 
 /**
  * Every job in one submission and one readback. False = no job was filled; run them all on the CPU.

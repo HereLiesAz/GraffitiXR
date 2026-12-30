@@ -1370,16 +1370,10 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // the matched keypoints are mapped through it (rectified frame -> current image) before being
     // stored, so the returned 2D points are ALWAYS in the current camera image — exactly what the
     // PnP below expects.
-    // Detect base-frame features ONCE and reuse them: SuperPoint is an ONNX model, so detecting the
-    // same gray twice (plain pass + map matching) would roughly double per-reloc cost. The scaled and
-    // rectified passes run on different images, so buildCorr still detects internally for those.
+    // Every image of the pass is listed first (the frame, its scaled / rectified / turned versions), then
+    // warped together, run through the network, and post-processed and matched in one batch.
+    // baseKps / baseDescs (the plain frame's) are reused by the map match rather than detected twice.
     std::vector<cv::KeyPoint> baseKps; cv::Mat baseDescs;
-    {
-        bool sp = spOk;
-        if (sp && !mSuperPoint.detect(gray, baseKps, baseDescs)) sp = false;
-        if (!sp) mFeatureDetector->detectAndCompute(gray, cv::noArray(), baseKps, baseDescs);
-    }
-    mLastRelocDetected.store((int)baseKps.size(), std::memory_order_relaxed);
 
     // One correspondence per doodle point across ALL passes (plain, 0.5x, 2x, rectified). The
     // passes see the same marks, so without this a single wall point matched at three scales counted
@@ -1392,7 +1386,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     std::vector<uint8_t> paintSeen(paintPts.size(), 0);
     std::vector<int> corrRow;
     // Which base-frame keypoints the plain pass spent, so the map does not count them a second time.
-    std::vector<uint8_t> baseUsed(baseKps.size(), 0);
+    std::vector<uint8_t> baseUsed;
     const bool paintUsable = !paintDescs.empty() && (size_t)paintDescs.rows == paintPts.size() &&
         (wallDescs.empty() || (paintDescs.type() == wallDescs.type() && paintDescs.cols == wallDescs.cols));
     // Paint marks have no partition and no frustum gate of their own, so on repetitive mural texture
@@ -1400,55 +1394,41 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     const glm::mat4 priorCamFromFp = glm::make_mat4(mapPriorPose);
     const float paintGatePx = 0.1f * std::sqrt((float)(gray.cols * gray.cols + gray.rows * gray.rows));
 
-    // Every pass's detection is done first and its matching queued; all of it then runs as one batch (on
-    // the GPU when it can), and the correspondences are assembled afterwards in the passes' order. No pass
-    // reads another's matches before detecting, so the result is the same as matching pass by pass.
+    // All detection, then all matching; the correspondences are assembled afterwards in the passes' order.
+    // No pass reads another's matches before detecting, so the order of work does not change the result.
     struct PassInput {
+        cv::Mat image;
+        int warp = -1;                     // index into warps, when the image is still to be made
         std::vector<cv::KeyPoint> kps;
         cv::Mat descs, Hback;
         bool isBase = false;
         int wallJob = -1, paintJob = -1;
         std::function<void(size_t)> added;   // the pass's own count and log, given what it added
+        int spImage = -1;                  // its network output, while its post-processing is pending
     };
     std::vector<PassInput> passes;
+    std::vector<gpureloc::Warp> warps;
     std::vector<gpureloc::Job> jobs;
-    auto queueJob = [&](const cv::Mat& query, const cv::Mat& train, int k) {
+    std::vector<int> jobImage;             // per job: the pending image its query comes from, or -1
+    auto queueJob = [&](const cv::Mat& query, int fromImage, const cv::Mat& train, int k) {
         gpureloc::Job job;
         job.query = query;
         job.train = train;
         job.k = k;
         jobs.push_back(std::move(job));
+        jobImage.push_back(fromImage);
         return (int)jobs.size() - 1;
     };
-
-    auto queuePass = [&](const cv::Mat& g, const cv::Mat& Hback, std::function<void(size_t)> added,
-                         const std::vector<cv::KeyPoint>* preKps = nullptr, const cv::Mat* preDescs = nullptr) {
-        PassInput in;
+    auto queuePass = [&](PassInput in, const cv::Mat& Hback, std::function<void(size_t)> added) {
         in.Hback = Hback;
         in.added = std::move(added);
-        in.isBase = preKps && preDescs;
-        if (in.isBase) {
-            in.kps = *preKps;
-            in.descs = *preDescs;
-        } else {
-            bool sp = spOk;
-            if (sp && !mSuperPoint.detect(g, in.kps, in.descs)) sp = false;
-            if (!sp) mFeatureDetector->detectAndCompute(g, cv::noArray(), in.kps, in.descs);
-        }
-        const cv::Mat& descs = in.descs;
-        // Width too: knnMatch throws on a column mismatch, and a doodle from a peer or a saved
-        // project can be the right type at the wrong width. And trainIdx indexes wallDescs' ROWS but
-        // is used to subscript wallKps3d, so the two must be the same length. Every in-tree producer
-        // keeps them aligned; a truncated or hand-edited .gxr does not, and the result would be an
-        // out-of-bounds vector read feeding garbage 3D points into solvePnPRansac. The map path
-        // (below) already guards this. Refuse rather than relocalize against nonsense.
-        if (!descs.empty() && !wallDescs.empty() && descs.type() == wallDescs.type() &&
-            descs.cols == wallDescs.cols && wallKps3d.size() == (size_t)wallDescs.rows) {
-            in.wallJob = queueJob(descs, wallDescs, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
-            if (paintUsable && descs.type() == paintDescs.type() && descs.cols == paintDescs.cols)
-                in.paintJob = queueJob(descs, paintDescs, 2);
-        }
         passes.push_back(std::move(in));
+    };
+    auto queueWarp = [&](gpureloc::Warp warp, const cv::Mat& Hback, std::function<void(size_t)> added) {
+        PassInput in;
+        in.warp = (int)warps.size();
+        warps.push_back(std::move(warp));
+        queuePass(std::move(in), Hback, std::move(added));
     };
 
     auto buildCorr = [&](const PassInput& in,
@@ -1525,7 +1505,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     std::vector<cv::Point3f> objPts;
     // 2.11: parallel to imgPts/objPts — 1 where the correspondence came from a backbone point.
     std::vector<uint8_t> corrFromBackbone;
-    queuePass(gray, cv::Mat(), nullptr, &baseKps, &baseDescs);
+    {
+        PassInput base;
+        base.image = gray;
+        base.isBase = true;
+        queuePass(std::move(base), cv::Mat(), nullptr);
+    }
 
     // Multi-scale matching (distance robustness). SuperPoint isn't scale-invariant, and the marks
     // shrink in the frame from far away and grow up close, so also match the frame DOWN- and
@@ -1544,17 +1529,14 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // marks are typically centred when the artist aims at them. ORB has no input cap, so its
     // passes are the plain full-frame 0.5x / 2x they always were.
     auto matchScaled = [&](const RelocScalePass& pass, std::function<void(size_t)> added) {
-        cv::Mat src = gray(pass.roi);
-        cv::Mat scaled;
-        cv::resize(src, scaled, cv::Size(), pass.scale, pass.scale,
-                   pass.scale < 1.0 ? cv::INTER_AREA : cv::INTER_LINEAR);
-        if (scaled.cols < 8 || scaled.rows < 8) return;
+        gpureloc::Warp resize = gpureloc::resizeWarp(pass.roi, pass.scale);
+        if (resize.size.width < 8 || resize.size.height < 8) return;
         // scaled pixel -> full-frame pixel: undo the resize, then the crop offset.
         double hdata[] = {1.0 / pass.scale, 0.0, (double)pass.roi.x,
                           0.0, 1.0 / pass.scale, (double)pass.roi.y,
                           0.0, 0.0, 1.0};
         cv::Mat Hback = cv::Mat(3, 3, CV_64F, hdata).clone();
-        queuePass(scaled, Hback, std::move(added));
+        queueWarp(std::move(resize), Hback, std::move(added));
     };
     for (const RelocScalePass& pass : relocScalePasses(gray.cols, gray.rows, spOk)) matchScaled(pass, nullptr);
     // And at the distance the outline's corners say the camera stands, when the passes above miss it.
@@ -1590,9 +1572,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         if (haveH) mLastRelocObliquityDeg.store((int)(obliqDeg + 0.5), std::memory_order_relaxed);
         if (haveH && obliqDeg > 25.0) {
             rectifiedRan = true;
-            cv::Mat grayRect;
-            cv::warpPerspective(gray, grayRect, Hfp_cur, gray.size());
-            queuePass(grayRect, Hcur_fp, [this, &imgPts, obliqDeg](size_t added) {
+            queueWarp(gpureloc::perspectiveWarp(Hfp_cur, gray.size()), Hcur_fp, [this, &imgPts, obliqDeg](size_t added) {
                 mLastRelocRectifiedCorr.store((int)added, std::memory_order_relaxed);
                 if (added > 0)
                     LOGI("Reloc: rectified (obliquity %.0f deg) added %zu corr (total %zu)",
@@ -1613,9 +1593,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         if (sensorTurnHomography(earthFromCam, wallNormal, liveK, virtFromCur, turnDeg, obliqDeg)) {
             mLastRelocTurnDeg.store((int)(turnDeg + 0.5), std::memory_order_relaxed);
             cv::Mat Hturn(virtFromCur), Hback(virtFromCur.inv());
-            cv::Mat grayTurned;
-            cv::warpPerspective(gray, grayTurned, Hturn, gray.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
-            queuePass(grayTurned, Hback, [this, &imgPts, turnDeg, obliqDeg](size_t added) {
+            queueWarp(gpureloc::perspectiveWarp(Hturn, gray.size()), Hback, [this, &imgPts, turnDeg, obliqDeg](size_t added) {
                 mLastRelocTurnCorr.store((int)added, std::memory_order_relaxed);
                 if (added > 0)
                     LOGI("Reloc: sensor turn %.0f deg (obliquity %.0f deg) added %zu corr (total %zu)",
@@ -1638,6 +1616,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // no guess at all the eligible map is tried whole (capped). The surroundings the artist's marks
     // were grown into are exactly what is left to see when the marks are covered or out of frame.
     std::vector<int> visible;   // the map points gated into this frame
+    cv::Mat mapTrain;           // their descriptors
     int mapJob = -1;
     if (mMapRelocEnabled.load(std::memory_order_relaxed) && !mapDescs.empty()
             && mapDescs.type() == wallDescs.type() && mapDescs.cols == wallDescs.cols
@@ -1678,30 +1657,133 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             cv::Mat gatedDescs((int)visible.size(), mapDescs.cols, mapDescs.type());
             for (size_t i = 0; i < visible.size(); ++i)
                 mapDescs.row(visible[i]).copyTo(gatedDescs.row((int)i));
-            if (!baseDescs.empty() && baseDescs.type() == gatedDescs.type() && baseDescs.cols == gatedDescs.cols)
-                mapJob = queueJob(baseDescs, gatedDescs, 2);
+            mapTrain = gatedDescs;
         }
     }
 
-    // Every match of the pass in one batch; the CPU takes all of it if the GPU cannot.
-    if (!jobs.empty()) {
+    auto stageMs = [](std::chrono::steady_clock::time_point from) {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+    };
+
+    // The derived images, from one upload of the frame. A lone set of resizes is cheaper on the CPU than
+    // the trip there and back, so the GPU is used only when there is a perspective warp to carry them.
+    if (!warps.empty()) {
+        const auto start = std::chrono::steady_clock::now();
+        const bool perspective = std::any_of(warps.begin(), warps.end(), [](const gpureloc::Warp& w) {
+            return w.kind == gpureloc::kWarpPerspective;
+        });
+        const bool onGpu = perspective && gpureloc::warpBatch(gray, warps);
+        if (!onGpu) for (gpureloc::Warp& w : warps) gpureloc::cpuWarp(gray, w);
+        for (PassInput& in : passes) if (in.warp >= 0) in.image = warps[(size_t)in.warp].out;
+        __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS", "ARDIAG warp: path=%s images=%zu ms=%.1f",
+                            onGpu ? "gpu" : "cpu", warps.size(), stageMs(start));
+    }
+
+    // Features: the network now, its post-processing in the batch below. Otherwise ORB, here.
+    auto orb = [&](PassInput& in) {
+        mFeatureDetector->detectAndCompute(in.image, cv::noArray(), in.kps, in.descs);
+    };
+    std::vector<gpureloc::SpImage> spImages;
+    std::vector<SuperPointDetector::RawOutput> raws;
+    const auto inferStart = std::chrono::steady_clock::now();
+    for (PassInput& in : passes) {
+        SuperPointDetector::RawOutput raw;
+        if (!spOk || !mSuperPoint.infer(in.image, raw)) {
+            orb(in);
+            continue;
+        }
+        gpureloc::SpImage sp;
+        sp.semi = raw.semi;
+        sp.desc = raw.desc;
+        sp.validW = raw.geo.scaledW;
+        sp.validH = raw.geo.scaledH;
+        in.spImage = (int)spImages.size();
+        spImages.push_back(std::move(sp));
+        raws.push_back(std::move(raw));
+    }
+    __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS", "ARDIAG infer: images=%zu superpoint=%zu ms=%.1f",
+                        passes.size(), spImages.size(), stageMs(inferStart));
+
+    for (PassInput& in : passes) {
+        const bool pending = in.spImage >= 0;
+        const cv::Mat& descs = in.descs;
+        const int type = pending ? CV_32F : descs.type();
+        const int cols = pending ? gpureloc::kSpDim : descs.cols;
+        // Width too: knnMatch throws on a column mismatch, and a doodle from a peer or a saved
+        // project can be the right type at the wrong width. And trainIdx indexes wallDescs' ROWS but
+        // is used to subscript wallKps3d, so the two must be the same length. Every in-tree producer
+        // keeps them aligned; a truncated or hand-edited .gxr does not, and the result would be an
+        // out-of-bounds vector read feeding garbage 3D points into solvePnPRansac. The map path
+        // (above) already guards this. Refuse rather than relocalize against nonsense.
+        if ((pending || !descs.empty()) && !wallDescs.empty() && type == wallDescs.type() &&
+            cols == wallDescs.cols && wallKps3d.size() == (size_t)wallDescs.rows) {
+            in.wallJob = queueJob(descs, in.spImage, wallDescs, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
+            if (paintUsable && type == paintDescs.type() && cols == paintDescs.cols)
+                in.paintJob = queueJob(descs, in.spImage, paintDescs, 2);
+        }
+    }
+    if (!mapTrain.empty()) {
+        const PassInput& base = passes.front();
+        const bool pending = base.spImage >= 0;
+        if ((pending || !base.descs.empty()) && (pending ? CV_32F : base.descs.type()) == mapTrain.type() &&
+            (pending ? gpureloc::kSpDim : base.descs.cols) == mapTrain.cols)
+            mapJob = queueJob(base.descs, base.spImage, mapTrain, 2);
+    }
+
+    // One batch: post-processing and every match; the CPU takes what the GPU cannot.
+    {
         const auto batchStart = std::chrono::steady_clock::now();
-        const bool onGpu = gpureloc::matchBatch(jobs);
-        if (!onGpu) {
-            for (gpureloc::Job& job : jobs) {
-                cv::Ptr<cv::DescriptorMatcher>& matcher = (job.query.type() == CV_32F) ? mL2Matcher : mMatcher;
-                job.matches.clear();
-                matcher->knnMatch(job.query, job.train, job.matches, job.k);
+        const bool chained = !spImages.empty() &&
+            gpureloc::postAndMatch(spImages, jobs, jobImage, SuperPointDetector::kDefaultScoreThresh, 500);
+        for (PassInput& in : passes) {
+            if (in.spImage < 0) continue;
+            const size_t i = (size_t)in.spImage;
+            if (chained) {
+                in.kps = std::move(spImages[i].kps);
+                in.descs = spImages[i].descs;
+                for (cv::KeyPoint& kp : in.kps) { kp.pt.x *= raws[i].geo.scaleX; kp.pt.y *= raws[i].geo.scaleY; }
+            } else {
+                mSuperPoint.postprocess(raws[i], in.kps, in.descs);
             }
         }
+        bool matchedOnGpu = chained;
+        if (!chained && !jobs.empty()) {
+            std::vector<gpureloc::Job> live;
+            std::vector<size_t> from;
+            for (size_t j = 0; j < jobs.size(); ++j) {
+                if (jobImage[j] >= 0)
+                    for (const PassInput& in : passes)
+                        if (in.spImage == jobImage[j]) jobs[j].query = in.descs;
+                jobs[j].matches.clear();
+                if (jobs[j].query.empty()) continue;
+                live.push_back(jobs[j]);
+                from.push_back(j);
+            }
+            matchedOnGpu = gpureloc::matchBatch(live);
+            if (!matchedOnGpu) {
+                for (gpureloc::Job& job : live) {
+                    cv::Ptr<cv::DescriptorMatcher>& matcher = (job.query.type() == CV_32F) ? mL2Matcher : mMatcher;
+                    job.matches.clear();
+                    matcher->knnMatch(job.query, job.train, job.matches, job.k);
+                }
+            }
+            for (size_t l = 0; l < live.size(); ++l) jobs[from[l]].matches = std::move(live[l].matches);
+        }
+        // Where the network found nothing, ORB stands in, as SuperPointDetector::detect's callers do. Its
+        // descriptors cannot match a SuperPoint doodle, so there is nothing more to match.
+        for (PassInput& in : passes)
+            if (in.spImage >= 0 && in.kps.empty()) orb(in);
         size_t queries = 0;
         for (const gpureloc::Job& job : jobs) queries += (size_t)job.query.rows;
         __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS",
-                            "ARDIAG match: path=%s jobs=%zu queries=%zu ms=%.1f", onGpu ? "gpu" : "cpu",
-                            jobs.size(), queries,
-                            std::chrono::duration<double, std::milli>(
-                                std::chrono::steady_clock::now() - batchStart).count());
+                            "ARDIAG match: path=%s post=%s jobs=%zu queries=%zu ms=%.1f", matchedOnGpu ? "gpu" : "cpu",
+                            spImages.empty() ? "none" : (chained ? "gpu" : "cpu"), jobs.size(), queries,
+                            stageMs(batchStart));
     }
+    baseKps = passes.front().kps;
+    baseDescs = passes.front().descs;
+    baseUsed.assign(baseKps.size(), 0);
+    mLastRelocDetected.store((int)baseKps.size(), std::memory_order_relaxed);
     for (const PassInput& in : passes) {
         const size_t before = imgPts.size();
         buildCorr(in, imgPts, objPts, corrFromBackbone);

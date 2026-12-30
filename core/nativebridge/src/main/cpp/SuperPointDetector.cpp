@@ -184,6 +184,60 @@ bool SuperPointDetector::detect(const cv::Mat& gray,
     }
 }
 
+bool SuperPointDetector::infer(const cv::Mat& gray, RawOutput& out) {
+    out = RawOutput();
+    if (!mLoaded) return false;
+    if (gray.empty() || gray.cols < 8 || gray.rows < 8) return false;
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (mNet.empty()) return false;
+    const InputGeometry geo = inputGeometry(gray.cols, gray.rows);
+    try {
+        // The same input as detect().
+        cv::Mat content = gray, input;
+        if (geo.resized) cv::resize(gray, content, cv::Size(geo.scaledW, geo.scaledH), 0, 0, cv::INTER_AREA);
+        const int padR = geo.netW - geo.scaledW, padB = geo.netH - geo.scaledH;
+        if (padR > 0 || padB > 0) cv::copyMakeBorder(content, input, 0, padB, 0, padR, cv::BORDER_REPLICATE);
+        else input = content;
+        cv::Mat f;
+        input.convertTo(f, CV_32F, 1.0 / 255.0);
+        mNet.setInput(cv::dnn::blobFromImage(f));
+        std::vector<cv::String> outNames = mNet.getUnconnectedOutLayersNames();
+        std::vector<cv::Mat> outputs;
+        mNet.forward(outputs, outNames);
+        // Copied: the network reuses its output buffers on the next pass.
+        for (const cv::Mat& o : outputs) {
+            if (o.dims < 4) continue;
+            if (o.size[1] == 65) out.semi = o.clone();
+            if (o.size[1] == 256) out.desc = o.clone();
+        }
+        out.geo = geo;
+        return !out.semi.empty() && !out.desc.empty();
+    } catch (...) {
+        return false;
+    }
+}
+
+void SuperPointDetector::postprocess(const RawOutput& raw, std::vector<cv::KeyPoint>& kps, cv::Mat& descs,
+                                     float scoreThresh, int maxKps) {
+    kps.clear();
+    descs = cv::Mat();
+    if (raw.semi.empty() || raw.desc.empty()) return;
+    const InputGeometry& geo = raw.geo;
+    const bool padded = geo.netW != geo.scaledW || geo.netH != geo.scaledH;
+    extractKeypoints(raw.semi, kps, scoreThresh, padded ? std::numeric_limits<int>::max() : maxKps);
+    if (padded) {
+        std::vector<cv::KeyPoint> inside;
+        inside.reserve(kps.size());
+        for (const auto& kp : kps)
+            if (kp.pt.x < (float)geo.scaledW && kp.pt.y < (float)geo.scaledH) inside.push_back(kp);
+        if ((int)inside.size() > maxKps) inside.resize(maxKps);
+        kps = std::move(inside);
+    }
+    if (kps.empty()) return;
+    sampleDescriptors(raw.desc, kps, descs);
+    for (auto& kp : kps) { kp.pt.x *= geo.scaleX; kp.pt.y *= geo.scaleY; }
+}
+
 bool SuperPointDetector::describeField(const cv::Mat& gray, DescriptorField& out) {
     out = DescriptorField();
     if (!mLoaded) return false;
@@ -264,7 +318,8 @@ void SuperPointDetector::extractKeypoints(const cv::Mat& semiTensor, std::vector
             if (isMax) tmp.push_back(cv::KeyPoint((float)c, (float)r, 1.0f, -1.0f, v));
         }
     }
-    std::sort(tmp.begin(), tmp.end(), [](const cv::KeyPoint& a, const cv::KeyPoint& b) { return a.response > b.response; });
+    // Stable: tmp is in pixel order, so equal scores stay in it (the GPU kernel's order, GpuReloc.h).
+    std::stable_sort(tmp.begin(), tmp.end(), [](const cv::KeyPoint& a, const cv::KeyPoint& b) { return a.response > b.response; });
     if ((int)tmp.size() > maxKps) tmp.resize(maxKps);
     kps = std::move(tmp);
 }

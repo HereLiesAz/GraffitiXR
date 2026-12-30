@@ -584,6 +584,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Host tests for the pure parts (`GpuRelocTest.cpp`).
 - [ ] Compile and run: nothing was built or run when this was written, including the shaders.
 - [ ] Device check: `ARDIAG gpu: ready`, then compare `ARDIAG match:` / `ARDIAG pnp:` ms with `debug.graffitixr.gpu` 0 and unset, and watch renderer frame time.
+- [x] Rectify / turn warps (with the pass's scaled resizes) in one GPU round; SuperPoint softmax, NMS and descriptor sampling chained into matching.
+- [ ] Compile and run the warp and SuperPoint shaders and their host tests: none of it has been built.
+- [ ] Device check: `ARDIAG gpu: ready ... warp=1 superpoint=1`, then compare `ARDIAG warp:` / `ARDIAG match: post=` ms with `debug.graffitixr.gpu` 0 and unset. The descriptor map upload (~5 MB per image) and the warp readback may cost more than they save; turn off whichever does.
 - [ ] Option: own 4-point minimal solver in the hypothesis kernel (beside OpenCV's AP3P, not replacing it).
 - [ ] Option: one matching-to-scoring chain (needs correspondence assembly ported to a shader; float instead of double projection).
 - [ ] Option: SphereSLAM takes an injectable knn matcher so its BFMatcher calls can use the same GPU code.

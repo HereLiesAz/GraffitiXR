@@ -88,6 +88,17 @@ public:
      */
     bool describe(const cv::Mat& gray, const std::vector<cv::Point2f>& pts, cv::Mat& descs);
 
+    /** One forward pass's raw outputs, for post-processing elsewhere (the GPU chain, GpuReloc.h). */
+    struct RawOutput {
+        cv::Mat semi, desc;  //!< [1,65,H/8,W/8] and [1,256,H/8,W/8], copied out of the network
+        InputGeometry geo;
+    };
+    /** The network half of detect(). False when not loaded, the image is degenerate, or the pass fails. */
+    bool infer(const cv::Mat& gray, RawOutput& out);
+    /** The CPU half: the unmasked detect()'s keypoints (source pixels) and descriptors from [raw]. */
+    void postprocess(const RawOutput& raw, std::vector<cv::KeyPoint>& kps, cv::Mat& descs,
+                     float scoreThresh = kDefaultScoreThresh, int maxKps = 500);
+
     /**
      * The network's whole descriptor map for [gray], kept so many point sets can be described from ONE
      * forward pass ([sampleField]). The forward pass is the expensive part of describing points; the
