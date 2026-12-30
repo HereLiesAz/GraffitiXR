@@ -218,6 +218,8 @@ data class TransformStash(
     val modeRotationY: Float,
 )
 
+enum class LineModelState { IDLE, ASK, DOWNLOADING, FAILED }
+
 /**
  * The global state for the Editor UI, including AR and Gesture feedback flags.
  */
@@ -299,6 +301,8 @@ data class EditorUiState(
     // (spinner, then nothing). Generic text rather than a sealed type since every current use is
     // "tell the user this one action didn't work," with no differing UI per cause.
     val effectFailureMessage: String? = null,
+    /** Where the offer and download of the line-drawing model stand. Never saved. */
+    val lineModel: LineModelState = LineModelState.IDLE,
     /**
      * Transient, self-clearing — a content:// Uri for the current project's `.gxr`, freshly
      * written to cache, ready for MainActivity to hand to an ACTION_SEND chooser ("share this

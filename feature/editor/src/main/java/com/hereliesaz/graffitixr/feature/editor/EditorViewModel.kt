@@ -109,6 +109,7 @@ class EditorViewModel @Inject constructor(
     private val dispatchers: DispatcherProvider,
     private val opEmitter: OpEmitter,
     private val subjectIsolator: SubjectIsolator,
+    private val lineArtExtractor: LineArtExtractor,
 ) : ViewModel(), EditorActions {
 
     private val _uiState = MutableStateFlow(EditorUiState())
@@ -848,7 +849,8 @@ class EditorViewModel @Inject constructor(
         }
         currentCoroutineContext().ensureActive()
         if (design.isSketch) {
-            val sketched = SketchProcessor.sketchEffect(out)
+            // The line network's drawing once its model is there; the dodge-blend effect until then.
+            val sketched = lineArtExtractor.sketch(out) ?: SketchProcessor.sketchEffect(out)
             if (sketched != null) out = sketched
             else failure = "Couldn't generate an outline for this image."
         }
@@ -1007,6 +1009,51 @@ class EditorViewModel @Inject constructor(
         // Keep persisted stencil sheets available when Outline is switched back off.
         updateDesign { it.copy(isSketch = !it.isSketch) }
         recomputeDesignEffects()
+        if (_uiState.value.design?.isSketch == true) offerLineModel()
+    }
+
+    // The line-drawing model is downloaded only when the artist says so (see [LineArtExtractor]).
+    private var lineModelDeclined = false
+    private var lineModelJob: Job? = null
+
+    private fun offerLineModel() {
+        if (lineArtExtractor.isModelReady || lineModelDeclined || lineModelJob?.isActive == true) return
+        _uiState.update { it.copy(lineModel = LineModelState.ASK) }
+    }
+
+    /** "Not now" holds until the app is started again. */
+    fun onLineModelDeclined() {
+        lineModelDeclined = true
+        _uiState.update { it.copy(lineModel = LineModelState.IDLE) }
+    }
+
+    fun onLineModelAccepted() {
+        if (lineModelJob?.isActive == true) return
+        _uiState.update { it.copy(lineModel = LineModelState.DOWNLOADING) }
+        lineModelJob = viewModelScope.launch(dispatchers.main) {
+            val result = lineArtExtractor.download()
+            _uiState.update { it.copy(lineModel = if (result.isSuccess) LineModelState.IDLE else LineModelState.FAILED) }
+            // The picture may have changed, or Lines been switched off, while it was on its way.
+            if (result.isSuccess && _uiState.value.design?.isSketch == true) recomputeDesignEffects()
+        }
+    }
+
+    fun onLineModelFailureShown() {
+        _uiState.update { it.copy(lineModel = LineModelState.IDLE) }
+    }
+
+    /**
+     * The design's line drawing with its strokes, in the picture's pixel coordinates: for anything
+     * that goes through it stroke by stroke (show [com.hereliesaz.graffitixr.common.util.LineDrawing.reveal],
+     * never the strokes). Null without a design or the model.
+     */
+    suspend fun designLineDrawing(): com.hereliesaz.graffitixr.common.util.LineDrawing? {
+        val source = designSourceBitmap ?: return null
+        val design = _uiState.value.design ?: return null
+        return withContext(dispatchers.default) {
+            // The same picture the effect draws from: composited and isolated, not yet outlined.
+            lineArtExtractor.drawing(applyDesignEffects(source, design.copy(isSketch = false, isStencil = false)).bitmap)
+        }
     }
 
     /** Subject isolation: drop everything the segmenter does not read as the subject. */

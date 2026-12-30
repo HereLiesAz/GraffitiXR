@@ -1078,4 +1078,12 @@
     <string name="tip_step_more">Um tom a mais. Recomeça.</string>
     <string name="tip_step_cover">Também preenche o que as camadas seguintes vão cobrir.</string>
     <string name="tip_step_start">Mostra a camada 1.</string>
+    <string name="line_model_title">Desenho de linhas</string>
+    <string name="line_model_download">Baixar</string>
+    <string name="line_model_not_now">Agora não</string>
+    <string name="line_model_message">Baixa um modelo de %1$d MB. Depois funciona offline.</string>
+    <string name="line_model_downloading">Baixando…</string>
+    <string name="line_model_failed">Falha no download.</string>
+    <string name="line_model_credit">Linhas: Informative Drawings, © 2022 Caroline Chan, MIT</string>
+    <string name="tip_line_model">Baixa o modelo de desenho de linhas.</string>
 </resources>

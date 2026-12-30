@@ -42,6 +42,8 @@ HereLiesAZ 将 GraffitiXR 应用程序构建为一个源代码可用（source-av
 
 主体抠图（背景移除）使用应用内置的 **U²-Net** 模型，完全在您的设备上运行。不会为此下载任何内容，也不会有任何图像离开设备。
 
+绘制的**线稿**使用第二个模型（Informative Drawings，约 17 MB），该模型不随应用提供。首次开启线稿时应用会询问；同意后从 huggingface.co 下载。该请求不含任何关于您或您项目的信息；与任何网络请求一样，服务器会看到您的 IP 地址。之后它完全在您的设备上离线运行。
+
 在支持的设备上，AR 模式运行于 **Google Play Services for AR（ARCore）**，由 Google LLC 提供，并受 [Google 隐私权政策](https://policies.google.com/privacy) 约束。ARCore 处理相机画面和运动传感器数据来跟踪设备；它收集哪些数据，请参阅 Google 的 [ARCore 隐私要求](https://developers.google.com/ar/develop/privacy-requirements)。在不支持 ARCore 的设备上，应用使用自己的跟踪，ARCore 不会参与。
 
 ## Cloud Anchors

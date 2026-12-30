@@ -42,6 +42,8 @@ Maaari kaming gumamit ng mga third-party na kumpanya at indibidwal dahil sa mga 
 
 Ang pag-isolate ng paksa (pag-alis ng background) ay gumagamit ng **U²-Net**, isang modelong kasama na sa app, nang buo sa iyong device. Walang dina-download para dito at walang larawang lumalabas sa device.
 
+Ang iginuhit na **Mga linya** ay gumagamit ng pangalawang modelo (Informative Drawings, mga 17 MB) na wala sa app. Sa unang beses na buksan mo ang Mga linya, magtatanong ang app; kung pumayag ka, ida-download ito mula sa huggingface.co. Walang dalang impormasyon tungkol sa iyo o sa iyong mga proyekto ang kahilingan; gaya ng anumang web request, nakikita ng server ang iyong IP address. Pagkatapos ay tumatakbo ito nang buo sa iyong device, offline.
+
 Sa mga device na sumusuporta rito, tumatakbo ang AR mode sa **Google Play Services for AR (ARCore)**, na ibinibigay ng Google LLC at saklaw ng [Patakaran sa Privacy ng Google](https://policies.google.com/privacy). Pinoproseso ng ARCore ang mga frame ng camera at ang data ng mga motion sensor para subaybayan ang device; tingnan ang [mga kinakailangan sa privacy ng ARCore](https://developers.google.com/ar/develop/privacy-requirements) ng Google para sa kinokolekta nito. Sa mga device na walang ARCore, sariling tracking ng app ang ginagamit at hindi kailanman kasali ang ARCore.
 
 ## Cloud Anchors

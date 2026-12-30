@@ -1082,4 +1082,12 @@
     <string name="tip_step_more">多一个色阶，重新开始。</string>
     <string name="tip_step_cover">同时填上后面会盖住的部分。</string>
     <string name="tip_step_start">显示第 1 层。</string>
+    <string name="line_model_title">线稿</string>
+    <string name="line_model_download">下载</string>
+    <string name="line_model_not_now">暂不</string>
+    <string name="line_model_message">下载 %1$d MB 的模型，之后可离线使用。</string>
+    <string name="line_model_downloading">正在下载…</string>
+    <string name="line_model_failed">下载失败。</string>
+    <string name="line_model_credit">线稿：Informative Drawings，© 2022 Caroline Chan，MIT</string>
+    <string name="tip_line_model">下载线稿模型。</string>
 </resources>

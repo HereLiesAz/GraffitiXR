@@ -42,6 +42,8 @@ Podemos empregar empresas de terceiros e indivíduos pelos seguintes motivos:
 
 O isolamento do sujeito (remoção de fundo) usa o **U²-Net**, um modelo incluído no app, inteiramente no seu dispositivo. Nada é baixado para isso e nenhuma imagem sai do dispositivo.
 
+As **Linhas** desenhadas usam um segundo modelo (Informative Drawings, cerca de 17 MB) que não vem no app. Na primeira vez que você ativa as Linhas, o app pergunta; se concordar, ele é baixado de huggingface.co. A solicitação não leva nada sobre você ou seus projetos; como em qualquer solicitação web, o servidor vê seu endereço IP. Depois disso roda inteiramente no seu aparelho, offline.
+
 Nos dispositivos compatíveis, o modo AR funciona com o **Google Play Services para RA (ARCore)**, fornecido pela Google LLC e regido pela [Política de Privacidade do Google](https://policies.google.com/privacy). O ARCore processa quadros da câmera e dados dos sensores de movimento para rastrear o dispositivo; veja os [requisitos de privacidade do ARCore](https://developers.google.com/ar/develop/privacy-requirements) do Google para saber o que ele coleta. Em dispositivos sem ARCore, o app usa seu próprio rastreamento e o ARCore nunca participa.
 
 ## Cloud Anchors

@@ -54,6 +54,12 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 - **No Freeze.** While Learning shows, Freeze is not offered anywhere (Paint bar, AR and Trace Tools), and a screen already frozen when it opens (from either phone) is unfrozen. Leaving Learning brings Freeze back. The screen still locks while the proximity sensor is covered.
 - **Link.** Both phones show the same coat, and a number, Back or a setting on either moves both (also with the hand phone in view-only mode, where the strip sits over the tripod's view). Only the plan travels, never pixels. The tripod phone judges what is covered. A hand phone whose picture or sheets differ shows no coat and says so.
 
+## 1c. Lines: a drawing, not a filter
+
+**Lines** shows the line network's own sketch of the picture (opensketch style), searching strokes and all, as alpha lines (`LineArtExtractor`). Nothing is thresholded, thinned or redrawn. The first time it is turned on without the model a popup gives the size (17 MB) and asks: **Download** or **Not now** (not asked again until the app restarts). Until the model is there, and if it cannot be downloaded or run, Lines is the old pencil effect. Once downloaded it works offline. Credit: Settings > App information.
+
+For going through the drawing stroke by stroke: `EditorViewModel.designLineDrawing()` gives the sketch plus its strokes (`LineArt`, picture pixels, with lengths, longest first). The strokes are geometry only and are never drawn; `LineDrawing.reveal(indices)` shows the sketch's own pixels in a band around the chosen ones.
+
 ## 2. The Viewport & Gestures
 
 The screen is divided into two layers: The **AR World** (Camera) and the **Overlay** (Image).

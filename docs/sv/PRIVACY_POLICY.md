@@ -34,6 +34,8 @@ Vi kan anställa tredjepartsföretag och individer av följande skäl:
 * För att hjälpa oss att analysera hur vår tjänst används.
 Motivisolering (bakgrundsborttagning) använder **U²-Net**, en modell som är inbyggd i appen, helt på din enhet. Inget laddas ned för det och inga bilder lämnar enheten.
 
+Ritade **linjer** använder en andra modell (Informative Drawings, cirka 17 MB) som inte finns i appen. Första gången du slår på linjer frågar appen; om du godkänner laddas den ner från huggingface.co. Begäran innehåller inget om dig eller dina projekt; som vid alla webbförfrågningar ser servern din IP-adress. Därefter körs den helt på din enhet, offline.
+
 På enheter som stöder det körs AR-läget på **Google Play-tjänster för AR (ARCore)**, som tillhandahålls av Google LLC och omfattas av [Googles integritetspolicy](https://policies.google.com/privacy). ARCore bearbetar kamerabilder och data från rörelsesensorerna för att spåra enheten; se Googles [integritetskrav för ARCore](https://developers.google.com/ar/develop/privacy-requirements) för vad det samlar in. På enheter utan ARCore använder appen sin egen spårning och ARCore är aldrig inblandat.
 ## Cloud Anchors
 
