@@ -1555,6 +1555,34 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `guest edits piling up behind freeze do not grow the held queue`() = runTest {
+        val sent = mutableListOf<com.hereliesaz.graffitixr.common.model.Op>()
+        every { opEmitter.emit(capture(sent)) } returns Unit
+        val stored = liveRepo()
+        open(GraffitiProject(id = "a", design = design("a1")))
+        viewModel.setFrozen(true)
+
+        repeat(300) { i ->
+            val adjustment = ModeAdjustment(scale = 1f + i)
+            viewModel.applyGuestOp(com.hereliesaz.graffitixr.common.model.Op.ModeTransform("TRACE", adjustment))
+            viewModel.applyGuestOp(com.hereliesaz.graffitixr.common.model.Op.ModeTransform("OVERLAY", adjustment))
+            viewModel.applyGuestOp(com.hereliesaz.graffitixr.common.model.Op.ModeTransform("junk$i", adjustment))
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, viewModel.heldOpCount)
+        assertEquals(300f, stored["a"]!!.modeAdjustments.getValue("TRACE").scale, 0.001f)
+
+        viewModel.setFrozen(false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, viewModel.heldOpCount)
+        assertEquals(2, sent.size)
+        assertEquals(300f, viewModel.uiState.value.modeAdjustments.getValue(EditorMode.TRACE).scale, 0.001f)
+        assertEquals(300f, viewModel.uiState.value.modeAdjustments.getValue(EditorMode.OVERLAY).scale, 0.001f)
+    }
+
+    @Test
     fun `changing AR backend keeps the undo history of the image`() = runTest {
         liveRepo()
         open(GraffitiProject(id = "a"))

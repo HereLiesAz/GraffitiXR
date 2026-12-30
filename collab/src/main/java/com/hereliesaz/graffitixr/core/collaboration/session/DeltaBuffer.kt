@@ -1,6 +1,7 @@
 // collab/src/main/java/com/hereliesaz/graffitixr/core/collaboration/session/DeltaBuffer.kt
 package com.hereliesaz.graffitixr.core.collaboration.session
 
+import com.hereliesaz.graffitixr.common.model.subsumedBy
 import com.hereliesaz.graffitixr.common.model.Op
 
 /**
