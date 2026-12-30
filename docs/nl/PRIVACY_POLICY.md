@@ -1,87 +1,111 @@
 # Privacybeleid voor GraffitiXR
 
-**Laatst bijgewerkt:** 2026-12-25
+**Laatst bijgewerkt:** 2026-12-30
 
-HereLiesAZ heeft de GraffitiXR-app gebouwd als een source-available app (zie de LICENSE en docs/LICENSING.md van de repository voor de voorwaarden). Deze DIENST wordt kosteloos door HereLiesAZ geleverd en is bedoeld voor gebruik zoals deze is.
+**Van kracht:** 2026-12-30
 
-Deze pagina wordt gebruikt om bezoekers te informeren over ons beleid met betrekking tot het verzamelen, gebruiken en openbaar maken van persoonlijke informatie als iemand besluit onze service te gebruiken.
+HereLiesAZ heeft GraffitiXR gemaakt. De app is gratis en de broncode is in te zien (source-available). Deze pagina zegt wat de app met je gegevens doet.
 
-Als u ervoor kiest om onze Dienst te gebruiken, gaat u akkoord met het verzamelen en gebruiken van informatie met betrekking tot dit beleid. De Persoonlijke Informatie die wij verzamelen wordt gebruikt voor het leveren en verbeteren van de Dienst. We zullen uw informatie met niemand gebruiken of delen, behalve zoals beschreven in dit privacybeleid.
+## Kort gezegd
 
-## Informatieverzameling en -gebruik
+*   Geen account, geen advertenties, geen eigen analyse en geen eigen server.
+*   Wij ontvangen je afbeeldingen, projecten of locatie niet, tenzij je ze zelf naar ons stuurt.
+*   Sommige functies sturen gegevens naar Google, GitHub, Hugging Face, een andere telefoon of een app die jij kiest. Ze staan hieronder allemaal.
 
-Voor een betere ervaring tijdens het gebruik van onze Service kunnen we van u verlangen dat u ons bepaalde persoonlijk identificeerbare informatie verstrekt, inclusief maar niet beperkt tot:
+## Wat op je telefoon blijft
 
-*   **Cameragegevens:** De app heeft toegang tot de camera van uw apparaat nodig om de Augmented Reality (AR)-weergave en de overlay-modus weer te geven en om afbeeldingen vast te leggen voor projectdoelen. Cameragegevens worden lokaal op uw apparaat verwerkt en worden niet naar onze servers verzonden, tenzij u er expliciet voor kiest om een ​​projectbestand te delen. In de AR-modus is Google in twee gevallen betrokken: ARCore verwerkt cameragegevens om het apparaat te volgen, en Cloud Anchors sturen visuele kenmerkgegevens van uw muur naar Google (zie ‘Cloud Anchors’ hieronder).
-*   **Opslag / Foto's:** De app vraagt geen opslagrechten. Afbeeldingen die u toevoegt komen via de foto- of bestandskiezer van het Android-systeem, die de app alleen toegang geven tot het bestand dat u kiest. Projecten worden opgeslagen in de privéopslag van de app en geëxporteerde afbeeldingen in de fotogalerij van uw apparaat.
-*   **Locatiegegevens (optioneel):** De app vraagt alleen om locatietoestemming wanneer u begint met het vastleggen van een AR-doel. Als u die geeft, slaat het vastlegrecord van dat doel op waar het is vastgelegd (breedtegraad, lengtegraad, hoogte en nauwkeurigheid). Dit wordt lokaal in het projectbestand opgeslagen en verlaat uw apparaat alleen als u dat projectbestand zelf deelt of exporteert. Link (een sessie delen met een tweede apparaat) verstuurt ze nooit: het andere apparaat ontvangt het project zonder enige locatie.
+Je projecten en instellingen staan in de privéopslag van de app. Afbeeldingen voeg je toe met de foto- of bestandskiezer van Android, of door ze met de app te delen; de kiezer geeft de app alleen wat je kiest. Een afbeelding die je als ontwerp of achtergrond gebruikt, wordt als nieuwe afbeelding opgeslagen, zonder de verborgen gegevens (zoals GPS) van het originele bestand. Achtergrondverwijdering gebeurt op je telefoon, met een model dat bij de app hoort.
+
+## Machtigingen
+
+*   **Camera:** voor de AR- en overlayweergave, het vastleggen van je muur en het scannen van een Link-code.
+*   **Locatie (optioneel):** zie hieronder.
+*   **Opslag:** alleen op Android 9 en ouder, gevraagd als je een afbeelding of timelapse in je galerij opslaat.
+*   **Internet en netwerkstatus:** voor de functies hieronder die een netwerk gebruiken.
+
+## Locatie en richting
+
+De app vraagt om je locatie als je in AR je Doodle begint vast te leggen. Zonder werkt het ook. Sta je het toe, dan bewaart het project waar de opname is gemaakt (breedtegraad, lengtegraad, hoogte en nauwkeurigheid). Android haalt dit op via Google Play-services.
+
+Het project bewaart ook hoe de telefoon werd vastgehouden, inclusief de kompasrichting.
+
+**Project delen** en Link halen elke locatie uit de kopie die ze versturen. De kompasrichting en de hoeken van de telefoon blijven erin.
+
+## Google Play-services voor AR (ARCore)
+
+Deze app werkt met [Google Play-services voor AR (ARCore)](https://play.google.com/store/apps/details?id=com.google.ar.core), geleverd door Google LLC en onderworpen aan het [privacybeleid van Google](https://policies.google.com/privacy).
+
+De AR-modus gebruikt ARCore op telefoons die het ondersteunen. ARCore verwerkt camerabeelden en gegevens van bewegingssensoren om je telefoon te volgen. Volgens Google verzamelt het ook:
+
+*   de identificatie van je Google-account als je bent ingelogd, anders een apparaat-ID;
+*   prestatie- en diagnostische gegevens over de app, ARCore en je telefoon;
+*   welke ARCore-functies de app gebruikt.
+
+Volgens Google dienen deze om gebruik en prestaties te meten en AR te verbeteren, worden ze niet met derden gedeeld en versleuteld verzonden. Zie [wat ARCore verzamelt](https://developers.google.com/ar/develop/play-safety-label) en [hoe Google ermee omgaat](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR gebruikt de Geospatial-dienst (locatie) van ARCore niet.
+
+## Cloud Anchors (alleen als je het toestaat)
+
+Cloud Anchors zet de randen van je muur bij een later bezoek terug op hun plek. De app vraagt het de eerste keer dat je muurranden markeert. Totdat je toestemt, wordt hiervoor niets verzonden.
+
+Om deze sessie mogelijk te maken, verwerkt Google sensorgegevens (bijv. camera en locatie). [Meer informatie](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
+
+*   **Wat wordt verzonden:** beeldgegevens van de muur uit de camera, met de positie van de telefoon ten opzichte ervan, bij het maken van het anker en opnieuw als de app het zoekt.
+*   **Hoe lang:** volgens Google worden de beeldgegevens die voor een anker zijn geüpload binnen 24 uur verwijderd. Google bewaart het anker dat ervan is gemaakt. De app vraagt 1 dag, of 365 dagen in versies met een ARCore-API-sleutel.
+*   **De ID van het anker** staat in het project en gaat mee met gedeelde kopieën.
+*   **Uitzetten:** Instellingen → Privacy → Cloud Anchors. Dat stopt verder gebruik. Al gemaakte ankers worden niet verwijderd, ook niet door een project te wissen; de app heeft daar geen knop voor.
+
+## Link (twee telefoons)
+
+Link verbindt twee telefoons rechtstreeks via hetzelfde wifi-netwerk of een hotspot. De verbinding is versleuteld en niets gaat via een server. De host toont een QR-code; wie die scant kan meedoen, toon hem dus alleen aan mensen die je vertrouwt.
+
+*   De host stuurt het project (zonder locatie), zijn Doodle en wijzigingen, en beelden van zijn camera als de andere telefoon die wil zien.
+*   De andere telefoon stuurt zijn wijzigingen. Hij stuurt ook camerabeelden zodat de host beter kan volgen; dit staat standaard aan. Zet het op die telefoon uit bij Instellingen (**Link: ook de camera van deze telefoon gebruiken**).
+*   De andere telefoon kan een kopie van het project houden.
+
+## Delen en andere apps
+
+Niets hiervan gebeurt zonder dat jij het doet.
+
+*   **Project delen** maakt een bestand met je afbeeldingen, Doodle, instellingen, kompasrichting en eventueel anker-ID, zonder locatie. Jij kiest waar het heen gaat.
+*   Geëxporteerde afbeeldingen en timelapsevideo's worden in je galerij opgeslagen, waar andere apps die je toestaat ze kunnen zien.
+*   Het gereedschap **Stencil** kan je ontwerp naar de aparte app Stencil Artist sturen. Stencil Artist en Graffux kunnen afbeeldingen of projecten terugsturen. Die apps hebben eigen privacyvoorwaarden.
+*   Links (zoals de releasepagina of een winkelpagina) openen in je browser of winkel-app.
 
 ## Crashrapporten
 
-De uitgebrachte app uploadt nooit een crashrapport. Als de app crasht of herstelt van een interne fout, wordt een rapport naar een tijdelijk bestand op uw apparaat geschreven, en bij de volgende start biedt een dialoog **Rapport delen** aan. Er wordt niets verstuurd tenzij u dat gebruikt, en u kiest waar het heen gaat (e-mail, chat enz.).
+De uitgebrachte app uploadt nooit een crashrapport. Na een crash biedt hij bij de volgende start **Rapport delen** aan. Zonder dat wordt niets verzonden, en jij kiest waar het heen gaat. Het rapport bevat datum, telefoonmodel, Android-versie, appversie, de fout en tot 1.000 regels van het eigen logboek van de app, met mogelijk bestandsnamen en projectdetails. De app schrijft je locatie niet in het logboek.
 
-Het rapport bevat:
+Alleen ontwikkelaarsversies (debug) kunnen rapporten uploaden, als de ontwikkelaar dat aanzet en een GitHub-token invoert. Die worden **openbare** issues op GitHub.
 
-*   of de crash fataal was (de app werd afgesloten) of hersteld (opgevangen en de app bleef draaien);
-*   de datum en tijd van de crash;
-*   de fabrikant en het model van uw apparaat, en uw Android-versie;
-*   de versienaam van de app;
-*   de stack trace van de uitzondering; en
-*   maximaal de laatste 1.000 regels van de eigen logcat-uitvoer van de app (beperkt tot het proces van deze app — geen systeembrede logs).
+## Diagnostiek
 
-Alleen ontwikkelaarsbuilds (debug) hebben daarnaast een optionele upload onder **Instellingen > Crashrapporten** (standaard uit, en er is een GitHub-token nodig dat u zelf invoert). Als die aanstaat, wordt het rapport als **openbaar issue** ingediend op github.com/HereLiesAz/GraffitiXR, zichtbaar voor iedereen.
+Zet je **Diagnostiek en automatische schermafbeeldingen** aan, dan bewaart de app op je telefoon schermafbeeldingen (die je camerabeeld kunnen tonen) en trackingmetingen. **Copy + share report** daar kopieert het tekstrapport naar het klembord en laat je het met die bestanden versturen. Het bevat je telefoonmodel en Android-versie, en geen locatie.
 
-## Dienstverleners
+## Updates en downloads
 
-We kunnen om de volgende redenen externe bedrijven en personen in dienst nemen:
+*   **Updatecontrole:** bij elke start zoekt de app naar een nieuwere versie. Dat kun je niet uitzetten. Een installatie via Google Play vraagt Google Play, andere vragen GitHub. Niets over je projecten wordt verzonden. De server ziet je IP-adres, zoals bij elk webverzoek. Er wordt niets geïnstalleerd tenzij jij dat kiest.
+*   **Lijntekening:** zet je Lijnen aan (in versies die dat hebben), dan vraagt de app eerst of hij een model van ongeveer 17 MB van huggingface.co mag downloaden. Het verzoek bevat niets over jou of je projecten; de server ziet je IP-adres. Het tekenen gebeurt daarna op je telefoon.
 
-*   Om onze Dienst te vergemakkelijken;
-*   Om de Dienst namens ons te verlenen;
-*   Om Servicegerelateerde diensten uit te voeren; of
-*   Om ons te helpen analyseren hoe onze Dienst wordt gebruikt.
+## Back-ups en nieuwe telefoons
 
-Onderwerpisolatie (achtergrondverwijdering) gebruikt **U²-Net**, een model dat in de app is ingebouwd, volledig op uw apparaat. Er wordt niets voor gedownload en geen enkele afbeelding verlaat het apparaat.
+De gegevens van de app blijven buiten de Google-cloudback-up. Stap je over op een nieuwe telefoon met de apparaat-naar-apparaatoverdracht van Android (Android 12 en nieuwer), dan worden je projecten, met locaties, en instellingen gekopieerd.
 
-Op apparaten die het ondersteunen, draait de AR-modus op **Google Play-services voor AR (ARCore)**, geleverd door Google LLC en vallend onder het [privacybeleid van Google](https://policies.google.com/privacy). ARCore verwerkt camerabeelden en gegevens van bewegingssensoren om het apparaat te volgen; zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) voor wat het verzamelt. Op apparaten zonder ARCore gebruikt de app zijn eigen tracking en komt ARCore er nooit aan te pas.
+## Bewaren en verwijderen
 
-## Cloud Anchors
-
-Op apparaten waarvan ARCore Cloud Anchors ondersteunt, host de app een ARCore-**Cloud Anchor** zodra u de randen van uw muur hebt gemarkeerd (**Oppervlakteomtrek**) en AR een betrouwbaar anker heeft, zodat de randen bij een later bezoek weer op hun plaats komen. Bij het hosten worden visuele kenmerkgegevens van die muur, uit het camerabeeld, naar Google gestuurd. Als u een project met een gehost anker opnieuw opent, vraagt de app ARCore het op te lossen, waarbij opnieuw visuele cameragegevens naar Google gaan.
-
-Niets hiervan gebeurt totdat u het toestaat. De app vraagt het de eerste keer dat u muurranden markeert, en via **Instellingen → Privacy → Cloud Anchors** zet u het op elk moment weer uit. De app vraagt om het anker 1 dag te bewaren, of 365 dagen in builds met een ARCore-API-sleutel, en slaat de anker-ID op in het projectbestand. Zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) en [privacybeleid](https://policies.google.com/privacy).
-
-## Updates
-
-De app controleert bij het opstarten op een nieuwere versie; geen instelling zet dit uit. Een installatie uit Google Play vraagt het aan Google Play via de in-app-update-API. Elke andere installatie vraagt de openbare releaselijst van dit project op bij GitHub (api.github.com). Het verzoek bevat niets over uw projecten; zoals bij elk webverzoek ziet de server uw IP-adres. Als er een nieuwere versie is, toont de app een dialoog, en er wordt niets gedownload of geïnstalleerd tenzij u er zelf heen gaat.
-
-Het instellingenscherm heeft ook het item **Open de releasepagina**, dat github.com/HereLiesAz/GraffitiXR/releases in uw browser opent.
+Wat op je telefoon staat blijft tot je het project verwijdert, de appgegevens wist of de app verwijdert. Geëxporteerde bestanden in je galerij, gedeelde kopieën en kopieën op een gekoppelde telefoon verdwijnen daarmee niet. Wij hebben niets te verwijderen, behalve wat je ons stuurt, zoals een rapport op GitHub.
 
 ## Beveiliging
 
-Wij waarderen uw vertrouwen bij het verstrekken van uw persoonlijke gegevens aan ons en daarom streven wij ernaar commercieel aanvaardbare middelen te gebruiken om deze te beschermen. Maar onthoud dat geen enkele methode van verzending via internet of elektronische opslag 100% veilig en betrouwbaar is, en we kunnen de absolute veiligheid ervan niet garanderen.
+Geen enkele manier van bewaren of verzenden is volledig veilig, en we kunnen dat niet garanderen.
 
-## Links naar andere sites
+## Kinderen
 
-Deze Dienst kan links naar andere sites bevatten. Als u op een link van een derde partij klikt, wordt u naar die site geleid. Houd er rekening mee dat deze externe sites niet door ons worden beheerd. Daarom raden wij u ten zeerste aan om het privacybeleid van deze websites te raadplegen. Wij hebben geen controle over en aanvaarden geen verantwoordelijkheid voor de inhoud, het privacybeleid of de praktijken van sites of diensten van derden.
+De app is niet bedoeld voor kinderen onder de 13 en we verzamelen niet bewust persoonsgegevens van hen. Ben je ouder of voogd en denk je dat je kind ons persoonsgegevens heeft gestuurd, neem dan contact op; we verwijderen wat we hebben.
 
-## Privacy van kinderen
+## Wijzigingen
 
-Deze Services richten zich niet tot personen jonger dan 13 jaar. We verzamelen niet bewust persoonlijk identificeerbare informatie van kinderen jonger dan 13 jaar. Als we ontdekken dat een kind jonger dan 13 jaar ons persoonlijke informatie heeft verstrekt, verwijderen we deze onmiddellijk van onze servers. Als u een ouder of voogd bent en u weet dat uw kind ons persoonlijke gegevens heeft verstrekt, neem dan contact met ons op zodat wij de nodige acties kunnen ondernemen.
+We kunnen dit beleid bijwerken. Wijzigingen verschijnen op deze pagina met een nieuwe datum.
 
-## Wijzigingen in dit privacybeleid
+## Contact
 
-We kunnen ons privacybeleid van tijd tot tijd bijwerken. Daarom wordt u geadviseerd deze pagina regelmatig te controleren op eventuele wijzigingen. Wij zullen u op de hoogte stellen van eventuele wijzigingen door het nieuwe privacybeleid op deze pagina te plaatsen.
-
-Dit beleid is van kracht vanaf 01-01-2024
-
-## Neem contact met ons op
-
-Als u vragen of suggesties heeft over ons privacybeleid, aarzel dan niet om contact met ons op te nemen via https://github.com/HereLiesAz/GraffitiXR/issues.
-
-
----
-*Documentatie bijgewerkt op 2026-09-04: het onderdeel Loggegevens, dat crashgegevens beschreef als automatisch en zonder toestemming verzameld, is gecorrigeerd — de app vereist in werkelijkheid een expliciete opt-in (Instellingen > Crashrapporten, standaard uit) voordat er een crashrapport het apparaat verlaat, en het rapport wordt ingediend als een openbaar GitHub-issue, niet verzonden naar "onze servers". De bestaande melding over de GitHub-API-updatecontrole heeft nu een eigen sectie gekregen en is verduidelijkt als door de gebruiker geïnitieerd (de knop "Controleren op updates" in Instellingen), niet automatisch. Vorige update: 17-03-2026, tijdens het herontwerp van de website en de integratiefase van de stencilmodus.*
-
-*Documentatie bijgewerkt op 2026-12-25: het hosten en oplossen van ARCore Cloud Anchors is vermeld; de onderdelen over updates (de app controleert bij het opstarten) en crashrapporten (uitgebrachte versies uploaden nooit) zijn gecorrigeerd.*
-
-*Bijgewerkt op 2026-12-29: Cloud Anchors staan uit totdat u ze toestaat.*
+Vragen of suggesties: https://github.com/HereLiesAz/GraffitiXR/issues
