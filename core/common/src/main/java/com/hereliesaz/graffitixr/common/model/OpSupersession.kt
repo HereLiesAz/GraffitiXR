@@ -1,18 +1,14 @@
-package com.hereliesaz.graffitixr.core.collaboration.session
-
-import com.hereliesaz.graffitixr.common.model.Op
+package com.hereliesaz.graffitixr.common.model
 
 /**
  * Which earlier ops [incoming] makes redundant, or null when it subsumes nothing.
  *
- * Shared by the host's replay buffer ([DeltaBuffer]) and the guest's unacknowledged-edit queue
- * ([GuestOutbox]) so both coalesce by the same rules — see [DeltaBuffer]'s supersede doc for why
- * each rule is what it is (absolute-state ops keep only the newest; ModeTransform per mode;
- * DesignReplace never subsumes ModeTransform
- * WallWidth, SurfaceOutline or StepShare, which are project state rather than design state; strokes are
- * incremental).
+ * Shared by the host's replay buffer, the guest's unacknowledged-edit queue and the editor's Freeze queue
+ * so all coalesce by the same rules: absolute-state ops keep only the newest (ModeTransform per mode);
+ * DesignReplace never subsumes ModeTransform, WallWidth, SurfaceOutline or StepShare, which are project
+ * state rather than design state; strokes are incremental.
  */
-internal fun subsumedBy(incoming: Op): ((Op) -> Boolean)? = when (incoming) {
+fun subsumedBy(incoming: Op): ((Op) -> Boolean)? = when (incoming) {
     is Op.DesignReplace, is Op.DesignCleared ->
         { op ->
             op !is Op.ModeTransform && op !is Op.WallWidth && op !is Op.SurfaceOutline && op !is Op.StepShare &&

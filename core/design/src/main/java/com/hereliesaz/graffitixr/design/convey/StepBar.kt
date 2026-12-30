@@ -9,13 +9,20 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -34,7 +41,12 @@ class StepBarActions(
     val onTones: (Int) -> Unit,
     val onCoverUnder: (Boolean) -> Unit,
     val onLines: (Boolean) -> Unit,
+    val onColours: (Boolean) -> Unit,
+    val onKeepDoodle: (Boolean) -> Unit,
 )
+
+/** The paint to buy: one amount per coat in paint order, the total, and the coverage they assume. */
+class StepPaint(val amounts: List<String>, val total: String, val assumes: String)
 
 /**
  * The lines that come before the coats. [showing]: one is on the wall ([line] of [count], pass [pass] of
@@ -51,12 +63,13 @@ class StepBarLines(
 )
 
 /**
- * Learning: a numbered swatch per coat in its own tone or sheet colour, then one for the whole picture, and
- * under them Back, the step count, the number of tones and Cover under. What has nothing to do on
- * the current step is hidden.
+ * Learning: a numbered swatch per coat in its own tone or colour, then one for the whole picture, and
+ * under them Back, the step count, the number of coats, Colour, Cover under, Keep Doodle and the paint
+ * list. What has nothing to do on the current step is hidden.
  *
  * [current] runs from 0 to `swatches.size`, the last being the whole picture. [tones] is the number asked
- * for, or null when the coats are imported sheets. There is nothing to confirm: the camera moves on from a
+ * for, or null when the coats are imported sheets. [colours] is null when the picture has none to offer,
+ * and [paint] while the size on the wall is not known. There is nothing to confirm: the camera moves on from a
  * covered coat, and the numbers are the way on where it cannot tell. While [lines] is showing no coat is
  * chosen, and the count is of lines.
  */
@@ -72,7 +85,13 @@ fun StepBar(
     actions: StepBarActions,
     modifier: Modifier = Modifier,
     lines: StepBarLines? = null,
+    colours: Boolean? = null,
+    keepDoodle: Boolean = false,
+    paint: StepPaint? = null,
 ) {
+    var paintOpen by rememberSaveable { mutableStateOf(false) }
+    // The list takes the place of the chips, so the top stack grows no taller than it must.
+    val listing = paintOpen && paint != null && !inLinesNow(lines)
     val coats = swatches.size
     val inLines = lines?.showing == true
     val whole = !inLines && current >= coats
@@ -111,7 +130,9 @@ fun StepBar(
                 onClick = { actions.onSelect(coats) },
             )
         }
-        FlowRow(
+        if (listing && paint != null) {
+            PaintList(swatches, paint) { paintOpen = false }
+        } else FlowRow(
             modifier = Modifier.padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,13 +156,27 @@ fun StepBar(
             if (!whole && !inLines) {
                 Label(stringResource(R.string.steps_count, current + 1, coats), Modifier.align(Alignment.CenterVertically))
             }
-            if (!whole && !inLines) {
+            if (!whole && !inLines && !keepDoodle) {
                 Chip(
                     stringResource(R.string.steps_cover),
                     HelpTopic.STEP_COVER,
                     selected = coverUnder,
                     role = Role.Switch,
                 ) { actions.onCoverUnder(!coverUnder) }
+            }
+            if (colours != null && !inLines) {
+                Chip(stringResource(R.string.steps_colour), HelpTopic.STEP_COLOUR, selected = colours, role = Role.Switch) {
+                    actions.onColours(!colours)
+                }
+            }
+            // One coat has no order to choose.
+            if (!inLines && (coats > 1 || keepDoodle)) {
+                Chip(stringResource(R.string.steps_keep), HelpTopic.STEP_KEEP, selected = keepDoodle, role = Role.Switch) {
+                    actions.onKeepDoodle(!keepDoodle)
+                }
+            }
+            if (paint != null && !inLines) {
+                Chip(stringResource(R.string.steps_paint), HelpTopic.STEP_PAINT) { paintOpen = true }
             }
             if (tones != null && !inLines) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,7 +185,8 @@ fun StepBar(
                             actions.onTones(tones - 1)
                         }
                     }
-                    Label(stringResource(R.string.steps_tones, tones))
+                    val label = if (colours == true) R.string.steps_colours else R.string.steps_tones
+                    Label(stringResource(label, tones))
                     if (tones < toneRange.last) {
                         Chip("+", HelpTopic.STEP_MORE, description = stringResource(R.string.steps_more)) {
                             actions.onTones(tones + 1)
@@ -159,6 +195,41 @@ fun StepBar(
                 }
             }
         }
+    }
+}
+
+private fun inLinesNow(lines: StepBarLines?) = lines?.showing == true
+
+/** Scrolls within a quarter of the screen, so it stays clear of the bottom chrome. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PaintList(swatches: List<Long>, paint: StepPaint, onClose: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .heightIn(max = (LocalConfiguration.current.screenHeightDp / 4).dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Chip(stringResource(R.string.steps_paint), HelpTopic.STEP_PAINT, selected = true, onClick = onClose)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            paint.amounts.forEachIndexed { index, amount ->
+                val argb = swatches.getOrNull(index) ?: return@forEachIndexed
+                Text(
+                    text = "${index + 1} · #${"%06X".format(argb and 0xFFFFFF)} · $amount",
+                    color = swatchNumberColor(argb),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.background(swatchColor(argb), HudPillShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
+        Label(paint.total)
+        Label(paint.assumes)
     }
 }
 

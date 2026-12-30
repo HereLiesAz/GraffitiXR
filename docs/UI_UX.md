@@ -46,6 +46,10 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 - **On the wall.** The current coat alone, in flat neon green (hot pink marks controls, cyan marks AR guides). It sits where the picture sits, with the picture's placement, transform and opacity, the mode's tone fields, the curtain and the grid. It replaces the picture on screen only; tracking and progress keep reading the untouched design.
 - **Top row** (where the sheet bar sits, which it replaces): a swatch per coat in its tone or sheet colour (a tick once done), **All** for the whole picture, then **Back**, "Coat 1 of 4" (not on the whole picture), **Cover under** and **− Tones +**. Whatever has nothing to do is hidden. Hidden while frozen or capturing; the highlight stays.
 - **Cover under** (on by default): each coat also fills what later coats will cover. Off: only the coat's own area (for sheets, the sheet as drawn).
+- **Colour** (switch; only for a picture with colour, never for sheets): coats are colours instead of tones, and the count reads "Colours: 4". Starts over.
+- **Keep Doodle** (switch): coats go smallest first, each only where its colour is final, so the Doodle that tracks the wall is covered gradually. Cover under is hidden and there is no base coat warning. Starts over.
+- **Paint list** (only in anchored AR, where the size on the wall is known): takes the chips' place in the top stack and scrolls within a quarter of the screen; its chip closes it. An amount per coat with its colour code, the total, and the assumption: one layer, 10 m² per litre or 400 sq ft per US gallon, following the units setting.
+- **Time-lapse marker:** while recording, each new coat holds one picture for a second with its swatch and number.
 - **Base coat warning.** Before coat 1 with Cover under on and nothing ticked, a popup: coat 1 covers almost everything; don't cover doodles all at once, and do it on camera. The highlight waits for **Start**; Cancel leaves Learning.
 - **Specks.** Tone areas are smoothed and areas under about 2 cm on the wall (a small fraction of the picture when its size is not known) join their neighbour. Sheets are left as drawn.
 - **Kept.** The plan, current coat and ticks are saved in the project and travel in `.gxr`. A different picture, effect, sheet set or number of tones starts again. The masks are never stored.
@@ -210,13 +214,17 @@ The read-only items at the top of the AR screen are rows of ONE Column in `MainA
 
 The camera-permission banner and Link's syncing badge are rows of it too, and the standalone tracker's status starts below the stack's measured height (never under the "?" button).
 
-The gesture and rotation-axis read-outs and the colour-balance knobs take the same height and start below it.
+There is one rotation-axis read-out (`GestureFeedback`, up during a gesture and after the axis is cycled), in a fixed-height slot below the HUD; the colour-balance knobs sit under that slot.
 
 Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.
 
 ## Bottom is one stack
 
 What is pinned to the bottom of the screen (the "no Doodle" card, the saved-target search, the Link and glasses banners) is one Column in `MainActivity` sitting on the stage chrome's measured height, never at fixed offsets of its own. It stands aside while a capture has its own controls there. The standalone tracker's capture button and corner screen, and the AR explainer, keep above the chrome too; the motion coach is centred between the HUD and the chrome (smaller where that is short). Transient messages (`HudMessageHost`) take the same height and show above the chrome.
+
+**Short screens** (window under 520 dp tall: a phone in landscape, split screen) get a compact stack (`stageChromeLayout`): tighter spacing, the Place chips and history chips in one row, and, from 560 dp wide, the tray's switches beside its fields. Under 340 dp the part above the stage bar scrolls.
+
+The **off-screen arrow** orbits the middle of the area between the top HUD and the bottom chrome, 150 dp out, drawn closer where that area is too small (`offscreenArrowRadius`).
 
 ## Sheets cover the chrome
 

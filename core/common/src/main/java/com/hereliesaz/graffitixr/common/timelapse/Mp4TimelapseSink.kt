@@ -137,8 +137,39 @@ class Mp4TimelapseSink(private val context: Context, first: TimelapseFrame) : Ti
         muxer = MediaMuxer(fd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     }
 
+    private var marker: TimelapseMarker? = null
+
+    override fun mark(marker: TimelapseMarker) {
+        this.marker = marker
+    }
+
     override fun write(frame: TimelapseFrame) {
         draw(frame)
+        val mark = marker ?: return encode()
+        marker = null
+        badge(mark)
+        picture.getPixels(pixels, 0, size.width, 0, 0, size.width, size.height)
+        repeat(TIMELAPSE_MARK_HOLD) { encode() }
+    }
+
+    /** White on black, bottom left: the swatch, then the coat's number. */
+    private fun badge(mark: TimelapseMarker) {
+        val side = minOf(size.width, size.height) * 0.07f
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = side * 0.8f
+            isFakeBoldText = true
+        }
+        val bottom = size.height - side
+        val box = RectF(side, bottom - side * 1.5f, side * 2.75f + text.measureText(mark.label), bottom)
+        canvas.drawRect(box, Paint().apply { color = Color.BLACK })
+        val swatch = RectF(box.left + side * 0.25f, box.top + side * 0.25f, box.left + side * 1.25f, box.bottom - side * 0.25f)
+        canvas.drawRect(swatch, Paint().apply { color = mark.argb.toInt() })
+        canvas.drawRect(swatch, Paint().apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2f })
+        canvas.drawText(mark.label, swatch.right + side * 0.25f, box.bottom - side * 0.45f, text)
+    }
+
+    private fun encode() {
         val index = inputBuffer()
         // The capacity is read first: asking for the image invalidates the buffer.
         val capacity = codec.getInputBuffer(index)?.capacity() ?: throw IOException("No input buffer")

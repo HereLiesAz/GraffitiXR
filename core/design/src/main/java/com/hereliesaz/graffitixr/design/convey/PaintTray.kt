@@ -94,9 +94,16 @@ fun PaintTray(
     /** Picture stage: the picture's own tone only, so no placement opacity and no plane grid. */
     showOpacity: Boolean = true,
     showGrid: Boolean = true,
+    /** A short, wide screen: the switches sit beside the fields instead of under them. */
+    oneRow: Boolean = false,
 ) {
+    val switches: @Composable () -> Unit = {
+        TraySwitch(labels.invert, HelpTopic.INVERT, values.invert, handlers.onInvert)
+        TraySwitch(labels.lines, HelpTopic.LINES, values.lines, handlers.onLines)
+        if (showGrid) TraySwitch(labels.grid, HelpTopic.GRID, values.grid, handlers.onGrid)
+    }
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (oneRow) 6.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
@@ -140,16 +147,13 @@ fun PaintTray(
                 onStarted = handlers.onStarted,
                 onFinished = handlers.onFinished,
             )
+            if (oneRow) switches()
         }
-        Row(
+        if (!oneRow) Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TraySwitch(labels.invert, HelpTopic.INVERT, values.invert, handlers.onInvert)
-            TraySwitch(labels.lines, HelpTopic.LINES, values.lines, handlers.onLines)
-            if (showGrid) TraySwitch(labels.grid, HelpTopic.GRID, values.grid, handlers.onGrid)
-        }
+        ) { switches() }
     }
 }
 

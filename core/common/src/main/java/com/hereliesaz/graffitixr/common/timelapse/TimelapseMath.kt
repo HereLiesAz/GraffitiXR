@@ -9,6 +9,24 @@ const val TIMELAPSE_FPS = 30
 /** A session ends, and is saved, when free space falls under this. */
 const val TIMELAPSE_MIN_FREE_BYTES = 200L * 1024 * 1024
 
+/** How many video frames a marked picture is held for: one second. */
+const val TIMELAPSE_MARK_HOLD = TIMELAPSE_FPS
+
+/**
+ * The mark where a Learning coat starts: its swatch and [label] (`2/4`, or a tick for the whole picture),
+ * drawn on a picture that is held so it can be found when scrubbing.
+ */
+data class TimelapseMarker(val label: String, val argb: Long) {
+    companion object {
+        /** For coat [current] of [swatches]; [current] == size is the whole picture. Null before any coat. */
+        fun coat(current: Int, swatches: List<Long>): TimelapseMarker? = when {
+            swatches.isEmpty() || current !in 0..swatches.size -> null
+            current == swatches.size -> TimelapseMarker("✓", 0xFFFFFFFFL)
+            else -> TimelapseMarker("${current + 1}/${swatches.size}", swatches[current])
+        }
+    }
+}
+
 /** A frame or video size in pixels. */
 data class TimelapseSize(val width: Int, val height: Int)
 

@@ -145,7 +145,10 @@ class EditorViewModel @Inject constructor(
     private val sentOps = ArrayDeque<Op>()
     /** Guest edits held by Freeze: stored already, shown on unlock. Keyed by the project they belong to. */
     private val heldGuestEdits = java.util.concurrent.CopyOnWriteArrayList<HeldGuestEdit>()
-    private class HeldGuestEdit(val projectId: String, val op: Op, val standalone: Boolean)
+    private class HeldGuestEdit(val projectId: String, val op: Op, val standalone: Boolean) {
+        /** A newer held edit has replaced it, so it must not be written. */
+        @Volatile var superseded = false
+    }
     private var projectLoadJob: Job? = null
     private var backgroundLoadJob: Job? = null
     private var importJob: Job? = null
@@ -2001,6 +2004,8 @@ class EditorViewModel @Inject constructor(
                 stepSwatches = render?.swatches.orEmpty(),
                 stepBitmap = render?.layer,
                 stepJudge = render?.judge,
+                stepShares = render?.shares.orEmpty(),
+                stepColourful = render?.colourful == true,
                 stepSourceBitmap = key.bitmap,
                 stepRenderedPlan = plan.takeIf { render != null },
             )
@@ -2191,6 +2196,14 @@ class EditorViewModel @Inject constructor(
         changeSteps { it.copy(coverUnder = coverUnder) }
     }
 
+    fun onStepColours(on: Boolean) = changeSteps { it.withColours(on) }
+
+    fun onStepKeepDoodle(on: Boolean) {
+        // Turning it off before anything is painted brings back the base coat: warn again.
+        if (!on) _uiState.update { it.copy(stepWarningSeen = false) }
+        changeSteps { it.withKeepDoodle(on) }
+    }
+
     fun onStepWarningSeen() = _uiState.update { it.copy(stepWarningSeen = true) }
 
     fun setStepWallWidth(meters: Float?) {
@@ -2294,7 +2307,7 @@ class EditorViewModel @Inject constructor(
         }.also { stepCells = key to it }
         // The plan moved on while the cells were being worked out: this reading is the old coat's.
         if (_uiState.value.stepPlan != plan) return
-        val coat = listOf(plan.picture, plan.tones, plan.current, plan.coverUnder)
+        val coat = listOf(plan.picture, plan.tones, plan.colours, plan.keepDoodle, plan.current, plan.coverUnder)
         if (!stepWatch.covered(coat, cells?.let { StepHint.share(grid, it) })) return
         stepWatch.reset()
         _uiState.update { it.copy(stepPlan = plan.markDone(coats)) }
@@ -2416,9 +2429,35 @@ class EditorViewModel @Inject constructor(
     )
 
     // Freeze (the touch lock) holds every incoming Link op: the artist is tracing or painting from a
-    // design that must not move under them. Held in arrival order and applied on unlock.
-    private val heldOps = ArrayDeque<() -> Unit>()
+    // design that must not move under them. Held in arrival order and applied on unlock. A session can
+    // send for hours meanwhile and the transport's queue limits end where an op is handed over here, so
+    // a newer op replaces the held ones it makes redundant: the queue never outgrows one of each kind.
+    private val heldOps = ArrayDeque<HeldOp>()
     private var frozen = false
+
+    /**
+     * [edit] is set for a guest's edit on the host, null for a host's op on a guest. [drop] releases
+     * whatever else remembers an op that will now never be applied.
+     */
+    private class HeldOp(val op: Op, val edit: HeldGuestEdit?, val drop: () -> Unit, val apply: () -> Unit) {
+        fun replaces(old: HeldOp): Boolean {
+            if (subsumedBy(op)?.invoke(old.op) != true) return false
+            val new = edit ?: return old.edit == null
+            val held = old.edit ?: return false
+            // The two AR backends keep their placements in different slots.
+            return new.projectId == held.projectId &&
+                (op !is Op.ModeTransform || new.standalone == held.standalone)
+        }
+    }
+
+    internal val heldOpCount: Int get() = synchronized(heldOps) { heldOps.size }
+
+    /** Not the authoring ops this app ignores, nor a mode it does not have: either would pile up. */
+    private fun Op.isHoldable(): Boolean = when (this) {
+        is Op.StrokeComplete, is Op.TextContentChange -> false
+        is Op.ModeTransform -> EditorMode.entries.any { it.name == mode }
+        else -> true
+    }
 
     /** Freeze on or off; off applies whatever Link delivered meanwhile, in order. */
     fun setFrozen(on: Boolean) {
@@ -2426,15 +2465,21 @@ class EditorViewModel @Inject constructor(
             frozen = on
             if (on) emptyList() else heldOps.toList().also { heldOps.clear() }
         }
-        release.forEach { it() }
+        release.forEach { it.apply() }
     }
 
-    /** Runs [apply] now, or on unlock if frozen. */
-    private fun unlessFrozen(apply: () -> Unit) {
+    /** Applies [held] now, or on unlock if frozen. */
+    private fun unlessFrozen(held: HeldOp) {
         val now = synchronized(heldOps) {
-            if (frozen) { heldOps.addLast(apply); false } else true
+            if (frozen && held.op.isHoldable()) {
+                val old = heldOps.filter { held.replaces(it) }
+                heldOps.removeAll(old.toSet())
+                old.forEach { it.drop() }
+                heldOps.addLast(held)
+            }
+            !frozen
         }
-        if (now) apply()
+        if (now) held.apply()
     }
 
     /**
@@ -2447,7 +2492,7 @@ class EditorViewModel @Inject constructor(
         if (!projectManager.isSpectatorProject(target.id)) return
         viewModelScope.launch(dispatchers.main) {
             unfreezeForSteps(op)
-            unlessFrozen {
+            unlessFrozen(HeldOp(op, edit = null, drop = { sentOps.remove(op) }) {
                 val now = projectRepository.currentProject.value
                 if (now?.id == target.id && now.snapshotId == target.snapshotId &&
                     _uiState.value.projectId == target.id
@@ -2455,7 +2500,7 @@ class EditorViewModel @Inject constructor(
                     if (!sentOps.remove(op)) rebaseHistory(op)
                     applySpectatorOp(op)
                 }
-            }
+            })
         }
     }
 
@@ -2568,10 +2613,12 @@ class EditorViewModel @Inject constructor(
         unfreezeForSteps(op)
         if (synchronized(heldOps) { frozen }) {
             val target = _uiState.value.projectId ?: return
+            if (!op.isHoldable()) return
             val edit = HeldGuestEdit(target, op, hostedArStandalone)
             heldGuestEdits += edit
             viewModelScope.launch(dispatchers.main) {
                 editorSaveMutex.withLock {
+                    if (edit.superseded) return@withLock
                     withContext(dispatchers.io) {
                         try {
                             projectRepository.updateStoredProject(target) {
@@ -2584,10 +2631,10 @@ class EditorViewModel @Inject constructor(
                     }
                 }
             }
-            unlessFrozen {
+            unlessFrozen(HeldOp(op, edit, drop = { edit.superseded = true; heldGuestEdits -= edit }) {
                 heldGuestEdits -= edit
                 if (_uiState.value.projectId == target) applyGuestOp(op, hostedArStandalone)
-            }
+            })
             return
         }
         if (op is Op.StepShare) {

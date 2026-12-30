@@ -1065,8 +1065,8 @@
     <string name="steps_button">Leren</string>
     <string name="steps_count">Laag %1$d van %2$d</string>
     <string name="steps_tones">Tinten: %1$d</string>
-    <string name="steps_fewer">Minder tinten</string>
-    <string name="steps_more">Meer tinten</string>
+    <string name="steps_fewer">Minder lagen</string>
+    <string name="steps_more">Meer lagen</string>
     <string name="steps_cover">Onderlaag</string>
     <string name="steps_back">Terug</string>
     <string name="steps_warning">Laag 1 bedekt bijna alles. Schilder de krabbels niet allemaal tegelijk over, en doe het voor de camera.</string>
@@ -1079,8 +1079,8 @@
     <string name="tip_step_pick">Toont deze laag. Het volgende nummer vinkt de verlaten laag af.</string>
     <string name="tip_step_whole">Toont de hele afbeelding.</string>
     <string name="tip_step_back">Toont de vorige laag, zonder vinkje.</string>
-    <string name="tip_step_fewer">Eén tint minder. Begint opnieuw.</string>
-    <string name="tip_step_more">Eén tint meer. Begint opnieuw.</string>
+    <string name="tip_step_fewer">Eén laag minder. Begint opnieuw.</string>
+    <string name="tip_step_more">Eén laag meer. Begint opnieuw.</string>
     <string name="tip_step_cover">Vult ook wat latere lagen bedekken.</string>
     <string name="tip_step_start">Toont laag 1.</string>
     <string name="line_model_title">Lijntekening</string>
@@ -1096,4 +1096,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Ronde %3$d</string>
     <string name="steps_lines_all">Alle lijnen</string>
     <string name="tip_step_lines">Teken één lijn per keer. Tik op een andere om die te tekenen.</string>
+    <string name="steps_colour">Kleur</string>
+    <string name="steps_colours">Kleuren: %1$d</string>
+    <string name="steps_keep">Krabbels sparen</string>
+    <string name="steps_paint">Verflijst</string>
+    <string name="steps_paint_total">Totaal: %1$s</string>
+    <string name="steps_paint_cover">1 L dekt 10 m². Eén laag.</string>
+    <string name="steps_paint_cover_imperial">1 gal dekt 400 sq ft. Eén laag.</string>
+    <string name="tip_step_colour">Lagen in kleur of in tinten. Begint opnieuw.</string>
+    <string name="tip_step_keep">Bedekt de krabbels geleidelijk: kleine lagen eerst. Begint opnieuw.</string>
+    <string name="tip_step_paint">Hoeveel verf elke laag nodig heeft.</string>
 </resources>

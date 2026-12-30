@@ -13,6 +13,8 @@ import com.hereliesaz.graffitixr.design.components.AdjustmentsState
 import com.hereliesaz.graffitixr.feature.editor.ui.GestureFeedback
 import com.hereliesaz.graffitixr.design.theme.AppStrings
 
+private val AXIS_READOUT_HEIGHT = 44.dp
+
 @Composable
 fun EditorUi(
     actions: EditorViewModel,
@@ -29,17 +31,18 @@ fun EditorUi(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        GestureFeedback(
-            state = uiState,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = topClearance)
-        )
-
         // At the top: the stage chrome's bar and tray own the bottom of the screen, and the colour
         // balance knobs (all this panel still draws) collided with them there.
         Column(
             modifier = Modifier.align(Alignment.TopCenter).padding(top = topClearance + 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // The rotation-axis read-out has its own slot above the knobs: a fixed height, so it neither
+            // overprints them nor moves them when it comes and goes.
+            Box(Modifier.height(AXIS_READOUT_HEIGHT), contentAlignment = Alignment.TopCenter) {
+                GestureFeedback(state = uiState, onFeedbackShown = actions::onFeedbackShown)
+            }
+
             // Integrated Adjustments Panel (Knobs + Undo/Redo)
             val overlayLayer = uiState.design?.let {
                 OverlayLayer(

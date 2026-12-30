@@ -87,6 +87,8 @@ sealed class Op {
         val linesOver: Boolean = false,
         /** Names the stroke list [line] indexes, as sent in [StepLines]. */
         val lineKey: String = "",
+        val colours: Boolean = false,
+        val keepDoodle: Boolean = false,
     ) : Op()
 
     /**

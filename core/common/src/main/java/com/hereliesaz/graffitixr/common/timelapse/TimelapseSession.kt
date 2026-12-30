@@ -29,6 +29,9 @@ data class TimelapseState(val recording: Boolean = false, val tag: String? = nul
 interface TimelapseSink<F> {
     fun write(frame: F)
 
+    /** The next frame written carries [marker]. */
+    fun mark(marker: TimelapseMarker) {}
+
     /** Finalises the file, keeping it only if a frame reached it. False if it could not be kept. */
     fun close(): Boolean
 }
@@ -65,6 +68,14 @@ class TimelapseSession<F>(
     private var sink: TimelapseSink<F>? = null
     private var open = false
     private var frames = 0
+    private var marker: TimelapseMarker? = null
+
+    /** Marks the next frame taken; a newer mark replaces one still waiting. Nothing when not recording. */
+    fun mark(marker: TimelapseMarker) {
+        synchronized(lock) {
+            if (_state.value.recording) executor.execute { this.marker = marker }
+        }
+    }
 
     fun start(tag: String? = null) {
         if (_state.value.recording) return
@@ -81,6 +92,7 @@ class TimelapseSession<F>(
                 open = true
                 frames = 0
                 sink = null
+                marker = null
             }
         }
     }
@@ -124,6 +136,8 @@ class TimelapseSession<F>(
                 return
             }
             val target = sink ?: openSink(frame).also { sink = it }
+            marker?.let { target.mark(it) }
+            marker = null
             target.write(frame)
             frames++
             synchronized(lock) { if (of == epoch) _state.update { it.copy(frames = frames) } }
