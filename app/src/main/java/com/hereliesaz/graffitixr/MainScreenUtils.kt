@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +48,17 @@ internal fun viewSpaceArrowAngleDeg(lx: Float, ly: Float): Float =
 internal fun isDoodleOffscreen(lx: Float, ly: Float, lz: Float): Boolean =
     lz > 0 || Math.abs(lx) > 0.45f || Math.abs(ly) > 0.45f
 
+private val ARROW_ORBIT = 150.dp
+/** From the arrow's centre to the farthest corner of the arrow and its labels, at any angle. */
+private val ARROW_REACH = 44.dp
+
+/**
+ * How far from the middle of the free area (between the top HUD and the bottom chrome) the arrow sits:
+ * [ARROW_ORBIT], or less where the area is too small for the arrow to stay inside it.
+ */
+internal fun offscreenArrowRadius(freeWidth: Dp, freeHeight: Dp): Dp =
+    minOf(ARROW_ORBIT, minOf(freeWidth, freeHeight) / 2 - ARROW_REACH).coerceAtLeast(0.dp)
+
 /** Whichever image [OffscreenIndicators] would point an arrow at is off screen right now. */
 internal fun isArtworkOffscreen(
     uiState: EditorUiState,
@@ -74,7 +86,10 @@ fun OffscreenIndicators(
     arUiState: ArUiState,
     screenSize: IntSize,
     modeAdj: ModeAdjustment = ModeAdjustment(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What the top HUD and the bottom chrome take: the arrow stays between them. */
+    topClearance: Dp = 0.dp,
+    bottomClearance: Dp = 0.dp,
 ) {
     if (screenSize.width <= 0 || screenSize.height <= 0) return
 
@@ -96,7 +111,7 @@ fun OffscreenIndicators(
                 angle = screenSpaceArrowAngleDeg(layerCenterX - centerX, layerCenterY - centerY),
                 label = "Active Layer",
                 color = HotPink,
-                modifier = modifier
+                modifier = modifier.padding(top = topClearance, bottom = bottomClearance)
             )
         }
     }
@@ -123,7 +138,7 @@ fun OffscreenIndicators(
                     angle = viewSpaceArrowAngleDeg(lx, ly),
                     label = "Doodle",
                     color = Cyan,
-                    modifier = modifier,
+                    modifier = modifier.padding(top = topClearance, bottom = bottomClearance),
                     distance = if (lz > 0) "BEHIND" else null
                 )
             }
@@ -139,12 +154,13 @@ private fun DirectionalIndicator(
     modifier: Modifier = Modifier,
     distance: String? = null
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val radius = offscreenArrowRadius(maxWidth, maxHeight)
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .rotate(angle)
-                .offset(y = (-150).dp),
+                .offset(y = -radius),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Just the arrow, in the indicator's colour: no disc behind it.

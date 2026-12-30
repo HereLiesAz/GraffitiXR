@@ -71,7 +71,7 @@ class AppChromeWiringSourceTest {
     fun `capture controls sit above the measured stage chrome`() {
         assertTrue(chrome.contains("onHeight = onChromeHeight"))
         assertTrue(activity.contains("onChromeHeight = { chromeHeight = it }"))
-        assertEquals(2, Regex("bottomClearance = aboveChrome").findAll(activity).count())
+        assertEquals(3, Regex("bottomClearance = aboveChrome").findAll(activity).count())
         assertFalse(activity.contains("padding(bottom = 160.dp)"))
     }
 

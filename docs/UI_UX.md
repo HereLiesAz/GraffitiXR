@@ -220,6 +220,8 @@ What is pinned to the bottom of the screen (the "no Doodle" card, the saved-targ
 
 **Short screens** (window under 520 dp tall: a phone in landscape, split screen) get a compact stack (`stageChromeLayout`): tighter spacing, the Place chips and history chips in one row, and, from 560 dp wide, the tray's switches beside its fields. Under 340 dp the part above the stage bar scrolls.
 
+The **off-screen arrow** orbits the middle of the area between the top HUD and the bottom chrome, 150 dp out, drawn closer where that area is too small (`offscreenArrowRadius`).
+
 ## Sheets cover the chrome
 
 The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report, the Link host code, glasses pairing and calibration): those are full-screen layers with their own buttons, and the chrome would draw over them.
