@@ -94,4 +94,11 @@ class AppChromeWiringSourceTest {
         assertFalse(activity.contains("padding(bottom = 140.dp)"))
         assertFalse(activity.contains("bottom = 220.dp"))
     }
+
+    @Test
+    fun `transient messages sit above the stage chrome`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("HudMessageHost(bottomClearance = chromeHeight)"))
+    }
 }

@@ -595,8 +595,10 @@ class MainActivity : AppCompatActivity() {
             GraffitiXRTheme {
                 val help = remember { HelpState() }
                 CompositionLocalProvider(LocalHelp provides help) {
+                // Measured: the chrome grows with its rows, and fixed offsets put the shutter and Cancel under it.
+                var chromeHeight by remember { mutableStateOf(0.dp) }
                 // Transient messages (formerly platform Toasts), drawn in the brand's HUD style.
-                com.hereliesaz.graffitixr.design.feedback.HudMessageHost()
+                com.hereliesaz.graffitixr.design.feedback.HudMessageHost(bottomClearance = chromeHeight)
                 val pendingUpdate by mainViewModel.pendingUpdate.collectAsState()
                 pendingUpdate?.let { offer ->
                     com.hereliesaz.graffitixr.design.components.GxrDialog(
@@ -1021,8 +1023,6 @@ class MainActivity : AppCompatActivity() {
                 // above it.
                 var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
                 var chromeCaptureHint by remember { mutableStateOf(false) }
-                // Measured: the chrome grows with its rows, and fixed offsets put the shutter and Cancel under it.
-                var chromeHeight by remember { mutableStateOf(0.dp) }
                 // New project: the photo is chosen first, with no name screen in front of it. Once a photo is picked a
                 // small popup asks for the name, hinting the photo's own file name. Cancelling the picker cancels the
                 // new project. The pick waits until Save has created the project and it is live (the effect below),

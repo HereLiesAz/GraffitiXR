@@ -212,7 +212,7 @@ Add a new top item as another row there, with its own condition; do not give it 
 
 ## Bottom is one stack
 
-What is pinned to the bottom of the screen (the "no Doodle" card, the saved-target search, the Link and glasses banners) is one Column in `MainActivity` sitting on the stage chrome's measured height, never at fixed offsets of its own. It stands aside while a capture has its own controls there.
+What is pinned to the bottom of the screen (the "no Doodle" card, the saved-target search, the Link and glasses banners) is one Column in `MainActivity` sitting on the stage chrome's measured height, never at fixed offsets of its own. It stands aside while a capture has its own controls there. Transient messages (`HudMessageHost`) take the same height and show above the chrome.
 
 ## Sheets cover the chrome
 
