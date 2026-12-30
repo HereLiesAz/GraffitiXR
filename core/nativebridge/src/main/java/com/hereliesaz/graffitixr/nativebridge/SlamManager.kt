@@ -1021,7 +1021,21 @@ class SlamManager @Inject constructor(
         nativeSetTrackingPoseValid(isValid)
     }
 
-    fun loadSuperPoint(assetManager: AssetManager): Boolean = nativeLoadSuperPoint(assetManager)
+    /**
+     * Debug builds exercise PrunaSuperPoint through the real native detector. If the optional
+     * evaluation graph is absent or rejected by OpenCV, retain a working baseline detector.
+     * Release builds always load the original model.
+     */
+    fun loadSuperPoint(assetManager: AssetManager): Boolean {
+        if (BuildConfig.DEBUG) {
+            if (nativeLoadSuperPoint(assetManager, PRUNA_SUPERPOINT_DEBUG_ASSET)) {
+                Log.i(TAG, "Loaded PrunaSuperPoint debug evaluation model")
+                return true
+            }
+            Log.w(TAG, "PrunaSuperPoint debug model unavailable; falling back to baseline")
+        }
+        return nativeLoadSuperPoint(assetManager, BASE_SUPERPOINT_ASSET)
+    }
     /** Optional distortion head (docs/DISTORTION_HEAD.md). False (inert) if the asset isn't bundled. */
     fun loadDistortionHead(assetManager: AssetManager): Boolean = nativeLoadDistortionHead(assetManager)
     fun loadLowLightEnhancer(assetManager: AssetManager) = nativeLoadLowLightEnhancer(assetManager)
@@ -1204,7 +1218,7 @@ class SlamManager @Inject constructor(
     )
     private external fun nativeUpdateLightLevel(level: Float)
     private external fun nativeSetTrackingPoseValid(isValid: Boolean)
-    private external fun nativeLoadSuperPoint(assetManager: AssetManager): Boolean
+    private external fun nativeLoadSuperPoint(assetManager: AssetManager, assetName: String): Boolean
     private external fun nativeLoadDistortionHead(assetManager: AssetManager): Boolean
     private external fun nativeLoadLowLightEnhancer(assetManager: AssetManager)
     private external fun nativeUpdateAnchorTransform(transform: FloatArray)
@@ -1334,6 +1348,8 @@ class SlamManager @Inject constructor(
 
     companion object {
         private const val TAG = "SlamManager"
+        private const val BASE_SUPERPOINT_ASSET = "superpoint.onnx"
+        private const val PRUNA_SUPERPOINT_DEBUG_ASSET = "superpoint_bench/prunasuperpoint.onnx"
 
         /** MobileGS::kAutoFitNotReady. */
         private const val AUTO_FIT_NOT_READY = 1

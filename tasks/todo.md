@@ -436,3 +436,14 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 - [x] Line drawing of the phone only, in motion (MotionCoach.kt); triggers, tests, docs.
 - [ ] Look at it on a phone.
+
+
+# PrunaSuperPoint evaluation
+
+- [x] Pin PrunaAI/P-SuperPoint source revision and the `16_16_24_32_64.ckpt` checkpoint.
+- [x] Export a debug-only 640×480 ONNX model with the dense 65-channel detector and 256-channel descriptor outputs expected by the native detector.
+- [x] Add the model to the developer ONNX Runtime benchmark (CPU, XNNPACK, NNAPI).
+- [x] Load Pruna through the real native detector in debug builds, with baseline fallback; release builds remain unchanged.
+- [x] Generate and validate the ONNX asset in GitHub Actions.
+- [ ] Measure fp32 vs Pruna latency on the target Android device.
+- [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.

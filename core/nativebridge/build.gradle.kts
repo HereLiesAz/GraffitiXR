@@ -31,6 +31,7 @@ android {
 
     // Consume the OpenCV Maven artifact's Prefab part from CMake (find_package(OpenCV)).
     buildFeatures {
+        buildConfig = true
         prefab = true
     }
 

@@ -33,3 +33,6 @@
 
 - 2026-12-30: Validate project IDs at every filesystem boundary, not only import/load. File cleanup must prove canonical parent and expected filename; artifact writes serialize against deletion and never recreate a missing project.
 - 2026-12-30: Bound peer-delta queues by both operation count and encoded bytes. On overflow, resync from the authoritative snapshot rather than silently dropping deltas or retaining an unbounded backlog.
+
+- 2026-12-30: Use android-actions/setup-android@v4 in new workflows. v3's default package set still requests the deprecated Android SDK `tools` package, which Google no longer serves; if v3 must be used, set `packages: platform-tools` explicitly.
+- 2026-12-30: JNI strings from `GetStringUTFChars` are invalid after `ReleaseStringUTFChars`; log or copy the value before releasing it.
