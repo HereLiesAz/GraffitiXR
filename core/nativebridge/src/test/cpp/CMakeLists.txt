@@ -34,8 +34,10 @@ add_executable(native_host_tests
     FrameBufferGuardTest.cpp
     DepthScaleFitTest.cpp
     GravityPnPTest.cpp
+    GpuRelocTest.cpp
     SubjectModelTest.cpp
     ${SRC}/MobileGS.cpp
+    ${SRC}/GpuReloc.cpp
     ${SRC}/DesignFilters.cpp
     ${SRC}/SuperPointDetector.cpp
     ${SRC}/DistortionHead.cpp

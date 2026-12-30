@@ -17,6 +17,7 @@ add_library(graffitixr SHARED
     DesignFilters.cpp
     SuperPointDetector.cpp
     DistortionHead.cpp
+    GpuReloc.cpp
     LowLightEnhancer.cpp
     MlasStub.cpp
 )
