@@ -1060,8 +1060,8 @@
     <string name="steps_button">Aprender</string>
     <string name="steps_count">Capa %1$d de %2$d</string>
     <string name="steps_tones">Tonos: %1$d</string>
-    <string name="steps_fewer">Menos tonos</string>
-    <string name="steps_more">Más tonos</string>
+    <string name="steps_fewer">Menos capas</string>
+    <string name="steps_more">Más capas</string>
     <string name="steps_cover">Cubrir debajo</string>
     <string name="steps_back">Atrás</string>
     <string name="steps_warning">La capa 1 cubre casi todo. No tapes los garabatos de una vez, y hazlo ante la cámara.</string>
@@ -1074,8 +1074,8 @@
     <string name="tip_step_pick">Muestra esta capa. El número siguiente marca la que dejas.</string>
     <string name="tip_step_whole">Muestra la imagen entera.</string>
     <string name="tip_step_back">Muestra la capa anterior, sin marca.</string>
-    <string name="tip_step_fewer">Un tono menos. Empieza de nuevo.</string>
-    <string name="tip_step_more">Un tono más. Empieza de nuevo.</string>
+    <string name="tip_step_fewer">Una capa menos. Empieza de nuevo.</string>
+    <string name="tip_step_more">Una capa más. Empieza de nuevo.</string>
     <string name="tip_step_cover">Rellena también lo que cubrirán las capas siguientes.</string>
     <string name="tip_step_start">Muestra la capa 1.</string>
     <string name="line_model_title">Dibujo de líneas</string>
@@ -1091,4 +1091,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Pasada %3$d</string>
     <string name="steps_lines_all">Todas las líneas</string>
     <string name="tip_step_lines">Dibuja una línea cada vez. Toca otra para dibujarla en su lugar.</string>
+    <string name="steps_colour">Color</string>
+    <string name="steps_colours">Colores: %1$d</string>
+    <string name="steps_keep">Conservar garabatos</string>
+    <string name="steps_paint">Lista de pintura</string>
+    <string name="steps_paint_total">Total: %1$s</string>
+    <string name="steps_paint_cover">1 L cubre 10 m². Una capa.</string>
+    <string name="steps_paint_cover_imperial">1 gal cubre 400 sq ft. Una capa.</string>
+    <string name="tip_step_colour">Capas en color o en tonos. Empieza de nuevo.</string>
+    <string name="tip_step_keep">Cubre los garabatos poco a poco: primero las capas pequeñas. Empieza de nuevo.</string>
+    <string name="tip_step_paint">Cuánta pintura lleva cada capa.</string>
 </resources>

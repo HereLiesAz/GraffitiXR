@@ -1064,8 +1064,8 @@
     <string name="steps_button">Lärande</string>
     <string name="steps_count">Lager %1$d av %2$d</string>
     <string name="steps_tones">Toner: %1$d</string>
-    <string name="steps_fewer">Färre toner</string>
-    <string name="steps_more">Fler toner</string>
+    <string name="steps_fewer">Färre lager</string>
+    <string name="steps_more">Fler lager</string>
     <string name="steps_cover">Täck under</string>
     <string name="steps_back">Tillbaka</string>
     <string name="steps_warning">Lager 1 täcker nästan allt. Måla inte över alla klotter på en gång, och gör det framför kameran.</string>
@@ -1078,8 +1078,8 @@
     <string name="tip_step_pick">Visar det här lagret. Nästa siffra bockar av det du lämnar.</string>
     <string name="tip_step_whole">Visar hela bilden.</string>
     <string name="tip_step_back">Visar lagret före, utan bock.</string>
-    <string name="tip_step_fewer">En ton mindre. Börjar om.</string>
-    <string name="tip_step_more">En ton till. Börjar om.</string>
+    <string name="tip_step_fewer">Ett lager färre. Börjar om.</string>
+    <string name="tip_step_more">Ett lager till. Börjar om.</string>
     <string name="tip_step_cover">Fyller även det senare lager ska täcka.</string>
     <string name="tip_step_start">Visar lager 1.</string>
     <string name="line_model_title">Linjeteckning</string>
@@ -1095,4 +1095,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Omgång %3$d</string>
     <string name="steps_lines_all">Alla linjer</string>
     <string name="tip_step_lines">Rita en linje i taget. Tryck på en annan för att rita den.</string>
+    <string name="steps_colour">Färg</string>
+    <string name="steps_colours">Färger: %1$d</string>
+    <string name="steps_keep">Spara klotter</string>
+    <string name="steps_paint">Färglista</string>
+    <string name="steps_paint_total">Totalt: %1$s</string>
+    <string name="steps_paint_cover">1 L täcker 10 m². Ett lager.</string>
+    <string name="steps_paint_cover_imperial">1 gal täcker 400 sq ft. Ett lager.</string>
+    <string name="tip_step_colour">Lager i färg eller toner. Börjar om.</string>
+    <string name="tip_step_keep">Täcker klottret gradvis: små lager först. Börjar om.</string>
+    <string name="tip_step_paint">Hur mycket färg varje lager kräver.</string>
 </resources>

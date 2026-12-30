@@ -209,24 +209,28 @@ internal fun StageChrome(
             onTrayDismiss()
         }
     }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val layout = stageChromeLayout(configuration.screenWidthDp, configuration.screenHeightDp)
     GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
         Box(modifier.fillMaxSize()) {
             Column(
                 // Above the system navigation bar: the app draws edge to edge, and the stage bar sat under its buttons.
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
-                    .navigationBarsPadding().padding(bottom = 12.dp),
+                    .navigationBarsPadding().padding(bottom = if (layout.compact) 6.dp else 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (layout.compact) 6.dp else 12.dp),
             ) {
-                Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    contentAlignment = if (isRightHanded) Alignment.CenterEnd else Alignment.CenterStart,
-                ) { torchControl() }
-                if (showModeChips) {
+                val torch: @Composable () -> Unit = {
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        contentAlignment = if (isRightHanded) Alignment.CenterEnd else Alignment.CenterStart,
+                    ) { torchControl() }
+                }
+                val hint: @Composable () -> Unit = {
                     // While a capture waits for its gesture the sentence sits right above the Edges chip, so it
                     // reads into it: "Circle your Doodle, or mark the surface's" then [Edges].
-                    if (captureHint != null && edgesState != null) {
+                    if (showModeChips && captureHint != null && edgesState != null) {
                         Text(
                             text = captureHint,
                             color = Color.White,
@@ -237,86 +241,124 @@ internal fun StageChrome(
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
-                    PlaceChips(
-                        points = pointsState,
-                        edges = edgesState,
-                        mockup = mockupState,
-                        onPoints = onPoints,
-                        onEdges = onEdges,
-                        onMockup = onMockup,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
                 }
-                if (showTray) {
-                    // Above everything beside it, and not clipped: a scrub field draws its guide outside its own
-                    // bounds while it is dragged, and that must stay visible over the stage bar and the camera.
-                    Box(
-                        Modifier.zIndex(10f).padding(horizontal = 8.dp)
-                            .background(BrandColors.Panel)
-                            .border(1.5.dp, BrandColors.Accent)
-                            .pointerInput(Unit) {
-                                // Watch, never consume: the fields underneath still get the touch.
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                                        trayPressed = e.changes.any { it.pressed }
+                val chips: @Composable () -> Unit = {
+                    if (showModeChips) {
+                        PlaceChips(
+                            points = pointsState,
+                            edges = edgesState,
+                            mockup = mockupState,
+                            onPoints = onPoints,
+                            onEdges = onEdges,
+                            onMockup = onMockup,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
+                val tray: @Composable () -> Unit = {
+                    if (showTray) {
+                        // Above everything beside it, and not clipped: a scrub field draws its guide outside its own
+                        // bounds while it is dragged, and that must stay visible over the stage bar and the camera.
+                        // A Column, so a stencil sheet's name sits above the fields, not over them.
+                        Column(
+                            Modifier.zIndex(10f).padding(horizontal = 8.dp)
+                                .background(BrandColors.Panel)
+                                .border(1.5.dp, BrandColors.Accent)
+                                .pointerInput(Unit) {
+                                    // Watch, never consume: the fields underneath still get the touch.
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                                            trayPressed = e.changes.any { it.pressed }
+                                        }
                                     }
                                 }
+                        ) {
+                            if (trayTarget != null) {
+                                Text(
+                                    text = trayTarget,
+                                    color = BrandColors.Accent,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
                             }
-                    ) {
-                        if (trayTarget != null) {
-                            Text(
-                                text = trayTarget,
-                                color = BrandColors.Accent,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            PaintTray(
+                                showOpacity = stage == Stage.PAINT || overlayTools,
+                                showGrid = stage == Stage.PAINT,
+                                oneRow = layout.trayOneRow,
+                                values = trayValues,
+                                handlers = trayHandlers,
+                                labels = PaintTrayLabels(
+                                    opacity = stringResource(DesignR.string.tray_opacity),
+                                    light = stringResource(DesignR.string.tray_light),
+                                    contrast = stringResource(DesignR.string.tray_contrast),
+                                    color = stringResource(DesignR.string.tray_color),
+                                    invert = stringResource(DesignR.string.tray_invert),
+                                    lines = stringResource(DesignR.string.tray_lines),
+                                    grid = stringResource(DesignR.string.tray_grid),
+                                ),
                             )
                         }
-                        PaintTray(
-                            showOpacity = stage == Stage.PAINT || overlayTools,
-                            showGrid = stage == Stage.PAINT,
-                            values = trayValues,
-                            handlers = trayHandlers,
-                            labels = PaintTrayLabels(
-                                opacity = stringResource(DesignR.string.tray_opacity),
-                                light = stringResource(DesignR.string.tray_light),
-                                contrast = stringResource(DesignR.string.tray_contrast),
-                                color = stringResource(DesignR.string.tray_color),
-                                invert = stringResource(DesignR.string.tray_invert),
-                                lines = stringResource(DesignR.string.tray_lines),
-                                grid = stringResource(DesignR.string.tray_grid),
-                            ),
-                        )
                     }
                 }
                 // History and the stage's own actions: each shows only while it has something to do
                 // (what cannot be used is hidden).
                 val historyShown = hasPicture && (undoCount > 0 || redoCount > 0 || resetActive)
-                if (historyShown || onFreeze != null || onSteps != null || onRestoreLock != null || widthLabel != null) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                val hasActions = historyShown || onFreeze != null || onSteps != null || onRestoreLock != null || widthLabel != null
+                val actions: @Composable () -> Unit = {
+                    if (historyShown && undoCount > 0) {
+                        com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                            onClick = onUndo,
+                            help = HelpTopic.UNDO,
+                            icon = Icons.AutoMirrored.Outlined.Undo,
+                            contentDescription = stringResource(DesignR.string.adj_undo),
+                        )
+                    }
+                    if (historyShown && resetActive) Pill(stringResource(DesignR.string.adj_reset), true, HelpTopic.RESET, onReset)
+                    if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, HelpTopic.LAST_LOCK, onRestoreLock)
+                    if (widthLabel != null) Pill(widthLabel, false, HelpTopic.WIDTH, onWidth)
+                    if (onSteps != null) Pill(stringResource(DesignR.string.steps_button), stepsOn, HelpTopic.STEPS, onSteps)
+                    if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, HelpTopic.FREEZE, onFreeze)
+                    if (historyShown && redoCount > 0) {
+                        com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                            onClick = onRedo,
+                            help = HelpTopic.REDO,
+                            icon = Icons.AutoMirrored.Outlined.Redo,
+                            contentDescription = stringResource(DesignR.string.adj_redo),
+                        )
+                    }
+                }
+                if (!layout.compact) {
+                    torch()
+                    hint()
+                    chips()
+                    tray()
+                    if (hasActions) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { actions() }
+                    }
+                } else {
+                    // A short screen: the chips and the history share one row, so the stack stays under the top HUD.
+                    // Only where even that cannot fit (split screen) does the upper part scroll.
+                    Column(
+                        Modifier.weight(1f, fill = false)
+                            .then(if (layout.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (historyShown && undoCount > 0) {
-                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
-                                onClick = onUndo,
-                                help = HelpTopic.UNDO,
-                                icon = Icons.AutoMirrored.Outlined.Undo,
-                                contentDescription = stringResource(DesignR.string.adj_undo),
-                            )
-                        }
-                        if (historyShown && resetActive) Pill(stringResource(DesignR.string.adj_reset), true, HelpTopic.RESET, onReset)
-                        if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, HelpTopic.LAST_LOCK, onRestoreLock)
-                        if (widthLabel != null) Pill(widthLabel, false, HelpTopic.WIDTH, onWidth)
-                        if (onSteps != null) Pill(stringResource(DesignR.string.steps_button), stepsOn, HelpTopic.STEPS, onSteps)
-                        if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, HelpTopic.FREEZE, onFreeze)
-                        if (historyShown && redoCount > 0) {
-                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
-                                onClick = onRedo,
-                                help = HelpTopic.REDO,
-                                icon = Icons.AutoMirrored.Outlined.Redo,
-                                contentDescription = stringResource(DesignR.string.adj_redo),
-                            )
+                        torch()
+                        hint()
+                        tray()
+                        if (showModeChips || hasActions) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                chips()
+                                actions()
+                            }
                         }
                     }
                 }
@@ -407,6 +449,24 @@ internal fun StageChrome(
         }
     } }
 }
+
+/** How the bottom stack is arranged for the window it has. */
+internal data class StageChromeLayout(val compact: Boolean, val trayOneRow: Boolean, val scrolls: Boolean)
+
+/** Below [SHORT_SCREEN_DP] the full stack runs into the top HUD (phones in landscape, split screen). */
+internal fun stageChromeLayout(widthDp: Int, heightDp: Int): StageChromeLayout {
+    val compact = heightDp < SHORT_SCREEN_DP
+    return StageChromeLayout(
+        compact = compact,
+        // Four 76 dp fields and three switches need this width to share one row.
+        trayOneRow = compact && widthDp >= ONE_ROW_TRAY_DP,
+        scrolls = heightDp < TINY_SCREEN_DP,
+    )
+}
+
+private const val SHORT_SCREEN_DP = 520
+private const val ONE_ROW_TRAY_DP = 560
+private const val TINY_SCREEN_DP = 340
 
 /** With no Doodle chip on Place, Tools is the only way to make the Doodle again, so it lists it. */
 internal fun ownedTools(redoDoodle: Boolean): Set<String> =

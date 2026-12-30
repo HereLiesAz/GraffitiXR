@@ -1065,8 +1065,8 @@
     <string name="steps_button">学習</string>
     <string name="steps_count">%2$d層中%1$d層目</string>
     <string name="steps_tones">階調: %1$d</string>
-    <string name="steps_fewer">階調を減らす</string>
-    <string name="steps_more">階調を増やす</string>
+    <string name="steps_fewer">層を減らす</string>
+    <string name="steps_more">層を増やす</string>
     <string name="steps_cover">下地も塗る</string>
     <string name="steps_back">戻る</string>
     <string name="steps_warning">1層目はほぼ全面を覆います。落書きを一度に全部塗りつぶさず、カメラに映しながら塗ってください。</string>
@@ -1079,8 +1079,8 @@
     <string name="tip_step_pick">この層を表示します。次の番号に移ると今の層にチェックが付きます。</string>
     <string name="tip_step_whole">絵全体を表示します。</string>
     <string name="tip_step_back">前の層をチェックなしで表示します。</string>
-    <string name="tip_step_fewer">階調を1つ減らし、最初からにします。</string>
-    <string name="tip_step_more">階調を1つ増やし、最初からにします。</string>
+    <string name="tip_step_fewer">層を1つ減らします。最初からになります。</string>
+    <string name="tip_step_more">層を1つ増やします。最初からになります。</string>
     <string name="tip_step_cover">後で重ねる部分も塗ります。</string>
     <string name="tip_step_start">1層目を表示します。</string>
     <string name="line_model_title">線画</string>
@@ -1096,4 +1096,14 @@
     <string name="steps_line_pass">%1$d / %2$d · %3$d回目</string>
     <string name="steps_lines_all">すべての線</string>
     <string name="tip_step_lines">線を1本ずつ描きます。別の線をタップすると、その線になります。</string>
+    <string name="steps_colour">カラー</string>
+    <string name="steps_colours">色数：%1$d</string>
+    <string name="steps_keep">落書きを残す</string>
+    <string name="steps_paint">塗料リスト</string>
+    <string name="steps_paint_total">合計：%1$s</string>
+    <string name="steps_paint_cover">1 Lで10 m²。1度塗り。</string>
+    <string name="steps_paint_cover_imperial">1 galで400 sq ft。1度塗り。</string>
+    <string name="tip_step_colour">色か濃淡の層にします。最初からになります。</string>
+    <string name="tip_step_keep">小さい層から塗り、落書きを少しずつ覆います。最初からになります。</string>
+    <string name="tip_step_paint">各層に必要な塗料の量です。</string>
 </resources>

@@ -862,20 +862,6 @@ fun MainScreen(
             }
         }
 
-        // Camera modes: which rotation axis the last double-tap selected. Shown for every non-Design
-        // mode (AR/Overlay/Mockup/Trace) where the axis cycle applies; Design has its own indicator.
-        // visible drives RotationAxisFeedback's own enter/exit + auto-dismiss (onFeedbackShown).
-        if (uiState.editorMode != EditorMode.DESIGN) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                com.hereliesaz.graffitixr.design.components.RotationAxisFeedback(
-                    axis = uiState.activeRotationAxis,
-                    visible = uiState.showRotationAxisFeedback,
-                    onFeedbackShown = { editorViewModel.onFeedbackShown() },
-                    modifier = Modifier.statusBarsPadding().padding(top = topClearance)
-                )
-            }
-        }
-
         // A locked mode's transform gestures and Reset are silently ignored by the reducer (see
         // EditorUiState.showLockedFeedback's doc) — previously the ONLY cue was a color highlight
         // on the "Lock" rail sub-item, which can be on a collapsed accordion host. Surface it once,

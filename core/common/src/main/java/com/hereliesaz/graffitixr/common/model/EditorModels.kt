@@ -261,6 +261,10 @@ data class EditorUiState(
     val stepPlan: StepPlan? = null,
     /** Learning: one ARGB colour per coat, in paint order; empty until the picture is cut. */
     val stepSwatches: List<Long> = emptyList(),
+    /** Learning: the picture has colour worth painting in colour coats. */
+    val stepColourful: Boolean = false,
+    /** Learning: each coat's share of the picture's area, as it is painted. */
+    val stepShares: List<Float> = emptyList(),
     /** Learning: the current coat's highlight, for this screen only; see [stepLayer]. */
     val stepBitmap: Bitmap? = null,
     /** Learning: where the current coat's colour is the final one, which is what the camera judges. */

@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.core.collaboration.session
 
+import com.hereliesaz.graffitixr.common.model.subsumedBy
 import com.hereliesaz.graffitixr.common.model.CoopSessionState
 import com.hereliesaz.graffitixr.common.model.CoopSpatialFrame
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend

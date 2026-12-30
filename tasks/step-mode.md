@@ -87,14 +87,16 @@ Each phase ships alone.
 
 ### 5. Later
 
-- Colour steps (not just tone), paint list with amounts for the wall's size.
-- Order steps so the Doodle is covered gradually.
-- Time-lapse markers per step.
+- [x] Colour coats: **Colour** splits by colour (CIELAB k-means) instead of tone; offered only for a picture with colour, never for sheets.
+- [x] **Paint list**: an amount per coat and the total, when the size on the wall is known (anchored AR). One layer at 10 m² per litre, or 400 sq ft per US gallon; follows the units setting.
+- [x] **Keep Doodle**: coats go smallest first, each only where its colour is final, so the Doodle is covered gradually. Cover under is hidden.
+- [x] Time-lapse markers: each new coat holds one picture for a second with its swatch and number.
+- [ ] None of these is checked on a device.
 
 ## Decided
 
 1. Cover under is on by default.
-2. Tones only (plus imported sheets); no colour extraction yet.
+2. Tones by default; colour coats by the Colour switch (supersedes "no colour extraction yet").
 3. The name is **Learning** ("Steps" is too close to Da Vinci Eye's name for theirs).
 4. No Done button or prompt; a covered coat moves on by itself.
 5. No Freeze while Learning is on.
@@ -105,4 +107,4 @@ Each phase ships alone.
 - The highlight is neon green (`#39FF14`).
 - `StepPlan.tones` is the blueprint's "count": sheet coats are counted from the picture.
 - Moving on (`StepHint`, `MobileGS::paintCells`): the grid is read once a second while Learning shows in anchored AR. A coat must first read under 50% painted, so an undercoat or an earlier session moves nothing. Each coat is judged only where its colour is final (its area less later coats), with Cover under on or off; the highlight still shows the union.
-- Link (`Op.StepShare`, `StepLink`, protocol 14, replacing #2231's `Op.StepPlanChange`): the tripod phone judges and moves the shared plan on.
+- Link (`Op.StepShare`, `StepLink`, protocol 14, replacing #2231's `Op.StepPlanChange`): the tripod phone judges and moves the shared plan on. Protocol 16 adds Colour and Keep Doodle.
