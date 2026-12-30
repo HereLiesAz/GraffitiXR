@@ -68,7 +68,8 @@ class FootprintRegionWireTest {
         val src = findRepoFile("core/nativebridge/src/main/cpp/MobileGS.cpp").readText()
         assertTrue(
             "expected the correspondence build to skip covered marks only",
-            src.contains("if (!wallCovered.empty() && wallCovered[match[0].trainIdx]) continue;"),
+            src.contains("const int row = pointRow(pointRows, match[0].trainIdx);") &&
+                src.contains("if (!wallCovered.empty() && wallCovered[row]) continue;"),
         )
         assertTrue(
             "expected OUTSIDE rows never to be flagged covered",

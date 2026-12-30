@@ -178,12 +178,13 @@ class CorroborationTranslitTest {
             "wall, paint, map reloc, map association and guest pose matching must use relocLoweRatioFor",
             5, Regex("""relocLoweRatioFor\(""").findAll(cpp).count(),
         )
-        assertTrue("the wall match", cpp.contains("match[0].distance < relocLoweRatioFor(descs) * match[1].distance"))
+        assertTrue("the wall match", cpp.contains("passesPointRatio(match, pointRows, relocLoweRatioFor(descs))"))
         assertTrue("the paint match", cpp.contains("!(m[0].distance < relocLoweRatioFor(descs) * m[1].distance)"))
         assertTrue("map association", cpp.contains("if (m[0].distance < relocLoweRatioFor(descs) * m[1].distance) {"))
         assertTrue("the map match", cpp.contains("m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance"))
         assertTrue("guest pose matching", cpp.contains("const float ratio = relocLoweRatioFor(descs);") &&
-            cpp.contains("m[0].distance < ratio * m[1].distance"))
+            cpp.contains("passesPointRatio(m, pointRows, ratio)") &&
+            cpp.contains("return m[0].distance < ratio * m[j].distance;"))
     }
 
     /**
