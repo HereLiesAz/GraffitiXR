@@ -466,7 +466,8 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 # Android 17 API 37 CI package resolution
 
-- [x] Replace the nonexistent `platforms;android-37` SDK package with the published `platforms;android-37.0` ID in the PrunaSuperPoint evaluation workflow; assert the platform directory exists.
-- [x] Use JDK 21 in the evaluation workflow; the first build passed SDK installation and ONNX export, then failed at Java compilation with `invalid source release: 21` under JDK 17.
-- [ ] Re-run the PrunaSuperPoint evaluation APK build and verify the artifact.
+- [x] Replace the nonexistent `platforms;android-37` SDK package with the published `platforms;android-37.0` ID and assert the platform directory exists.
+- [x] Use JDK 21; the first build passed SDK installation, ONNX export, and `:app:assembleDebug` (`BUILD SUCCESSFUL` in 4m34s).
+- [x] Match artifact upload to the app's custom `GraffitiXR-debug-*.apk` filename and assert the file exists before upload; the previous upload path incorrectly expected `app-debug.apk`.
+- [ ] Re-run the PrunaSuperPoint evaluation APK workflow and verify the artifact upload.
 - [ ] Confirm current-main APK/AAB test and release workflows complete successfully.
