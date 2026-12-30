@@ -172,15 +172,16 @@ Debug builds use the default debug key and read no signing secrets.
 Nothing is required. `GOOGLE_SERVICES*`, `PROJECT_ID` and `CLIENT_ID` are not read: no module applies the
 google-services plugin.
 
-**Optional: `ARCORE_API_KEY` (365-day Cloud Anchors).** The edges' cloud anchor (`anchor/EdgeCloudAnchor.kt`) works
-without a key (ARCore keyless auth) but such anchors last **1 day**; after that the edges relock falls back to the compass
-guess and re-hosts when the edges are re-established. To lift this to 365 days, create an ARCore API key in Google Cloud (enable the ARCore API,
-restrict the key to that API and to this app's package and signing certificate) and add it as the **`ARCORE_API_KEY`**
-repo secret. `app/build.gradle.kts` takes the first non-blank of the Gradle property `ARCORE_API_KEY`, the environment variable of the
-same name, and the `ARCORE_API_KEY` line of `local.properties`; when one is found it generates a manifest overlay (`app/build/generated/arcore-key/AndroidManifest.xml`, never committed)
-carrying `com.google.android.ar.API_KEY`, merged into debug and release. When all are blank or unset **nothing is written to the
-manifest**. The central release workflows (`HereLiesAz/workflows`) write the secret into `local.properties`. Never commit a key. The app decides keyed/keyless at runtime by
-reading the manifest, and hosts with ttl 365 or 1 accordingly.
+**Optional: `ARCORE_API_KEY` (Cloud Anchors).** The edges' cloud anchor (`anchor/EdgeCloudAnchor.kt`) is hosted for
+**1 day**; after that the edges relock falls back to the compass guess and re-hosts when the edges are re-established.
+ARCore allows longer lifetimes only with keyless (OAuth) authorization, which the app does not set up; an API key does
+not extend them. To authorize with a key, create an ARCore API key in Google Cloud (enable the ARCore API, restrict the
+key to that API and to this app's package and signing certificate) and add it as the **`ARCORE_API_KEY`** repo secret.
+`app/build.gradle.kts` takes the first non-blank of the Gradle property `ARCORE_API_KEY`, the environment variable of the
+same name, and the `ARCORE_API_KEY` line of `local.properties`; when one is found it generates a manifest overlay
+(`app/build/generated/arcore-key/AndroidManifest.xml`, never committed) carrying `com.google.android.ar.API_KEY`, merged
+into debug and release. When all are blank or unset **nothing is written to the manifest**. The central release
+workflows (`HereLiesAz/workflows`) write the secret into `local.properties`. Never commit a key.
 
 Crash reporting is **not** credentialed at build time. The old `CRASH_REPORT_TOKEN` build secret was
 removed: it was compiled into `BuildConfig` and shipped inside every published APK, where decompiling

@@ -1,88 +1,111 @@
-# Patakaran sa Privacy para sa GraffitiXR
+# Patakaran sa Privacy ng GraffitiXR
 
-**Huling Na-update:** 2026-12-25
+**Huling na-update:** 2026-12-30
 
-Binuo ng HereLiesAZ ang GraffitiXR app bilang source-available na app (tingnan ang LICENSE at docs/LICENSING.md ng repository para sa mga tuntunin). Ang SERBISYONG ito ay ibinibigay ng HereLiesAZ nang walang bayad at nilayon para sa paggamit kung ano man.
+**Epektibo:** 2026-12-30
 
-Ginagamit ang page na ito upang ipaalam sa mga bisita ang tungkol sa aming mga patakaran sa pangongolekta, paggamit, at pagsisiwalat ng Personal na Impormasyon kung may nagpasya na gamitin ang aming Serbisyo.
+Ginawa ni HereLiesAZ ang GraffitiXR. Libre ito at nababasa ang source code (source-available). Sinasabi ng pahinang ito kung ano ang ginagawa ng app sa iyong impormasyon.
 
-Kung pipiliin mong gamitin ang aming Serbisyo, sumasang-ayon ka sa pangongolekta at paggamit ng impormasyon kaugnay ng patakarang ito. Ang Personal na Impormasyon na aming kinokolekta ay ginagamit para sa pagbibigay at pagpapabuti ng Serbisyo. Hindi namin gagamitin o ibabahagi ang iyong impormasyon sa sinuman maliban sa inilarawan sa Patakaran sa Privacy na ito.
+## Sa madaling salita
 
-## Koleksyon at Paggamit ng Impormasyon
+*   Walang account, walang ads, walang sarili naming analytics, at walang sarili naming server.
+*   Hindi namin natatanggap ang iyong mga larawan, proyekto o lokasyon, maliban kung ikaw mismo ang magpadala.
+*   May ilang feature na nagpapadala ng data sa Google, GitHub, Hugging Face, ibang telepono o app na pipiliin mo. Nakalista lahat sa ibaba.
 
-Para sa isang mas mahusay na karanasan, habang ginagamit ang aming Serbisyo, maaari naming hilingin sa iyo na magbigay sa amin ng ilang personal na nakakapagpakilalang impormasyon, kabilang ngunit hindi limitado sa:
+## Ang nananatili sa iyong telepono
 
-* **Data ng Camera:** Nangangailangan ang app ng access sa camera ng iyong device upang ipakita ang view ng Augmented Reality (AR), Overlay mode, at para kumuha ng mga larawan para sa mga target ng proyekto. Lokal na pinoproseso ang data ng camera sa iyong device at hindi ipinapadala sa aming mga server maliban kung tahasan mong pipiliin na magbahagi ng project file. Sa AR mode, sangkot ang Google sa dalawang bagay: pinoproseso ng ARCore ang data ng camera para subaybayan ang device, at nagpapadala ang Cloud Anchors ng data ng mga visual na katangian ng iyong pader sa Google (tingnan ang “Cloud Anchors” sa ibaba).
-* **Storage / Mga Larawan:** Walang hinihinging pahintulot sa storage ang app. Ang mga larawang idinadagdag mo ay dumarating sa pamamagitan ng photo picker o file picker ng Android system, na nagbibigay sa app ng access lamang sa file na pinili mo. Ang mga proyekto ay sine-save sa pribadong storage ng app, at ang mga na-export na larawan ay sine-save sa photo gallery ng iyong device.
-* **Data ng Lokasyon (Opsyonal):** Humihingi lamang ang app ng pahintulot sa lokasyon kapag sinimulan mong kumuha ng AR target. Kung ibibigay mo ito, itinatala ng capture record ng target na iyon kung saan ito kinuha (latitude, longitude, altitude at katumpakan). Lokal itong sine-save sa project file at aalis lamang sa iyong device kung ikaw mismo ang magbabahagi o mag-e-export ng project file na iyon. Hindi ito kailanman ipinapadala ng Link (pagbabahagi ng session sa pangalawang device): natatanggap ng kabilang device ang proyekto nang walang anumang lokasyon.
+Nakaimbak ang mga proyekto at setting sa pribadong storage ng app. Nagdadagdag ka ng larawan gamit ang photo o file picker ng Android, o sa pag-share nito sa app; ang pinili mo lang ang ibinibigay ng picker. Ang larawang ginamit bilang disenyo o background ay sine-save bilang bagong larawan, wala ang nakatagong detalye (gaya ng GPS) ng orihinal na file. Sa telepono mo tumatakbo ang pag-alis ng background, gamit ang modelong kasama sa app.
 
-## Mga Ulat ng Pag-crash
+## Mga pahintulot
 
-Ang inilabas na app ay hindi kailanman nag-a-upload ng crash report. Kung mag-crash ito o makabawi mula sa internal na error, isang ulat ang isinusulat sa pansamantalang file sa iyong device, at sa susunod mong pagbukas ay may dialog na nag-aalok ng **I-share ang report**. Walang ipinapadala hangga't hindi mo ito ginagamit, at ikaw ang pipili kung saan ito pupunta (mail, chat at iba pa).
+*   **Camera:** para sa AR at overlay view, pagkuha ng iyong pader at pag-scan ng Link code.
+*   **Lokasyon (opsyonal):** tingnan sa ibaba.
+*   **Storage:** sa Android 9 at mas luma lang, hinihingi kapag nag-save ka ng larawan o timelapse sa gallery.
+*   **Internet at estado ng network:** para sa mga feature sa ibaba na gumagamit ng network.
 
-Nilalaman ng ulat:
+## Lokasyon at direksyon
 
-*   kung ang pag-crash ay pumatay sa app o nabawi (nahuli at nagpatuloy ang app);
-*   ang petsa at oras ng pag-crash;
-*   ang manufacturer at modelo ng iyong device, at ang bersyon ng iyong Android;
-*   ang pangalan ng bersyon ng app;
-*   ang stack trace ng exception; at
-*   hanggang sa huling 1,000 linya ng sariling logcat output ng app (limitado lamang sa proseso ng app na ito — hindi ang buong-sistemang log).
+Hinihingi ng app ang lokasyon kapag sinimulan mong kunan ang iyong Doodle sa AR. Gumagana ito kahit wala. Kung papayagan mo, itinatala ng proyekto kung saan kinuha (latitude, longitude, altitude at accuracy). Kinukuha ito ng Android sa Google Play services.
 
-Ang mga developer (debug) build lang ang may dagdag na opsyonal na pag-upload sa **Settings > Mga ulat ng pag-crash** (naka-off bilang default, at nangangailangan ng GitHub token na ikaw mismo ang maglalagay). Kapag naka-on, isinasampa ang ulat bilang **pampublikong isyu** sa github.com/HereLiesAz/GraffitiXR na makikita ng kahit sino.
+Itinatala rin ng proyekto kung paano hinawakan ang telepono, kasama ang direksyon ng compass.
 
-## Mga Tagabigay ng Serbisyo
+Inaalis ng **Ibahagi ang proyekto** at Link ang lahat ng lokasyon sa kopyang ipinapadala. Nananatili rito ang direksyon ng compass at mga anggulo ng telepono.
 
-Maaari kaming gumamit ng mga third-party na kumpanya at indibidwal dahil sa mga sumusunod na dahilan:
+## Google Play Services para sa AR (ARCore)
 
-* Upang mapadali ang aming Serbisyo;
-* Upang ibigay ang Serbisyo sa ngalan namin;
-* Upang magsagawa ng mga serbisyong nauugnay sa Serbisyo;o
-* Upang tulungan kami sa pagsusuri kung paano ginagamit ang aming Serbisyo.
+Tumatakbo ang app na ito sa [Google Play Services para sa AR (ARCore)](https://play.google.com/store/apps/details?id=com.google.ar.core), na ibinibigay ng Google LLC at saklaw ng [Patakaran sa Privacy ng Google](https://policies.google.com/privacy).
 
-Ang pag-isolate ng paksa (pag-alis ng background) ay gumagamit ng **U²-Net**, isang modelong kasama na sa app, nang buo sa iyong device. Walang dina-download para dito at walang larawang lumalabas sa device.
+Gumagamit ang AR mode ng ARCore sa mga teleponong sumusuporta. Pinoproseso ng ARCore ang mga larawan ng camera at data ng motion sensor para masubaybayan ang telepono. Ayon sa Google, kinokolekta rin nito ang:
 
-Ang iginuhit na **Mga linya** ay gumagamit ng dalawa pang modelo (Informative Drawings, mga 34 MB sa kabuuan) na wala sa app. Sa unang beses na buksan mo ang Mga linya, o buksan ang pag-aaral habang nagpipinta, magtatanong ang app; kung pumayag ka, ida-download ang mga ito mula sa huggingface.co. Walang dalang impormasyon tungkol sa iyo o sa iyong mga proyekto ang mga kahilingan; gaya ng anumang web request, nakikita ng server ang iyong IP address. Pagkatapos ay tumatakbo ang mga ito nang buo sa iyong device, offline.
+*   identifier ng iyong Google account kung naka-sign in ka, o identifier ng device kung hindi;
+*   data ng performance at diagnostics tungkol sa app, ARCore at telepono;
+*   kung aling mga function ng ARCore ang ginagamit ng app.
 
-Sa mga device na sumusuporta rito, tumatakbo ang AR mode sa **Google Play Services for AR (ARCore)**, na ibinibigay ng Google LLC at saklaw ng [Patakaran sa Privacy ng Google](https://policies.google.com/privacy). Pinoproseso ng ARCore ang mga frame ng camera at ang data ng mga motion sensor para subaybayan ang device; tingnan ang [mga kinakailangan sa privacy ng ARCore](https://developers.google.com/ar/develop/privacy-requirements) ng Google para sa kinokolekta nito. Sa mga device na walang ARCore, sariling tracking ng app ang ginagamit at hindi kailanman kasali ang ARCore.
+Ayon sa Google, ginagamit ito para sukatin ang paggamit at performance at pahusayin ang AR, hindi ibinabahagi sa ikatlong partido, at naka-encrypt habang ipinapadala. Tingnan ang [kinokolekta ng ARCore](https://developers.google.com/ar/develop/play-safety-label) at [kung paano ito hinahawakan ng Google](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). Hindi ginagamit ng GraffitiXR ang Geospatial (lokasyon) na serbisyo ng ARCore.
 
-## Cloud Anchors
+## Cloud Anchors (kung papayagan mo lang)
 
-Sa mga device na sinusuportahan ng ARCore ang Cloud Anchors, kapag namarkahan mo na ang mga gilid ng iyong pader (**Balangkas ng ibabaw**) at may mapagkakatiwalaang anchor ang AR, nagho-host ang app ng isang ARCore **Cloud Anchor** para sa susunod na pagbisita ay maibalik ang mga gilid sa dati nilang puwesto. Ang pag-host ay nagpapadala sa Google ng data ng mga visual na katangian ng pader na iyon, mula sa nakikita ng camera. Kapag binuksan mong muli ang isang proyektong may naka-host na anchor, hinihiling ng app sa ARCore na i-resolve ito, na muling nagpapadala ng visual na data ng camera sa Google.
+Ibinabalik ng Cloud Anchors ang mga gilid ng pader mo sa susunod na pagbisita. Nagtatanong ang app sa unang beses na markahan mo ang mga gilid. Hangga't hindi ka pumapayag, walang ipinapadala para rito.
 
-Walang mangyayari sa mga ito hangga't hindi mo pinapayagan. Magtatanong ang app sa unang beses na markahan mo ang mga gilid ng pader, at sa **Settings → Privacy → Cloud Anchors** ay maaari mo itong patayin kahit kailan. Hinihiling ng app na itago ang anchor nang 1 araw, o 365 araw sa mga build na may ARCore API key, at sine-save ang ID ng anchor sa project file. Tingnan ang [mga kinakailangan sa privacy ng ARCore](https://developers.google.com/ar/develop/privacy-requirements) at ang [Patakaran sa Privacy](https://policies.google.com/privacy) ng Google.
+Para mapagana ang session na ito, ipoproseso ng Google ang data ng sensor (hal. camera at lokasyon). [Alamin pa](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
-## Mga Update
+*   **Ang ipinapadala:** visual data ng pader mula sa camera, kasama ang posisyon ng telepono kaugnay nito, kapag ginagawa ang anchor at muli kapag hinahanap ito ng app.
+*   **Gaano katagal:** ayon sa Google, binubura sa loob ng 24 oras ang visual data na in-upload para gumawa ng anchor. Itinatago ng Google ang anchor na nabuo mula rito. Humihingi ang app ng 1 araw.
+*   **Ang ID ng anchor** ay naka-save sa proyekto at kasama sa mga kopyang ibinabahagi mo.
+*   **Pag-off:** Settings → Privacy → Cloud Anchors. Ititigil nito ang susunod na paggamit. Hindi nito binubura ang mga nagawa nang anchor, pati ang pagbura ng proyekto; walang button para rito ang app.
 
-Tumitingin ang app ng mas bagong bersyon tuwing magsisimula ito, at walang setting na nagpapatay nito. Ang na-install mula sa Google Play ay nagtatanong sa Google Play gamit ang in-app update API nito. Ang anumang ibang pag-install ay humihingi sa GitHub (api.github.com) ng pampublikong listahan ng release ng proyektong ito. Walang dalang anuman tungkol sa iyong mga proyekto ang kahilingan; tulad ng anumang web request, nakikita ng server ang iyong IP address. Kung may mas bagong bersyon, magpapakita ang app ng dialog, at walang dina-download o ini-install hangga't hindi mo piniling pumunta roon.
+## Link (dalawang telepono)
 
-Mayroon ding **Buksan ang pahina ng mga release** sa Settings screen, na nagbubukas ng github.com/HereLiesAz/GraffitiXR/releases sa iyong browser.
+Direktang ikinokonekta ng Link ang dalawang telepono sa iisang Wi-Fi o hotspot. Naka-encrypt ito at walang dumadaan sa server. Nagpapakita ang host ng QR code; sinumang mag-scan nito ay makakasali, kaya ipakita lang sa pinagkakatiwalaan mo.
+
+*   Ipinapadala ng host ang proyekto (walang lokasyon), ang Doodle nito at mga pagbabago, at mga larawan ng camera nito kung gustong makita ng kabilang telepono.
+*   Ipinapadala ng kabilang telepono ang mga pagbabago nito. Nagpapadala rin ito ng mga frame ng camera para mas makasubaybay ang host; naka-on ito bilang default. I-off sa teleponong iyon sa Mga setting (**Link: gamitin din ang camera ng teleponong ito**).
+*   Maaaring magtabi ng kopya ng proyekto ang kabilang telepono.
+
+## Pagbabahagi at ibang app
+
+Walang mangyayari rito kung hindi mo gagawin.
+
+*   Gumagawa ang **Ibahagi ang proyekto** ng file na may mga larawan, Doodle, setting, direksyon ng compass at ID ng anchor kung mayroon, walang lokasyon. Ikaw ang pipili kung saan ito pupunta.
+*   Sine-save sa gallery ang mga na-export na larawan at timelapse video, kung saan makikita ng ibang app na pinayagan mo.
+*   Maaaring ipadala ng tool na **Stencil** ang disenyo mo sa hiwalay na app na Stencil Artist. Maaaring magpadala pabalik ng larawan o proyekto ang Stencil Artist at Graffux. May sarili silang patakaran sa privacy.
+*   Bumubukas sa browser o store app ang mga link (gaya ng releases page o store page).
+
+## Mga ulat ng pag-crash
+
+Hindi kailanman nag-a-upload ng ulat ng pag-crash ang inilabas na app. Pagkatapos mag-crash, iniaalok nito ang **I-share ang report** sa susunod na pagbukas. Walang ipinapadala kung hindi mo gagamitin, at ikaw ang pipili kung saan. Laman ng ulat ang petsa, modelo ng telepono, bersyon ng Android, bersyon ng app, ang error at hanggang 1,000 linya ng sariling log ng app, na maaaring may mga pangalan ng file at detalye ng proyekto. Hindi isinusulat ng app ang lokasyon mo sa log.
+
+Ang mga developer (debug) build lang ang makakapag-upload ng ulat, kung i-on ito ng developer at maglagay ng GitHub token. Nagiging **pampublikong** issue ito sa GitHub.
+
+## Diagnostics
+
+Kung i-on mo ang **Diagnostics at Awtomatikong Screenshot**, nagse-save ang app sa telepono ng mga screenshot (na maaaring magpakita ng view ng camera) at mga sukat ng tracking. Kinokopya ng **Copy + share report** doon ang text report sa clipboard at pinapayagan kang ipadala ito kasama ng mga file. May modelo ng telepono at bersyon ng Android, walang lokasyon.
+
+## Mga update at download
+
+*   **Pagsusuri ng update:** tuwing bubukas ang app, naghahanap ito ng mas bagong bersyon. Walang setting para patayin ito. Sa Google Play nagtatanong ang install mula sa Google Play; sa GitHub ang iba. Walang ipinapadala tungkol sa mga proyekto mo. Nakikita ng server ang IP address mo, gaya ng anumang web request. Walang ini-install kung hindi mo pipiliin.
+*   **Line drawing:** kung i-on mo ang Mga linya (sa mga bersyong mayroon nito), magtatanong muna ang app bago mag-download mula sa huggingface.co ng modelong mga 34 MB. Walang dalang impormasyon tungkol sa iyo o sa mga proyekto mo ang kahilingan; nakikita ng server ang IP address mo. Sa telepono mo na ginagawa ang guhit pagkatapos.
+
+## Backup at bagong telepono
+
+Hindi isinasama ang data ng app sa cloud backup ng Google. Kung lilipat ka ng telepono gamit ang device-to-device transfer ng Android (Android 12 pataas), makokopya ang mga proyekto mo, kasama ang mga lokasyon, at ang mga setting.
+
+## Pagtatago at pagbura
+
+Nananatili ang nasa telepono mo hanggang burahin mo ang proyekto, linisin ang data ng app o i-uninstall ito. Hindi nito inaalis ang mga na-export na file sa gallery, mga kopyang ibinahagi mo at mga kopya sa naka-link na telepono. Wala kaming buburahin, maliban sa ipinadala mo sa amin, gaya ng ulat na nai-post sa GitHub.
 
 ## Seguridad
 
-Pinahahalagahan namin ang iyong tiwala sa pagbibigay sa amin ng iyong Personal na Impormasyon, kaya nagsusumikap kaming gumamit ng mga paraan na tinatanggap sa komersyo upang maprotektahan ito. Ngunit tandaan na walang paraan ng paghahatid sa internet, o paraan ng electronic storage na 100% secure at maaasahan, at hindi namin magagarantiya ang ganap na seguridad nito.
+Walang paraan ng pag-iimbak o pagpapadala ng data na lubos na ligtas, at hindi namin ito magagarantiya.
 
-## Mga Link sa Iba Pang Mga Site
+## Mga bata
 
-Ang Serbisyong ito ay maaaring maglaman ng mga link sa ibang mga site. Kung mag-click ka sa isang link ng third-party, ididirekta ka sa site na iyon. Tandaan na ang mga panlabas na site na ito ay hindi namin pinapatakbo. Samakatuwid, mariing ipinapayo namin sa iyo na suriin ang Patakaran sa Privacy ng mga website na ito. Wala kaming kontrol at walang pananagutan para sa nilalaman, mga patakaran sa privacy, o mga kasanayan ng anumang mga site o serbisyo ng third-party.
+Hindi para sa mga batang wala pang 13 ang app, at hindi kami sadyang nangongolekta ng personal nilang impormasyon. Kung magulang o tagapag-alaga ka at sa tingin mo ay nagpadala sa amin ng personal na impormasyon ang anak mo, makipag-ugnayan at buburahin namin ang hawak namin.
 
-## Privacy ng mga Bata
+## Mga pagbabago
 
-Ang Mga Serbisyong ito ay hindi tumutugon sa sinumang wala pang 13 taong gulang. Hindi namin sinasadyang nangongolekta ng personal na nakakapagpakilalang impormasyon mula sa mga batang wala pang 13 taong gulang. Kung sakaling matuklasan namin na ang isang batang wala pang 13 taong gulang ay nagbigay sa amin ng personal na impormasyon, agad naming tinanggal ito sa aming mga server. Kung ikaw ay isang magulang o tagapag-alaga at alam mo na ang iyong anak ay nagbigay sa amin ng personal na impormasyon, mangyaring makipag-ugnayan sa amin upang magawa namin ang mga kinakailangang aksyon.
+Maaari naming i-update ang patakarang ito. Ilalagay ang mga pagbabago sa pahinang ito na may bagong petsa.
 
-## Mga Pagbabago sa Patakaran sa Privacy na Ito
+## Makipag-ugnayan
 
-Maaari naming i-update ang aming Patakaran sa Privacy paminsan-minsan. Kaya, pinapayuhan kang suriin ang pahinang ito pana-panahon para sa anumang mga pagbabago. Aabisuhan ka namin ng anumang mga pagbabago sa pamamagitan ng pag-post ng bagong Patakaran sa Privacy sa pahinang ito.
-
-Ang patakarang ito ay may bisa noong 2024-01-01
-
-## Makipag-ugnayan sa Amin
-
-Kung mayroon kang anumang mga tanong o mungkahi tungkol sa aming Patakaran sa Privacy, huwag mag-atubiling makipag-ugnayan sa amin sa https://github.com/HereLiesAz/GraffitiXR/issues.
-
----
-*Na-update ang dokumentasyon noong 2026-09-04: itinama ang seksyong Data ng Log, na naglalarawan sa crash data bilang awtomatikong kinokolekta at walang pahintulot — sa totoo lang, nangangailangan ang app ng tahasang opt-in (Settings > Crash reports, naka-off bilang default) bago umalis sa device ang anumang crash report, at isinasampa ang ulat bilang isang pampublikong GitHub issue, hindi ipinapadala sa "aming mga server." Binigyan ng sariling seksyon ang dating hindi-nailathalang GitHub API update-check disclosure at nilinaw na user-initiated ito (ang "Suriin ang mga update" na button sa Settings), hindi awtomatiko. Pinalitan din ang lumang "Open Source" na claim ng tamang "source-available" na paglalarawan. Naunang update: 2026-03-17, sa panahon ng muling pagdidisenyo ng website at yugto ng pagsasama ng Stencil Mode.*
-
-*Na-update ang dokumentasyon noong 2026-12-25: isiniwalat ang pag-host at pag-resolve ng ARCore Cloud Anchors; itinama ang seksyon ng mga update (tumitingin ang app sa pagsisimula) at ng mga ulat ng pag-crash (hindi nag-a-upload ang mga inilabas na bersyon).*
-
-*In-update noong 2026-12-29: naka-off ang Cloud Anchors hangga't hindi mo pinapayagan.*
+Mga tanong o mungkahi: https://github.com/HereLiesAz/GraffitiXR/issues

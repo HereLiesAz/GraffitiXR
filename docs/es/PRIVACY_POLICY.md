@@ -1,89 +1,111 @@
-# Política de Privacidad de GraffitiXR
+# Política de privacidad de GraffitiXR
 
-**Última actualización:** 2026-12-25
+**Última actualización:** 2026-12-30
 
-HereLiesAZ creó la app GraffitiXR como una app de código fuente disponible (source-available) (consulta el archivo LICENSE del repositorio y docs/LICENSING.md para conocer los términos). Este SERVICIO lo proporciona HereLiesAZ sin coste alguno y está destinado a usarse tal cual.
+**En vigor:** 2026-12-30
 
-Esta página se utiliza para informar a los visitantes sobre nuestras políticas relativas a la recopilación, el uso y la divulgación de Información Personal si alguien decide utilizar nuestro Servicio.
+HereLiesAZ creó GraffitiXR. Es gratuita y su código está disponible para consulta (source-available). Esta página explica qué hace la app con tu información.
 
-Si eliges utilizar nuestro Servicio, aceptas la recopilación y el uso de información en relación con esta política. La Información Personal que recopilamos se utiliza para prestar y mejorar el Servicio. No utilizaremos ni compartiremos tu información con nadie, excepto según se describe en esta Política de Privacidad.
+## En resumen
 
-## Recopilación y uso de información
+*   Sin cuenta, sin anuncios, sin analítica propia y sin ningún servidor nuestro.
+*   No recibimos tus imágenes, proyectos ni ubicación, salvo que nos los envíes tú.
+*   Algunas funciones envían datos a Google, GitHub, Hugging Face, otro teléfono o una app que elijas. Todas figuran abajo.
 
-Para ofrecerte una mejor experiencia al usar nuestro Servicio, es posible que te pidamos que nos proporciones cierta información de identificación personal, incluida, entre otra, la siguiente:
+## Lo que se queda en tu teléfono
 
-*   **Datos de la cámara:** La app requiere acceso a la cámara de tu dispositivo para mostrar la vista de Realidad Aumentada (RA), el modo Superposición, y para capturar imágenes de referencia de tus proyectos. Los datos de la cámara se procesan localmente en tu dispositivo y no se transmiten a nuestros servidores, a menos que elijas explícitamente compartir un archivo de proyecto. En el modo AR, Google interviene en dos cosas: ARCore procesa datos de la cámara para seguir el dispositivo, y los Cloud Anchors envían a Google datos de características visuales de tu pared (consulta «Cloud Anchors» más abajo).
-*   **Almacenamiento / Fotos:** La app no solicita ningún permiso de almacenamiento. Las imágenes que añades llegan a través del selector de fotos o de archivos del sistema Android, que solo dan a la app acceso al archivo que eliges. Los proyectos se guardan en el almacenamiento privado de la app, y las imágenes exportadas se guardan en la galería de fotos de tu dispositivo.
-*   **Datos de ubicación (opcional):** La app solo pide el permiso de ubicación cuando empiezas a capturar un objetivo de RA. Si lo concedes, el registro de captura de ese objetivo guarda dónde se tomó (latitud, longitud, altitud y precisión). Se guarda localmente en el archivo del proyecto y solo sale de tu dispositivo si tú mismo compartes o exportas ese archivo de proyecto. Link (compartir una sesión con un segundo dispositivo) nunca la envía: el otro dispositivo recibe el proyecto sin ninguna ubicación.
+Tus proyectos y ajustes se guardan en el almacenamiento privado de la app. Añades imágenes con el selector de fotos o archivos de Android, o compartiéndolas con la app; el selector solo le da lo que eliges. Una imagen usada como diseño o fondo se guarda como imagen nueva, sin los datos ocultos (como el GPS) del archivo original. La eliminación del fondo se hace en tu teléfono, con un modelo incluido en la app.
+
+## Permisos
+
+*   **Cámara:** para las vistas AR y superposición, capturar tu pared y escanear un código de Link.
+*   **Ubicación (opcional):** ver abajo.
+*   **Almacenamiento:** solo en Android 9 y anteriores, se pide al guardar una imagen o un timelapse en la galería.
+*   **Internet y estado de la red:** para las funciones de abajo que usan una red.
+
+## Ubicación y orientación
+
+La app pide la ubicación cuando empiezas a capturar tu Doodle en AR. Funciona sin ella. Si la permites, el proyecto guarda dónde se hizo la captura (latitud, longitud, altitud y precisión). Android la obtiene mediante los Servicios de Google Play.
+
+El proyecto también guarda cómo se sostenía el teléfono, incluida la dirección de la brújula.
+
+**Compartir proyecto** y Link quitan toda ubicación de la copia que envían. La dirección de la brújula y los ángulos del teléfono permanecen.
+
+## Servicios de Google Play para RA (ARCore)
+
+Esta aplicación funciona con [Servicios de Google Play para RA (ARCore)](https://play.google.com/store/apps/details?id=com.google.ar.core), proporcionados por Google LLC y regidos por la [Política de Privacidad de Google](https://policies.google.com/privacy).
+
+El modo AR usa ARCore en los teléfonos compatibles. ARCore procesa imágenes de la cámara y datos de los sensores de movimiento para seguir tu teléfono. Google indica que además recopila:
+
+*   el identificador de tu cuenta de Google si has iniciado sesión, o un identificador del dispositivo si no;
+*   datos de rendimiento y diagnóstico sobre la app, ARCore y tu teléfono;
+*   qué funciones de ARCore usa la app.
+
+Google indica que los usa para medir el uso y el rendimiento y mejorar la RA, que no los comparte con terceros y que los cifra en tránsito. Consulta [qué recopila ARCore](https://developers.google.com/ar/develop/play-safety-label) y [cómo trata Google esos datos](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR no usa el servicio Geospatial (ubicación) de ARCore.
+
+## Cloud Anchors (solo si lo permites)
+
+Cloud Anchors vuelve a colocar los bordes de tu pared en una visita posterior. La app pregunta la primera vez que marcas los bordes de una pared. Hasta que lo permitas, no se envía nada para esto.
+
+Para hacer posible esta sesión, Google procesará datos de sensores (p. ej., cámara y ubicación). [Más información](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
+
+*   **Qué se envía:** datos visuales de la pared desde la cámara, con la posición del teléfono respecto a ella, al crear el ancla y de nuevo cuando la app la busca.
+*   **Cuánto tiempo:** Google indica que los datos visuales subidos para crear un ancla se borran en 24 horas. Google conserva el ancla que construye con ellos. La app pide 1 día.
+*   **El ID del ancla** se guarda en el proyecto y va en las copias que compartes.
+*   **Desactivarlo:** Ajustes → Privacidad → Cloud Anchors. Detiene el uso posterior. No borra las anclas ya creadas, ni tampoco borrar un proyecto; la app no tiene un botón para eso.
+
+## Link (dos teléfonos)
+
+Link conecta dos teléfonos directamente por la misma Wi-Fi o punto de acceso. Va cifrado y nada pasa por un servidor. El anfitrión muestra un código QR; quien lo escanee puede unirse, así que muéstralo solo a personas de confianza.
+
+*   El anfitrión envía el proyecto (sin ubicación), su Doodle y los cambios, e imágenes de su vista de cámara si el otro teléfono pide verla.
+*   El otro teléfono envía sus cambios. También envía imágenes de su cámara para que el anfitrión siga mejor la pared; está activado por defecto. Desactívalo en ese teléfono en Ajustes (**Link: usar también la cámara de este teléfono**).
+*   El otro teléfono puede conservar una copia del proyecto.
+
+## Compartir y otras apps
+
+Nada de esto ocurre si no lo haces tú.
+
+*   **Compartir proyecto** crea un archivo con tus imágenes, Doodle, ajustes, dirección de brújula y el ID del ancla si lo hay, sin ubicación. Tú eliges adónde va.
+*   Las imágenes exportadas y los vídeos timelapse se guardan en tu galería, donde pueden verlos otras apps que autorices.
+*   La herramienta **Plantilla** puede enviar tu diseño a la app independiente Stencil Artist. Stencil Artist y Graffux pueden devolver imágenes o proyectos. Esas apps tienen sus propias condiciones de privacidad.
+*   Los enlaces (como la página de versiones o de una tienda) se abren en tu navegador o en la app de la tienda.
 
 ## Informes de fallos
 
-La app publicada nunca sube un informe de fallos. Si falla o se recupera de un error interno, se escribe un informe en un archivo temporal de tu dispositivo y, la próxima vez que la abras, un diálogo ofrece **Compartir informe**. No se envía nada a menos que lo uses, y tú eliges a dónde va (correo, chat, etc.).
+La app publicada nunca sube un informe de fallo. Tras un fallo, ofrece **Compartir informe** la siguiente vez que la abres. No se envía nada si no lo usas, y tú eliges adónde va. El informe lleva la fecha, el modelo del teléfono, la versión de Android, la de la app, el error y hasta 1000 líneas del registro de la propia app, que pueden incluir nombres de archivo y detalles del proyecto. La app no escribe tu ubicación en su registro.
 
-El informe contiene:
+Solo las versiones de desarrollo (debug) pueden subir informes, si el desarrollador lo activa e introduce un token de GitHub. Se convierten en issues **públicos** en GitHub.
 
-*   si el fallo fue fatal (la app se cerró) o recuperado (capturado, y la app siguió funcionando);
-*   la fecha y hora del fallo;
-*   el fabricante y modelo de tu dispositivo, y tu versión de Android;
-*   el nombre de versión de la app;
-*   la traza de pila (stack trace) de la excepción; y
-*   hasta las últimas 1000 líneas de la salida logcat propia de la app (limitada al proceso de esta app, no registros de todo el sistema).
+## Diagnóstico
 
-Solo las compilaciones de desarrollo (debug) tienen además una subida opcional en **Ajustes > Informes de fallos** (desactivada por defecto, y requiere un token de GitHub que introduces tú). Si se activa, el informe se registra como un **issue público** en github.com/HereLiesAz/GraffitiXR, visible para cualquiera.
+Si activas **Diagnóstico y capturas automáticas**, la app guarda en tu teléfono capturas de pantalla (que pueden mostrar lo que ve la cámara) y medidas de seguimiento. Allí, **Copy + share report** copia el informe de texto al portapapeles y te deja enviarlo con esos archivos. Incluye el modelo del teléfono y la versión de Android, y ninguna ubicación.
 
-## Proveedores de servicios
+## Actualizaciones y descargas
 
-Podemos emplear empresas y personas de terceros por los siguientes motivos:
+*   **Búsqueda de actualizaciones:** cada vez que se inicia, la app busca una versión más reciente. No hay ajuste que lo desactive. Una instalación de Google Play pregunta a Google Play; las demás, a GitHub. No se envía nada de tus proyectos. El servidor ve tu dirección IP, como en cualquier solicitud web. No se instala nada si no lo eliges.
+*   **Dibujo de líneas:** si activas Líneas (en las versiones que lo tienen), la app pregunta antes de descargar de huggingface.co un modelo de unos 34 MB. La solicitud no lleva nada sobre ti ni tus proyectos; el servidor ve tu dirección IP. El dibujo se hace después en tu teléfono.
 
-*   Para facilitar nuestro Servicio;
-*   Para prestar el Servicio en nuestro nombre;
-*   Para realizar servicios relacionados con el Servicio; o
-*   Para ayudarnos a analizar cómo se utiliza nuestro Servicio.
+## Copias de seguridad y teléfono nuevo
 
-El aislamiento del sujeto (eliminación de fondo) usa **U²-Net**, un modelo incluido en la app, íntegramente en tu dispositivo. No se descarga nada para ello y ninguna imagen sale del dispositivo.
+Los datos de la app quedan fuera de la copia de seguridad en la nube de Google. Si cambias de teléfono con la transferencia de dispositivo a dispositivo de Android (Android 12 o posterior), se copian tus proyectos, con sus ubicaciones, y los ajustes.
 
-Las **Líneas** dibujadas usan dos modelos más (Informative Drawings, unos 34 MB en total) que no vienen en la app. La primera vez que activas Líneas, o abres Aprendizaje mientras pintas, la app pregunta; si aceptas, se descargan de huggingface.co. Las solicitudes no llevan nada sobre ti ni tus proyectos; como en cualquier solicitud web, el servidor ve tu dirección IP. Después funcionan por completo en tu dispositivo, sin conexión.
+## Conservación y borrado
 
-En los dispositivos compatibles, el modo AR funciona con **Servicios de Google Play para RA (ARCore)**, proporcionados por Google LLC y regidos por la [Política de Privacidad de Google](https://policies.google.com/privacy). ARCore procesa fotogramas de la cámara y datos de los sensores de movimiento para seguir el dispositivo; consulta los [requisitos de privacidad de ARCore](https://developers.google.com/ar/develop/privacy-requirements) de Google para saber qué recopila. En dispositivos sin ARCore, la app usa su propio seguimiento y ARCore nunca interviene.
-
-## Cloud Anchors
-
-En dispositivos cuyo ARCore admite Cloud Anchors, una vez que has marcado los bordes de tu pared (**Contorno de superficie**) y la RA tiene un anclaje fiable, la app aloja un **Cloud Anchor** de ARCore para que en una visita posterior los bordes vuelvan a su sitio. El alojamiento envía a Google datos de características visuales de esa pared, tomados de la imagen de la cámara. Cuando vuelves a abrir un proyecto con un anclaje alojado, la app pide a ARCore que lo resuelva, lo que vuelve a enviar datos visuales de la cámara a Google.
-
-Nada de esto ocurre hasta que lo permitas. La app pregunta la primera vez que marcas los bordes de una pared, y en **Ajustes → Privacidad → Cloud Anchors** puedes desactivarlo en cualquier momento. La app pide que el anclaje se conserve 1 día, o 365 días en las compilaciones que incluyen una clave de API de ARCore, y guarda el ID del anclaje en el archivo del proyecto. Consulta los [requisitos de privacidad de ARCore](https://developers.google.com/ar/develop/privacy-requirements) y la [Política de Privacidad](https://policies.google.com/privacy) de Google.
-
-## Actualizaciones
-
-La app busca una versión más reciente al arrancar, y ningún ajuste lo desactiva. Una instalación desde Google Play consulta a Google Play mediante su API de actualizaciones dentro de la app. Cualquier otra instalación pide a GitHub (api.github.com) la lista pública de versiones de este proyecto. La petición no lleva nada sobre tus proyectos; como en cualquier petición web, el servidor ve tu dirección IP. Si hay una versión más reciente, la app muestra un diálogo, y no se descarga ni instala nada a menos que tú decidas ir allí.
-
-La pantalla de Ajustes tiene además la entrada **Abrir la página de versiones**, que abre github.com/HereLiesAz/GraffitiXR/releases en tu navegador.
+Lo que está en tu teléfono permanece hasta que borras el proyecto, borras los datos de la app o la desinstalas. Esto no elimina los archivos exportados a la galería, las copias que compartiste ni las copias en un teléfono enlazado. No tenemos nada que borrar, salvo lo que nos envíes, como un informe publicado en GitHub.
 
 ## Seguridad
 
-Valoramos tu confianza al proporcionarnos tu Información Personal, por lo que nos esforzamos por utilizar medios comercialmente aceptables para protegerla. Pero recuerda que ningún método de transmisión por Internet, ni de almacenamiento electrónico, es 100 % seguro y fiable, y no podemos garantizar su seguridad absoluta.
+Ninguna forma de guardar o enviar datos es totalmente segura, y no podemos garantizarlo.
 
-## Enlaces a otros sitios
+## Menores
 
-Este Servicio puede contener enlaces a otros sitios. Si haces clic en un enlace de terceros, se te dirigirá a ese sitio. Ten en cuenta que estos sitios externos no son operados por nosotros. Por lo tanto, te recomendamos encarecidamente que revises la Política de Privacidad de esos sitios web. No tenemos control ni asumimos responsabilidad alguna por el contenido, las políticas de privacidad o las prácticas de sitios o servicios de terceros.
+La app no está dirigida a menores de 13 años y no recopilamos a sabiendas sus datos personales. Si eres padre, madre o tutor y crees que tu hijo nos ha enviado datos personales, contáctanos y borraremos lo que tengamos.
 
-## Privacidad de los menores
+## Cambios
 
-Estos Servicios no están dirigidos a menores de 13 años. No recopilamos a sabiendas información de identificación personal de menores de 13 años. En caso de descubrir que un menor de 13 años nos ha proporcionado información personal, la eliminaremos inmediatamente de nuestros servidores. Si eres madre, padre o tutor y sabes que tu hijo o hija nos ha proporcionado información personal, ponte en contacto con nosotros para que podamos tomar las medidas necesarias.
+Podemos actualizar esta política. Los cambios se publican en esta página con una fecha nueva.
 
-## Cambios a esta Política de Privacidad
+## Contacto
 
-Podemos actualizar nuestra Política de Privacidad de vez en cuando. Por ello, te recomendamos revisar esta página periódicamente por si hay cambios. Te notificaremos cualquier cambio publicando la nueva Política de Privacidad en esta página.
-
-Esta política es efectiva desde el 2024-01-01
-
-## Contáctanos
-
-Si tienes preguntas o sugerencias sobre nuestra Política de Privacidad, no dudes en contactarnos en https://github.com/HereLiesAz/GraffitiXR/issues.
-
-
----
-*Documentación actualizada el 2026-09-04: esta página era un documento distinto y mucho más breve que la política de privacidad real de la app, sin la estructura ni los apartados legales del documento en inglés — reescrita íntegramente a partir de `docs/en/PRIVACY_POLICY.md`. Se añadió la sección de Informes de fallos, dejando claro que el envío es opcional (opt-in) y está desactivado por defecto (Ajustes > Informes de fallos), y no automático ni sin consentimiento. Se añadió la sección de Comprobaciones de actualizaciones, aclarando que la llamada a la API de GitHub (api.github.com) solo ocurre cuando el usuario pulsa "Buscar actualizaciones" en Ajustes. Se corrigió la descripción de la licencia (código fuente disponible, no de código abierto).*
-
-*Documentación actualizada el 2026-12-25: se informa del alojamiento y la resolución de Cloud Anchors de ARCore; se corrigen las secciones de actualizaciones (la app sí comprueba al arrancar) y de informes de fallos (las versiones publicadas nunca suben informes).*
-
-*Actualizado el 2026-12-29: Cloud Anchors está desactivado hasta que lo permitas.*
+Preguntas o sugerencias: https://github.com/HereLiesAz/GraffitiXR/issues

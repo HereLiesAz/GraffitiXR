@@ -18,7 +18,7 @@ internal object CloudAnchorPolicy {
      * off in the session, be able to resolve.
      */
     fun record(allowed: Boolean, stored: EdgeCloudAnchor.Record?, nowMillis: Long): EdgeCloudAnchor.Record? =
-        if (allowed) stored else EdgeCloudAnchor.Record("withheld", nowMillis, EdgeCloudAnchor.KEYLESS_TTL_DAYS)
+        if (allowed) stored else EdgeCloudAnchor.Record("withheld", nowMillis, EdgeCloudAnchor.TTL_DAYS)
 
     fun shouldPrompt(state: CloudAnchorConsent.State, edgesMarked: Boolean): Boolean =
         state == CloudAnchorConsent.State.UNASKED && edgesMarked

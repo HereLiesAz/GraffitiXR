@@ -3347,8 +3347,8 @@ class ArViewModel @Inject constructor(
             // this, hit-tests only return sparse feature points and the overlay lands short of the wall.
             config.planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
             // Cloud Anchors: hosts / resolves the anchor at the edges' frame E (anchor/EdgeCloudAnchor.kt), which
-            // replaces the compass guess in the edges relock when it resolves. Keyless auth gives 1-day anchors;
-            // a manifest API key (see docs/RELEASE.md) lifts that to 365. Left off when this device cannot do it.
+            // replaces the compass guess in the edges relock when it resolves. Anchors last 1 day
+            // (EdgeCloudAnchor.TTL_DAYS). Left off when this device cannot do it.
             config.cloudAnchorMode = Config.CloudAnchorMode.ENABLED
             if (!s.isSupported(config)) config.cloudAnchorMode = Config.CloudAnchorMode.DISABLED
             
@@ -4862,14 +4862,6 @@ class ArViewModel @Inject constructor(
         }
     }
 
-    /** True when the manifest carries a non-blank `com.google.android.ar.API_KEY` (a build with ARCORE_API_KEY): 365-day anchors. */
-    private fun arCoreApiKeyPresent(): Boolean = try {
-        val info = appContext.packageManager.getApplicationInfo(appContext.packageName, android.content.pm.PackageManager.GET_META_DATA)
-        !info.metaData?.getString("com.google.android.ar.API_KEY").isNullOrBlank()
-    } catch (e: Exception) {
-        false
-    }
-
     /**
      * The renderer hosted a cloud anchor at the edges' frame for [outline]. Persist it with the outline it was
      * hosted for; refused (and the anchor simply unused) when the edges were redrawn or deleted meanwhile.
@@ -5737,7 +5729,6 @@ class ArViewModel @Inject constructor(
         renderer?.surfaceOutlineProvider = { projectRepository.currentProject.value?.surfaceOutline }
         renderer?.edgesOnlyProvider = { isEdgesOnlyProject(projectRepository.currentProject.value) }
         renderer?.edgeCoopProvider = { isCooperatingProject(projectRepository.currentProject.value) }
-        renderer?.edgeCloudKeyed = arCoreApiKeyPresent()
         renderer?.edgeCloudRecordProvider = {
             com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence.storedCloudAnchor(projectRepository.currentProject.value)
         }
