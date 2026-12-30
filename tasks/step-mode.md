@@ -92,6 +92,7 @@ Each phase ships alone.
 - [x] **Keep Doodle**: coats go smallest first, each only where its colour is final, so the Doodle is covered gradually. Cover under is hidden.
 - [x] Time-lapse markers: each new coat holds one picture for a second with its swatch and number.
 - [ ] None of these is checked on a device.
+  Triage 2026-12-30: needs a device.
 
 ## Decided
 

@@ -3123,6 +3123,12 @@ void MobileGS::restoreWallDoodleMetric(const cv::Mat& d, const std::vector<cv::P
     mDoodleBaseCount = (growthOfSame || extensionOfSame) ? baseN
         : (sameDoodle && mDoodleBaseCount > 0 ? std::min(mDoodleBaseCount, (size_t)useD.rows) : (size_t)useD.rows);
     mWallDescriptors = useD.clone();
+    // A staged extension puts the new rows ahead of the grown tail: their sightings move with them, or
+    // eviction would judge the new rows by the grown rows' history and the grown rows as just seen.
+    if (extensionOfSame && mWallLastSeen.size() == mWallKeypoints3D.size() && useP.size() > mWallKeypoints3D.size()) {
+        mWallLastSeen.insert(mWallLastSeen.begin() + (long)oldBase, p.size() - oldBase,
+                             (long)mPnpResultSeq.load(std::memory_order_relaxed));
+    }
     if (!sameDoodle) mWallLastSeen.assign(useP.size(), mPnpResultSeq.load(std::memory_order_relaxed));
     else if (mWallLastSeen.size() != useP.size()) mWallLastSeen.resize(useP.size(), mPnpResultSeq.load(std::memory_order_relaxed));
     mWallKeypoints3D = useP;

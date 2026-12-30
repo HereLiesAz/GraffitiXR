@@ -290,15 +290,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun confirmTapCapture() {
-        _uiState.update {
-            it.copy(
-                isWaitingForTap = false,
-                captureStep = CaptureStep.REVIEW
-            )
-        }
-    }
-
     fun cancelTapMode() {
         resetCaptureUi()
     }

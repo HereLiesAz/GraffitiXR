@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.feature.editor
 
+import com.hereliesaz.graffitixr.common.model.shown
 import android.content.ContentResolver
 import com.hereliesaz.graffitixr.common.model.LineModelState
 import com.hereliesaz.graffitixr.common.model.OverlayLayer
@@ -1158,6 +1159,55 @@ class EditorViewModelTest {
         viewModel.onToggleImportedStencilSheet(0)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(listOf(false, true), sheets().map { it.visible })
+    }
+
+    @Test
+    fun `a large import keeps its original, shown only while the phone is steady`() = runTest {
+        val full = mockk<Bitmap>(relaxed = true)
+        val source = mockk<Uri>(relaxed = true)
+        val memory = mockk<android.app.ActivityManager>(relaxed = true)
+        every { memory.getMemoryInfo(any()) } answers {
+            firstArg<android.app.ActivityManager.MemoryInfo>().availMem = 4L shl 30
+        }
+        every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns memory
+        mockkObject(com.hereliesaz.graffitixr.common.util.GpuLimits)
+        every { com.hereliesaz.graffitixr.common.util.GpuLimits.maxTextureSize } returns 8192
+        every { context.contentResolver.openInputStream(source) } answers {
+            ByteArrayInputStream(intArrayOf(0xFF, 0xD8, 0xFF, 0xD9, 0).map { it.toByte() }.toByteArray())
+        }
+        coEvery { ImageUtils.getBitmapDimensions(any(), any()) } returns Pair(4000, 3000)
+        coEvery { projectRepository.saveArtifact(any(), any(), any()) } answers { "/p/${secondArg<String>()}" }
+        coEvery { ImageUtils.loadBitmapAsync(any(), match { it.path?.endsWith("_full") == true }, any()) } returns full
+        try {
+            viewModel.onAddLayer(source)
+            testDispatcher.scheduler.advanceUntilIdle()
+            val design = viewModel.uiState.value.design!!
+            assertTrue(design.originalUri?.path?.endsWith("_full") == true)
+            assertEquals(null, viewModel.uiState.value.detailBitmap)
+
+            viewModel.setSteady(true)
+            testDispatcher.scheduler.advanceUntilIdle()
+            val steady = viewModel.uiState.value
+            assertTrue(steady.shown(steady.design!!).bitmap === full)
+            // Display only: the design, which tracking, Learning and Link read, is the reduced copy.
+            assertTrue(steady.design?.bitmap === design.bitmap)
+
+            viewModel.setSteady(false)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(null, viewModel.uiState.value.detailBitmap)
+        } finally {
+            io.mockk.unmockkObject(com.hereliesaz.graffitixr.common.util.GpuLimits)
+        }
+    }
+
+    @Test
+    fun `a design without a kept original is the same steady or not`() = runTest {
+        viewModel.onAddLayer(mockk<Uri>(relaxed = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setSteady(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.design?.originalUri)
+        assertEquals(null, viewModel.uiState.value.detailBitmap)
     }
 
     @Test

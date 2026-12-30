@@ -847,6 +847,7 @@
     <string name="stencil_layer_all">全部</string>
     <string name="stencil_sheet_position">第 %1$d 層，共 %2$d 層</string>
     <string name="msg_image_reduced">此圖片超過 %1$d px，已縮小。</string>
+    <string name="msg_image_full_kept">此圖片超過 %1$d px。手持時使用縮小的副本；手機保持靜止時顯示完整細節。</string>
     <string name="lib_project_shared">共享副本：再次加入時會被取代</string>
     <string name="lib_project_kept">你保留的共享壁畫副本</string>
     <string name="lib_save_damaged_files">儲存檔案</string>
@@ -1019,7 +1020,7 @@
     <string name="tip_coop_join">掃描另一部手機的碼。</string>
     <string name="tip_coop_view">切換兩部手機的畫面。</string>
     <string name="tip_coop_leave">中斷兩部手機連線。</string>
-    <string name="tip_layer_all">顯示全部圖層。</string>
+    <string name="tip_layer_all">顯示全部圖層。按音量減鍵逐層切換。</string>
     <string name="tip_layer_one">只顯示此圖層。</string>
     <string name="tip_layer_visible">顯示或隱藏此圖層。</string>
     <string name="tip_recapture">用新的隨手畫取代舊的。</string>
@@ -1105,4 +1106,12 @@
     <string name="tip_step_colour">按顏色或色調分層。重新開始。</string>
     <string name="tip_step_keep">逐步蓋住塗鴉：先塗小層。重新開始。</string>
     <string name="tip_step_paint">每層需要多少顏料。</string>
+    <string name="warn_battery_low">電量低：%1$d%%</string>
+    <string name="warn_phone_hot">手機發熱，可能變慢。</string>
+    <string name="warn_slow">運行緩慢。</string>
+    <string name="tip_device_warning">電量、發熱或速度提示。</string>
+    <string name="stencil_all_layers">所有圖層</string>
+    <string name="stencil_layer_position">圖層 %1$d／%2$d</string>
+    <string name="offscreen_doodle">隨手畫</string>
+    <string name="offscreen_behind">在身後</string>
 </resources>

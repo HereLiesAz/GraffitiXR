@@ -123,4 +123,31 @@ class EditHistoryTest {
 
         assertEquals(0, history.undoCount)
     }
+
+    @org.junit.Test
+    fun `an entry that would change nothing is taken back with the redo it discarded`() {
+        val history = EditHistory()
+        val mode = com.hereliesaz.graffitixr.common.model.EditorMode.TRACE
+        val before = com.hereliesaz.graffitixr.common.model.ModeAdjustment(scale = 1f)
+        val after = com.hereliesaz.graffitixr.common.model.ModeAdjustment(scale = 2f)
+        history.pushProperty(null, mode, before)
+        history.popUndo { com.hereliesaz.graffitixr.feature.editor.EditCommand(null, mode, after) }
+        org.junit.Assert.assertEquals(1, history.redoCount)
+
+        // A gesture begins (entry pushed, redo dropped) and ends having moved nothing.
+        history.pushProperty(null, mode, before)
+        history.dropIfUnchanged(null, mapOf(mode to before))
+
+        org.junit.Assert.assertEquals(0, history.undoCount)
+        org.junit.Assert.assertEquals(1, history.redoCount)
+    }
+
+    @org.junit.Test
+    fun `an entry that changed something stays`() {
+        val history = EditHistory()
+        val mode = com.hereliesaz.graffitixr.common.model.EditorMode.TRACE
+        history.pushProperty(null, mode, com.hereliesaz.graffitixr.common.model.ModeAdjustment(scale = 1f))
+        history.dropIfUnchanged(null, mapOf(mode to com.hereliesaz.graffitixr.common.model.ModeAdjustment(scale = 2f)))
+        org.junit.Assert.assertEquals(1, history.undoCount)
+    }
 }
