@@ -132,6 +132,11 @@ object MetricDoodleBuilder {
         /** SuperPoint or ORB, with or without the close-ups (Settings → Doodle). */
         features: com.hereliesaz.graffitixr.common.model.DoodleFeatures =
             com.hereliesaz.graffitixr.common.model.DoodleFeatures.DEFAULT,
+        /**
+         * Called on this thread as soon as a partial Doodle is installed and relocalization can use it,
+         * while the close-ups are still being learned. Not called without close-ups.
+         */
+        onUsable: () -> Unit = {},
     ): Doodle? {
         lastDetected = 0; lastPlaced = 0; lastRequired = minPoints
         // One per capture, shared by every install stage and both detector passes.
@@ -150,7 +155,7 @@ object MetricDoodleBuilder {
                 while (i + 1 < pos.size) { pixels.add(Pixel(pos[i], pos[i + 1])); i += 2 }
                 val (basePixels, baseDescs) = applyMask(mask, bitmap, pixels, descs)
                 val early = EarlyInstall(slam, cvView, intr, planePointWorld, planeNormalWorld, anchorModel,
-                    minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry)
+                    minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry, onUsable)
                 // Install the photo's own features straight away so relocalization starts now; the
                 // close-ups below only add to it.
                 if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap)
@@ -196,7 +201,7 @@ object MetricDoodleBuilder {
             val pixels = kp.toArray().map { Pixel(it.pt.x.toFloat(), it.pt.y.toFloat()) }
             val (basePixels, baseDescs) = applyMask(mask, bitmap, pixels, d)
             val early = EarlyInstall(slam, cvView, intr, planePointWorld, planeNormalWorld, anchorModel,
-                minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry)
+                minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry, onUsable)
             if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap)
             val (mPixels, mDescs) = withCloseUps(bitmap, mask, basePixels, baseDescs, features.closeUps,
                 onQuickSet = { p, dd -> early.install(p, dd) }, firstStage = 2, stages = 3, stepsBefore = 1,
@@ -231,6 +236,7 @@ object MetricDoodleBuilder {
         private val glView: FloatArray, private val rotationDeg: Int,
         private val pinMask: Bitmap?, private val photoW: Int, private val photoH: Int,
         private val carry: CaptureCarry,
+        private val onUsable: () -> Unit,
     ) {
         var markCenter: FloatArray? = null
             private set
@@ -255,7 +261,10 @@ object MetricDoodleBuilder {
                 pinMask = pinMask, photoW = photoW, photoH = photoH)
             // A short first install is not a refusal: the final pass reports the real outcome.
             if (fp == null) lastRefusalReason = savedRefusal
-            else if (markCenter == null) markCenter = fp.markCenterLocal.takeIf { it.isNotEmpty() }?.toFloatArray()
+            else {
+                if (markCenter == null) markCenter = fp.markCenterLocal.takeIf { it.isNotEmpty() }?.toFloatArray()
+                onUsable()
+            }
         }
     }
 

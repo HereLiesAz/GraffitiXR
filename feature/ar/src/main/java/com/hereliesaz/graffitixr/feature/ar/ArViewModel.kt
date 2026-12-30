@@ -7765,6 +7765,9 @@ class ArViewModel @Inject constructor(
                     // The same angle `rotated` and `intr` were built with, a dozen lines above.
                     rotationDeg = displayRotation,
                     features = _uiState.value.doodleFeatures,
+                    // The first run moves on as soon as the Doodle can be relocked: waiting for the
+                    // close-ups outlasted the detect timeouts, which then reported it as not read.
+                    onUsable = { doodleBuilt = true },
                 )
                 if (fp != null) {
                     doodleBuilt = true
