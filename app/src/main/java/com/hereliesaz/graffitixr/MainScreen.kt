@@ -174,7 +174,7 @@ fun MainScreen(
                     columns.toLong() * rows != (grid.size - 2).toLong()
                 ) return@withContext null
                 // Downsample to the native grid so thin Doodle regions contribute by area, not one centre pixel.
-                val sampledMask = Bitmap.createScaledBitmap(maskBitmap, columns, rows, true)
+                val sampledMask = AndroidBitmap.createScaledBitmap(maskBitmap, columns, rows, true)
                 try {
                     val pixels = IntArray(columns * rows)
                     sampledMask.getPixels(pixels, 0, columns, 0, 0, columns, rows)
