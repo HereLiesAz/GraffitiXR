@@ -5441,6 +5441,22 @@ bool MobileGS::getPassStats(int pass, long out5[5]) const {
     return true;
 }
 
+std::vector<int> MobileGS::getPaintedGrid() const {
+    std::lock_guard<std::mutex> lock(mMutex);
+    const int n = mGrid.cols * mGrid.rows;
+    if (!mHasDesignPlacement || mGridPredatesDoodle || mGrid.cols <= 0 || mGrid.rows <= 0 ||
+        n <= 0 || mGrid.painted.size() != (size_t)n || mGrid.paper.size() != (size_t)n) return {};
+    std::vector<int> out;
+    out.reserve((size_t)n + 2);
+    out.push_back(mGrid.cols);
+    out.push_back(mGrid.rows);
+    for (int i = 0; i < n; ++i) {
+        // Bit 0 = painted; bit 1 = paper (bare-wall-like, requires no paint).
+        out.push_back((mGrid.painted[i] != 0 ? 1 : 0) | (mGrid.paper[i] != 0 ? 2 : 0));
+    }
+    return out;
+}
+
 std::vector<uint8_t> MobileGS::exportPaintGrid() const {
     std::lock_guard<std::mutex> lock(mMutex);
     const int n = mGrid.cols * mGrid.rows;

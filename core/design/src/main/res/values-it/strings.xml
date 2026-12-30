@@ -1077,4 +1077,5 @@
     <string name="tip_step_more">Un tono in più. Ricomincia.</string>
     <string name="tip_step_cover">Riempie anche ciò che copriranno gli strati successivi.</string>
     <string name="tip_step_start">Mostra il passaggio 1.</string>
+    <string name="steps_looks_covered">Sembra coperto. Fatto?</string>
 </resources>

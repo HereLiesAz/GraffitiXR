@@ -42,7 +42,7 @@ Where we beat them: sheet colours from Stencil Artist, mural paint order, a hint
 
 - **A base coat can cover the whole Doodle at once.** With "Cover under" on, warn before step 1 and keep the phone watching.
 - The engine compares paint with the *finished* picture. Undercoats may not read as painted, so camera hints can only suggest, never advance.
-- The painted grid is coarse (24 columns), skips areas as light as the bare wall, and does not exist without ARCore.
+- The painted grid is coarse (24 columns), skips areas as light as the bare wall, and does not exist without ARCore. The hint is therefore AR-only.
 - Cut from a photo, tone areas can be too fine to paint. Smooth and drop specks, scaled to the size on the wall.
 
 ## Build
@@ -65,15 +65,15 @@ Each phase ships alone.
 
 ### 3. Camera hint
 
-- [ ] JNI getter for the painted grid.
-- [ ] Share of the current step's cells painted; at 85%: "Looks covered. Done?"
-- [ ] No hint without a placement. Tests with synthetic grids.
+- [~] JNI getter for the painted grid (dimensions + painted/paper flags only; no pixels). Implemented in draft PR #2231; pending merge.
+- [~] Share of the current step's cells painted; at 85%: "Looks covered. Done?" The hint never advances. Implemented in draft PR #2231; pending merge.
+- [~] No hint without a locked AR placement. Synthetic-grid tests cover the ratio, paper exclusion, threshold, stale-plan rejection and empty/malformed cases. Implemented in draft PR #2231; pending merge.
 
 ### 4. Link
 
-- [ ] New op carrying the step index and plan, not pixels; protocol 13.
-- [ ] The hand phone and tripod phone show the same step.
-- [ ] Tests: codec, guest policy, supersession.
+- [~] New `Op.StepPlanChange` carries the plan/current index, never pixels or masks; protocol 13. Implemented in draft PR #2231; pending merge.
+- [~] Local changes and first entry emit the op; remote changes persist and update the guest UI.
+- [~] Guest policy bounds the plan; newer plan ops supersede stale queued ones. Codec, policy and outbox tests added.
 
 ### 5. Later
 
@@ -89,6 +89,9 @@ Each phase ships alone.
 
 ## As built
 
+- Implemented in draft PR #2231, not live until merge: the camera hint downsamples the current display-only mask to native grid resolution and compares it with painted/paper flags, only after the exact active plan's mask has rendered. At 85% it says "Looks covered. Done?" once for that step; no placement means no hint, and the artist still taps Done.
+- Implemented in draft PR #2231, not live until merge: Link protocol v13 sends only the serializable `StepPlan`; masks and pixels stay local and are re-cut from each device's project picture.
 - Offered in Paint (AR, locked), Overlay and Trace. Not in Mockup: it is a preview, and shows the whole picture.
 - The highlight is neon green (`#39FF14`).
 - `StepPlan.tones` is the blueprint's "count": sheet coats are counted from the picture.
+- Camera-hint and Link paths are unit-tested but not yet verified on physical phones.

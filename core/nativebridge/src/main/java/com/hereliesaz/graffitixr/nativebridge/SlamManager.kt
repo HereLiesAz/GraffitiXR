@@ -666,6 +666,9 @@ class SlamManager @Inject constructor(
     /** True when the last [autoFitDesign] had nothing to match yet (no design, Doodle photo or placement). */
     fun lastAutoFitWasNotReady(): Boolean = nativeGetLastAutoFitResult() == AUTO_FIT_NOT_READY
 
+    /** Snapshot of the live paint grid: [columns, rows, flags]; bit 0 painted, bit 1 paper. */
+    fun getPaintedGrid(): IntArray? = nativeGetPaintedGrid()
+
     /** Opaque per-project progress state (painted cells + learned paint colours), or null. */
     fun exportPaintGrid(): ByteArray? = nativeExportPaintGrid()
 
@@ -1240,6 +1243,7 @@ class SlamManager @Inject constructor(
     private external fun nativeGetPassNames(): Array<String>?
     private external fun nativeGetCleanWallStatus(): Int
     private external fun nativeSetChangePassEnabled(enabled: Boolean)
+    private external fun nativeGetPaintedGrid(): IntArray?
     private external fun nativeExportPaintGrid(): ByteArray?
     private external fun nativeRelocWantsFrame(): Boolean
     private external fun nativeGetDoodleGeneration(): Long

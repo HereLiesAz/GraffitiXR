@@ -39,6 +39,18 @@ class GuestOutboxTest {
     }
 
     @Test
+    fun `new Steps plan supersedes only the older Steps plan`() {
+        val box = GuestOutbox()
+        box.add(Op.StepPlanChange(com.hereliesaz.graffitixr.common.model.StepPlan(current = 1)))
+        box.add(Op.WallWidth(5f))
+        box.add(Op.StepPlanChange(com.hereliesaz.graffitixr.common.model.StepPlan(current = 3)))
+        val pending = box.pendingAfter(0)
+        assertEquals(2, pending.size)
+        assertEquals(Op.WallWidth(5f), pending[0].second)
+        assertEquals(3, (pending[1].second as Op.StepPlanChange).plan.current)
+    }
+
+    @Test
     fun `ack drops everything up to and including its seq`() {
         val box = GuestOutbox()
         box.add(Op.ModeTransform("AR", ModeAdjustment()))

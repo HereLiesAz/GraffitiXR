@@ -58,6 +58,10 @@ sealed class Op {
     @Serializable
     data class SurfaceOutline(val points: List<Float>) : Op()
 
+    /** Shared Steps plan and active coat. Protocol v13; carries no image or mask pixels. */
+    @Serializable
+    data class StepPlanChange(val plan: StepPlan) : Op()
+
     @Serializable
     data class DesignProps(val props: LayerProps) : Op()
 

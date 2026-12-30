@@ -1700,6 +1700,19 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeExportPaintGrid(JN
     return out;
 }
 
+JNIEXPORT jintArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetPaintedGrid(JNIEnv* env, jobject thiz) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return nullptr;
+    const std::vector<int> grid = gSlamEngine->getPaintedGrid();
+    if (grid.size() < 3) return nullptr;
+    std::vector<jint> values(grid.begin(), grid.end());
+    jintArray out = env->NewIntArray((jsize)values.size());
+    if (!out) return nullptr;
+    env->SetIntArrayRegion(out, 0, (jsize)values.size(), values.data());
+    return out;
+}
+
 // The CV preview (everything the passes look for, in the design's pixel space): [width int32 LE]
 // [height int32 LE] then width*height RGBA bytes. Null when no design is registered.
 JNIEXPORT jbyteArray JNICALL

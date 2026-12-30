@@ -42,6 +42,7 @@ internal object GuestOpPolicy {
         is Op.StrokeComplete, is Op.TextContentChange, is Op.DesignReplace, is Op.DesignBitmapReplace, is Op.DesignCleared -> false
         is Op.WallWidth -> op.meters.isFinite() && op.meters > 0f && op.meters <= MAX_WALL_WIDTH_M
         is Op.SurfaceOutline -> plausibleOutline(op.points)
+        is Op.StepPlanChange -> plausibleStepPlan(op.plan)
         is Op.DesignTransform, is Op.DesignProps -> true
     }
 
@@ -62,6 +63,20 @@ internal object GuestOpPolicy {
             points.size % 2 == 0 && points.size >= 6 && points.size <= 2 * MAX_OUTLINE_VERTICES &&
                 points.all { it.isFinite() && kotlin.math.abs(it) <= MAX_OUTLINE_COORD_M }
             )
+
+    /** Bounds project state before accepting a guest's Steps plan. Masks and pixels never cross Link. */
+    internal fun plausibleStepPlan(plan: com.hereliesaz.graffitixr.common.model.StepPlan): Boolean =
+        plan.tones in com.hereliesaz.graffitixr.common.model.StepPlan.MIN_TONES..com.hereliesaz.graffitixr.common.model.StepPlan.MAX_TONES &&
+            plan.current in 0..MAX_STEPS &&
+            plan.done.size <= MAX_STEPS &&
+            plan.done.all { it in 0 until MAX_STEPS } &&
+            plan.picture.length <= MAX_PICTURE_KEY_CHARS
+
+    /** Maximum number of imported coats accepted in a remote plan. */
+    const val MAX_STEPS = 64
+
+    /** Bounds the serialized file/sheet identity key without rejecting larger valid stencil packs. */
+    const val MAX_PICTURE_KEY_CHARS = 16_384
 
     /** `EditorMode.AR.name`; the collab module does not depend on the editor's enum. */
     const val AR_MODE = "AR"
