@@ -455,9 +455,14 @@ internal class GuestSession(
 
     /** A new snapshot supersedes everything still queued; edits are refused until it is installed. */
     private fun queueSnapshot(snapshot: Inbound.Snapshot) {
-        snapshotInstalled = false
-        newEpoch()
-        enqueue(snapshot)
+        synchronized(applyLock) {
+            snapshotInstalled = false
+            applyQueue.clear()
+            pendingDeltaBytes = 0L
+            epoch++
+            applyQueue.addLast(snapshot)
+        }
+        applySignal.trySend(Unit)
     }
 
     private fun newEpoch() = synchronized(applyLock) {
@@ -537,24 +542,30 @@ internal class GuestSession(
                 // A snapshot replaces whatever design this guest had diverged to.
                 designDiverged = false
                 onBulkReceived(item.doodle, item.project, item.spatialFrame)
-                if (at != epoch) return
                 installedOnce = true
                 applyFailures = 0
-                publishInstalled()
+                publishInstalled(at)
             }
             is Inbound.Delta -> {
                 // The host's design replaces this guest's local one: shared again.
                 if (item.op is Op.DesignReplace) designDiverged = false
                 onOp(item.op)
             }
-            Inbound.Resumed -> if (at == epoch && installedOnce) publishInstalled()
+            Inbound.Resumed -> if (installedOnce) publishInstalled(at)
         }
     }
 
-    private fun publishInstalled() {
-        // A replay marker from the previous connection must not undo a newer overflow/failure.
-        if (needsBulk) return
-        snapshotInstalled = true
+    private fun publishInstalled(at: Int) {
+        // Check the epoch and needsBulk under the same lock used by overflow/reset, so a stale
+        // replay marker cannot publish Connected after a newer failure requested a fresh snapshot.
+        val installed = synchronized(applyLock) {
+            if (at != epoch || needsBulk) false
+            else {
+                snapshotInstalled = true
+                true
+            }
+        }
+        if (!installed) return
         synchronized(phaseLock) {
             if (phase == Phase.Live) _state.value = CoopSessionState.Connected(peerName = hostName)
         }
@@ -570,9 +581,13 @@ internal class GuestSession(
             close(CoopSessionState.EndReason.NetworkLost)
             return
         }
-        needsBulk = true
-        snapshotInstalled = false
-        newEpoch()
+        synchronized(applyLock) {
+            needsBulk = true
+            snapshotInstalled = false
+            applyQueue.clear()
+            pendingDeltaBytes = 0L
+            epoch++
+        }
         try { socket?.close() } catch (_: Exception) {} // the read loop reconnects
     }
 
