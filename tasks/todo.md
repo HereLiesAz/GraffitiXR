@@ -415,7 +415,11 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Main audit implementation: PR #2220 (12 findings fixed, 3 partly addressed).
   - [x] Follow-up Link tracking and synchronization: PRs #2225, #2231 and #2235.
   - [x] Additional project-path and inbound-queue hardening: PR #2236.
-  - [ ] Map and verify closure of the 3 partly addressed findings from #2220 against the original audit report.
+  - [~] Follow up the 3 partly addressed findings from #2220:
+    - [x] PixelCheck is integrated into `MobileGS::runRelocPass`; it compares the solved pose against unpainted capture pixels and feeds corroboration confidence independently of descriptors.
+    - [~] Distortion-head training now uses the same MIT rpautrat backbone/checkpoint as the shipped detector (PR #2241); no replacement head is trained or device-validated yet.
+    - [ ] SharedCameraHost lifecycle still requires a physical-phone test; JVM gating tests are not evidence that camera ownership is safe.
+    - [ ] Original audit report is not present in the repository, so the three partial labels cannot yet be mapped conclusively to its original wording.
   - [ ] Bound or resync editor-side `heldOps` and `heldGuestEdits`; transport queue limits do not cap fire-and-forget operations already handed to the editor.
 - [~] Wave 1: security, privacy, release, docs, tests
   - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
