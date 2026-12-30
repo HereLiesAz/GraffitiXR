@@ -1821,6 +1821,10 @@ class EditorViewModel @Inject constructor(
         _uiState.value.modeAdjustments[_uiState.value.editorMode]?.isTransformLocked == true
 
     override fun onGestureEnd() {
+        // A gesture that moved nothing (a pinch given up, a touch another control took) leaves no undo step:
+        // the count used to move with no edit behind it.
+        history.dropIfUnchanged(currentDesignSnapshot(), _uiState.value.modeAdjustments)
+        updateHistoryCounts()
         saveProject()
         dispatch(EditorIntent.SetGestureInProgress(false))
         val mode = _uiState.value.editorMode
