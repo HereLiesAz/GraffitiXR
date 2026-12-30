@@ -72,7 +72,10 @@ jobs:
 
       - name: Install Android build components
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          # API 37 platforms are published with an explicit minor version.
+          # Every Android module pins compileSdkMinor = 0, resolving to android-37.0.
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
 
       - name: Assemble evaluation APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
