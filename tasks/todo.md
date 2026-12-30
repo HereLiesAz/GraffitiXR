@@ -411,16 +411,25 @@ corroboration counts and the paint grid. So the target is composed from pixels:
 
 Max 3 agents. Each works in its own worktree; merged, built and tested here before a PR.
 
-- [ ] Wave 1: editor, data, Link
-  - [x] Project-ID validation across project file boundaries; safe target-image cleanup.
-  - [x] Artifact writes serialized against deletion; missing projects are not recreated.
-  - [x] Bound inbound Link delta backlog by count and encoded bytes; resync on overflow.
-  - [ ] Finish remaining editor and Link audit findings.
-- [ ] Wave 1: security, privacy, release, docs, tests
-- [ ] Wave 2 (after image tracking lands): AR paths
-- [ ] Wave 2: teleological SLAM
-- [ ] Wave 3: artist needs and broken promises in the UI
-- [ ] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo)
+- [~] Wave 1: editor, data, Link
+  - [x] Main audit implementation: PR #2220 (12 findings fixed, 3 partly addressed).
+  - [x] Follow-up Link tracking and synchronization: PRs #2225, #2231 and #2235.
+  - [x] Additional project-path and inbound-queue hardening: PR #2236.
+  - [ ] Map and verify closure of the 3 partly addressed findings from #2220 against the original audit report.
+- [~] Wave 1: security, privacy, release, docs, tests
+  - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
+  - [x] Privacy policy and one-day Cloud Anchor retention updates: PRs #2233 and #2234.
+  - [ ] Resolve central release workflow failures #2196 and #2082; verify tests gate release workflows.
+- [~] Wave 2: AR paths
+  - [x] SLAM-fed image tracking and AR lifecycle fixes: PRs #2219, #2220 and #2228.
+  - [ ] Device validation: shared-camera lifecycle and image-database swaps.
+- [~] Wave 2: teleological SLAM
+  - [x] Trusted pixel-consistent learning and map/paint observation fixes: PR #2227.
+  - [ ] Device validation of relocalization and paint-progress behavior.
+- [~] Wave 3: artist needs and broken promises in the UI
+  - [x] Main artist-promise/UI audit fixes: PR #2221 and follow-ups #2223–#2226, #2235.
+  - [ ] Resolve remaining product decisions recorded in the audit.
+- [ ] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo).
 
 ## Coaching animations
 
