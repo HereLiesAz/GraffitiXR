@@ -68,8 +68,9 @@ python3 scripts/distortion_head/export_onnx.py \
 ```
 
 The exported graph is self-contained (frozen SuperPoint + head): native code feeds two gray
-images and reads `distortion[13]`. The exporter also attempts an OpenCV-DNN reload as a
-compatibility check.
+images and reads `distortion[13]`. The exporter reloads it in OpenCV DNN and compares its
+output against PyTorch; pass `--require-opencv` to make a missing or mismatched OpenCV runtime
+fail CI (the smoke workflow does this).
 
 ## Device wiring (live)
 
