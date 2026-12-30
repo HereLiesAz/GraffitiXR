@@ -843,6 +843,7 @@
     <string name="stencil_layer_all">Tutti</string>
     <string name="stencil_sheet_position">Livello %1$d di %2$d</string>
     <string name="msg_image_reduced">Questa immagine supera %1$d px ed è stata ridotta.</string>
+    <string name="msg_image_full_kept">Questa immagine supera %1$d px. In mano si usa una copia ridotta; il dettaglio completo appare quando il telefono è fermo.</string>
     <string name="lib_project_shared">Copia condivisa: partecipando di nuovo viene sostituita</string>
     <string name="lib_project_kept">La tua copia di un murale condiviso</string>
     <string name="lib_save_damaged_files">Salva i file</string>

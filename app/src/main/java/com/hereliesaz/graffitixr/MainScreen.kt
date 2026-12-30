@@ -4,6 +4,7 @@ package com.hereliesaz.graffitixr
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.systemGestureExclusion
+import com.hereliesaz.graffitixr.common.model.fullResBitmap
 import com.hereliesaz.graffitixr.common.model.shown
 import com.hereliesaz.graffitixr.common.model.stepLayer
 import com.hereliesaz.graffitixr.design.components.checkerboard
@@ -344,6 +345,7 @@ fun MainScreen(
                             uiState.soloSheetBitmap,
                             uiState.selectedStencilSheet,
                             uiState.stepLayer,
+                            uiState.detailBitmap,
                             isExporting,
                             standaloneAdj?.brightness,
                             standaloneAdj?.contrast,
@@ -356,7 +358,7 @@ fun MainScreen(
                                 null
                             } else {
                                 withContext(Dispatchers.Default) {
-                                    compositeDesignForAr(uiState.shown(standaloneDesign, steps = !isExporting), standaloneAdj)
+                                    compositeShownDesignForAr(uiState, standaloneDesign, !isExporting, standaloneAdj)
                                         .withDesignGrid(showGrid)
                                 }
                             }
@@ -676,6 +678,7 @@ fun MainScreen(
                         LaunchedEffect(
                             visibleDesign, arUiState.isAnchorEstablished, arToneKey,
                             uiState.soloSheetBitmap, uiState.selectedStencilSheet, showGrid, uiState.stepLayer, isExporting,
+                            uiState.detailBitmap,
                         ) {
                             if (!arUiState.isAnchorEstablished || visibleDesign == null) {
                                 rendererRef.value?.updateOverlayBitmap(null)
@@ -683,7 +686,7 @@ fun MainScreen(
                             }
     
                             val composite = withContext(Dispatchers.Default) {
-                                compositeDesignForAr(uiState.shown(visibleDesign, steps = !isExporting), arOverlayAdj).withDesignGrid(showGrid)
+                                compositeShownDesignForAr(uiState, visibleDesign, !isExporting, arOverlayAdj).withDesignGrid(showGrid)
                             }
                             rendererRef.value?.updateOverlayBitmap(composite)
                         }
@@ -1389,6 +1392,23 @@ internal fun guideLayer(layer: Layer): Layer = layer.copy(
  * Mockup/Trace paths do it (see the `graphicsLayer{alpha}` + per-Image ColorFilter block above).
  * Passing null means "no whole-design tone" (Design mode baseline).
  */
+internal fun compositeShownDesignForAr(
+    uiState: EditorUiState,
+    design: Layer,
+    steps: Boolean,
+    modeAdj: ModeAdjustment?,
+): AndroidBitmap {
+    val shown = uiState.shown(design, steps)
+    return try {
+        compositeDesignForAr(shown, modeAdj)
+    } catch (e: OutOfMemoryError) {
+        // Only the full-resolution copy is large enough to be worth retrying without.
+        if (shown.bitmap !== uiState.fullResBitmap(design)) throw e
+        timber.log.Timber.w(e, "Not enough memory for the full-resolution overlay")
+        compositeDesignForAr(design, modeAdj)
+    }
+}
+
 internal fun compositeDesignForAr(design: Layer?, modeAdj: ModeAdjustment? = null): AndroidBitmap {
     val layers = listOfNotNull(design)
     if (layers.isEmpty()) return createBitmap(1, 1, AndroidBitmap.Config.ARGB_8888)

@@ -34,6 +34,7 @@ fun Layer.toOverlayLayer(): OverlayLayer {
         stencilVisibleLayers = stencilVisibleLayers,
         stencilSheets = stencilSheets,
         stencilDark = stencilDark,
+        originalUri = originalUri,
     )
 }
 
@@ -66,6 +67,7 @@ fun OverlayLayer.toLayer(): Layer {
         stencilVisibleLayers = stencilVisibleLayers,
         stencilSheets = stencilSheets,
         stencilDark = stencilDark,
+        originalUri = originalUri,
     )
 }
 

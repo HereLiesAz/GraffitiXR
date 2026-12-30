@@ -843,6 +843,7 @@
     <string name="stencil_layer_all">Todas</string>
     <string name="stencil_sheet_position">Capa %1$d de %2$d</string>
     <string name="msg_image_reduced">Esta imagen supera los %1$d px y se ha reducido.</string>
+    <string name="msg_image_full_kept">Esta imagen supera los %1$d px. En la mano se usa una copia más pequeña; el detalle completo aparece cuando el teléfono está quieto.</string>
     <string name="lib_project_shared">Copia compartida: al volver a unirte se reemplaza</string>
     <string name="lib_project_kept">Tu copia de un mural compartido</string>
     <string name="lib_save_damaged_files">Guardar archivos</string>

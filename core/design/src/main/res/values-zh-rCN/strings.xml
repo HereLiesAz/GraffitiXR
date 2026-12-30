@@ -847,6 +847,7 @@
     <string name="stencil_layer_all">全部</string>
     <string name="stencil_sheet_position">第 %1$d 层，共 %2$d 层</string>
     <string name="msg_image_reduced">此图片超过 %1$d px，已缩小。</string>
+    <string name="msg_image_full_kept">此图片超过 %1$d px。手持时使用缩小的副本；手机保持静止时显示完整细节。</string>
     <string name="lib_project_shared">共享副本：再次加入时会被替换</string>
     <string name="lib_project_kept">你保存的共享壁画副本</string>
     <string name="lib_save_damaged_files">保存文件</string>

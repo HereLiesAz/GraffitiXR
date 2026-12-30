@@ -14,7 +14,7 @@ Ginawa ni HereLiesAZ ang GraffitiXR. Libre ito at nababasa ang source code (sour
 
 ## Ang nananatili sa iyong telepono
 
-Nakaimbak ang mga proyekto at setting sa pribadong storage ng app. Nagdadagdag ka ng larawan gamit ang photo o file picker ng Android, o sa pag-share nito sa app; ang pinili mo lang ang ibinibigay ng picker. Ang larawang ginamit bilang disenyo o background ay sine-save bilang bagong larawan, wala ang nakatagong detalye (gaya ng GPS) ng orihinal na file. Sa telepono mo tumatakbo ang pag-alis ng background, gamit ang modelong kasama sa app.
+Nakaimbak ang mga proyekto at setting sa pribadong storage ng app. Nagdadagdag ka ng larawan gamit ang photo o file picker ng Android, o sa pag-share nito sa app; ang pinili mo lang ang ibinibigay ng picker. Ang larawang ginamit bilang disenyo o background ay sine-save bilang bagong larawan, wala ang nakatagong detalye (gaya ng GPS) ng orihinal na file. Sa telepono mo tumatakbo ang pag-alis ng background, gamit ang modelong kasama sa app. Ang malaking disenyo ay itinatago rin sa buong laki, para makita ang detalye kapag hindi gumagalaw ang telepono; tinatanggal din ang mga nakatagong detalye nito.
 
 ## Mga pahintulot
 

@@ -557,6 +557,7 @@
     <string name="stencil_layer_all">Lahat</string>
     <string name="stencil_sheet_position">Sheet %1$d ng %2$d</string>
     <string name="msg_image_reduced">Mas malaki sa %1$d px ang larawang ito kaya pinaliit.</string>
+    <string name="msg_image_full_kept">Mas malaki sa %1$d px ang larawang ito. Mas maliit na kopya ang gamit habang hawak; lalabas ang buong detalye kapag hindi gumagalaw ang telepono.</string>
     <string name="lib_project_shared">Nakabahaging kopya: papalitan kapag sumali ulit</string>
     <string name="lib_project_kept">Ang kopya mo ng nakabahaging mural</string>
     <string name="lib_save_damaged_files">I-save ang mga file</string>

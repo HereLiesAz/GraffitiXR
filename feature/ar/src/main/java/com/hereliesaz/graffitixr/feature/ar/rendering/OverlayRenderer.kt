@@ -177,6 +177,13 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
     fun updateTexture(bitmap: Bitmap) {
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[0])
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+        // A full-resolution design is drawn far smaller than it is and would shimmer without mipmaps.
+        val large = maxOf(bitmap.width, bitmap.height) > MIPMAP_ABOVE
+        if (large) GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+        GLES30.glTexParameteri(
+            GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER,
+            if (large) GLES30.GL_LINEAR_MIPMAP_LINEAR else GLES30.GL_LINEAR,
+        )
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         hasTexture = true
     }
@@ -396,6 +403,7 @@ class OverlayRenderer(private val context: Context) : GlReleasable {
     }
 
     companion object {
+        private const val MIPMAP_ABOVE = 2048
         private const val TAG = "OverlayRenderer"
         private const val MESH_DIM = 32 // Sufficient for smooth warping
         const val QUAD_HALF_EXTENT = 5.0f

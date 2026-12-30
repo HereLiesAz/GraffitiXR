@@ -843,6 +843,7 @@
     <string name="stencil_layer_all">Alle</string>
     <string name="stencil_sheet_position">Ark %1$d av %2$d</string>
     <string name="msg_image_reduced">Bildet er større enn %1$d px og ble forminsket.</string>
+    <string name="msg_image_full_kept">Bildet er større enn %1$d px. I hånden brukes en mindre kopi; alle detaljer vises når telefonen holdes i ro.</string>
     <string name="lib_project_shared">Delt kopi: blir erstattet når du blir med igjen</string>
     <string name="lib_project_kept">Din kopi av et delt veggmaleri</string>
     <string name="lib_save_damaged_files">Lagre filene</string>

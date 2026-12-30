@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.common.model
 
+import android.graphics.Bitmap
+
 /**
  * Which sheets are drawn: the one being viewed alone ([only], shown even if its switch is off), or,
  * when [only] is null or out of range, every visible sheet. Saved visibility is never changed.
@@ -20,4 +22,10 @@ fun EditorUiState.shown(design: Layer, steps: Boolean = true): Layer =
             bitmap = it, isInverted = false, brightness = 0f, contrast = 1f, saturation = 1f,
             colorBalanceR = 1f, colorBalanceG = 1f, colorBalanceB = 1f,
         )
-    } ?: soloSheetBitmap?.takeIf { selectedStencilSheet != null }?.let { design.copy(bitmap = it) } ?: design
+    } ?: soloSheetBitmap?.takeIf { selectedStencilSheet != null }?.let { design.copy(bitmap = it) }
+        ?: fullResBitmap(design)?.let { design.copy(bitmap = it) }
+        ?: design
+
+/** The full-resolution rendering of the very pixels [design] holds, if there is one; never a stale one. */
+fun EditorUiState.fullResBitmap(design: Layer): Bitmap? =
+    detailBitmap?.takeIf { design.bitmap != null && detailOf === design.bitmap }
