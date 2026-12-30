@@ -5,8 +5,7 @@
 name: Build & Publish AAB (Play)
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths-ignore:
       - version.properties
   workflow_dispatch:
@@ -15,6 +14,7 @@ on:
         description: "Publish to Play? (off = build + upload .aab artifact only)"
         type: boolean
         default: true
+
 permissions: {}
 jobs:
   hand-off:
