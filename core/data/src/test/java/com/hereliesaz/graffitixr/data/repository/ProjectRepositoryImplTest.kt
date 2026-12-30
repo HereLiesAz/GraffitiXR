@@ -5,6 +5,7 @@ import com.hereliesaz.graffitixr.common.model.GraffitiProject
 import com.hereliesaz.graffitixr.data.ProjectManager
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -308,7 +309,10 @@ class ProjectRepositoryImplTest {
     }
     @Test
     fun `saveArtifact rejects unsafe ids and does not recreate deleted projects`() = runTest {
-        val temp = java.io.File(System.getProperty("java.io.tmpdir"), "graffitixr_repo_path_test").apply {
+        val temp = java.io.File(
+            System.getProperty("java.io.tmpdir"),
+            "graffitixr_repo_path_test_${java.util.UUID.randomUUID()}",
+        ).apply {
             deleteRecursively()
             mkdirs()
         }
