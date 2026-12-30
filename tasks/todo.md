@@ -436,3 +436,10 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 - [x] Line drawing of the phone only, in motion (MotionCoach.kt); triggers, tests, docs.
 - [ ] Look at it on a phone.
+
+
+# Audit cleanup follow-up
+
+- [x] Remove unreferenced `MainViewModel.confirmTapCapture`, `ArViewModel.setVisualizationHidden`, and `ImageUtils.rotateBitmap`; remove the now-unused Matrix import.
+- [x] Correct `docs/AUDIT.md`: `saveBitmapToCache` and `resizeBitmapForArCore` are not present in the current tree; retain the live native diagnostics and the SmartGlass provider registration extension point pending explicit product decisions.
+- [ ] GitHub CI verification for this cleanup PR.
