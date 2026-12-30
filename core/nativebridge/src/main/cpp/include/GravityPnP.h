@@ -257,8 +257,10 @@ inline Pose refineUpright(const Hypothesis& best, const std::vector<cv::Point3f>
 
     cv::Mat rvec;
     cv::Rodrigues(best.R, rvec);
-    cv::Mat tvec = (cv::Mat_<double>(3, 1) << best.t[0], best.t[1], best.t[2]);
-    const cv::Mat K = (cv::Mat_<double>(3, 3) << K4[0], 0.0, K4[2], 0.0, K4[1], K4[3], 0.0, 0.0, 1.0);
+    // No `Mat_ << a, b, c` here: the pinned OpenCV 5 build does not provide that operator.
+    cv::Mat tvec(3, 1, CV_64F);
+    for (int i = 0; i < 3; ++i) tvec.at<double>(i, 0) = best.t[i];
+    const cv::Matx33d K(K4[0], 0.0, K4[2], 0.0, K4[1], K4[3], 0.0, 0.0, 1.0);
     double sum = 0.0;
     std::vector<int> in = inliersOf(best.R, best.t, obj, img, K4, px * kLooseFactor, sum);
     for (int round = 0; round < 3 && in.size() >= 4; ++round) {
