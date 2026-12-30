@@ -210,7 +210,7 @@ The read-only items at the top of the AR screen are rows of ONE Column in `MainA
 
 The camera-permission banner and Link's syncing badge are rows of it too, and the standalone tracker's status starts below the stack's measured height (never under the "?" button).
 
-The gesture and rotation-axis read-outs and the colour-balance knobs take the same height and start below it.
+There is one rotation-axis read-out (`GestureFeedback`, up during a gesture and after the axis is cycled), in a fixed-height slot below the HUD; the colour-balance knobs sit under that slot.
 
 Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.
 
