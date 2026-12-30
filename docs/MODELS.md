@@ -45,7 +45,8 @@ mirror goes away, change its URL, SHA-256 and size in `LineModel.kt`.
 - `distortion_head.onnx` **was removed** (2026-12-29). Its 20 `backbone.net.*` tensors were byte-identical to
   Magic Leap's `superpoint_v1.pth` (checked 2026-12-25), licensed for non-commercial research only. The engine
   treats the head as optional (`nativeLoadDistortionHead` returns false without the asset) and corroboration
-  uses the design descriptor ratio alone. To ship a head again, retrain it on the MIT rpautrat backbone and
-  update `checkNoForbiddenAssets` in `app/build.gradle.kts`.
+  uses the design descriptor ratio alone. The training pipeline now uses the same MIT rpautrat backbone and
+  checkpoint as `superpoint.onnx`; a newly trained head must still be validated and must update
+  `checkNoForbiddenAssets` in `app/build.gradle.kts` before it can ship.
 - When redistributing the app or the asset, keep `superpoint.LICENSE.txt` with it (the MIT notice
   must accompany copies of the weights).
