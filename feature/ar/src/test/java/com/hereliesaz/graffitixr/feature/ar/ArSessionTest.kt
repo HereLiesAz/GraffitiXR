@@ -8,8 +8,11 @@ import com.hereliesaz.graffitixr.domain.repository.SettingsRepository
 import com.hereliesaz.graffitixr.feature.ar.rendering.SessionLifecycleOutcome
 import com.hereliesaz.graffitixr.nativebridge.SlamManager
 import com.hereliesaz.graffitixr.common.util.NativeLibLoader
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
@@ -63,6 +66,8 @@ class ArSessionTest {
         Dispatchers.setMain(testDispatcher)
         mockkObject(NativeLibLoader)
         every { NativeLibLoader.loadAll() } returns Unit
+        mockkObject(ArAvailabilityChecker)
+        coEvery { ArAvailabilityChecker.check(any()) } returns ArAvailabilityChecker.Result.Supported
         every { settingsRepository.ambientScanEnabled } returns flowOf(true)
         every { settingsRepository.isRightHanded } returns flowOf(true)
         every { settingsRepository.showAnchorBoundary } returns flowOf(false)
@@ -79,6 +84,7 @@ class ArSessionTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkObject(ArAvailabilityChecker)
         unmockkObject(NativeLibLoader)
     }
 
