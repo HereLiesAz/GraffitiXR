@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.common.util
 
+import com.hereliesaz.graffitixr.common.model.StepPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -80,5 +81,32 @@ class StepHintTest {
         assertTrue(watch.covered("d", 0.9f))
         watch.reset()
         assertFalse(watch.covered("d", 0.9f))
+    }
+
+    @Test
+    fun `a mask cut for another plan is not read`() {
+        val active = StepPlan(current = 2, coverUnder = true, picture = "same-picture", on = true)
+        assertTrue(StepHint.cutFor(active, active.copy()))
+        assertFalse(StepHint.cutFor(active, active.copy(current = 1)))
+        assertFalse(StepHint.cutFor(active, null))
+        assertFalse(StepHint.cutFor(null, active))
+    }
+
+    @Test
+    fun `85 percent is covered, just under is not`() {
+        val watch = StepHint.Watch()
+        watch.covered("a", 0f)
+        assertFalse(watch.covered("a", 0.8499f))
+        assertFalse(watch.covered("a", Float.NaN))
+        assertTrue(watch.covered("a", 0.85f))
+    }
+
+    @Test
+    fun `paper cells are not counted as unpainted work, and a broken grid is not read`() {
+        val coat = leftHalf()
+        // One row in four is paper: what is left is all painted.
+        assertEquals(1f, StepHint.share(grid { _, r -> if (r % 4 == 0) StepHint.NOT_JUDGED else StepHint.PAINTED }, coat)!!, 0f)
+        assertNull(StepHint.share(ByteArray(0), coat))
+        assertNull(StepHint.share(byteArrayOf(0, 0), BooleanArray(0)))
     }
 }

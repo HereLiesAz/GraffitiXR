@@ -5446,7 +5446,7 @@ std::vector<uint8_t> MobileGS::paintCells() const {
     const PaintGrid& g = mGrid;
     const int n = g.cols * g.rows;
     if (n <= 0 || !mHasDesignPlacement || !(mDesignHalfW > 0) || !(mDesignHalfH > 0) ||
-        g.weight.size() != (size_t)n || g.painted.size() != (size_t)n) return {};
+        mGridPredatesDoodle || g.weight.size() != (size_t)n || g.painted.size() != (size_t)n) return {};
     std::vector<uint8_t> out((size_t)n + 2, 0);
     out[0] = (uint8_t)g.cols; out[1] = (uint8_t)g.rows;
     const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);

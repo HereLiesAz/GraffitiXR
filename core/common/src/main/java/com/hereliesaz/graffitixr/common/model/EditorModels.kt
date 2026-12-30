@@ -265,6 +265,8 @@ data class EditorUiState(
     val stepJudge: Bitmap? = null,
     /** The design bitmap [stepBitmap] was cut from. */
     val stepSourceBitmap: Bitmap? = null,
+    /** Full plan the masks were cut for; a stale mask must not be read against another coat. */
+    val stepRenderedPlan: StepPlan? = null,
     /** The base-coat warning has been acknowledged for this run of Learning. */
     val stepWarningSeen: Boolean = false,
     /** Learning in Link, hand phone: the plan the two phones last shared. */

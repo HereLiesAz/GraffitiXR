@@ -86,6 +86,9 @@ class OpCodecTest {
         assertEquals(delta, OpCodec.decode<DeltaPayload>(OpCodec.encode(delta)))
         val guestOp = GuestOpPayload(guestInstance = "g1", guestSeq = 5L, op = share)
         assertEquals(guestOp, OpCodec.decode<GuestOpPayload>(OpCodec.encode(guestOp)))
+        val sheets = share.copy(source = StepSource.SHEETS, sheets = listOf(0xFF000000L, 0xFFFFFFFFL), coverUnder = false)
+        val sheetDelta = DeltaPayload(seq = 11L, op = sheets)
+        assertEquals(sheetDelta, OpCodec.decode<DeltaPayload>(OpCodec.encode(sheetDelta)))
         val covered = DeltaPayload(seq = 10L, op = share.copy(covered = 0))
         assertEquals(covered, OpCodec.decode<DeltaPayload>(OpCodec.encode(covered)))
     }

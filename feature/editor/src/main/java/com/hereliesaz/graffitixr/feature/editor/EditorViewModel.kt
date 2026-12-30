@@ -1863,7 +1863,8 @@ class EditorViewModel @Inject constructor(
         if (key == null) {
             stepRenderer.clear()
             _uiState.update {
-                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepJudge = null, stepSourceBitmap = null)
+                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepJudge = null, stepSourceBitmap = null,
+                    stepRenderedPlan = null)
             }
             return
         }
@@ -1877,7 +1878,8 @@ class EditorViewModel @Inject constructor(
                     long = true,
                 )
             }
-            _uiState.update { it.copy(stepSwatches = emptyList(), stepBitmap = null, stepJudge = null, stepSourceBitmap = null) }
+            _uiState.update { it.copy(stepSwatches = emptyList(), stepBitmap = null, stepJudge = null, stepSourceBitmap = null,
+                stepRenderedPlan = null) }
             return
         }
         mismatchedBitmap = null
@@ -1889,7 +1891,7 @@ class EditorViewModel @Inject constructor(
             // Another picture: nothing cut from the old one stays up, and progress starts again.
             _uiState.update {
                 it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepJudge = null,
-                    stepWarningSeen = peer != null)
+                    stepWarningSeen = peer != null, stepRenderedPlan = null)
             }
             if (peer == null) {
                 saveProject()
@@ -1919,16 +1921,16 @@ class EditorViewModel @Inject constructor(
         val coats = render?.swatches?.size ?: 0
         // A picture can hold fewer tones than asked for, leaving the saved step past the end.
         if (render != null && plan.current > coats) {
-            _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats)) }
+            _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats), stepRenderedPlan = null) }
             return
         }
-        renderedStep = plan.current
         _uiState.update {
             it.copy(
                 stepSwatches = render?.swatches.orEmpty(),
                 stepBitmap = render?.layer,
                 stepJudge = render?.judge,
                 stepSourceBitmap = key.bitmap,
+                stepRenderedPlan = plan.takeIf { render != null },
             )
         }
     }
@@ -1985,8 +1987,6 @@ class EditorViewModel @Inject constructor(
 
     /** The picture the "differs" message was last shown for. */
     private var mismatchedBitmap: Bitmap? = null
-    /** The coat [EditorUiState.stepBitmap] was cut for. */
-    private var renderedStep = -1
     private val stepWatch = StepHint.Watch()
     private var stepCells: Pair<List<Any>, BooleanArray?>? = null
 
@@ -2027,7 +2027,7 @@ class EditorViewModel @Inject constructor(
         if (state.stepLayer == null) return
         val judge = state.stepJudge ?: return
         val coats = state.stepSwatches.size
-        if (grid == null || grid.size < 2 || renderedStep != plan.current || plan.current >= coats ||
+        if (grid == null || grid.size < 2 || !StepHint.cutFor(plan, state.stepRenderedPlan) || plan.current >= coats ||
             state.stepWarningDue
         ) return
         val columns = grid[0].toInt()
@@ -2342,7 +2342,6 @@ class EditorViewModel @Inject constructor(
             applyGuestSteps(op)
             return
         }
-        if (op is Op.StepCovered) return
         if (op is Op.WallWidth) {
             persistWallWidth(op.meters) { emitOp(op) }
             return
@@ -2383,7 +2382,7 @@ class EditorViewModel @Inject constructor(
         val picture = design?.let(::stepPictureKey) ?: _uiState.value.stepPlan?.picture.orEmpty()
         _uiState.update { it.copy(stepPlan = StepLink.plan(op, picture), stepWarningSeen = true) }
         stepWatch.reset()
-        saveProject()
+        persistStepPlan(StepLink.plan(op, picture))
         emitOp(op)
     }
 
@@ -2407,6 +2406,10 @@ class EditorViewModel @Inject constructor(
                 surfaceOutlineCloudTtlDays = 0,
             )
         }
+
+    /** Write the shared Learning plan onto the project it arrived for. */
+    private fun persistStepPlan(plan: StepPlan, onWritten: () -> Unit = {}) =
+        persistProjectField("Learning plan", onWritten) { it.copy(stepPlan = plan) }
 
     private fun persistProjectField(
         label: String,
@@ -2522,6 +2525,8 @@ class EditorViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(stepPeer = op, stepPlan = StepLink.plan(op, picture), stepWarningSeen = true)
                 }
+                persistStepPlan(StepLink.plan(op, picture), onApplied)
+                return // onApplied runs once the plan is written
             }
             is Op.WallWidth -> {
                 persistWallWidth(op.meters, onApplied)

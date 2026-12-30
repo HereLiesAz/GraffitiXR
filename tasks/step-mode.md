@@ -71,7 +71,7 @@ Each phase ships alone.
 
 ### 4. Link
 
-- [x] New op carrying the step index and plan, not pixels; protocol 13.
+- [x] New op carrying the step index and plan, not pixels; protocol 14.
 - [x] The hand phone and tripod phone show the same step.
 - [x] Tests: codec, guest policy, supersession.
 
@@ -95,4 +95,4 @@ Each phase ships alone.
 - The highlight is neon green (`#39FF14`).
 - `StepPlan.tones` is the blueprint's "count": sheet coats are counted from the picture.
 - Moving on (`StepHint`, `MobileGS::paintCells`): the grid is read once a second while Learning shows in anchored AR. A coat must first read under 50% painted, so an undercoat or an earlier session moves nothing. Each coat is judged only where its colour is final (its area less later coats), with Cover under on or off; the highlight still shows the union.
-- Link (`Op.StepShare`, `StepLink`, protocol 13): the tripod phone judges and moves the shared plan on.
+- Link (`Op.StepShare`, `StepLink`, protocol 14, replacing #2231's `Op.StepPlanChange`): the tripod phone judges and moves the shared plan on.

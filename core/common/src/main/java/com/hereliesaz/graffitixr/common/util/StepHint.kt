@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.common.util
 
+import com.hereliesaz.graffitixr.common.model.StepPlan
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -24,6 +25,9 @@ object StepHint {
     private const val MIN_CELLS = 4
     private const val SAMPLES = 5
     private const val CELL_SHARE = 0.6f
+
+    /** A mask is read only when it was cut for the plan on screen now, not merely for this picture. */
+    fun cutFor(active: StepPlan?, rendered: StepPlan?): Boolean = active != null && rendered == active
 
     private fun box(width: Int, height: Int, rotationDegrees: Float): Pair<Float, Float> {
         val r = Math.toRadians(rotationDegrees.toDouble())

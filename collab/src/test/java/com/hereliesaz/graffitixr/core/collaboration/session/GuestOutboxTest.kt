@@ -38,6 +38,23 @@ class GuestOutboxTest {
         assertEquals(2, box.size())
     }
 
+    private fun share(current: Int) = Op.StepShare(
+        com.hereliesaz.graffitixr.common.model.StepSource.TONES, 4, current, emptyList(), true, true,
+        emptyList(), List(64) { 10 }, 1f,
+    )
+
+    @Test
+    fun `a new Learning plan supersedes only the older one`() {
+        val box = GuestOutbox()
+        box.add(share(1))
+        box.add(Op.WallWidth(5f))
+        box.add(share(3))
+        val pending = box.pendingAfter(0)
+        assertEquals(2, pending.size)
+        assertEquals(Op.WallWidth(5f), pending[0].second)
+        assertEquals(3, (pending[1].second as Op.StepShare).current)
+    }
+
     @Test
     fun `ack drops everything up to and including its seq`() {
         val box = GuestOutbox()

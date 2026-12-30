@@ -33,6 +33,12 @@ class CollaborationManagerProtocolTest {
     }
 
     @Test
+    fun `Learning plan sync is a v14 protocol feature`() {
+        // Op.StepShare must not be sent to a v13 peer, which has Op.StepPlanChange in its place.
+        assertTrue(ProtocolVersion.CURRENT >= 14)
+    }
+
+    @Test
     fun `the manager is a singleton so the editor and AR share one session`() {
         assertTrue(CollaborationManager::class.java.isAnnotationPresent(javax.inject.Singleton::class.java))
         assertTrue(!NoLanAddressException::class.java.isAnnotationPresent(javax.inject.Singleton::class.java))
