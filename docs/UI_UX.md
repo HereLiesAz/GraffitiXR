@@ -172,7 +172,7 @@ Doodle capture is a lasso, not a tap: the hint reads "Circle your Doodle to capt
 * On release the whole stroke stays faintly hot pink and the taken loop is drawn thick in hot pink, fading out over about 400 ms (`CircleLoopHighlight`), so the artist sees what was taken.
 * A short touch, or a drag that is not a circle, behaves exactly as the old tap did: the tap point, the whole frame.
 * After the mark mask is built, everything outside the circle is cleared. The polygon goes from the screen into the upright capture photo with the camera view's `FILL_CENTER` crop (`mapPolygonToFrame`), the same for ARCore (the capture is rotated upright first) and standalone. The confirm path keeps features where mask alpha is above zero, so only features inside the circle are kept; the erase tools work on the restricted mask. The review's keypoint overlay still scans the whole photo.
-* While a capture waits for its gesture the stage chrome draws "Circle your Doodle, or mark the surface's" directly above its Edges chip, so the sentence reads into the chip and the word is not repeated. The Edges tool stays available during that wait (its action cancels the tap mode first); where the chip is not on screen, the capture screen draws "Circle your Doodle to capture it." in the middle instead.
+* While a capture waits for its gesture the stage chrome draws "Circle your Doodle, or mark the surface's" directly above its Edges chip, so the sentence reads into the chip and the word is not repeated. The Edges tool stays available during that wait (its action cancels the tap mode first); where the chip is not on screen, the capture screen draws "Circle your Doodle to capture it." above its own buttons at the bottom instead. The review screen draws no HUD over itself; its hint sits under the counts and the "?", and Retake and Confirm sit on the stage chrome.
 * How the app judges what the circle meant (pure rules in `CircleIntent.kt`, constants `INTENT_*`, tested in `CircleCaptureTest`):
   * Whole marks: marks are connected components of the mask. A mark stays whole when at least 50% of its area is inside the circle or its centroid is; otherwise it is dropped whole. A circle never keeps half a mark.
   * C-shapes: a stroke that sweeps at least 280 degrees about its own centre and is roughly round (radius varies by at most 30% of the mean) is a circle even if it ends well short of its start; the chord closes it. Short arcs, lines and zigzags are still rejected.
@@ -208,11 +208,19 @@ The read-only items at the top of the AR screen are rows of ONE Column in `MainA
 [ diagnostic stats (start, opt-in)            ]
 ~~~
 
+The camera-permission banner and Link's syncing badge are rows of it too, and the standalone tracker's status starts below the stack's measured height (never under the "?" button).
+
+The gesture and rotation-axis read-outs and the colour-balance knobs take the same height and start below it.
+
 Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.
+
+## Bottom is one stack
+
+What is pinned to the bottom of the screen (the "no Doodle" card, the saved-target search, the Link and glasses banners) is one Column in `MainActivity` sitting on the stage chrome's measured height, never at fixed offsets of its own. It stands aside while a capture has its own controls there. The standalone tracker's capture button and corner screen, and the AR explainer, keep above the chrome too; the motion coach is centred between the HUD and the chrome (smaller where that is short). Transient messages (`HudMessageHost`) take the same height and show above the chrome.
 
 ## Sheets cover the chrome
 
-The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report): those are full-screen layers with their own buttons, and the chrome would draw over them.
+The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report, the Link host code, glasses pairing and calibration): those are full-screen layers with their own buttons, and the chrome would draw over them.
 
 A tap, or a release before the hold completes, on a project's delete control says "Hold ✕ to delete" (a HUD message), so the control explains itself without a popup.
 
