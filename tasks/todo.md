@@ -388,13 +388,19 @@ DONE: `hasTrackingTarget` (MainActivity) hides the "not locked" overlay when eit
       quad-PnP cross-check at >=4 corners); wired in `runRelocPass` over the sensor prior; diagnostics `sensorPrior == 2`
       ("compass + outline"). Not covered by a test: the `runRelocPass` wiring itself. STILL NEEDED: a device run to read
       lock rate with the outline in frame vs out, and how often the nearest-corner snap lands on the wrong corner.
-- [~] 8. (a: the tighter prior is done by 8a; b, c not started) Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
+- [x] 8. (done, device unproven) Pocket reloc from the outline: corners are metric points on the wall plane (ARCore plane hit), so with the
       earth-frame record (compass/gyro attitude) and the last lock's camera centre the sensor prior can project the
       outline into the live view, giving (a) a much tighter anticipated-view window for SphereSLAM, (b) a wall-extent
       constraint on the PnP/plane solve, (c) depth from the known plane + corner geometry (triangulation across the
       taps) to seed scale. Caveat to verify on a device: a corner is a geometric landmark, not a descriptor, so it
       narrows and validates the guess (and can be refined by edge/corner detection near the projected corner) but does
       not replace feature matching for the final lock.
+      DONE: (a) 8a's tighter prior only reached the native map gate, so the SphereSLAM search is now also narrowed
+      by the wall distance the corners give (`OutlineViewWindow`, `AnticipationFeeder.setStandoffMeters`).
+      (b) `wallFrontNormal`/`wallPoseVerdict` in `runRelocPass`: behind-the-wall or sliver poses are penalised in
+      IPPE selection and refused (`WALL_INCONSISTENT`), yielding after 8 in a row. (c) `seededScalePass`: one more
+      matching pass at the scale the wall distance predicts. Host tests cover the pure functions and the Kotlin
+      window; the `runRelocPass` and renderer wiring are untested. STILL NEEDED: a device run.
 
 Open: standalone SphereSLAM has no wall plane, so the outline is ARCore-only until it can use the page plane.
 

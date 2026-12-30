@@ -71,7 +71,10 @@ internal class AnticipationFeeder(
     private val closed = AtomicBoolean(false)
     private val pending = AtomicBoolean(false)
     @Volatile private var camera: CameraIntrinsics? = null
-    @Volatile private var applied: Pair<AnticipationSettings, AnticipationDecimation>? = null
+    @Volatile private var applied: Triple<AnticipationSettings, AnticipationDecimation, Double?>? = null
+    private val windowGate = OutlineWindowGate()
+    // The camera's stand-off from the wall the search is narrowed by; null searches everything.
+    @Volatile private var window: Double? = null
     // Bumped by reset(): a build started before it never adds views of the old reference.
     @Volatile private var generation = 0
 
@@ -116,6 +119,14 @@ internal class AnticipationFeeder(
     }
 
     /**
+     * The camera's distance from the wall as the surface outline's corners give it (null when unknown),
+     * on the tracking thread before [onFrame]: narrows the search (see [OutlineViewWindow]).
+     */
+    fun setStandoffMeters(standoffM: Double?, nowMs: Long) {
+        window = windowGate.effective(standoffM, nowMs)
+    }
+
+    /**
      * Per frame, on the tracking thread: [workMs] this frame's processing (for compute pressure),
      * [camera] the matching camera (views are rendered for it; null until known). Starts a build or
      * narrows the search when the anticipation changed.
@@ -126,7 +137,7 @@ internal class AnticipationFeeder(
         val status = governor.update(nowMs)
         logPerf(nowMs, workMs)
         if (camera == null) return
-        val key = status.max.grid() to status.decimation
+        val key = Triple(status.max.grid(), status.decimation, window)
         if (camera == this.camera && key == applied) return
         this.camera = camera
         applied = key
@@ -196,9 +207,23 @@ internal class AnticipationFeeder(
         val status = governor.status
         val max = status.max.grid()
         val ids = HashSet<String>()
+        val standoffs = HashMap<String, Double>()
+        val cam = camera
         for (p in pages.values) {
             val current = p.plans.associateBy { it.label }
-            for ((label, site) in p.built) if (label in current && status.decimation.keeps(site, max)) ids += viewId(p.pageNo, label)
+            for ((label, site) in p.built) {
+                val plan = current[label] ?: continue
+                if (!status.decimation.keeps(site, max)) continue
+                val id = viewId(p.pageNo, label)
+                ids += id
+                val widthMeters = p.widthMeters
+                if (cam != null && widthMeters != null) standoffs[id] = OutlineViewWindow.standoffMeters(plan, cam, widthMeters)
+            }
+        }
+        window?.let { standoff ->
+            val dropped = OutlineViewWindow.outside(standoffs, standoff)
+            ids.removeAll(dropped)
+            timber.log.Timber.i("ARDIAG outline window: %.2f m from the wall, %d views left out, %d searched", standoff, dropped.size, ids.size)
         }
         searchableCount = ids.size
         sink.setSearchable(ids)

@@ -939,6 +939,12 @@ class SlamManager @Inject constructor(
     /** The last lock's earth←doodle rotation (9, row-major) then camera centre (3); null when none. */
     fun getEarthFrame(): FloatArray? = FloatArray(12).takeIf { nativeGetEarthFrame(it) }
 
+    /**
+     * Metres from the outlined wall as last calculated from its corners (pocket relocalization), or -1
+     * when that has not happened in the last few seconds.
+     */
+    fun getOutlineStandoffM(): Float = nativeGetOutlineStandoffM()
+
     /** Seed the earth-frame record from the project's saved one (12 floats); null forgets it. */
     fun setEarthFrame(frame: FloatArray?) = nativeSetEarthFrame(frame)
 
@@ -1322,6 +1328,7 @@ class SlamManager @Inject constructor(
     private external fun nativeGetWallNormalEnu(out: FloatArray): Boolean
     private external fun nativeSetWallNormalEnu(normal: FloatArray?)
     private external fun nativeGetEarthFrame(out: FloatArray): Boolean
+    private external fun nativeGetOutlineStandoffM(): Float
     private external fun nativeSetEarthFrame(frame: FloatArray?)
     private external fun nativeFeedYuvFrame(
         yBuffer: ByteBuffer,

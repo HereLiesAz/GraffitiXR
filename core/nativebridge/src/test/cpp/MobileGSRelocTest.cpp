@@ -1119,3 +1119,55 @@ TEST(MobileGSOutlineFix, ABlankViewLeavesThePriorExactlyAsItWas) {
     EXPECT_FALSE(MobileGS::refinePriorFromOutline(flat, s.K, s.corners, pose, used, rms));
     EXPECT_EQ(0, std::memcmp(pose, before, sizeof(pose)));
 }
+
+// --- The outline as a constraint on the solve, and the scale it seeds (step 8b, 8c) ------------------
+
+TEST(MobileGSWall, FrontIsTheSideTheDoodleWasCapturedFrom) {
+    // The wall at z = 1.5 in the capture camera's frame (the origin), marks on it.
+    std::vector<cv::Point3f> corners{{-1.f, -1.f, 1.5f}, {1.f, -1.f, 1.5f}, {1.f, 1.f, 1.5f}, {-1.f, 1.f, 1.5f}};
+    std::vector<cv::Point3f> marks{{0.f, 0.f, 1.5f}, {0.2f, 0.1f, 1.52f}, {-0.3f, 0.2f, 1.49f}};
+    cv::Vec3d o, front;
+    ASSERT_TRUE(MobileGS::wallFrontNormal(marks, corners, o, front));
+    EXPECT_NEAR(front[2], -1.0, 1e-9);
+    std::vector<cv::Point3f> reversed(corners.rbegin(), corners.rend());
+    ASSERT_TRUE(MobileGS::wallFrontNormal(marks, reversed, o, front));
+    EXPECT_NEAR(front[2], -1.0, 1e-9) << "the winding of the taps does not matter";
+}
+
+TEST(MobileGSWall, NoConstraintWhenTheOutlineDoesNotMatchTheDoodle) {
+    std::vector<cv::Point3f> corners{{-1.f, -1.f, 1.5f}, {1.f, -1.f, 1.5f}, {1.f, 1.f, 1.5f}, {-1.f, 1.f, 1.5f}};
+    cv::Vec3d o, front;
+    EXPECT_FALSE(MobileGS::wallFrontNormal({{0.f, 0.f, 3.0f}}, corners, o, front)) << "marks on another plane";
+    std::vector<cv::Point3f> page{{-1.f, -1.f, 0.f}, {1.f, -1.f, 0.f}, {1.f, 1.f, 0.f}, {-1.f, 1.f, 0.f}};
+    EXPECT_FALSE(MobileGS::wallFrontNormal({{0.f, 0.f, 0.f}}, page, o, front)) << "no side to call the front";
+    EXPECT_FALSE(MobileGS::wallFrontNormal({}, corners, o, front));
+    EXPECT_FALSE(MobileGS::wallFrontNormal({{0.f, 0.f, 1.5f}}, {}, o, front));
+}
+
+TEST(MobileGSWall, RefusesOnlyPosesBehindTheWallOrSeeingItAsASliver) {
+    const double K[4] = {700.0, 700.0, 400.0, 300.0};
+    std::vector<cv::Point3f> corners{{-1.f, -1.f, 1.5f}, {1.f, -1.f, 1.5f}, {1.f, 1.f, 1.5f}, {-1.f, 1.f, 1.5f}};
+    const cv::Vec3d o(0, 0, 1.5), front(0, 0, -1);
+    const cv::Matx33d I = cv::Matx33d::eye();
+    EXPECT_EQ(MobileGS::kWallOk, MobileGS::wallPoseVerdict(I, cv::Vec3d(0, 0, 0), corners, o, front, K));
+    // Close up, most of the wall outside the frame.
+    EXPECT_EQ(MobileGS::kWallOk, MobileGS::wallPoseVerdict(I, cv::Vec3d(0, 0, -1.3), corners, o, front, K));
+    // Camera centre at z = 3: behind a wall at 1.5.
+    EXPECT_EQ(MobileGS::kWallBehind, MobileGS::wallPoseVerdict(I, cv::Vec3d(0, 0, -3.0), corners, o, front, K));
+    // 500 m away: the 2 m wall is under 3 px across.
+    EXPECT_EQ(MobileGS::kWallSliver, MobileGS::wallPoseVerdict(I, cv::Vec3d(0, 0, 500.0), corners, o, front, K));
+}
+
+TEST(MobileGSWall, ScaleSeedAddsAPassOnlyWhereTheOthersDoNotReach) {
+    MobileGS::RelocScalePass p{cv::Rect(), 1.0};
+    const cv::Point2f mid(320.f, 240.f);
+    EXPECT_FALSE(MobileGS::seededScalePass(0.0, mid, 640, 480, false, p));
+    EXPECT_FALSE(MobileGS::seededScalePass(1.1, mid, 640, 480, false, p)) << "the plain pass covers it";
+    EXPECT_FALSE(MobileGS::seededScalePass(2.1, mid, 640, 480, false, p)) << "the 2x pass covers it";
+    ASSERT_TRUE(MobileGS::seededScalePass(3.0, mid, 640, 480, false, p));
+    EXPECT_DOUBLE_EQ(p.scale, 3.0);
+    EXPECT_LE(p.roi.width * p.scale, 2.0 * 640 + 3.0);
+    EXPECT_TRUE((p.roi & cv::Rect(0, 0, 640, 480)) == p.roi);
+    ASSERT_TRUE(MobileGS::seededScalePass(3.0, cv::Point2f(5000.f, -40.f), 640, 480, false, p));
+    EXPECT_TRUE((p.roi & cv::Rect(0, 0, 640, 480)) == p.roi) << "a centre off the frame is clamped";
+}

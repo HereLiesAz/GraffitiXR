@@ -4315,6 +4315,8 @@ private fun RelocDiagnosticsOverlay(
             "${d.inliers}/6 INLIERS" to "close — hold steadier, or get square to the surface"
         RelocReject.TYPE_MISMATCH ->
             "TYPE MISMATCH" to "the Doodle needs the SuperPoint model, which isn't available — re-capture the Doodle"
+        RelocReject.WALL_INCONSISTENT ->
+            "OFF THE WALL" to "a pose was found that does not fit the outline — check the outlined edges"
         RelocReject.UNKNOWN -> "—" to "waiting for the first attempt"
     }
     val locked = d.reject == RelocReject.OK

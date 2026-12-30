@@ -150,7 +150,9 @@ than 75° to the wall, or a hit outside 0.1–10 m is refused with a re-aim prom
 session only once the write lands in the right project — otherwise the shape stays and an error asks to
 save again. In co-op the saved outline is published as `Op.SurfaceOutline` (protocol v9; guests' goes to
 the host, which persists and rebroadcasts). The outline is optional, but a project needs a doodle, an
-outline, or both. `wallWidthMeters` and `Op.WallWidth` remain readable for old projects and peers; nothing
+outline, or both. When the phone comes back out of a pocket the outline also places the camera, rejects
+poses that cannot be of the outlined wall and narrows the SphereSLAM search by distance
+(`docs/TELEOLOGICAL_SLAM.md`, "The surface outline mask"). `wallWidthMeters` and `Op.WallWidth` remain readable for old projects and peers; nothing
 writes them any more. Not offered on standalone SphereSLAM (no wall-plane path yet).
 
 **Edges as the tracking target (no Doodle).** A project with saved edges and no Doodle relocates and builds

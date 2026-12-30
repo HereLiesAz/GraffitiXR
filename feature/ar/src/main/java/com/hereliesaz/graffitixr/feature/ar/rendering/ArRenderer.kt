@@ -4007,6 +4007,12 @@ class ArRenderer(
                             )
                             // The frame's work so far stands for this renderer's load; this runs every
                             // SPHERESLAM_FEED_DIVISOR frames, so that many frames' worth per interval.
+                            // Pocket: the outline's corners say how far off the wall the camera
+                            // is, which narrows the views worth searching (-1 = not known).
+                            anticipation.setStandoffMeters(
+                                slamManager.getOutlineStandoffM().toDouble().takeIf { it > 0.0 },
+                                android.os.SystemClock.elapsedRealtime(),
+                            )
                             anticipation.onFrame(
                                 nowMs = android.os.SystemClock.elapsedRealtime(),
                                 workMs = SPHERESLAM_FEED_DIVISOR * (android.os.SystemClock.elapsedRealtimeNanos() - frameStartNs) / 1e6f,
