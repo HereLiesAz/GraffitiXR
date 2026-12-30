@@ -2,6 +2,7 @@
 // twins of the two kernels. The GLSL itself only runs on a device, where every new context first has to
 // reproduce these functions on known inputs.
 #include <gtest/gtest.h>
+#include <opencv2/opencv.hpp>
 #include <cmath>
 #include <vector>
 #include "GpuReloc.h"

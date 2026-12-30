@@ -575,3 +575,15 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Wired into the artwork and CV-preview draws only; everything else keeps the true pose.
 - [ ] CI: compile and unit tests (nothing was built or run when this was written).
 - [ ] On device: check that fixes glide, nothing swims at rest, and a relock still snaps.
+
+# Relocalization GPU work (owner asked: off the busy CPU, one batch)
+
+- [x] Confirm the OpenCV SDK has no OpenCL; use GLES 3.1 compute on the reloc thread's own EGL context.
+- [x] All of a pass's knnMatch jobs (wall, paint, map; every scale / rectified / turned pass) in one submission, results identical to BFMatcher.
+- [x] Upright-solver hypotheses and scoring on the GPU, overlapping the CPU's default and AP3P solves.
+- [x] Host tests for the pure parts (`GpuRelocTest.cpp`).
+- [ ] Compile and run: nothing was built or run when this was written, including the shaders.
+- [ ] Device check: `ARDIAG gpu: ready`, then compare `ARDIAG match:` / `ARDIAG pnp:` ms with `debug.graffitixr.gpu` 0 and unset, and watch renderer frame time.
+- [ ] Option: own 4-point minimal solver in the hypothesis kernel (beside OpenCV's AP3P, not replacing it).
+- [ ] Option: one matching-to-scoring chain (needs correspondence assembly ported to a shader; float instead of double projection).
+- [ ] Option: SphereSLAM takes an injectable knn matcher so its BFMatcher calls can use the same GPU code.

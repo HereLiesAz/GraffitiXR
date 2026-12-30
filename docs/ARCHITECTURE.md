@@ -118,7 +118,7 @@ ArCorePoseSource.sample(view, proj, timestamp) ─► PRIMARY renderer camera po
 camera.pose.inverse() + consensus backbone ───► HybridPoseHistory[timestamp]
                                                 │
 frame.acquireCameraImage() [raw YUV] ──────────┼► MobileGS.feedYuvFrame(...)
-                                                │      └─ ORB/SuperPoint + solvePnPRansac (EPnP, AP3P, gravity 2-point)
+                                                │      └─ ORB/SuperPoint + solvePnPRansac (EPnP, AP3P, gravity 2-point; matching and 2-point hypotheses on GLES compute)
                                                 │
                                                 └► SphereSlamTracker (~10 Hz, worker)
                                                        └─ metric KPM page observation

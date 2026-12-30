@@ -99,6 +99,9 @@ This document lists key files in the repository and their purposes.
     (only if a `distortion_head.onnx` asset is present; none is shipped, see `MODELS.md`) the
     distortion-head crop that produces corroboration confidence. No voxel/spatial-hash map — see
     `NATIVE_ENGINE.md`.
+*   `src/main/cpp/include/GpuReloc.h` / `GpuReloc.cpp`: GLES 3.1 compute for the relocalization
+    thread (a pass's descriptor matching in one batch; upright-solver hypotheses and scoring), with
+    CPU fallback. See `NATIVE_ENGINE.md`.
 *   `src/main/cpp/include/DepthScaleFit.h`: Header-only transliteration of SphereSLAM's robust
     `DepthScaleFit` (least-median seed + trimmed least squares). `growMapFromReloc` uses it to
     calibrate MiDaS inverse depth against the wall and place off-wall features radially.
