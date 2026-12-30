@@ -1117,6 +1117,9 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     cv::Vec3d wallNormal;
     uint64_t solveDoodleGeneration = 0;
     bool publishedThisPass = false;   // for updateImageTarget: the latched pose is of THIS frame
+    // Up in the doodle frame, for the two-point gravity solver; left zero (skipped) when unknown.
+    cv::Vec3d upDoodle(0.0, 0.0, 0.0);
+    bool hasUpDoodle = false;
     const bool hasAttitude = relocAttitude != nullptr;
     cv::Matx33d earthFromCam = cv::Matx33d::eye();
     if (hasAttitude) for (int i = 0; i < 9; ++i) earthFromCam.val[i] = relocAttitude[i];
@@ -1127,6 +1130,15 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         wallRegions = mWallRegions;
         memcpy(fpIntrinsics, mDoodleIntrinsics, 4 * sizeof(float));
         hasFpView = mHasDoodleView && !mDoodleViewStale;
+        // Gravity in the doodle frame: the capture attitude when the doodle frame is the capture
+        // camera (a stale view still says where down was IN THAT CAMERA), else the earth-frame record.
+        if (mHasDoodleView && doodleFrameIsCaptureCamera(wallKps3d)) {
+            upDoodle = mCaptureUp;
+            hasUpDoodle = true;
+        } else if (mHasSensorPrior) {
+            upDoodle = gravitypnp::upFromEarthRotation(mEarthFromDoodle);
+            hasUpDoodle = true;
+        }
         memcpy(liveIntrinsics, mLiveIntrinsics, 4 * sizeof(float));
         hasWallNormal = mHasWallNormalEnu;
         wallNormal = cv::Vec3d(mWallNormalEnu[0], mWallNormalEnu[1], mWallNormalEnu[2]);
@@ -1726,7 +1738,40 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         // the solve unchanged. Negative (the default) = leave theRNG alone.
         const long long evalSeed = mEvalRngSeed.load(std::memory_order_relaxed);
         if (evalSeed >= 0) cv::theRNG().state = (uint64_t)evalSeed;
-        if (!cv::solvePnPRansac(objPts, imgPts, intr, cv::Mat(), rvec, tvec, false, kPnpRansacIterations, 8.0, kPnpRansacConfidence, inliers)) {
+        // Several hypotheses, one winner: the default solver (5-point EPnP samples), AP3P (4-point
+        // samples), and, when gravity is known in both frames, the two-point upright solver. The one
+        // explaining the most correspondences wins (tie: lower error) and everything below is unchanged.
+        gravitypnp::Pose best;
+        best.ok = cv::solvePnPRansac(objPts, imgPts, intr, cv::Mat(), best.rvec, best.tvec, false, kPnpRansacIterations, 8.0, kPnpRansacConfidence, best.inliers);
+        gravitypnp::score(best, objPts, imgPts, liveK, 8.0);
+        const int defaultExplained = best.ok ? best.explained : -1;
+        const char* solver = "default";
+        gravitypnp::Pose ap3p;
+        try {
+            ap3p.ok = cv::solvePnPRansac(objPts, imgPts, intr, cv::Mat(), ap3p.rvec, ap3p.tvec, false, kPnpRansacIterations, 8.0, kPnpRansacConfidence, ap3p.inliers, cv::SOLVEPNP_AP3P);
+        } catch (const cv::Exception&) { ap3p.ok = false; }
+        gravitypnp::score(ap3p, objPts, imgPts, liveK, 8.0);
+        const int ap3pExplained = ap3p.ok ? ap3p.explained : -1;
+        if (gravitypnp::beats(ap3p, best)) { best = ap3p; solver = "ap3p"; }
+        // Gravity in the live camera: the sensors' attitude, else the tracking view (ARCore, +Y up).
+        int gravityExplained = -1;
+        const bool hasTrackingView = relocView != nullptr && mHasTrackingPose.load(std::memory_order_relaxed);
+        if (hasUpDoodle && (hasAttitude || hasTrackingView)) {
+            const cv::Vec3d upLive = hasAttitude ? gravitypnp::upFromEarthRotation(relocAttitude)
+                                                 : gravitypnp::upFromGlView(relocView);
+            const gravitypnp::Pose upright =
+                gravitypnp::solveUpright(objPts, imgPts, liveK, upDoodle, upLive, 8.0);
+            if (upright.ok) gravityExplained = upright.explained;
+            if (gravitypnp::beats(upright, best)) { best = upright; solver = "gravity"; }
+        }
+        rvec = best.rvec;
+        tvec = best.tvec;
+        inliers = best.inliers;
+        __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS",
+                            "ARDIAG pnp: winner=%s explained default=%d ap3p=%d gravity=%d of %zu",
+                            best.ok ? solver : "none", defaultExplained, ap3pExplained, gravityExplained,
+                            imgPts.size());
+        if (!best.ok) {
             mLastRelocReject.store(kRelocPnpFailed, std::memory_order_relaxed);
         } else {
             mLastRelocInliers.store((int)inliers.size(), std::memory_order_relaxed);
@@ -3340,6 +3385,7 @@ void MobileGS::restoreWallDoodleMetric(const cv::Mat& d, const std::vector<cv::P
         mHasDoodleView = true;
     } else if (viewMatrix16) {
         memcpy(mDoodleViewMatrix, viewMatrix16, 16 * sizeof(float));
+        mCaptureUp = gravitypnp::upFromGlView(viewMatrix16);
         mHasDoodleView = true; // enables plane-guided rectification at reloc time
         // A new doodle's view is taken as current; the loader marks one from another world stale.
         // A re-push of the same doodle leaves that mark alone.
@@ -4301,6 +4347,7 @@ MobileGS::DoodleData MobileGS::generateDoodle(
         memcpy(mDoodleIntrinsics, intr, 4 * sizeof(float));
         if (viewMat) {
             memcpy(mDoodleViewMatrix, viewMat, 16 * sizeof(float));
+            mCaptureUp = gravitypnp::upFromGlView(viewMat);
             mHasDoodleView = true; // enables plane-guided rectification at reloc time
             mDoodleViewStale = false;
             mDoodleViewDerived = false;
@@ -5012,8 +5059,22 @@ bool MobileGS::observeGuestFrame(const cv::Mat& frame, const float* intr4) {
     const cv::Mat Km(3, 3, CV_64F, const_cast<double*>(K));
     cv::Mat rvec, tvec;
     std::vector<int> inliers;
-    if (!cv::solvePnPRansac(obj, img, Km, cv::Mat(), rvec, tvec, false, kPnpRansacIterations, kGuestReprojPx,
-                            kPnpRansacConfidence, inliers)) return false;
+    // The default 5-point sampling and AP3P's 4-point sampling: keep whichever explains more.
+    gravitypnp::Pose guestPose, guestAp3p;
+    guestPose.ok = cv::solvePnPRansac(obj, img, Km, cv::Mat(), guestPose.rvec, guestPose.tvec, false, kPnpRansacIterations, kGuestReprojPx,
+                                 kPnpRansacConfidence, guestPose.inliers);
+    try {
+        guestAp3p.ok = cv::solvePnPRansac(obj, img, Km, cv::Mat(), guestAp3p.rvec, guestAp3p.tvec, false, kPnpRansacIterations, kGuestReprojPx,
+                                     kPnpRansacConfidence, guestAp3p.inliers, cv::SOLVEPNP_AP3P);
+    } catch (const cv::Exception&) { guestAp3p.ok = false; }
+    const double guestK4[4] = {intr4[0], intr4[1], intr4[2], intr4[3]};
+    gravitypnp::score(guestPose, obj, img, guestK4, kGuestReprojPx);
+    gravitypnp::score(guestAp3p, obj, img, guestK4, kGuestReprojPx);
+    if (gravitypnp::beats(guestAp3p, guestPose)) guestPose = guestAp3p;
+    if (!guestPose.ok) return false;
+    rvec = guestPose.rvec;
+    tvec = guestPose.tvec;
+    inliers = guestPose.inliers;
     if ((int)inliers.size() < kGuestMinInliers || inliers.size() * 2 < obj.size()) return false;
     cv::Mat R;
     cv::Rodrigues(rvec, R);

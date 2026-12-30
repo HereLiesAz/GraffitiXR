@@ -10,6 +10,7 @@
 #include "PassEvidence.h"
 #include "TargetComposer.h"
 #include "PixelCheck.h"
+#include "GravityPnP.h"
 #include <cmath>
 #include <limits>
 #include <mutex>
@@ -1495,6 +1496,9 @@ private:
     // a re-push of the same doodle keeps the derived view. Guarded by mMutex.
     bool mDoodleViewStale = false;
     bool mDoodleViewDerived = false;
+    // Up (against gravity) in the capture camera's axes, taken from the view the doodle was installed
+    // with and kept when a lock re-derives that view. Meaningful only while mHasDoodleView. Guarded by mMutex.
+    cv::Vec3d mCaptureUp{0.0, 0.0, 0.0};
 public:
     /** The capture view is from another tracking world (a reload, a new session): see mDoodleViewStale. */
     void markDoodleViewStale() { std::lock_guard<std::mutex> lock(mMutex); mDoodleViewStale = true; }

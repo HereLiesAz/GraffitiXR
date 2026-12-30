@@ -33,6 +33,7 @@ add_executable(native_host_tests
     SuperPointDetectorTest.cpp
     FrameBufferGuardTest.cpp
     DepthScaleFitTest.cpp
+    GravityPnPTest.cpp
     SubjectModelTest.cpp
     ${SRC}/MobileGS.cpp
     ${SRC}/DesignFilters.cpp
