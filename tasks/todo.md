@@ -560,3 +560,18 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [ ] Verify the `ci-report` OIDC step on run `52844493635` and confirm central sync registers this workflow as target-local CI.
 - [ ] Confirm current-main APK/AAB test and release workflows complete successfully.
   Triage 2026-12-30: the recorded green runs were manual dispatches; no push-triggered run after 232d20cc is recorded yet.
+
+# Relocalization: more pose hypotheses (owner approved, added beside the existing solve)
+
+- [x] Run `SOLVEPNP_AP3P` (4-point samples) beside the default solve, live and Link guest paths; more explained correspondences wins.
+- [x] Gravity-aware two-point solver (`include/GravityPnP.h`) competing on the live path; host tests in `GravityPnPTest.cpp`.
+- [ ] Compile and run: nothing was built or run when this was written (release build on GitHub; `tools/run_native_host_tests.sh` by hand).
+- [ ] Device check: in `ARDIAG pnp:` lines, gravity should explain a similar or larger count than the default. A count that is always near zero means a frame convention is wrong.
+
+# Ease anchor corrections into the drawn overlay
+
+- [x] `CorrectionEaser`: time-based ease (about 250 ms), 3 mm / 0.2 degree deadband, snaps on real relocks; unit tests.
+- [x] Consensus membership changes reported as a backbone step (`AnchorOrchestrator.takeMembershipStep`) and eased.
+- [x] Wired into the artwork and CV-preview draws only; everything else keeps the true pose.
+- [ ] CI: compile and unit tests (nothing was built or run when this was written).
+- [ ] On device: check that fixes glide, nothing swims at rest, and a relock still snaps.

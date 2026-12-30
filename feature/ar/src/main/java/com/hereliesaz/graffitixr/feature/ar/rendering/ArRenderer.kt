@@ -907,6 +907,8 @@ class ArRenderer(
 
     private val anchorOrchestrator = AnchorOrchestrator()
     private val poseFusion = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion()
+    // Eases corrections into the DRAWN design only; everything else reads the true pose. GL thread.
+    private val correctionEaser = com.hereliesaz.graffitixr.feature.ar.anchor.CorrectionEaser()
 
     /** The image database configured into the current session (see [installImageTarget]), or null. */
     @Volatile
@@ -1627,6 +1629,9 @@ class ArRenderer(
     private val overlayBaseScratch = FloatArray(16)
     private val overlayLocalScratch = FloatArray(16)
     private val overlayComposedScratch = FloatArray(16)
+    // The same frames for the drawn design, which eases towards the ones above ([correctionEaser]).
+    private val overlayDrawnBaseScratch = FloatArray(16)
+    private val overlayDrawnScratch = FloatArray(16)
     private val overlayRigidScratch = FloatArray(16)
 
     // Where the artwork sits (IMPLEMENTATION.md 2.3/2.4), assembled here and handed out through
@@ -2970,6 +2975,7 @@ class ArRenderer(
             // Re-arm the hard cold-snap whenever ARCore isn't tracking (pocket / screen-off / loss), so
             // the next confident relocalization snaps the overlay back instantly rather than easing in.
             if (!isTracking || resumedSinceLastFrame) poseFusion.markRelocalizing()
+            val trackingInterrupted = !isTracking || resumedSinceLastFrame
             resumedSinceLastFrame = false
             val depthSupported = depthApiEnabled && activeSession.isDepthModeSupported(Config.DepthMode.AUTOMATIC)
 
@@ -4194,21 +4200,12 @@ class ArRenderer(
             // one-time [overlayRotationCorrection] composed on top — see that field's comment. Nothing
             // gets rebuilt from scratch here; ARCore/the consensus system keep doing the tracking.
             // A zero stored normal (no anchor yet) leaves the raw anchor frame, uncorrected.
-            System.arraycopy(anchorMatrix, 0, overlayBaseScratch, 0, 16)
             // Clear any stale normal on the GL thread once the anchor is gone (reset/rescan), so a
             // later preview/draw can't reuse the previous anchor's orientation.
             if (!anchorEstablished) {
                 anchorSurfaceNormal[0] = 0f; anchorSurfaceNormal[1] = 0f; anchorSurfaceNormal[2] = 0f
             }
-            if (anchorSurfaceNormal[0] != 0f || anchorSurfaceNormal[1] != 0f || anchorSurfaceNormal[2] != 0f) {
-                System.arraycopy(anchorMatrix, 0, overlayRotScratch, 0, 16)
-                overlayRotScratch[12] = 0f; overlayRotScratch[13] = 0f; overlayRotScratch[14] = 0f
-                android.opengl.Matrix.multiplyMM(overlayRotScratch2, 0, overlayRotationCorrection, 0, overlayRotScratch, 0)
-                overlayBaseScratch[0] = overlayRotScratch2[0]; overlayBaseScratch[1] = overlayRotScratch2[1]; overlayBaseScratch[2] = overlayRotScratch2[2]
-                overlayBaseScratch[4] = overlayRotScratch2[4]; overlayBaseScratch[5] = overlayRotScratch2[5]; overlayBaseScratch[6] = overlayRotScratch2[6]
-                overlayBaseScratch[8] = overlayRotScratch2[8]; overlayBaseScratch[9] = overlayRotScratch2[9]; overlayBaseScratch[10] = overlayRotScratch2[10]
-                // Translation stays the live anchor position (cols 12-14 already copied above).
-            }
+            composeOverlayBase(anchorMatrix, overlayBaseScratch)
 
             logOverlayBasisDiag(overlayBaseScratch, viewMatrix)
 
@@ -4341,6 +4338,27 @@ class ArRenderer(
             android.opengl.Matrix.multiplyMM(
                 overlayComposedScratch, 0, overlayBaseScratch, 0, overlayLocalScratch, 0
             )
+            // What is DRAWN eases towards that. The correction is eased relative to the unfused
+            // backbone, so an ARCore world rebase carries straight through.
+            val consensusStep = anchorOrchestrator.takeMembershipStep()
+            val drawnModel: FloatArray = if (!anchorEstablished) {
+                correctionEaser.reset()
+                overlayComposedScratch
+            } else {
+                val rigid = com.hereliesaz.sphereslam.math.RigidMath
+                val drawnCorrection = correctionEaser.update(
+                    target = rigid.multiply(rigid.rigidInverse(backbone), anchorMatrix),
+                    nowNs = frameStartNs,
+                    snapKey = Triple(anchorGeneration, poseFusion.snapSeq, fusionEnabled),
+                    lost = trackingInterrupted || anchorOrchestrator.isHolding,
+                    backboneStep = consensusStep,
+                )
+                composeOverlayBase(rigid.multiply(backbone, drawnCorrection), overlayDrawnBaseScratch)
+                android.opengl.Matrix.multiplyMM(
+                    overlayDrawnScratch, 0, overlayDrawnBaseScratch, 0, overlayLocalScratch, 0
+                )
+                overlayDrawnScratch
+            }
 
             // Build the 2D perspective content rotation matrix for X/Y, matching Compose's
             // graphicsLayer rotationX/Y. The quad stays flat on the wall; only the content
@@ -4350,7 +4368,7 @@ class ArRenderer(
             overlayRenderer.setClip(surfaceOutlineProvider?.invoke()?.toFloatArray(), overlayLocalScratch)
             overlayRenderer.setCurtain(CurtainMask.hiddenBoxPx(curtainEdge, curtainFraction, surfaceWidth, surfaceHeight))
 
-            overlayRenderer.draw(viewMatrix, projMatrix, overlayComposedScratch,
+            overlayRenderer.draw(viewMatrix, projMatrix, drawnModel,
                 if (hasMeshData) meshVerticesBuffer else null,
                 if (hasMeshData) meshWeightsBuffer else null,
                 contentRot
@@ -4360,7 +4378,7 @@ class ArRenderer(
             // What the passes are looking for, over the design, through the same placement and warp.
             if (cvPreviewVisible && cvPreviewRenderer.hasTexture) {
                 cvPreviewRenderer.setExtent(overlayRenderer.extentHalfW, overlayRenderer.extentHalfH)
-                cvPreviewRenderer.draw(viewMatrix, projMatrix, overlayComposedScratch,
+                cvPreviewRenderer.draw(viewMatrix, projMatrix, drawnModel,
                     if (hasMeshData) meshVerticesBuffer else null,
                     if (hasMeshData) meshWeightsBuffer else null,
                     contentRot
@@ -4614,6 +4632,22 @@ class ArRenderer(
             floatArrayOf(qx / ql, 0f, qz / ql, w / ql)
         }
         return com.google.ar.core.Pose(floatArrayOf(plane[0], plane[1], plane[2]), q)
+    }
+
+    /**
+     * The overlay's base frame for an anchor pose: its position, with [overlayRotationCorrection] on
+     * its rotation when there is a surface normal.
+     */
+    private fun composeOverlayBase(anchor: FloatArray, out: FloatArray) {
+        System.arraycopy(anchor, 0, out, 0, 16)
+        if (anchorSurfaceNormal[0] == 0f && anchorSurfaceNormal[1] == 0f && anchorSurfaceNormal[2] == 0f) return
+        System.arraycopy(anchor, 0, overlayRotScratch, 0, 16)
+        overlayRotScratch[12] = 0f; overlayRotScratch[13] = 0f; overlayRotScratch[14] = 0f
+        android.opengl.Matrix.multiplyMM(overlayRotScratch2, 0, overlayRotationCorrection, 0, overlayRotScratch, 0)
+        out[0] = overlayRotScratch2[0]; out[1] = overlayRotScratch2[1]; out[2] = overlayRotScratch2[2]
+        out[4] = overlayRotScratch2[4]; out[5] = overlayRotScratch2[5]; out[6] = overlayRotScratch2[6]
+        out[8] = overlayRotScratch2[8]; out[9] = overlayRotScratch2[9]; out[10] = overlayRotScratch2[10]
+        // Translation stays the live anchor position (cols 12-14 copied above).
     }
 
     fun setPrimaryAnchor(anchor: com.google.ar.core.Anchor) {

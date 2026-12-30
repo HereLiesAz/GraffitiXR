@@ -65,6 +65,13 @@ class PoseFusion {
     private var pendingImage: FloatArray? = null
     private var imageAgree = 0
 
+    /**
+     * Counts hard snaps (a relock that replaced the correction outright), from any source. A change
+     * tells the renderer to draw the new pose at once rather than ease it in ([CorrectionEaser]).
+     */
+    var snapSeq = 0
+        private set
+
     /** A copy of the standing anchor-local correction, null before the first trusted fix. */
     fun correctionCopy(): FloatArray? = correction?.copyOf()
 
@@ -375,6 +382,7 @@ class PoseFusion {
                 coldStart = false
                 lastState = FusionState.COLD_SNAP
                 lastAlpha = -1f          // a snap has no blend rate; -1 says so rather than 1.0
+                snapSeq++
                 newLocal // instant relock, stored relative to the backbone
             } else {
                 val effConf = (CONF_FLOOR + (1f - CONF_FLOOR) * confGlobal.coerceIn(0f, 1f))
@@ -441,6 +449,7 @@ class PoseFusion {
             correction = newLocal
             lastState = FusionState.COLD_SNAP
             lastAlpha = -1f
+            snapSeq++
         } else {
             correction = blend(correction ?: identity(), newLocal, BASE_ALPHA)
             lastState = FusionState.BLENDING
@@ -505,6 +514,7 @@ class PoseFusion {
                     HybridAnchorFusion.State.COLD_SNAP -> {
                         coldStart = false
                         lastAlpha = -1f
+                        snapSeq++
                     }
                     HybridAnchorFusion.State.BLENDING -> lastAlpha = decided.lastAlpha
                     else -> Unit

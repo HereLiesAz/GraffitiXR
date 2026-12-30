@@ -118,7 +118,7 @@ ArCorePoseSource.sample(view, proj, timestamp) ─► PRIMARY renderer camera po
 camera.pose.inverse() + consensus backbone ───► HybridPoseHistory[timestamp]
                                                 │
 frame.acquireCameraImage() [raw YUV] ──────────┼► MobileGS.feedYuvFrame(...)
-                                                │      └─ ORB/SuperPoint + solvePnPRansac
+                                                │      └─ ORB/SuperPoint + solvePnPRansac (EPnP, AP3P, gravity 2-point)
                                                 │
                                                 └► SphereSlamTracker (~10 Hz, worker)
                                                        └─ metric KPM page observation
@@ -197,6 +197,17 @@ ARCore is paused.
 
 See [`SPHERESLAM_ARCORE_SIDECAR.md`](SPHERESLAM_ARCORE_SIDECAR.md) for KPM frame/scale contracts
 and [`TELEOLOGICAL_SLAM.md`](TELEOLOGICAL_SLAM.md) for MobileGS corroboration/self-grow behavior.
+
+**Eased corrections (drawn pose only).** `anchor/CorrectionEaser` eases the anchor-local correction
+(`backbone⁻¹ ∘ fused`) into what is drawn over about 250 ms, time-based, so a fix or a change in
+which anchors vote (`AnchorOrchestrator.takeMembershipStep`) is not a visible step. A deadband of
+3 mm / 0.2° holds the drawing still at rest. It snaps on the first pose, a new or restored anchor, a
+hard snap (`PoseFusion.snapSeq`), the fusion toggle, lost tracking and the frame after it, and gaps of
+relock size (`PoseFusion.diverged`). ARCore world rebases are not eased, since the live backbone
+carries them. The artist's pan, rotation and scale are applied on top and are immediate. Fusion, the
+gates, the arbiter, measurement, the outline editor, the design footprint and diagnostics all keep the
+true pose; only the artwork and CV-preview draws (and so what a frame grab or time-lapse shows) use the
+eased one. Not yet validated on device.
 
 **Return-visit anchoring.** When a project with a saved capture pose (`captureAnchorCam`) is
 reopened and no anchor exists yet, the renderer turns two consecutive agreeing high-confidence
