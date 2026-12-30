@@ -56,7 +56,8 @@ internal fun hasCurtainGesture(mode: EditorMode, stage: Stage?): Boolean =
     stage == Stage.PAINT || mode == EditorMode.OVERLAY
 
 /** Whether going [from] one stage [to] another ends a running capture: a change to Picture or Paint. */
-internal fun movedOffPlace(from: Stage, to: Stage): Boolean = from != to && to != Stage.PLACE
+internal fun movedOffPlace(from: Stage?, to: Stage?): Boolean =
+    from != to && (to == Stage.PICTURE || to == Stage.PAINT)
 
 /** True when [now] falls inside the window opened at [askedAt] (0 = never asked). */
 internal fun confirmsSecondPress(askedAt: Long, now: Long): Boolean =

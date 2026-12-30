@@ -24,6 +24,16 @@ class InstructionTest {
     }
 
     @Test
+    fun `Steps says what to do first, in the stages or outside them`() {
+        assertEquals(Instruction.STEPS, nextInstruction(null, true, true, false, emptySet(), steps = true))
+        assertEquals(Instruction.STEPS, nextInstruction(Stage.PAINT, true, true, false, emptySet(), steps = true))
+        assertEquals(
+            Instruction.PAINT,
+            nextInstruction(Stage.PAINT, true, true, false, setOf(Instruction.STEPS.key), steps = true),
+        )
+    }
+
+    @Test
     fun `nothing while busy, without a picture or outside the stages`() {
         assertNull(due(Stage.PAINT, busy = true))
         assertNull(due(null))

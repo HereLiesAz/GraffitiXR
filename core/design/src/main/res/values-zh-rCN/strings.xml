@@ -1061,4 +1061,24 @@
     <string name="tip_set_value">拖动进行设置。</string>
     <string name="tip_type">在此输入。</string>
     <string name="tip_confirm_save">保存。</string>
+    <string name="steps_button">分步</string>
+    <string name="steps_count">第 %1$d 步，共 %2$d 步</string>
+    <string name="steps_tones">色阶：%1$d</string>
+    <string name="steps_fewer">减少色阶</string>
+    <string name="steps_more">增加色阶</string>
+    <string name="steps_cover">铺底</string>
+    <string name="steps_back">返回</string>
+    <string name="steps_warning">第 1 步几乎盖住全部。别一次把随手画全盖住，要在镜头里画。</string>
+    <string name="steps_start">开始</string>
+    <string name="steps_failed">无法把这张图分步。</string>
+    <string name="hint_steps">涂满绿色部分，然后点“完成”。</string>
+    <string name="tip_steps">一层一层画这张图。</string>
+    <string name="tip_step_pick">显示这一步。</string>
+    <string name="tip_step_whole">显示整张图。</string>
+    <string name="tip_step_done">勾掉这一步，显示下一步。</string>
+    <string name="tip_step_back">显示上一步。</string>
+    <string name="tip_step_fewer">少一个色阶，重新开始。</string>
+    <string name="tip_step_more">多一个色阶，重新开始。</string>
+    <string name="tip_step_cover">同时填上后面会盖住的部分。</string>
+    <string name="tip_step_start">显示第 1 步。</string>
 </resources>

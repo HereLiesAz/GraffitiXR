@@ -1,6 +1,6 @@
 # Steps: guided painting
 
-Blueprint only. Nothing here is built. Researched 2026-12-30.
+Phases 1 and 2 are built (not yet run on a device or through Gradle); 3–5 are not. Researched 2026-12-30.
 
 ## What Da Vinci Eye does
 
@@ -51,17 +51,17 @@ Each phase ships alone.
 
 ### 1. Plan and masks (no UI)
 
-- [ ] `core/common`: `StepPlan` (source, count, current, done, coverUnder) and pure mask logic, reusing `StencilTones`.
-- [ ] Speck removal by minimum size.
-- [ ] Save in `GraffitiProject`; keep it through both merge-on-save paths and `.gxr` export/import.
-- [ ] Tests: order, cover-under union, masks cover every pixel once when off, round-trip, old projects load.
+- [x] `core/common`: `StepPlan` (source, count, current, done, coverUnder) and pure mask logic, reusing `StencilTones`.
+- [x] Speck removal by minimum size.
+- [x] Save in `GraffitiProject`; keep it through both merge-on-save paths and `.gxr` export/import.
+- [x] Tests: order, cover-under union, masks cover every pixel once when off, round-trip, old projects load.
 
 ### 2. Paint screen
 
-- [ ] Display-only step layer in `MainScreen.kt`.
-- [ ] Strip (reuse `StencilLayerBar`), Done, Back, step count, tones, cover under.
-- [ ] Entry in Paint; one-line first-time instruction; help topics; strings.
-- [ ] Tests: the design bitmap is identical before and after; `HelpCoverageTest`; `docs/UI_UX.md`.
+- [x] Display-only step layer in `MainScreen.kt`.
+- [x] Strip (reuse `StencilLayerBar`), Done, Back, step count, tones, cover under.
+- [x] Entry in Paint; one-line first-time instruction; help topics; strings.
+- [x] Tests: the design bitmap is identical before and after; `HelpCoverageTest`; `docs/UI_UX.md`.
 
 ### 3. Camera hint
 
@@ -81,8 +81,14 @@ Each phase ships alone.
 - Order steps so the Doodle is covered gradually.
 - Time-lapse markers per step.
 
-## To decide
+## Decided
 
-1. Cover under on by default?
-2. Tones only first, or colour steps in phase 1?
-3. Name: **Steps**?
+1. Cover under is on by default.
+2. Tones only (plus imported sheets); no colour extraction yet.
+3. The name is **Steps**.
+
+## As built
+
+- Offered in Paint (AR, locked), Overlay and Trace. Not in Mockup: it is a preview, and shows the whole picture.
+- The highlight is neon green (`#39FF14`).
+- `StepPlan.tones` is the blueprint's "count": sheet coats are counted from the picture.

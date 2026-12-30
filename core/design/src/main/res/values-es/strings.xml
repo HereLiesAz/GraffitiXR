@@ -1057,4 +1057,24 @@
     <string name="tip_set_value">Arrastra para ajustar.</string>
     <string name="tip_type">Escribe aquí.</string>
     <string name="tip_confirm_save">Lo guarda.</string>
+    <string name="steps_button">Pasos</string>
+    <string name="steps_count">Paso %1$d de %2$d</string>
+    <string name="steps_tones">Tonos: %1$d</string>
+    <string name="steps_fewer">Menos tonos</string>
+    <string name="steps_more">Más tonos</string>
+    <string name="steps_cover">Cubrir debajo</string>
+    <string name="steps_back">Atrás</string>
+    <string name="steps_warning">El paso 1 cubre casi todo. No tapes los garabatos de una vez, y hazlo ante la cámara.</string>
+    <string name="steps_start">Empezar</string>
+    <string name="steps_failed">No se pudieron sacar pasos de esta imagen.</string>
+    <string name="hint_steps">Pinta lo verde y toca Hecho.</string>
+    <string name="tip_steps">Pinta la imagen capa a capa.</string>
+    <string name="tip_step_pick">Muestra este paso.</string>
+    <string name="tip_step_whole">Muestra la imagen entera.</string>
+    <string name="tip_step_done">Marca el paso y muestra el siguiente.</string>
+    <string name="tip_step_back">Muestra el paso anterior.</string>
+    <string name="tip_step_fewer">Un tono menos. Empieza de nuevo.</string>
+    <string name="tip_step_more">Un tono más. Empieza de nuevo.</string>
+    <string name="tip_step_cover">Rellena también lo que cubrirán las capas siguientes.</string>
+    <string name="tip_step_start">Muestra el paso 1.</string>
 </resources>

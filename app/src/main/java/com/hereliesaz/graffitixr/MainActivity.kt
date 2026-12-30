@@ -105,6 +105,11 @@ import com.hereliesaz.graffitixr.common.model.EditorMode
 import com.hereliesaz.graffitixr.common.model.EditorPanel
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
+import com.hereliesaz.graffitixr.common.model.StepPlan
+import com.hereliesaz.graffitixr.common.model.StepSource
+import com.hereliesaz.graffitixr.common.model.stepLayer
+import com.hereliesaz.graffitixr.common.model.stepWarningDue
+import com.hereliesaz.graffitixr.common.model.stepsShowing
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.security.SecurityProviderManager
 import com.hereliesaz.graffitixr.common.security.SecurityProviderState
@@ -1282,7 +1287,9 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 exportDispatchScope.launch {
                                 // Lets the renderer draw the frame with every layer before it is read.
-                                if (soloSheet != null) kotlinx.coroutines.delay(SOLO_SHEET_CLEAR_MS)
+                                if (soloSheet != null || editorViewModel.uiState.value.stepLayer != null) {
+                                    kotlinx.coroutines.delay(SOLO_SHEET_CLEAR_MS)
+                                }
                                 val requested = arViewModel.requestExport { bmp ->
                                     // The timeout job may have already fired and completed
                                     // (isExporting=false, "timed out" toast shown) before this
@@ -1500,12 +1507,16 @@ class MainActivity : AppCompatActivity() {
                         // the top starts below it.
                         val layerSheets = editorUiState.design?.stencilSheets.orEmpty()
                         var layerBarHeightPx by remember { mutableStateOf(0) }
-                        val showLayerBar = layerSheets.isNotEmpty() && !showLibrary && !showSettings &&
+                        val topBarAllowed = !showLibrary && !showSettings &&
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
+                        // Steps owns the top row while it shows: the sheets are its coats.
+                        val showStepBar = editorUiState.stepsShowing && editorUiState.stepSwatches.isNotEmpty() &&
+                            topBarAllowed
+                        val showLayerBar = layerSheets.isNotEmpty() && !editorUiState.stepsShowing && topBarAllowed
                         val layerBarHeight =
-                            if (showLayerBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
+                            if (showLayerBar || showStepBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
 
-                        androidx.compose.runtime.SideEffect { layerBarShown = showLayerBar }
+                        androidx.compose.runtime.SideEffect { layerBarShown = showLayerBar || showStepBar }
 
                         if (
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
@@ -2022,6 +2033,30 @@ class MainActivity : AppCompatActivity() {
                                     colors = layerSheets.map { it.color },
                                     selected = editorUiState.selectedStencilSheet,
                                     onSelect = { editorViewModel.onSelectStencilSheet(it) },
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = 8.dp, end = HELP_TOGGLE_CLEARANCE)
+                                        .onSizeChanged { layerBarHeightPx = it.height }
+                                        .onGloballyPositioned { layerBarBottomPx = it.boundsInRoot().bottom },
+                                )
+                            }
+
+                            val stepPlan = editorUiState.stepPlan
+                            if (showStepBar && stepPlan != null) {
+                                com.hereliesaz.graffitixr.design.convey.StepBar(
+                                    swatches = editorUiState.stepSwatches,
+                                    current = stepPlan.current,
+                                    done = stepPlan.done,
+                                    tones = stepPlan.tones.takeIf { stepPlan.source == StepSource.TONES },
+                                    toneRange = StepPlan.MIN_TONES..StepPlan.MAX_TONES,
+                                    coverUnder = stepPlan.coverUnder,
+                                    actions = com.hereliesaz.graffitixr.design.convey.StepBarActions(
+                                        onSelect = { editorViewModel.onStepSelected(it) },
+                                        onDone = { editorViewModel.onStepDone() },
+                                        onBack = { editorViewModel.onStepBack() },
+                                        onTones = { editorViewModel.onStepTones(it) },
+                                        onCoverUnder = { editorViewModel.onStepCoverUnder(it) },
+                                    ),
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .padding(top = 8.dp, end = HELP_TOGGLE_CLEARANCE)
@@ -2755,6 +2790,29 @@ class MainActivity : AppCompatActivity() {
                         showFirstRunPhotoExplainer || editorUiState.pendingReplaceUri != null || showStencilLayers ||
                         askWallPhotoAsCleanWall || showSaveDialog || dashboardUiState.showNewProjectDialog ||
                         pendingCrashReport != null || pendingUpdate != null || mainUiState.isTouchLocked
+                    // Step specks are sized for the wall, when the picture's width there is known.
+                    LaunchedEffect(designSizeMeters, editorUiState.editorMode, arUiState.isAnchorEstablished) {
+                        editorViewModel.setStepWallWidth(
+                            designSizeMeters?.first?.takeIf {
+                                editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
+                            }
+                        )
+                    }
+                    // Before the base coat, which with Cover under paints nearly the whole Doodle.
+                    if (editorUiState.stepWarningDue && !covered) {
+                        com.hereliesaz.graffitixr.design.components.GxrPopup(
+                            title = stringResource(DesignR.string.steps_button),
+                            confirmLabel = stringResource(DesignR.string.steps_start),
+                            onConfirm = { editorViewModel.onStepWarningSeen() },
+                            onDismiss = { editorViewModel.closeSteps() },
+                            confirmHelp = HelpTopic.STEP_START,
+                            dismissLabel = strings.common.cancel,
+                        ) {
+                            com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                                stringResource(DesignR.string.steps_warning)
+                            )
+                        }
+                    }
                     val practice = practiceRead
                     if (practice != null && !covered && tutorialsRead) {
                         if (PRACTICE_RESULT_KEY in tutorialsDone) {
@@ -2779,9 +2837,11 @@ class MainActivity : AppCompatActivity() {
                             hasPicture = editorUiState.design != null,
                             hasDoodle = savedDoodle == true,
                             busy = covered || !tutorialsRead || practice != null || chromePrompt ||
+                                editorUiState.stepWarningDue ||
                                 mainUiState.isWaitingForTap || mainUiState.isCapturingDoodle ||
                                 mainUiState.isConfirmingDoodle || arUiState.outline.active,
                             completed = tutorialsDone,
+                            steps = editorUiState.stepsShowing,
                         ),
                         onSeen = { mainViewModel.markTutorialCompletePersistent(it.key) },
                     )

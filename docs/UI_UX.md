@@ -29,6 +29,7 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 
 | When | Says |
 |---|---|
+| First time Steps shows | "Paint the green, then tap Done." |
 | First time in Place with a picture | drag, pinch, twist; Paint locks it |
 | First time in Paint | drag to fade; drag from an edge hides part, the eye restores; Freeze before painting |
 | Then, with a Doodle | "Don't cover doodles all at once, and do it on camera." |
@@ -36,6 +37,18 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 | End of the first-run walkthrough | the scribble was practice; or, on timeout, the Doodle couldn't be read |
 
 **"?" help:** a square "?" top right, on every screen (not while touch is frozen). Outlined is off; filled is on. While on, a tap shows what the control does and does **not** do it. Controls that only reveal more (stage switch, Tools, expanders, Settings, Back/Close/Next) still act. The camera view is explained and its gestures swallowed. `HelpTopic` is the list; `Modifier.helped(topic)` applies it. The app's button, chip, popup, dialog, Tools-entry and settings-row components require a topic, so a new one won't compile without help; `HelpCoverageTest` catches hand-built clickables and missing translations. Not covered: folder rows inside the Tools menu, system dialogs and pickers, and screen-reader activation (it acts as usual).
+
+## 1b. Steps: painting one coat at a time
+
+**Steps** is a chip in the bottom chrome's action row, offered in Paint and in Overlay and Trace (the fallbacks where painting happens). Filled while on; tapping it again leaves, keeping the progress. Not offered in Picture, Place or Mockup: those show the whole picture.
+
+- **Coats.** Imported `.fux` sheets (the visible ones) in their paint order; otherwise 2–8 grey tones cut from the picture (4 to start), dark to light for a mostly dark picture and light to dark for a mostly light one. No colour extraction.
+- **On the wall.** The current coat alone, in flat neon green (hot pink marks controls, cyan marks AR guides). It sits where the picture sits, with the picture's placement, transform and opacity, the mode's tone fields, the curtain and the grid. It replaces the picture on screen only; tracking and progress keep reading the untouched design.
+- **Top row** (where the sheet bar sits, which it replaces): a swatch per coat in its tone or sheet colour (a tick once done), **All** for the whole picture, then **Back**, the step count, **Done**, **Cover under** and **− Tones +**. Whatever has nothing to do is hidden. Hidden while frozen or capturing; the highlight stays.
+- **Cover under** (on by default): each coat also fills what later coats will cover. Off: only the coat's own area (for sheets, the sheet as drawn).
+- **Base coat warning.** Before step 1 with Cover under on and nothing ticked, a popup: step 1 covers almost everything; don't cover doodles all at once, and do it on camera. The highlight waits for **Start**; Cancel leaves Steps.
+- **Specks.** Tone areas are smoothed and areas under about 2 cm on the wall (a small fraction of the picture when its size is not known) join their neighbour. Sheets are left as drawn.
+- **Kept.** The plan, current step and ticks are saved in the project and travel in `.gxr`. A different picture, effect, sheet set or number of tones starts the steps again. The masks are never stored.
 
 ## 2. The Viewport & Gestures
 

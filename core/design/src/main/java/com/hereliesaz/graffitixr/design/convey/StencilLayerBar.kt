@@ -80,7 +80,15 @@ fun StencilLayerBar(
 
 /** One 48 dp square with an accent bar under it when chosen, so the choice reads on any sheet colour. */
 @Composable
-private fun Swatch(text: String, description: String, chosen: Boolean, fill: Color, ink: Color, help: HelpTopic, onClick: () -> Unit) {
+internal fun Swatch(
+    text: String,
+    description: String,
+    chosen: Boolean,
+    fill: Color,
+    ink: Color,
+    help: HelpTopic,
+    onClick: () -> Unit,
+) {
     Column(Modifier.helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyChip(
             label = {

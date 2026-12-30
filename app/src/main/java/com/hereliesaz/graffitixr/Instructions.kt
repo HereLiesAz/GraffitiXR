@@ -25,6 +25,7 @@ internal enum class Instruction(
     @StringRes val title: Int,
     @StringRes val text: Int,
 ) {
+    STEPS("hint_steps", DesignR.string.steps_button, DesignR.string.hint_steps),
     PLACE("hint_place", DesignR.string.stage_place, DesignR.string.hint_place),
     PAINT("hint_paint", DesignR.string.stage_paint, DesignR.string.hint_paint),
     COVER_DOODLES("hint_cover_doodles", DesignR.string.stage_paint, DesignR.string.hint_cover_doodles),
@@ -37,10 +38,13 @@ internal fun nextInstruction(
     hasDoodle: Boolean,
     busy: Boolean,
     completed: Set<String>,
+    /** Steps is on screen; it works outside the stages too (Overlay, Trace). */
+    steps: Boolean = false,
 ): Instruction? {
     if (busy || !hasPicture) return null
     return Instruction.entries.firstOrNull {
         it.key !in completed && when (it) {
+            Instruction.STEPS -> steps
             Instruction.PLACE -> stage == Stage.PLACE
             Instruction.PAINT -> stage == Stage.PAINT
             Instruction.COVER_DOODLES -> stage == Stage.PAINT && hasDoodle

@@ -1079,4 +1079,24 @@
     <string name="tip_set_value">Drag to set this.</string>
     <string name="tip_type">Type here.</string>
     <string name="tip_confirm_save">Saves it.</string>
+    <string name="steps_button">Steps</string>
+    <string name="steps_count">Step %1$d of %2$d</string>
+    <string name="steps_tones">Tones: %1$d</string>
+    <string name="steps_fewer">Fewer tones</string>
+    <string name="steps_more">More tones</string>
+    <string name="steps_cover">Cover under</string>
+    <string name="steps_back">Back</string>
+    <string name="steps_warning">Step 1 covers almost everything. Don\'t cover doodles all at once, and do it on camera.</string>
+    <string name="steps_start">Start</string>
+    <string name="steps_failed">Couldn\'t cut steps from this picture.</string>
+    <string name="hint_steps">Paint the green, then tap Done.</string>
+    <string name="tip_steps">Paints the picture one coat at a time.</string>
+    <string name="tip_step_pick">Shows this step.</string>
+    <string name="tip_step_whole">Shows the whole picture.</string>
+    <string name="tip_step_done">Ticks this step and shows the next.</string>
+    <string name="tip_step_back">Shows the step before.</string>
+    <string name="tip_step_fewer">One tone fewer. Starts over.</string>
+    <string name="tip_step_more">One tone more. Starts over.</string>
+    <string name="tip_step_cover">Also fills what later coats will cover.</string>
+    <string name="tip_step_start">Shows step 1.</string>
 </resources>

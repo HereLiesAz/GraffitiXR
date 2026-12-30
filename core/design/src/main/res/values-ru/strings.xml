@@ -1062,4 +1062,24 @@
     <string name="tip_set_value">Проведите, чтобы настроить.</string>
     <string name="tip_type">Введите здесь.</string>
     <string name="tip_confirm_save">Сохраняет.</string>
+    <string name="steps_button">Шаги</string>
+    <string name="steps_count">Шаг %1$d из %2$d</string>
+    <string name="steps_tones">Тонов: %1$d</string>
+    <string name="steps_fewer">Меньше тонов</string>
+    <string name="steps_more">Больше тонов</string>
+    <string name="steps_cover">С подложкой</string>
+    <string name="steps_back">Назад</string>
+    <string name="steps_warning">Шаг 1 покрывает почти всё. Не закрашивайте каракули все сразу и делайте это перед камерой.</string>
+    <string name="steps_start">Начать</string>
+    <string name="steps_failed">Не удалось разбить эту картинку на шаги.</string>
+    <string name="hint_steps">Закрасьте зелёное и нажмите «Готово».</string>
+    <string name="tip_steps">Красит картинку по одному слою.</string>
+    <string name="tip_step_pick">Показывает этот шаг.</string>
+    <string name="tip_step_whole">Показывает всю картинку.</string>
+    <string name="tip_step_done">Отмечает шаг и показывает следующий.</string>
+    <string name="tip_step_back">Показывает предыдущий шаг.</string>
+    <string name="tip_step_fewer">На один тон меньше. Начинает заново.</string>
+    <string name="tip_step_more">На один тон больше. Начинает заново.</string>
+    <string name="tip_step_cover">Заливает и то, что закроют следующие слои.</string>
+    <string name="tip_step_start">Показывает шаг 1.</string>
 </resources>
