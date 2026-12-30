@@ -20,6 +20,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate generated Kaggle notebook source
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          notebook_path = Path("scripts/distortion_head/train_kaggle.ipynb")
+          builder_path = Path("scripts/distortion_head/_build_kaggle_notebook.py")
+          notebook = json.loads(notebook_path.read_text())
+          for index, cell in enumerate(notebook["cells"]):
+              if cell["cell_type"] == "code":
+                  compile("".join(cell["source"]), f"{notebook_path}:cell-{index}", "exec")
+          sources = notebook_path.read_text() + builder_path.read_text()
+          for forbidden in ("magicleap/SuperPointPretrainedNetwork", "superpoint_v1.pth",
+                            "0x0.st", "tmpfiles.org", "transfer.sh"):
+              if forbidden in sources:
+                  raise SystemExit(f"forbidden legacy or upload reference remains: {forbidden}")
+          if "ccf30088721dba97a9612d1bdd9b8d1bb49ac642" not in sources:
+              raise SystemExit("pinned MIT rpautrat source commit missing")
+          print(f"Validated {len(notebook['cells'])} notebook cells; no legacy weights or upload cells.")
+          PY
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
