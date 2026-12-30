@@ -55,10 +55,6 @@ internal class GuestSession(
         object Resumed : Inbound
     }
     private val applyLock = Any()
-    private companion object {
-        const val MAX_PENDING_INBOUND_DELTAS = 256
-        const val MAX_PENDING_INBOUND_BYTES = 32L * 1024 * 1024
-    }
     private val applyQueue = ArrayDeque<Inbound>()
     private var pendingDeltaBytes = 0L
     private val applySignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
@@ -834,5 +830,9 @@ internal class GuestSession(
         const val WRITE_TIMEOUT_MS = 15_000L
 
         const val MAX_APPLY_FAILURES = 3
+
+        // A slow project applier must not let an authenticated peer grow an unbounded delta queue.
+        private const val MAX_PENDING_INBOUND_DELTAS = 256
+        private const val MAX_PENDING_INBOUND_BYTES = 32L * 1024 * 1024
     }
 }
