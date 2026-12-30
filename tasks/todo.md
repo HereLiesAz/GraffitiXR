@@ -450,3 +450,8 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Generate and validate the ONNX asset in GitHub Actions.
 - [ ] Measure fp32 vs Pruna latency on the target Android device.
 - [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.
+
+# Central APK/AAB workflow hand-off
+
+- [x] Replace the legacy gateway-dispatch proxies with inert trackers for APK and AAB, preserving the registered push and manual-dispatch inputs.
+- [ ] Verify the repository webhook starts the central APK/AAB workflows and the target commit receives terminal status/check results.
