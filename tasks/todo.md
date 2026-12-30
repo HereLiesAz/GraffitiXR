@@ -454,3 +454,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 ## Paused at the owner's request
 
 - [ ] Link with the phone pocketed: needs a foreground service and a Play Console declaration. The owner intends to add the declaration later; do not start until asked.
+
+# Release test failure: guest-frame ratio assertion
+
+- [x] Confirm the fifth `relocLoweRatioFor` call is correct: `observeGuestFrame` matches guest camera descriptors against the shared wall map and must use the descriptor-specific ratio.
+- [x] Update the source-pinned test to assert the guest-frame callsite instead of expecting only four uses.
+- [ ] Re-run the release test gate on GitHub after merging the test correction.
