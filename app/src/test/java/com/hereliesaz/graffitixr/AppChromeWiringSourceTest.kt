@@ -71,7 +71,7 @@ class AppChromeWiringSourceTest {
     fun `capture controls sit above the measured stage chrome`() {
         assertTrue(chrome.contains("onHeight = onChromeHeight"))
         assertTrue(activity.contains("onChromeHeight = { chromeHeight = it }"))
-        assertEquals(2, Regex("bottomClearance = aboveChrome").findAll(activity).count())
+        assertEquals(3, Regex("bottomClearance = aboveChrome").findAll(activity).count())
         assertFalse(activity.contains("padding(bottom = 160.dp)"))
     }
 
@@ -133,7 +133,8 @@ class AppChromeWiringSourceTest {
     fun `gesture, axis and colour-balance read-outs start below the top HUD`() {
         fun src(p: String) = listOf(java.io.File(p), java.io.File("app/$p")).first { it.exists() }.readText()
         val dir = "src/main/java/com/hereliesaz/graffitixr"
-        assertTrue(src("$dir/MainScreen.kt").contains("statusBarsPadding().padding(top = topClearance)"))
+        // One read-out, one place: EditorUi's slot above the knobs (RotationReadoutSourceTest).
+        assertFalse(src("$dir/MainScreen.kt").contains("RotationAxisFeedback("))
         assertTrue(src("$dir/MainActivity.kt").contains("EditorOverlay(editorViewModel, mainUiState, strings, underHud)"))
     }
 

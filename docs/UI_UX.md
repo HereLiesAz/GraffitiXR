@@ -210,13 +210,17 @@ The read-only items at the top of the AR screen are rows of ONE Column in `MainA
 
 The camera-permission banner and Link's syncing badge are rows of it too, and the standalone tracker's status starts below the stack's measured height (never under the "?" button).
 
-The gesture and rotation-axis read-outs and the colour-balance knobs take the same height and start below it.
+There is one rotation-axis read-out (`GestureFeedback`, up during a gesture and after the axis is cycled), in a fixed-height slot below the HUD; the colour-balance knobs sit under that slot.
 
 Add a new top item as another row there, with its own condition; do not give it an `align`. The outline's readout chip is a full-screen overlay, so it starts below the stack's measured height. Capture hints (`DoodleHint`) use the same `HudScrim` pill as the rest of the HUD. While Doodle capture is up the stage chrome is not drawn, so the capture screen carries its own flashlight chip (same chip as the stage chrome, shown only where the light tool is available, on the same side, mirrored for left-handed), because the dark-wall pill tells the user to turn the light on.
 
 ## Bottom is one stack
 
 What is pinned to the bottom of the screen (the "no Doodle" card, the saved-target search, the Link and glasses banners) is one Column in `MainActivity` sitting on the stage chrome's measured height, never at fixed offsets of its own. It stands aside while a capture has its own controls there. The standalone tracker's capture button and corner screen, and the AR explainer, keep above the chrome too; the motion coach is centred between the HUD and the chrome (smaller where that is short). Transient messages (`HudMessageHost`) take the same height and show above the chrome.
+
+**Short screens** (window under 520 dp tall: a phone in landscape, split screen) get a compact stack (`stageChromeLayout`): tighter spacing, the Place chips and history chips in one row, and, from 560 dp wide, the tray's switches beside its fields. Under 340 dp the part above the stage bar scrolls.
+
+The **off-screen arrow** orbits the middle of the area between the top HUD and the bottom chrome, 150 dp out, drawn closer where that area is too small (`offscreenArrowRadius`).
 
 ## Sheets cover the chrome
 

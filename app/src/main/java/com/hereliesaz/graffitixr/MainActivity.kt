@@ -2207,7 +2207,9 @@ class MainActivity : AppCompatActivity() {
                                     editorUiState.modeAdjustments[editorUiState.editorMode] ?: ModeAdjustment()
                                 } else {
                                     ModeAdjustment()
-                                }
+                                },
+                                topClearance = maxOf(underHud, layerBarHeight),
+                                bottomClearance = aboveChrome,
                             )
 
                             // Tap-to-distance (Sub-project C): live center reticle + a distance chip
