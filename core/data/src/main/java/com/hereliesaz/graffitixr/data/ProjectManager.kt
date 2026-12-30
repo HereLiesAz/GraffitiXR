@@ -318,8 +318,11 @@ class ProjectManager @Inject constructor(
                 throw java.io.IOException("Refusing to save ${projectData.id}: its project.json does not decode", e)
             }
             if (existing != null) {
-                val replacesDoodle =
-                    projectData.doodle != null && projectData.doodle != existing.doodle
+                // Nor is the saved Doodle as it was before its background close-ups were added to it:
+                // a writer still holding that one must not put it back.
+                val replacesDoodle = projectData.doodle?.let { incoming ->
+                    incoming != existing.doodle && existing.doodle?.let(incoming::isExtendedBy) != true
+                } ?: false
                 val withTarget = if (replacesDoodle) projectData else projectData.copy(
                     doodle = existing.doodle,
                     doodleIntrinsics = existing.doodleIntrinsics,

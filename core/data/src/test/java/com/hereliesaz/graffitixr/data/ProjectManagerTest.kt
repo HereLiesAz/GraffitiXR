@@ -498,6 +498,19 @@ class ProjectManagerTest {
     }
 
     @Test
+    fun `stale whole-object save does not undo the Doodle's close-ups`() = runTest {
+        fun doodle(rows: Int) = com.hereliesaz.graffitixr.common.model.Doodle(
+            keypoints = emptyList(),
+            points3d = List(rows * 3) { it.toFloat() },
+            descriptorsData = ByteArray(rows * 2) { it.toByte() },
+            descriptorsRows = rows, descriptorsCols = 2, descriptorsType = 0,
+        )
+        manager.saveProject(mockContext, GraffitiProject(id = "grown", name = "Wall", doodle = doodle(3)))
+        manager.saveProject(mockContext, GraffitiProject(id = "grown", name = "Renamed", doodle = doodle(2)))
+        assertEquals(3, manager.loadProjectMetadata(mockContext, "grown")?.doodle?.descriptorsRows)
+    }
+
+    @Test
     fun `exact save can clear the wall width`() = runTest {
         manager.saveProject(mockContext, GraffitiProject(id = "ww_clear", name = "Wall", wallWidthMeters = 3f))
         manager.saveProjectExact(mockContext, GraffitiProject(id = "ww_clear", name = "Wall"))
