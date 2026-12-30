@@ -74,7 +74,7 @@ if (arcoreApiKey.isNotEmpty()) {
 android {
     namespace = "com.hereliesaz.graffitixr"
     compileSdk = 37
-
+    compileSdkMinor = 0
     // Store ONNX models uncompressed in the APK. Leaving them gz-packed slows load and breaks
     // AssetManager.openFd(), and ONNX Runtime memory-maps the weights, which needs them uncompressed
     // on disk anyway. (The depth model is now MiDaS Small int8 — a single ~17 MB self-contained graph.)
