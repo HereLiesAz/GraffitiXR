@@ -72,18 +72,22 @@ jobs:
 
       - name: Install Android build components
         run: |
-          # API 37 platforms are published with an explicit minor version.
-          # Every Android module pins compileSdkMinor = 0, resolving to android-37.0.
+          # API 37's published SDK package includes the .0 minor component.
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
           test -d "$ANDROID_HOME/platforms/android-37.0"
 
       - name: Assemble evaluation APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Verify evaluation APK output
+        run: |
+          ls -lah app/build/outputs/apk/debug
+          test -n "$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name 'GraffitiXR-debug-*.apk' -print -quit)"
+
       - name: Upload evaluation APK
         uses: actions/upload-artifact@v4
         with:
           name: graffitixr-prunasuperpoint-evaluation
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/GraffitiXR-debug-*.apk
           if-no-files-found: error
           retention-days: 14
