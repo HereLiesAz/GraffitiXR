@@ -128,4 +128,12 @@ class AppChromeWiringSourceTest {
         assertFalse(flow.contains("offset(y = (-96).dp)"))
         assertTrue(flow.contains("bottom = bottomClearance + 12.dp"))
     }
+
+    @Test
+    fun `gesture, axis and colour-balance read-outs start below the top HUD`() {
+        fun src(p: String) = listOf(java.io.File(p), java.io.File("app/$p")).first { it.exists() }.readText()
+        val dir = "src/main/java/com/hereliesaz/graffitixr"
+        assertTrue(src("$dir/MainScreen.kt").contains("statusBarsPadding().padding(top = topClearance)"))
+        assertTrue(src("$dir/MainActivity.kt").contains("EditorOverlay(editorViewModel, mainUiState, strings, underHud)"))
+    }
 }

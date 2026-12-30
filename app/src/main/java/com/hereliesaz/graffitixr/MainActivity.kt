@@ -599,6 +599,8 @@ class MainActivity : AppCompatActivity() {
                 CompositionLocalProvider(LocalHelp provides help) {
                 // Measured: the chrome grows with its rows, and fixed offsets put the shutter and Cancel under it.
                 var chromeHeight by remember { mutableStateOf(0.dp) }
+                // The top HUD stack's measured height (layer bar included): what else sits at the top starts below it.
+                var hudStackHeight by remember { mutableStateOf(0.dp) }
                 // Transient messages (formerly platform Toasts), drawn in the brand's HUD style.
                 com.hereliesaz.graffitixr.design.feedback.HudMessageHost(bottomClearance = chromeHeight)
                 val pendingUpdate by mainViewModel.pendingUpdate.collectAsState()
@@ -1454,6 +1456,7 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             MainScreen(
                                 bottomClearance = chromeHeight,
+                                topClearance = maxOf(HELP_TOGGLE_HEIGHT, hudStackHeight),
                                 uiState = editorUiState,
                                 arUiState = arUiState,
                                 isTouchLocked = mainUiState.isTouchLocked,
@@ -1541,8 +1544,6 @@ class MainActivity : AppCompatActivity() {
                         // the top starts below it.
                         val layerSheets = editorUiState.design?.stencilSheets.orEmpty()
                         var layerBarHeightPx by remember { mutableStateOf(0) }
-                        // The top HUD stack's measured height (layer bar included): what else sits at the top starts below it.
-                        var hudStackHeightPx by remember { mutableStateOf(0) }
                         val topBarAllowed = !showLibrary && !showSettings &&
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
                         // Learning owns the top row while it shows: the sheets are its coats.
@@ -1558,7 +1559,7 @@ class MainActivity : AppCompatActivity() {
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
                             !mainUiState.isConfirmingDoodle
                         ) {
-                            val underHud = maxOf(HELP_TOGGLE_HEIGHT, with(LocalDensity.current) { hudStackHeightPx.toDp() })
+                            val underHud = maxOf(HELP_TOGGLE_HEIGHT, hudStackHeight)
                             Box(Modifier.fillMaxSize().padding(top = maxOf(layerBarHeight, underHud))) {
                                 com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUi(standaloneUiHost)
                             }
@@ -1696,24 +1697,24 @@ class MainActivity : AppCompatActivity() {
                                     )
                                 }
                                 composable(EditorMode.AR.name) {
-                                    EditorOverlay(editorViewModel, mainUiState, strings)
+                                    EditorOverlay(editorViewModel, mainUiState, strings, underHud)
                                 }
                                 composable(EditorMode.OVERLAY.name) {
                                     // Rendering lives in MainScreen; only the editing overlay draws
                                     // in the nav route (matches DESIGN below).
-                                    EditorOverlay(editorViewModel, mainUiState, strings)
+                                    EditorOverlay(editorViewModel, mainUiState, strings, underHud)
                                 }
                                 composable(EditorMode.MOCKUP.name) {
-                                    EditorOverlay(editorViewModel, mainUiState, strings)
+                                    EditorOverlay(editorViewModel, mainUiState, strings, underHud)
                                 }
                                 composable(EditorMode.TRACE.name) {
-                                    EditorOverlay(editorViewModel, mainUiState, strings)
+                                    EditorOverlay(editorViewModel, mainUiState, strings, underHud)
                                 }
                                 composable(EditorMode.DESIGN.name) {
                                     // The design canvas is a background component (AzNavRail
                                     // `background` layer, rendered full-screen behind the rail by
                                     // MainScreen). Onscreen content here is only the editing overlay.
-                                    EditorOverlay(editorViewModel, mainUiState, strings)
+                                    EditorOverlay(editorViewModel, mainUiState, strings, underHud)
                                 }
                             }
 
@@ -1894,12 +1895,12 @@ class MainActivity : AppCompatActivity() {
 
                             // The stack's own height, so the outline's readout chip (a full-screen overlay
                             // with its own crosshair canvas) can start below it.
-                            val hudStackHeight = with(LocalDensity.current) { hudStackHeightPx.toDp() }
+                            val hudDensity = LocalDensity.current
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
                                     .fillMaxWidth()
-                                    .onSizeChanged { hudStackHeightPx = it.height }
+                                    .onSizeChanged { hudStackHeight = with(hudDensity) { it.height.toDp() } }
                                     .padding(start = 16.dp, end = 16.dp, top = 16.dp + layerBarHeight),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -3098,14 +3099,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Composable
-    private fun EditorOverlay(viewModel: EditorViewModel, mainUiState: MainUiState, strings: AppStrings) {
+    private fun EditorOverlay(
+        viewModel: EditorViewModel,
+        mainUiState: MainUiState,
+        strings: AppStrings,
+        topClearance: androidx.compose.ui.unit.Dp,
+    ) {
         val uiState by viewModel.uiState.collectAsState()
         EditorUi(
             actions = viewModel,
             uiState = uiState,
             isTouchLocked = mainUiState.isTouchLocked,
             strings = strings,
-            isCapturingDoodle = mainUiState.isCapturingDoodle
+            isCapturingDoodle = mainUiState.isCapturingDoodle,
+            topClearance = topClearance,
         )
     }
 

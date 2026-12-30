@@ -81,6 +81,8 @@ import androidx.core.graphics.createBitmap
 fun MainScreen(
     /** Height of the stage chrome at the bottom: anything pinned there sits above it. */
     bottomClearance: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Hairline,
+    /** Height of the top HUD below the status bar: anything this layer pins to the top starts below it. */
+    topClearance: androidx.compose.ui.unit.Dp = 56.dp,
     uiState: EditorUiState,
     arUiState: ArUiState,
     isTouchLocked: Boolean,
@@ -239,7 +241,7 @@ fun MainScreen(
                                 color = Color.White,
                                 modifier = Modifier
                                     .statusBarsPadding()
-                                    .padding(top = 56.dp, start = 16.dp, end = 16.dp)
+                                    .padding(top = topClearance, start = 16.dp, end = 16.dp)
                                     .background(
                                         Color.Black.copy(alpha = 0.55f),
                                         androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
@@ -869,7 +871,7 @@ fun MainScreen(
                     axis = uiState.activeRotationAxis,
                     visible = uiState.showRotationAxisFeedback,
                     onFeedbackShown = { editorViewModel.onFeedbackShown() },
-                    modifier = Modifier.padding(top = 48.dp)
+                    modifier = Modifier.statusBarsPadding().padding(top = topClearance)
                 )
             }
         }
