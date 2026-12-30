@@ -2098,10 +2098,17 @@ class ArViewModel @Inject constructor(
     private fun refreshArCoreAvailability() {
         arCoreAvailabilityRefreshJob?.cancel()
         arCoreAvailabilityRefreshJob = viewModelScope.launch {
-            val result = arCoreAvailabilityMutex.withLock { ArAvailabilityChecker.check(appContext) }
+            val previous = arCoreCheckResult
+            val result = arCoreAvailabilityMutex.withLock {
+                ArAvailabilityChecker.check(appContext).also {
+                    if (it != ArAvailabilityChecker.Result.Unknown) arCoreCheckResult = it
+                }
+            }
             if (result == ArAvailabilityChecker.Result.Unknown) return@launch
-            arCoreCheckResult = result
-            if (result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate) {
+            if (
+                result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate &&
+                previous != ArAvailabilityChecker.Result.NeedsInstallOrUpdate
+            ) {
                 _arCoreInstallNeeded.value = true
             }
             val optedIn = settingsRepository.arCoreEnabled.firstOrNull() ?: true
