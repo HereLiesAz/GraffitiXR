@@ -453,7 +453,6 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 # Android 17 API 37 CI package resolution
 
-- [x] Pin `compileSdkMinor = 0` in all ten Android modules so AGP resolves the API 37.0 platform.
-- [x] Install `platforms;android-37.0` in the PrunaSuperPoint evaluation workflow; assert the platform directory exists.
+- [x] Replace the nonexistent `platforms;android-37` SDK package with the published `platforms;android-37.0` ID in the PrunaSuperPoint evaluation workflow; assert the platform directory exists.
 - [ ] Re-run the PrunaSuperPoint evaluation APK build and verify the artifact.
 - [ ] Confirm current-main APK/AAB test and release workflows complete successfully.
