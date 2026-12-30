@@ -43,7 +43,10 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  *
  * v12 adds GUEST_VIEW and GUEST_VIEW_RESULT: the hand phone's camera contributes on the host. A v11
  * host ignores unknown frame types, so the guest would send frames nothing uses or answers.
+ *
+ * v13 adds Op.StepPlanChange: both phones must show the same active Steps coat and progress. A v12
+ * peer would otherwise accept the session but silently omit the new plan state.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 12
+    const val CURRENT: Int = 13
 }

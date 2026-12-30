@@ -1293,6 +1293,8 @@ public:
      * consecutive-confirmation count and promoted flag, artwork first, then each filter's target set.
      */
     std::vector<uint8_t> exportPaintGrid() const;
+    // Snapshot of the live paint grid: [cols, rows, flags...]; bit 0 painted, bit 1 paper. No pixel data.
+    std::vector<int> getPaintedGrid() const;
     void restorePaintGrid(const std::vector<uint8_t>& blob);
     float getFeatureProgress() const { return mFeatureProgress.load(std::memory_order_relaxed); }
     /** Running numbers for pass [pass]: {ticks, observed, present, lastObserved, lastPresent}. False for an unknown pass. */

@@ -1081,4 +1081,5 @@
     <string name="tip_step_more">多一个色阶，重新开始。</string>
     <string name="tip_step_cover">同时填上后面会盖住的部分。</string>
     <string name="tip_step_start">显示第 1 步。</string>
+    <string name="steps_looks_covered">看起来已覆盖。完成了吗？</string>
 </resources>

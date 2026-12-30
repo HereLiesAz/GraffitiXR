@@ -263,6 +263,8 @@ data class EditorUiState(
     val stepBitmap: Bitmap? = null,
     /** The design bitmap [stepBitmap] was cut from. */
     val stepSourceBitmap: Bitmap? = null,
+    /** Full plan key the display-only mask was rendered for; prevents stale masks driving camera hints. */
+    val stepRenderedPlan: StepPlan? = null,
     /** The base-coat warning has been acknowledged for this run of Steps. */
     val stepWarningSeen: Boolean = false,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */

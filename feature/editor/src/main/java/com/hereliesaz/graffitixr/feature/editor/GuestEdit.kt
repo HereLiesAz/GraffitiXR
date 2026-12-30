@@ -43,5 +43,6 @@ internal fun GraffitiProject.withGuestEdit(op: Op, standalone: Boolean): Graffit
         surfaceOutlineCloudHostedAtMillis = 0L,
         surfaceOutlineCloudTtlDays = 0,
     )
+    is Op.StepPlanChange -> copy(stepPlan = op.plan)
     else -> this
 }

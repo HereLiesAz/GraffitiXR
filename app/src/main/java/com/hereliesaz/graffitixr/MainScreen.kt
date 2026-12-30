@@ -6,6 +6,9 @@ import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.systemGestureExclusion
 import com.hereliesaz.graffitixr.common.model.shown
 import com.hereliesaz.graffitixr.common.model.stepLayer
+import com.hereliesaz.graffitixr.common.model.stepsShowing
+import com.hereliesaz.graffitixr.common.model.stepWarningDue
+import com.hereliesaz.graffitixr.common.util.StepCoverage
 import com.hereliesaz.graffitixr.design.components.checkerboard
 import androidx.compose.ui.graphics.drawscope.clipRect
 import android.graphics.Canvas
@@ -140,6 +143,60 @@ fun MainScreen(
     // ARCore mode publishes metres/pixel through ArRenderer. Standalone SphereSLAM has no
     // ArRenderer, so its CameraX/KPM path publishes the same wall-unit/pixel quantity here.
     var standaloneArUnitsPerPixel by remember { mutableFloatStateOf(0f) }
+
+    // Steps only suggests Done; it never advances. The native grid is sampled off the UI thread,
+    // and the hint is deliberately gated on a real, locked AR placement.
+    var coverageHintShown by remember(
+        uiState.stepPlan, uiState.stepBitmap, uiState.stepSourceBitmap,
+    ) { mutableStateOf(false) }
+    LaunchedEffect(
+        uiState.stepsShowing, uiState.editorMode, arUiState.isAnchorEstablished, isCameraActive,
+        uiState.stepWarningDue, uiState.stepPlan, uiState.stepSwatches,
+        uiState.stepBitmap, uiState.stepSourceBitmap, uiState.stepRenderedPlan, uiState.design?.bitmap,
+    ) {
+        if (!uiState.stepsShowing || uiState.editorMode != EditorMode.AR ||
+            !arUiState.isAnchorEstablished || !isCameraActive || uiState.stepWarningDue ||
+            uiState.stepSwatches.isEmpty()
+        ) return@LaunchedEffect
+        val designBitmap = uiState.design?.bitmap ?: return@LaunchedEffect
+        if (uiState.stepSourceBitmap !== designBitmap) return@LaunchedEffect
+        val plan = uiState.stepPlan ?: return@LaunchedEffect
+        if (!StepCoverage.isRenderedForActivePlan(plan, uiState.stepRenderedPlan)) return@LaunchedEffect
+        if (uiState.stepBitmap == null && plan.current < uiState.stepSwatches.size) return@LaunchedEffect
+        val maskBitmap = uiState.stepBitmap ?: designBitmap // final step is the whole picture
+        while (true) {
+            val coverage = withContext(Dispatchers.Default) {
+                val grid = slamManager.getPaintedGrid() ?: return@withContext null
+                if (grid.size < 3 || maskBitmap.width <= 0 || maskBitmap.height <= 0) return@withContext null
+                val columns = grid[0]
+                val rows = grid[1]
+                if (columns <= 0 || rows <= 0 ||
+                    columns.toLong() * rows != (grid.size - 2).toLong()
+                ) return@withContext null
+                // Downsample to the native grid so thin Doodle regions contribute by area, not one centre pixel.
+                val sampledMask = Bitmap.createScaledBitmap(maskBitmap, columns, rows, true)
+                try {
+                    val pixels = IntArray(columns * rows)
+                    sampledMask.getPixels(pixels, 0, columns, 0, 0, columns, rows)
+                    val alpha = ByteArray(pixels.size) { (pixels[it] ushr 24).toByte() }
+                    StepCoverage.fraction(alpha, columns, rows, grid)
+                } finally {
+                    if (sampledMask !== maskBitmap) sampledMask.recycle()
+                }
+            }
+            if (StepCoverage.shouldSuggestDone(coverage)) {
+                if (!coverageHintShown) {
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                        com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(DesignR.string.steps_looks_covered),
+                        long = false,
+                    )
+                    coverageHintShown = true
+                }
+                break
+            }
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
 
     val bgColor = if (uiState.editorMode == EditorMode.AR || uiState.editorMode == EditorMode.OVERLAY) Transparent else uiState.canvasBackground
     // The checkerboard choice is a transparent grey sentinel (CanvasBackground.CHECKERBOARD): drawn as a pattern.

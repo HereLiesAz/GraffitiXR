@@ -672,8 +672,8 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   transport and adds an explicit host wall-frame/backend/scale descriptor so cross-backend peers
   cannot silently treat unrelated coordinates as equivalent. Protocol **v10** derives a separate HMAC key
   for each handshake proof. **v11** adds `Op.DesignCleared` (an undone first import leaves the guest's
-  screen too) and the multi-address QR. **v12** (the current version; older peers are rejected) adds
-  `GUEST_VIEW` / `GUEST_VIEW_RESULT`, the hand phone's camera.
+  screen too) and the multi-address QR. **v12** adds `GUEST_VIEW` / `GUEST_VIEW_RESULT`, the hand phone's camera. **v13** (current; older peers are
+  rejected) adds `Op.StepPlanChange`, so both Link phones share the same Steps coat and progress.
 - **Sharing lasts until the artist stops it:** a guest who leaves, or misses the 30 s reconnect window,
   puts the host back to waiting on the same QR/token. Only the artist (or a change of project or wall
   frame) ends it. There is no foreground service or Wi-Fi lock, so a pocketed host phone can still drop.

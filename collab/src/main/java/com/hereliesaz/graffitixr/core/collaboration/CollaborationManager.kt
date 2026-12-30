@@ -258,7 +258,7 @@ class CollaborationManager @Inject constructor() {
 
     private val _videoWanted = MutableStateFlow(false)
     private val _video = MutableStateFlow<ByteArray?>(null)
-    // v12: the guest's camera (host side) and the host's answers (guest side).
+    // v12: the guest's camera (host side) and the host's answers (guest side). v13 adds shared Steps plans.
     private val _guestViews = kotlinx.coroutines.flow.MutableSharedFlow<GuestView>(
         extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
     )

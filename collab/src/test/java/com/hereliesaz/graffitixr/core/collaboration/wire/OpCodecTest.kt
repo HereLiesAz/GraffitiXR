@@ -71,6 +71,19 @@ class OpCodecTest {
     }
 
     @Test
+    fun `Delta and GuestOp round-trip with Steps plan`() {
+        val plan = com.hereliesaz.graffitixr.common.model.StepPlan(
+            source = com.hereliesaz.graffitixr.common.model.StepSource.SHEETS,
+            tones = 6, current = 2, done = setOf(0, 1), coverUnder = false,
+            picture = "picture-key", on = true,
+        )
+        val delta = DeltaPayload(seq = 9L, op = Op.StepPlanChange(plan))
+        assertEquals(delta, OpCodec.decode<DeltaPayload>(OpCodec.encode(delta)))
+        val guest = GuestOpPayload(guestInstance = "g1", guestSeq = 5L, op = Op.StepPlanChange(plan))
+        assertEquals(guest, OpCodec.decode<GuestOpPayload>(OpCodec.encode(guest)))
+    }
+
+    @Test
     fun `Bye round-trips with each reason`() {
         CoopSessionState.EndReason.entries.forEach { reason ->
             val original = ByePayload(reason)

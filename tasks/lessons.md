@@ -26,3 +26,4 @@
 - Link: by default both phones contribute to tracking and the hand phone swipes between views; a Settings mode makes the hand phone view-only. It is a design requirement, so missing code is a gap, not a new feature.
 - 2026-12-29: Say "Doodle", not "marks", in anything the user reads. Instructions are terse.
 - Type-check changed Kotlin (kotlinc, no Gradle) before pushing: #2226 put a `Stage?` into a `Stage` parameter and broke `main`.
+- Async image/mask work must publish the full input key with its result. Source-bitmap identity alone does not prove a rendered mask matches the active step; consumers must gate on exact plan-key equality and test stale-result rejection.

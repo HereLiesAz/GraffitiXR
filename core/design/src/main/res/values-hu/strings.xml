@@ -1082,4 +1082,5 @@
     <string name="tip_step_more">Eggyel több tónus. Elölről kezdi.</string>
     <string name="tip_step_cover">Azt is kitölti, amit a későbbi rétegek befednek.</string>
     <string name="tip_step_start">Az 1. lépést mutatja.</string>
+    <string name="steps_looks_covered">Úgy tűnik, befedi. Kész?</string>
 </resources>

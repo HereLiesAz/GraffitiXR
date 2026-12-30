@@ -66,6 +66,20 @@ class GuestOpPolicyTest {
     }
 
     @Test
+    fun `Steps plan is shared between tracking backends when bounded`() {
+        val plan = com.hereliesaz.graffitixr.common.model.StepPlan(
+            source = com.hereliesaz.graffitixr.common.model.StepSource.SHEETS,
+            tones = 6, current = 2, done = setOf(0, 1), picture = "picture-key", on = true,
+        )
+        assertTrue(GuestOpPolicy.allows(Op.StepPlanChange(plan), ARCORE, SPHERESLAM))
+        assertTrue(GuestOpPolicy.allows(Op.StepPlanChange(plan), null, ARCORE))
+        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(current = GuestOpPolicy.MAX_STEPS + 1)), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(tones = 99)), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(done = setOf(GuestOpPolicy.MAX_STEPS))), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(Op.StepPlanChange(plan.copy(picture = "x".repeat(GuestOpPolicy.MAX_PICTURE_KEY_CHARS + 1))), ARCORE, ARCORE))
+    }
+
+    @Test
     fun `authoring ops this app ignores are not sent`() {
         assertFalse(GuestOpPolicy.allows(Op.StrokeComplete(BrushStroke(points = listOf(1f))), ARCORE, ARCORE))
         assertFalse(GuestOpPolicy.allows(Op.TextContentChange("x"), ARCORE, ARCORE))

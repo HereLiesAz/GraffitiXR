@@ -1852,7 +1852,7 @@ class EditorViewModel @Inject constructor(
         if (key == null) {
             stepRenderer.clear()
             _uiState.update {
-                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepSourceBitmap = null)
+                it.copy(stepSwatches = emptyList(), stepBitmap = null, stepSourceBitmap = null, stepRenderedPlan = null)
             }
             return
         }
@@ -1860,7 +1860,7 @@ class EditorViewModel @Inject constructor(
         if (plan != key.plan) {
             // Another picture: nothing cut from the old one stays up, and progress starts again.
             _uiState.update {
-                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepWarningSeen = false)
+                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepWarningSeen = false, stepRenderedPlan = null)
             }
             saveProject()
             return
@@ -1887,7 +1887,7 @@ class EditorViewModel @Inject constructor(
         val coats = render?.swatches?.size ?: 0
         // A picture can hold fewer tones than asked for, leaving the saved step past the end.
         if (render != null && plan.current > coats) {
-            _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats)) }
+            _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats), stepRenderedPlan = null) }
             return
         }
         _uiState.update {
@@ -1895,6 +1895,7 @@ class EditorViewModel @Inject constructor(
                 stepSwatches = render?.swatches.orEmpty(),
                 stepBitmap = render?.layer,
                 stepSourceBitmap = key.bitmap,
+                stepRenderedPlan = plan.takeIf { render != null },
             )
         }
     }
@@ -1907,11 +1908,11 @@ class EditorViewModel @Inject constructor(
         val design = _uiState.value.design ?: return
         // The highlight replaces the picture, so no single sheet is being viewed or edited.
         if (_uiState.value.selectedStencilSheet != null) onSelectStencilSheet(null)
-        _uiState.update {
-            val plan = (it.stepPlan ?: StepPlan()).forPicture(stepPictureKey(design), stepSource(design))
-            it.copy(stepPlan = plan.copy(on = true), stepWarningSeen = false)
-        }
+        val plan = (_uiState.value.stepPlan ?: StepPlan())
+            .forPicture(stepPictureKey(design), stepSource(design)).copy(on = true)
+        _uiState.update { it.copy(stepPlan = plan, stepWarningSeen = false) }
         saveProject()
+        emitOp(Op.StepPlanChange(plan))
     }
 
     /** Turns Steps off; the progress stays in the project. */
@@ -1945,8 +1946,9 @@ class EditorViewModel @Inject constructor(
         val plan = _uiState.value.stepPlan ?: return
         val next = change(plan)
         if (next == plan) return
-        _uiState.update { it.copy(stepPlan = next) }
+        applyStepPlanToUi(next)
         saveProject()
+        emitOp(Op.StepPlanChange(next))
     }
 
     private fun sheetPaint(sheet: StencilSheetSource): Paint {
@@ -2218,6 +2220,13 @@ class EditorViewModel @Inject constructor(
             }
             return
         }
+        if (op is Op.StepPlanChange) {
+            persistStepPlan(op.plan) {
+                applyStepPlanToUi(op.plan)
+                emitOp(op)
+            }
+            return
+        }
         if (op is Op.WallWidth) {
             persistWallWidth(op.meters) { emitOp(op) }
             return
@@ -2267,6 +2276,18 @@ class EditorViewModel @Inject constructor(
                 surfaceOutlineCloudTtlDays = 0,
             )
         }
+
+    /** Persist the shared Steps plan without sending masks or bitmap data over Link. */
+    private fun persistStepPlan(plan: StepPlan, onWritten: () -> Unit = {}) =
+        persistProjectField("Steps plan", onWritten) { it.copy(stepPlan = plan) }
+
+    /** A fresh untouched base coat needs its one-time warning on each peer. */
+    private fun applyStepPlanToUi(plan: StepPlan) = _uiState.update {
+        it.copy(
+            stepPlan = plan,
+            stepWarningSeen = if (plan.on && plan.coverUnder && plan.untouched) false else it.stepWarningSeen,
+        )
+    }
 
     private fun persistProjectField(
         label: String,
@@ -2382,6 +2403,13 @@ class EditorViewModel @Inject constructor(
             is Op.SurfaceOutline -> {
                 persistSurfaceOutline(op.points, onApplied)
                 return // onApplied runs once the outline is written
+            }
+            is Op.StepPlanChange -> {
+                persistStepPlan(op.plan) {
+                    applyStepPlanToUi(op.plan)
+                    onApplied()
+                }
+                return
             }
             is Op.DesignBitmapReplace -> {
                 if (_uiState.value.design == null) return
