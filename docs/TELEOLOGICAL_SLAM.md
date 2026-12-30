@@ -398,6 +398,24 @@ position by linear least squares. It is accepted only with at least two corners,
 the prior stays as it was. The diagnostics line reads "compass + outline" when it fired. A corner has no descriptor:
 this proposes and validates a position, and the ratio test and PnP still decide the lock. Unproven on a device.
 
+### The outline as a constraint, and the distance it gives
+
+All of this applies only where there is a wall plane (ARCore): with no outline nothing changes, and it is
+off unless the outline's plane agrees with the Doodle's own points (median within 25 cm) and the capture
+camera stood at least 30 cm off it (`wallFrontNormal`).
+
+- **Wall extent on the solve.** `wallPoseVerdict` rejects a PnP pose whose camera is more than 25 cm behind
+  the wall, or under which the whole outline projects into less than 64 px². An IPPE solution that fits may
+  replace one that does not at up to 1.5x the reprojection error; if none fits, the pose is not published
+  (`WALL_INCONSISTENT`, "OFF THE WALL" in the diagnostics, reason in logcat as `ARDIAG outline wall`). After
+  8 refusals in a row it lets the pose through: the outline is then more likely wrong than every solve.
+- **Scale seed.** When the corners fix the position, the camera's distance from the wall against the capture's
+  gives the scale the marks appear at; one extra matching pass runs at it (`seededScalePass`) when the plain,
+  0.5x and 2x passes do not come within 1.25x.
+- **SphereSLAM view window.** The same distance (`getOutlineStandoffM`, valid 3 s) narrows the anticipated
+  views searched to those standing off within 2x of it (`OutlineViewWindow`), never below 8 views, for at most
+  10 s at a stretch with 10 s of full search after. The compass already narrows direction.
+
 ## The ARCore image target
 
 ARCore's Augmented Images tracks a picture. The engine keeps no changing picture of its own (the map is
