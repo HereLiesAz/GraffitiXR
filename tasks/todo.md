@@ -464,6 +464,11 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Close the stage-timing sentinel follow-up: HUD formatting and CSV handling already preserve the not-measured contract.
 - [ ] GitHub CI verification for this cleanup PR.
 
+# Central APK/AAB workflow hand-off
+
+- [x] Replace the legacy gateway-dispatch proxies with inert trackers for APK and AAB, preserving the registered push and manual-dispatch inputs.
+- [ ] Verify the repository webhook starts the central APK/AAB workflows and the target commit receives terminal status/check results.
+
 # Android 17 API 37 CI package resolution
 
 - [x] Replace the nonexistent `platforms;android-37` SDK package with the published `platforms;android-37.0` ID and assert the platform directory exists.
