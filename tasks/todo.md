@@ -457,6 +457,13 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Update the source-pinned test to assert the guest-frame callsite instead of expecting only four uses.
 - [ ] Re-run the release test gate on GitHub after merging the test correction.
 
+# Audit cleanup follow-up
+
+- [x] Remove unreferenced `MainViewModel.confirmTapCapture`, `ArViewModel.setVisualizationHidden`, and `ImageUtils.rotateBitmap`; remove the now-unused Matrix import.
+- [x] Correct `docs/AUDIT.md`: `saveBitmapToCache` and `resizeBitmapForArCore` are not present in the current tree; retain the live native diagnostics and the SmartGlass provider registration extension point pending explicit product decisions.
+- [x] Close the stage-timing sentinel follow-up: HUD formatting and CSV handling already preserve the not-measured contract.
+- [ ] GitHub CI verification for this cleanup PR.
+
 # Central APK/AAB workflow hand-off
 
 - [x] Replace the legacy gateway-dispatch proxies with inert trackers for APK and AAB, preserving the registered push and manual-dispatch inputs.
