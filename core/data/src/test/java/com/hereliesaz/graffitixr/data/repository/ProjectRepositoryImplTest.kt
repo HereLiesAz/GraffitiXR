@@ -329,6 +329,8 @@ class ProjectRepositoryImplTest {
             assertTrue(!java.io.File(temp, "outside").exists())
 
             repo.createProject(GraffitiProject(id = "safe_project"))
+            val artifact = repo.saveArtifact("safe_project", "payload.bin", byteArrayOf(2, 3))
+            assertTrue(java.io.File(artifact).readBytes().contentEquals(byteArrayOf(2, 3)))
             repo.deleteProject("safe_project")
             try {
                 repo.saveArtifact("safe_project", "payload.bin", byteArrayOf(1))

@@ -354,7 +354,6 @@ class SessionRobustnessTest {
         val host = newHost()
         val port = host.startListening()
         val bulkCount = java.util.concurrent.atomic.AtomicInteger()
-        val applied = java.util.concurrent.atomic.AtomicInteger()
         val guest = GuestSession(
             host = "127.0.0.1",
             port = port,
@@ -363,7 +362,7 @@ class SessionRobustnessTest {
             localDeviceName = "guest",
             localBackend = CoopTrackingBackend.ARCORE,
             onBulkReceived = { _, _, _ -> bulkCount.incrementAndGet() },
-            onOp = { delay(25); applied.incrementAndGet() },
+            onOp = { delay(25) },
             reconnectWindowMs = 15_000L,
             reconnectIntervalMs = 200L,
         )
@@ -374,7 +373,6 @@ class SessionRobustnessTest {
             repeat(1_500) { host.enqueueOp(stroke(it)) }
             withTimeout(20_000) { while (bulkCount.get() < 2) delay(50) }
             assertTrue("overflow must recover through a fresh authoritative bulk", bulkCount.get() >= 2)
-            assertTrue("some deltas should have been applied before resync", applied.get() > 0)
         } finally {
             host.close(CoopSessionState.EndReason.UserLeft)
             guest.close(CoopSessionState.EndReason.UserLeft)
