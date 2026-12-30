@@ -416,6 +416,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Follow-up Link tracking and synchronization: PRs #2225, #2231 and #2235.
   - [x] Additional project-path and inbound-queue hardening: PR #2236.
   - [ ] Map and verify closure of the 3 partly addressed findings from #2220 against the original audit report.
+  - [ ] Bound or resync editor-side `heldOps` and `heldGuestEdits`; transport queue limits do not cap fire-and-forget operations already handed to the editor.
 - [~] Wave 1: security, privacy, release, docs, tests
   - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
   - [x] Privacy policy and one-day Cloud Anchor retention updates: PRs #2233 and #2234.
