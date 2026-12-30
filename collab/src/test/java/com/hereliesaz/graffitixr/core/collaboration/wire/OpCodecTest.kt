@@ -88,7 +88,8 @@ class OpCodecTest {
         assertEquals(guestOp, OpCodec.decode<GuestOpPayload>(OpCodec.encode(guestOp)))
         val strokes = DeltaPayload(seq = 12L, op = Op.StepLines("2.a;1.b", listOf(0, 1), listOf(listOf(0, 0, 9, 9), listOf(1, 2, 3, 4))))
         assertEquals(strokes, OpCodec.decode<DeltaPayload>(OpCodec.encode(strokes)))
-        val onLines = DeltaPayload(seq = 13L, op = share.copy(linesAvailable = true, line = 3, lineDone = listOf(0, 1), lineKey = "2.a"))
+        val onLines = DeltaPayload(seq = 13L, op = share.copy(linesAvailable = true, line = 3, lineDone = listOf(0, 1), lineKey = "2.a",
+            colours = true, keepDoodle = true))
         assertEquals(onLines, OpCodec.decode<DeltaPayload>(OpCodec.encode(onLines)))
         val sheets = share.copy(source = StepSource.SHEETS, sheets = listOf(0xFF000000L, 0xFFFFFFFFL), coverUnder = false)
         val sheetDelta = DeltaPayload(seq = 11L, op = sheets)

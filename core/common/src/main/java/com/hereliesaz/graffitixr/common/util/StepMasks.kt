@@ -52,6 +52,151 @@ object StepMasks {
         return Tones(labels, IntArray(order.size) { (sum[it] / n[it]).toInt() })
     }
 
+    /** Like [Tones], with each coat's colour as 0xRRGGBB. */
+    class Colours(val labels: ByteArray, val colours: IntArray)
+
+    /** Colours closer than this (CIELAB) are one coat. */
+    private const val SAME_COLOUR = 10.0
+    private const val CHROMATIC = 40
+    private const val CHROMATIC_SHARE = 0.02
+
+    /** Whether enough of the picture ([rgb]: 0xRRGGBB, or -1 where transparent) is not grey. */
+    fun colourful(rgb: IntArray): Boolean {
+        var opaque = 0
+        var chromatic = 0
+        for (p in rgb) {
+            if (p < 0) continue
+            opaque++
+            val r = p shr 16 and 0xFF
+            val g = p shr 8 and 0xFF
+            val b = p and 0xFF
+            if (maxOf(r, g, b) - minOf(r, g, b) > CHROMATIC) chromatic++
+        }
+        return opaque > 0 && chromatic >= opaque * CHROMATIC_SHARE
+    }
+
+    /**
+     * Splits a picture into at most [count] colours by k-means in CIELAB over a 15-bit histogram. The start
+     * is the commonest colour and then whichever is worst served, so the same picture always splits the same
+     * way. Paint order is by lightness, as for tones.
+     */
+    fun colours(rgb: IntArray, count: Int): Colours {
+        require(count in 1..127)
+        val number = IntArray(1 shl 15)
+        val red = LongArray(1 shl 15)
+        val green = LongArray(1 shl 15)
+        val blue = LongArray(1 shl 15)
+        val histogram = IntArray(256)
+        for (p in rgb) {
+            if (p < 0) continue
+            val bin = bin(p)
+            number[bin]++
+            red[bin] += (p shr 16 and 0xFF).toLong()
+            green[bin] += (p shr 8 and 0xFF).toLong()
+            blue[bin] += (p and 0xFF).toLong()
+            histogram[luma(p)]++
+        }
+        val bins = number.indices.filter { number[it] > 0 }.toIntArray()
+        if (bins.isEmpty()) return Colours(ByteArray(rgb.size) { NONE }, IntArray(0))
+        val lab = Array(bins.size) { i ->
+            val b = bins[i]
+            val n = number[b].toDouble()
+            lab(red[b] / n, green[b] / n, blue[b] / n)
+        }
+        fun distance(a: DoubleArray, b: DoubleArray): Double =
+            (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])
+        val centres = mutableListOf(lab[bins.indices.maxByOrNull { number[bins[it]] } ?: 0].copyOf())
+        val gap = DoubleArray(bins.size) { distance(lab[it], centres[0]) }
+        while (centres.size < count) {
+            var pick = -1
+            var most = 0.0
+            for (i in bins.indices) {
+                if (gap[i] < SAME_COLOUR * SAME_COLOUR) continue
+                val want = gap[i] * number[bins[i]]
+                if (want > most) {
+                    most = want
+                    pick = i
+                }
+            }
+            if (pick < 0) break
+            val next = lab[pick].copyOf()
+            centres += next
+            for (i in bins.indices) gap[i] = minOf(gap[i], distance(lab[i], next))
+        }
+        fun nearestCentre(c: DoubleArray): Int = centres.indices.minByOrNull { distance(c, centres[it]) } ?: 0
+        val of = IntArray(bins.size)
+        repeat(30) {
+            for (i in bins.indices) of[i] = nearestCentre(lab[i])
+            val sum = Array(centres.size) { DoubleArray(3) }
+            val n = LongArray(centres.size)
+            for (i in bins.indices) {
+                val w = number[bins[i]]
+                for (d in 0 until 3) sum[of[i]][d] += lab[i][d] * w
+                n[of[i]] += w.toLong()
+            }
+            for (k in centres.indices) if (n[k] > 0) for (d in 0 until 3) centres[k][d] = sum[k][d] / n[k]
+        }
+        for (i in bins.indices) of[i] = nearestCentre(lab[i])
+        val used = of.distinct().sortedBy { centres[it][0] }
+        val order = if (StencilTones.isDarkByArea(histogram)) used else used.reversed()
+        val step = IntArray(centres.size)
+        order.forEachIndexed { index, centre -> step[centre] = index }
+        val stepOfBin = ByteArray(1 shl 15)
+        val sum = Array(order.size) { LongArray(4) }
+        for (i in bins.indices) {
+            val b = bins[i]
+            val s = step[of[i]]
+            stepOfBin[b] = s.toByte()
+            sum[s][0] += red[b]
+            sum[s][1] += green[b]
+            sum[s][2] += blue[b]
+            sum[s][3] += number[b].toLong()
+        }
+        val labels = ByteArray(rgb.size) { i -> if (rgb[i] < 0) NONE else stepOfBin[bin(rgb[i])] }
+        val colours = IntArray(order.size) { k ->
+            val n = sum[k][3]
+            ((sum[k][0] / n).toInt() shl 16) or ((sum[k][1] / n).toInt() shl 8) or (sum[k][2] / n).toInt()
+        }
+        return Colours(labels, colours)
+    }
+
+    private fun bin(p: Int): Int = (p shr 19 and 0x1F shl 10) or (p shr 11 and 0x1F shl 5) or (p shr 3 and 0x1F)
+
+    private fun luma(p: Int): Int =
+        ((p shr 16 and 0xFF) * 299 + (p shr 8 and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
+
+    private fun lab(r: Double, g: Double, b: Double): DoubleArray {
+        fun linear(v: Double): Double {
+            val c = v / 255.0
+            return if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        fun f(t: Double): Double = if (t > 0.008856) Math.cbrt(t) else 7.787 * t + 16.0 / 116.0
+        val lr = linear(r)
+        val lg = linear(g)
+        val lb = linear(b)
+        val x = f((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.95047)
+        val y = f(0.2126 * lr + 0.7152 * lg + 0.0722 * lb)
+        val z = f((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.08883)
+        return doubleArrayOf(116 * y - 16, 500 * (x - y), 200 * (y - z))
+    }
+
+    /** How many pixels each of [coats] labels has. */
+    fun areas(labels: ByteArray, coats: Int): IntArray {
+        val areas = IntArray(coats)
+        for (label in labels) if (label >= 0 && label < coats) areas[label.toInt()]++
+        return areas
+    }
+
+    /** The paint order that covers the least first: `order[step]` is the coat painted at `step`. */
+    fun smallestFirst(areas: IntArray): IntArray = areas.indices.sortedBy { areas[it] }.toIntArray()
+
+    /** [labels] renumbered so that coat `order[step]` becomes `step`. */
+    fun reorder(labels: ByteArray, order: IntArray): ByteArray {
+        val step = ByteArray(order.size)
+        order.forEachIndexed { index, coat -> step[coat] = index.toByte() }
+        return ByteArray(labels.size) { i -> labels[i].let { if (it < 0) it else step[it.toInt()] } }
+    }
+
     private fun nearest(centres: DoubleArray, v: Int): Int {
         var best = 0
         for (k in 1 until centres.size) if (kotlin.math.abs(v - centres[k]) < kotlin.math.abs(v - centres[best])) best = k

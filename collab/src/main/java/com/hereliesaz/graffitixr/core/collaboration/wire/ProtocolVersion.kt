@@ -53,5 +53,5 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  * cannot decode.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 15
+    const val CURRENT: Int = 16
 }

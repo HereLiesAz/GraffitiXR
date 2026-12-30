@@ -1082,8 +1082,8 @@
     <string name="steps_button">Learning</string>
     <string name="steps_count">Coat %1$d of %2$d</string>
     <string name="steps_tones">Tones: %1$d</string>
-    <string name="steps_fewer">Fewer tones</string>
-    <string name="steps_more">More tones</string>
+    <string name="steps_fewer">Fewer coats</string>
+    <string name="steps_more">More coats</string>
     <string name="steps_cover">Cover under</string>
     <string name="steps_back">Back</string>
     <string name="steps_warning">Coat 1 covers almost everything. Don\'t cover doodles all at once, and do it on camera.</string>
@@ -1096,8 +1096,8 @@
     <string name="tip_step_pick">Shows this coat. The next number ticks the one you leave.</string>
     <string name="tip_step_whole">Shows the whole picture.</string>
     <string name="tip_step_back">Shows the coat before, unticked.</string>
-    <string name="tip_step_fewer">One tone fewer. Starts over.</string>
-    <string name="tip_step_more">One tone more. Starts over.</string>
+    <string name="tip_step_fewer">One coat fewer. Starts over.</string>
+    <string name="tip_step_more">One coat more. Starts over.</string>
     <string name="tip_step_cover">Also fills what later coats will cover.</string>
     <string name="tip_step_start">Shows coat 1.</string>
     <string name="line_model_title">Line drawing</string>
@@ -1113,4 +1113,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Pass %3$d</string>
     <string name="steps_lines_all">All lines</string>
     <string name="tip_step_lines">Draw one line at a time. Tap another to draw it instead.</string>
+    <string name="steps_colour">Colour</string>
+    <string name="steps_colours">Colours: %1$d</string>
+    <string name="steps_keep">Keep Doodle</string>
+    <string name="steps_paint">Paint list</string>
+    <string name="steps_paint_total">Total: %1$s</string>
+    <string name="steps_paint_cover">1 L covers 10 m². One layer.</string>
+    <string name="steps_paint_cover_imperial">1 gal covers 400 sq ft. One layer.</string>
+    <string name="tip_step_colour">Coats in colour or in tones. Starts over.</string>
+    <string name="tip_step_keep">Covers the Doodle gradually: small coats first. Starts over.</string>
+    <string name="tip_step_paint">How much paint each coat takes.</string>
 </resources>

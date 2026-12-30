@@ -1060,8 +1060,8 @@
     <string name="steps_button">Lernen</string>
     <string name="steps_count">Schicht %1$d von %2$d</string>
     <string name="steps_tones">Töne: %1$d</string>
-    <string name="steps_fewer">Weniger Töne</string>
-    <string name="steps_more">Mehr Töne</string>
+    <string name="steps_fewer">Weniger Schichten</string>
+    <string name="steps_more">Mehr Schichten</string>
     <string name="steps_cover">Untermalen</string>
     <string name="steps_back">Zurück</string>
     <string name="steps_warning">Schicht 1 deckt fast alles. Übermale die Kritzeleien nicht alle auf einmal, und tu es vor der Kamera.</string>
@@ -1074,8 +1074,8 @@
     <string name="tip_step_pick">Zeigt diese Schicht. Die nächste Zahl hakt die verlassene ab.</string>
     <string name="tip_step_whole">Zeigt das ganze Bild.</string>
     <string name="tip_step_back">Zeigt die Schicht davor, ohne Haken.</string>
-    <string name="tip_step_fewer">Ein Ton weniger. Beginnt neu.</string>
-    <string name="tip_step_more">Ein Ton mehr. Beginnt neu.</string>
+    <string name="tip_step_fewer">Eine Schicht weniger. Beginnt neu.</string>
+    <string name="tip_step_more">Eine Schicht mehr. Beginnt neu.</string>
     <string name="tip_step_cover">Füllt auch, was spätere Schichten decken.</string>
     <string name="tip_step_start">Zeigt Schicht 1.</string>
     <string name="line_model_title">Strichzeichnung</string>
@@ -1091,4 +1091,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Durchgang %3$d</string>
     <string name="steps_lines_all">Alle Linien</string>
     <string name="tip_step_lines">Zeichne eine Linie nach der anderen. Tippe eine andere an, um sie zu zeichnen.</string>
+    <string name="steps_colour">Farbe</string>
+    <string name="steps_colours">Farben: %1$d</string>
+    <string name="steps_keep">Kritzeleien schonen</string>
+    <string name="steps_paint">Farbliste</string>
+    <string name="steps_paint_total">Gesamt: %1$s</string>
+    <string name="steps_paint_cover">1 L deckt 10 m². Eine Schicht.</string>
+    <string name="steps_paint_cover_imperial">1 gal deckt 400 sq ft. Eine Schicht.</string>
+    <string name="tip_step_colour">Schichten in Farbe oder Tönen. Beginnt neu.</string>
+    <string name="tip_step_keep">Deckt die Kritzeleien nach und nach: kleine Schichten zuerst. Beginnt neu.</string>
+    <string name="tip_step_paint">Wie viel Farbe jede Schicht braucht.</string>
 </resources>
