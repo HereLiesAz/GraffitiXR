@@ -43,6 +43,9 @@ fun CoopHostQrOverlay(
     ) {
         // A short screen (landscape) keeps the code and Stop sharing: no figure, and it scrolls.
         val roomForFigure = maxHeight >= 600.dp
+        // Read here: inside the Column, BoxWithConstraints is no longer an implicit receiver.
+        val codeMaxWidth = maxWidth
+        val codeMaxHeight = maxHeight * 0.7f
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -56,7 +59,7 @@ fun CoopHostQrOverlay(
                 Image(
                     bitmap = it.asImageBitmap(),
                     contentDescription = "link QR",
-                    modifier = Modifier.sizeIn(maxWidth = maxWidth, maxHeight = maxHeight * 0.7f),
+                    modifier = Modifier.sizeIn(maxWidth = codeMaxWidth, maxHeight = codeMaxHeight),
                 )
             }
             GxrButton(help = HelpTopic.STOP_SHARING, text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.coop_stop_sharing), onClick = onStopSharing)
