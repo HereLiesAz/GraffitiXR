@@ -1105,4 +1105,8 @@
     <string name="tip_step_colour">按顏色或色調分層。重新開始。</string>
     <string name="tip_step_keep">逐步蓋住塗鴉：先塗小層。重新開始。</string>
     <string name="tip_step_paint">每層需要多少顏料。</string>
+    <string name="warn_battery_low">電量低：%1$d%%</string>
+    <string name="warn_phone_hot">手機發熱，可能變慢。</string>
+    <string name="warn_slow">運行緩慢。</string>
+    <string name="tip_device_warning">電量、發熱或速度提示。</string>
 </resources>

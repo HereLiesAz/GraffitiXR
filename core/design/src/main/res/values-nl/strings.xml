@@ -1106,4 +1106,8 @@
     <string name="tip_step_colour">Lagen in kleur of in tinten. Begint opnieuw.</string>
     <string name="tip_step_keep">Bedekt de krabbels geleidelijk: kleine lagen eerst. Begint opnieuw.</string>
     <string name="tip_step_paint">Hoeveel verf elke laag nodig heeft.</string>
+    <string name="warn_battery_low">Batterij bijna leeg: %1$d%%</string>
+    <string name="warn_phone_hot">Telefoon heet. Hij kan trager worden.</string>
+    <string name="warn_slow">Loopt traag.</string>
+    <string name="tip_device_warning">Waarschuwing over batterij, hitte of snelheid.</string>
 </resources>

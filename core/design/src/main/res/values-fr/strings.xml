@@ -837,4 +837,8 @@
     <string name="tip_step_colour">Couches en couleur ou en tons. Recommence.</string>
     <string name="tip_step_keep">Couvre les gribouillis peu à peu : petites couches d\'abord. Recommence.</string>
     <string name="tip_step_paint">La peinture qu\'il faut pour chaque couche.</string>
+    <string name="warn_battery_low">Batterie faible : %1$d%%</string>
+    <string name="warn_phone_hot">Téléphone chaud. Il peut ralentir.</string>
+    <string name="warn_slow">Fonctionne au ralenti.</string>
+    <string name="tip_device_warning">Alerte de batterie, chaleur ou vitesse.</string>
 </resources>

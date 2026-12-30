@@ -1101,4 +1101,8 @@
     <string name="tip_step_colour">Capas en color o en tonos. Empieza de nuevo.</string>
     <string name="tip_step_keep">Cubre los garabatos poco a poco: primero las capas pequeñas. Empieza de nuevo.</string>
     <string name="tip_step_paint">Cuánta pintura lleva cada capa.</string>
+    <string name="warn_battery_low">Batería baja: %1$d%%</string>
+    <string name="warn_phone_hot">Teléfono caliente. Puede ir más lento.</string>
+    <string name="warn_slow">Va lento.</string>
+    <string name="tip_device_warning">Aviso de batería, calor o velocidad.</string>
 </resources>

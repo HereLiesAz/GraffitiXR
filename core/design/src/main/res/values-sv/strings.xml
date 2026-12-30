@@ -1105,4 +1105,8 @@
     <string name="tip_step_colour">Lager i färg eller toner. Börjar om.</string>
     <string name="tip_step_keep">Täcker klottret gradvis: små lager först. Börjar om.</string>
     <string name="tip_step_paint">Hur mycket färg varje lager kräver.</string>
+    <string name="warn_battery_low">Lågt batteri: %1$d%%</string>
+    <string name="warn_phone_hot">Telefonen är varm. Den kan bli långsam.</string>
+    <string name="warn_slow">Går långsamt.</string>
+    <string name="tip_device_warning">Varning om batteri, värme eller fart.</string>
 </resources>

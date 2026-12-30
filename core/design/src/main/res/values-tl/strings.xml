@@ -815,4 +815,8 @@
     <string name="tip_step_colour">Mga patong na may kulay o tono. Uulit mula simula.</string>
     <string name="tip_step_keep">Unti-unting tinatakpan ang Doodle: maliliit na patong muna. Uulit mula simula.</string>
     <string name="tip_step_paint">Gaano karaming pintura bawat patong.</string>
+    <string name="warn_battery_low">Mahina na ang baterya: %1$d%%</string>
+    <string name="warn_phone_hot">Mainit ang telepono. Maaari itong bumagal.</string>
+    <string name="warn_slow">Mabagal ang takbo.</string>
+    <string name="tip_device_warning">Babala sa baterya, init o bilis.</string>
 </resources>

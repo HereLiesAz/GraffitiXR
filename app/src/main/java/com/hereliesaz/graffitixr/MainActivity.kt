@@ -2022,6 +2022,37 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
 
+                                // Battery, heat or a crawling frame rate: one pill, only while there is something to say.
+                                val warnings = deviceWarnings(
+                                    arUiState.batteryLowPercent, arUiState.deviceHot, arUiState.frameRateLow, inAr,
+                                )
+                                if (hudVisible && warnings.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .padding(horizontal = 40.dp)
+                                            .widthIn(max = 420.dp)
+                                            .helped(HelpTopic.DEVICE_WARNING)
+                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        warnings.forEach { warning ->
+                                            Text(
+                                                text = when (warning) {
+                                                    DeviceWarning.BATTERY -> stringResource(
+                                                        DesignR.string.warn_battery_low, arUiState.batteryLowPercent ?: 0,
+                                                    )
+                                                    DeviceWarning.HOT -> stringResource(DesignR.string.warn_phone_hot)
+                                                    DeviceWarning.SLOW -> stringResource(DesignR.string.warn_slow)
+                                                },
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = Color.White,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            )
+                                        }
+                                    }
+                                }
+
                                 // 4. The CV view's legend: one row per way of looking, in the colour its dots
                                 // have on the design, with how many of its targets the wall has answered.
                                 if (showCvLegend) {
