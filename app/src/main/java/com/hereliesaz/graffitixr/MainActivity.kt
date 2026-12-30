@@ -996,6 +996,8 @@ class MainActivity : AppCompatActivity() {
                 // above it.
                 var pickImageForNewProject by rememberSaveable { mutableStateOf(false) }
                 var chromeCaptureHint by remember { mutableStateOf(false) }
+                // Measured: the chrome grows with its rows, and fixed offsets put the shutter and Cancel under it.
+                var chromeHeight by remember { mutableStateOf(0.dp) }
                 // New project: the photo is chosen first, with no name screen in front of it. Once a photo is picked a
                 // small popup asks for the name, hinting the photo's own file name. Cancelling the picker cancels the
                 // new project. The pick waits until Save has created the project and it is live (the effect below),
@@ -2020,11 +2022,7 @@ class MainActivity : AppCompatActivity() {
                                     onClear = { arViewModel.clearOutline() },
                                     onRemove = { arViewModel.removeOutlineCorner() },
                                     onSave = { arViewModel.saveOutline() },
-                                    // TopCenter: BottomCenter is shared by the post-target and
-                                    // target-incomplete overlays.
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = hudStackHeight + 8.dp),
+                                    bottomClearance = chromeHeight,
                                 )
                             }
 
@@ -2320,6 +2318,7 @@ class MainActivity : AppCompatActivity() {
                                     // The hint sentence is drawn by the stage chrome, right above its Edges chip, when
                                     // that chip is on screen; only then is the centred hint left out here.
                                     edgesAvailable = chromeCaptureHint,
+                                    bottomClearance = chromeHeight,
                                 )
 
                             }
@@ -2725,6 +2724,7 @@ class MainActivity : AppCompatActivity() {
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
                         onCaptureHintShown = { chromeCaptureHint = it },
+                        onChromeHeight = { chromeHeight = it },
                         onPromptShown = { chromePrompt = it },
                         frozen = mainUiState.isTouchLocked,
                         onUnlockHint = { unlockHintTick++ },
@@ -4724,7 +4724,7 @@ private fun OutlinePanel(
     onClear: () -> Unit,
     onRemove: () -> Unit,
     onSave: () -> Unit,
-    modifier: Modifier = Modifier,
+    bottomClearance: androidx.compose.ui.unit.Dp,
 ) {
     val feet = stringResource(DesignR.string.unit_feet)
     val cm = stringResource(DesignR.string.unit_centimeters)
@@ -4757,8 +4757,14 @@ private fun OutlinePanel(
             drawLine(Color.White, mid.copy(x = mid.x - arm), mid.copy(x = mid.x + arm), strokeWidth = 2.dp.toPx())
             drawLine(Color.White, mid.copy(y = mid.y - arm), mid.copy(y = mid.y + arm), strokeWidth = 2.dp.toPx())
         }
+        // The prompt sits on its button ("Aim at a corner and press" reads into it), both above the chrome.
         androidx.compose.foundation.layout.Column(
-            modifier = modifier
+          modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomClearance + 12.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier
                 // Consume taps on the chip itself so they don't fall through; its buttons are
                 // children and still receive theirs first.
                 .pointerInput(Unit) { detectTapGestures { } }
@@ -4799,10 +4805,8 @@ private fun OutlinePanel(
             saved = outline.grabbed >= 0,
             onClick = onShutter,
             label = nav.outlinePlaceCd,
-            // Above the stage chrome (Place chips, stage bar), which owns the bottom of the screen: at 32dp the
-            // shutter sat behind the stage bar.
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 160.dp),
         )
+        }
     }
 }
 

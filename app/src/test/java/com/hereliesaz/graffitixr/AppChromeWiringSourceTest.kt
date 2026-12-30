@@ -66,4 +66,12 @@ class AppChromeWiringSourceTest {
         assertEquals(1, Regex("""UpdateChecker\.check\(""").findAll(activity).count())
         assertTrue(activity.contains("mainViewModel.checkForUpdateOnce { UpdateChecker.check("))
     }
+
+    @Test
+    fun `capture controls sit above the measured stage chrome`() {
+        assertTrue(chrome.contains("onHeight = onChromeHeight"))
+        assertTrue(activity.contains("onChromeHeight = { chromeHeight = it }"))
+        assertEquals(2, Regex("bottomClearance = chromeHeight").findAll(activity).count())
+        assertFalse(activity.contains("padding(bottom = 160.dp)"))
+    }
 }
