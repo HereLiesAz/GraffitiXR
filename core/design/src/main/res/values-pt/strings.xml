@@ -332,7 +332,7 @@
     <string name="status_scan_surfaces">Escaneie superfícies ao seu redor.</string>
     <string name="status_tap_surface">Toque em uma superfície para posicionar a âncora.</string>
     <string name="status_ready">Pronto. (%1$d pts)</string>
-    <string name="unlock_hint">Volume Aumentar, Diminuir, Aumentar, Diminuir — rápido — para desbloquear</string>
+    <string name="unlock_hint">Volume Aumentar, Diminuir, Aumentar, Diminuir — rápido — para descongelar</string>
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
@@ -484,8 +484,8 @@
     <!-- Flashlight help text. -->
     <string name="help_light">Lanterna: Alterne o LED do dispositivo. Instruções: Use isso para iluminar paredes escuras para melhor rastreamento AR.</string>
     <!-- Lock/Freeze help text. -->
-    <string name="help_lock_trace">Congelar: bloqueia toda a tela sensível ao toque para que o papel vegetal não arraste o design — diferente de Bloquear, isso também bloqueia rolagem e toques. Para sair, pressione rápido Volume Aumentar, Diminuir, Aumentar, Diminuir.</string>
-    <string name="help_lock_ar">Congelar: bloqueia toda a tela sensível ao toque enquanto você pinta, para que uma mão, uma manga ou um bolso não movam o design nem troquem de modo. A tela também se bloqueia sozinha quando está coberta (no bolso, virada para baixo). Para sair, pressione rápido Volume para cima, baixo, cima, baixo.</string>
+    <string name="help_lock_trace">Congelar: congela toda a tela sensível ao toque para que o papel vegetal não arraste o design — diferente de Bloquear, isso também bloqueia rolagem e toques. Para sair, pressione rápido Volume Aumentar, Diminuir, Aumentar, Diminuir.</string>
+    <string name="help_lock_ar">Congelar: congela toda a tela sensível ao toque enquanto você pinta, para que uma mão, uma manga ou um bolso não movam o design nem troquem de modo. A tela também se congela sozinha quando está coberta (no bolso, virada para baixo). Para sair, pressione rápido Volume para cima, baixo, cima, baixo.</string>
     <!-- Interactive 'Help' help text. -->
     <!-- Individual Layer help text. -->
 
@@ -989,7 +989,7 @@
     <string name="tip_reset">Volta a imagem ao início.</string>
     <string name="tip_last_lock">Volta ao último lugar travado.</string>
     <string name="tip_width">Digite a largura da imagem na parede.</string>
-    <string name="tip_freeze">Trava a tela enquanto você pinta.</string>
+    <string name="tip_freeze">Congela a tela enquanto você pinta.</string>
     <string name="tip_open">Escolha uma imagem.</string>
     <string name="tip_stencil">Folhas do estêncil, ou Stencil Artist.</string>
     <string name="tip_adjust">Ajusta tom e cor.</string>

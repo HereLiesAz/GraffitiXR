@@ -337,7 +337,7 @@
     <string name="status_scan_surfaces">Scan oppervlakken om u heen.</string>
     <string name="status_tap_surface">Tik op een oppervlak om het anker te plaatsen.</string>
     <string name="status_ready">Klaar. (%1$d punten)</string>
-    <string name="unlock_hint">Volume Omhoog, Omlaag, Omhoog, Omlaag — snel — om te ontgrendelen</string>
+    <string name="unlock_hint">Volume Omhoog, Omlaag, Omhoog, Omlaag — snel — om te ontdooien</string>
 
 
     <string name="lib_app_title">GraffitiXR</string>
@@ -489,8 +489,8 @@
 
     <string name="help_light">Zaklamp: Schakel apparaat-LED in. Instructies: Gebruik dit om donkere muren te verlichten voor betere AR-tracking.</string>
 
-    <string name="help_lock_trace">Bevriezen: vergrendelt het hele touchscreen zodat calqueerpapier het ontwerp niet verschuift — in tegenstelling tot Vergrendelen blokkeert dit ook scrollen en tikken. Om te stoppen: snel Volume Omhoog, Omlaag, Omhoog, Omlaag indrukken.</string>
-    <string name="help_lock_ar">Bevriezen: vergrendelt het hele touchscreen terwijl je schildert, zodat een hand, een mouw of een broekzak het ontwerp niet verschuift en geen modus wisselt. Het scherm vergrendelt ook vanzelf zodra het bedekt is (in een zak, met de voorkant omlaag). Om te stoppen druk je snel op Volume omhoog, omlaag, omhoog, omlaag.</string>
+    <string name="help_lock_trace">Bevriezen: bevriest het hele touchscreen zodat calqueerpapier het ontwerp niet verschuift — in tegenstelling tot Vergrendelen blokkeert dit ook scrollen en tikken. Om te stoppen: snel Volume Omhoog, Omlaag, Omhoog, Omlaag indrukken.</string>
+    <string name="help_lock_ar">Bevriezen: bevriest het hele touchscreen terwijl je schildert, zodat een hand, een mouw of een broekzak het ontwerp niet verschuift en geen modus wisselt. Het scherm bevriest ook vanzelf zodra het bedekt is (in een zak, met de voorkant omlaag). Om te stoppen druk je snel op Volume omhoog, omlaag, omhoog, omlaag.</string>
 
 
 
@@ -994,7 +994,7 @@
     <string name="tip_reset">Zet het beeld terug naar het begin.</string>
     <string name="tip_last_lock">Terug naar de laatst vastgezette plek.</string>
     <string name="tip_width">Typ hoe breed het beeld op de muur is.</string>
-    <string name="tip_freeze">Vergrendelt het scherm tijdens het verven.</string>
+    <string name="tip_freeze">Bevriest het scherm tijdens het verven.</string>
     <string name="tip_open">Kies een beeld.</string>
     <string name="tip_stencil">Sjabloonvellen, of Stencil Artist.</string>
     <string name="tip_adjust">Stelt toon en kleur af.</string>
