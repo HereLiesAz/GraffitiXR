@@ -189,55 +189,78 @@ inline bool beats(const Pose& a, const Pose& b) {
     return a.meanErrPx < b.meanErrPx;
 }
 
-/**
- * RANSAC over upright2p, then a full 6-DoF refinement on the inliers, so a small error in either up
- * vector does not stay in the pose. [px] is the final inlier threshold, the same as the other solvers'.
- * Deterministic (its own seeded generator). Not ok with fewer than kMinGravityInliers.
- */
-inline Pose solveUpright(const std::vector<cv::Point3f>& obj, const std::vector<cv::Point2f>& img,
-                         const double K4[4], cv::Vec3d upObj, cv::Vec3d upCam, double px) {
-    Pose out;
-    const int n = (int)obj.size();
-    if (n < kMinGravityInliers || img.size() != obj.size()) return out;
-    if (!(K4[0] > 0.0) || !(K4[1] > 0.0) || !normalizeUnit(upObj) || !normalizeUnit(upCam)) return out;
+/** One two-point hypothesis and its support at the loose threshold. */
+struct Hypothesis {
+    cv::Matx33d R = cv::Matx33d::eye();
+    cv::Vec3d t = cv::Vec3d(0, 0, 0);
+    int count = 0;
+    double err = std::numeric_limits<double>::infinity();
+};
 
+/** What solveUpright requires before it samples; normalizes both up vectors. */
+inline bool uprightInputsOk(const std::vector<cv::Point3f>& obj, const std::vector<cv::Point2f>& img,
+                            const double K4[4], cv::Vec3d& upObj, cv::Vec3d& upCam) {
+    if ((int)obj.size() < kMinGravityInliers || img.size() != obj.size()) return false;
+    return K4[0] > 0.0 && K4[1] > 0.0 && normalizeUnit(upObj) && normalizeUnit(upCam);
+}
+
+/** Folds correspondences (i, j)'s solutions into [best]: more support wins, a tie the lower error. */
+inline void tryPair(int i, int j, const std::vector<cv::Point3f>& obj, const std::vector<cv::Point2f>& img,
+                    const double K4[4], const cv::Vec3d& upObj, const cv::Vec3d& upCam, double px,
+                    Hypothesis& best) {
+    const cv::Vec3d X[2] = {cv::Vec3d(obj[i].x, obj[i].y, obj[i].z), cv::Vec3d(obj[j].x, obj[j].y, obj[j].z)};
+    if (cv::norm(X[0] - X[1]) < 1e-6) return;
+    const cv::Vec3d f[2] = {cv::Vec3d((img[i].x - K4[2]) / K4[0], (img[i].y - K4[3]) / K4[1], 1.0),
+                            cv::Vec3d((img[j].x - K4[2]) / K4[0], (img[j].y - K4[3]) / K4[1], 1.0)};
+    cv::Matx33d R[2];
+    cv::Vec3d t[2];
+    const int solutions = upright2p(X, f, upObj, upCam, R, t);
+    for (int s = 0; s < solutions; ++s) {
+        double sum = 0.0;
+        const int count = (int)inliersOf(R[s], t[s], obj, img, K4, px * kLooseFactor, sum).size();
+        if (count > best.count || (count == best.count && sum < best.err)) {
+            best.count = count; best.err = sum; best.R = R[s]; best.t = t[s];
+        }
+    }
+}
+
+/** RANSAC over upright2p on the CPU. Deterministic (its own seeded generator). */
+inline Hypothesis searchUpright(const std::vector<cv::Point3f>& obj, const std::vector<cv::Point2f>& img,
+                                const double K4[4], const cv::Vec3d& upObj, const cv::Vec3d& upCam, double px) {
+    const int n = (int)obj.size();
     cv::RNG rng((uint64_t)0x5eed);
-    cv::Matx33d bestR = cv::Matx33d::eye();
-    cv::Vec3d bestT(0, 0, 0);
-    int bestCount = 0;
-    double bestErr = std::numeric_limits<double>::infinity();
+    Hypothesis best;
     int needed = kMaxIterations;
     for (int it = 0; it < needed; ++it) {
         const int i = rng.uniform(0, n), j = rng.uniform(0, n);
         if (i == j) continue;
-        const cv::Vec3d X[2] = {cv::Vec3d(obj[i].x, obj[i].y, obj[i].z), cv::Vec3d(obj[j].x, obj[j].y, obj[j].z)};
-        if (cv::norm(X[0] - X[1]) < 1e-6) continue;
-        const cv::Vec3d f[2] = {cv::Vec3d((img[i].x - K4[2]) / K4[0], (img[i].y - K4[3]) / K4[1], 1.0),
-                                cv::Vec3d((img[j].x - K4[2]) / K4[0], (img[j].y - K4[3]) / K4[1], 1.0)};
-        cv::Matx33d R[2];
-        cv::Vec3d t[2];
-        const int solutions = upright2p(X, f, upObj, upCam, R, t);
-        for (int s = 0; s < solutions; ++s) {
-            double sum = 0.0;
-            const int count = (int)inliersOf(R[s], t[s], obj, img, K4, px * kLooseFactor, sum).size();
-            if (count > bestCount || (count == bestCount && sum < bestErr)) {
-                bestCount = count; bestErr = sum; bestR = R[s]; bestT = t[s];
-                const double w = (double)count / (double)n;
-                if (w > 0.0) {
-                    const double k = std::log(1.0 - kConfidence) / std::log(1.0 - std::min(w * w, 0.999999));
-                    if (k < (double)kMaxIterations) needed = std::max(kMinIterations, (int)std::ceil(k));
-                }
-            }
+        const int before = best.count;
+        tryPair(i, j, obj, img, K4, upObj, upCam, px, best);
+        const double w = (double)best.count / (double)n;
+        if (best.count != before && w > 0.0) {
+            const double k = std::log(1.0 - kConfidence) / std::log(1.0 - std::min(w * w, 0.999999));
+            if (k < (double)kMaxIterations) needed = std::max(kMinIterations, (int)std::ceil(k));
         }
     }
-    if (bestCount < kMinGravityInliers) return out;
+    return best;
+}
+
+/**
+ * The winning hypothesis refined in full 6-DoF on its inliers, so a small error in either up vector does
+ * not stay in the pose. [px] is the final inlier threshold, the same as the other solvers'. Not ok with
+ * fewer than kMinGravityInliers.
+ */
+inline Pose refineUpright(const Hypothesis& best, const std::vector<cv::Point3f>& obj,
+                          const std::vector<cv::Point2f>& img, const double K4[4], double px) {
+    Pose out;
+    if (best.count < kMinGravityInliers) return out;
 
     cv::Mat rvec;
-    cv::Rodrigues(bestR, rvec);
-    cv::Mat tvec = (cv::Mat_<double>(3, 1) << bestT[0], bestT[1], bestT[2]);
+    cv::Rodrigues(best.R, rvec);
+    cv::Mat tvec = (cv::Mat_<double>(3, 1) << best.t[0], best.t[1], best.t[2]);
     const cv::Mat K = (cv::Mat_<double>(3, 3) << K4[0], 0.0, K4[2], 0.0, K4[1], K4[3], 0.0, 0.0, 1.0);
     double sum = 0.0;
-    std::vector<int> in = inliersOf(bestR, bestT, obj, img, K4, px * kLooseFactor, sum);
+    std::vector<int> in = inliersOf(best.R, best.t, obj, img, K4, px * kLooseFactor, sum);
     for (int round = 0; round < 3 && in.size() >= 4; ++round) {
         std::vector<cv::Point3f> inObj;
         std::vector<cv::Point2f> inImg;
@@ -259,6 +282,13 @@ inline Pose solveUpright(const std::vector<cv::Point3f>& obj, const std::vector<
     out.ok = true;
     score(out, obj, img, K4, px);
     return out;
+}
+
+/** The whole upright solve on the CPU: search, then refine. */
+inline Pose solveUpright(const std::vector<cv::Point3f>& obj, const std::vector<cv::Point2f>& img,
+                         const double K4[4], cv::Vec3d upObj, cv::Vec3d upCam, double px) {
+    if (!uprightInputsOk(obj, img, K4, upObj, upCam)) return Pose();
+    return refineUpright(searchUpright(obj, img, K4, upObj, upCam, px), obj, img, K4, px);
 }
 
 }  // namespace gravitypnp

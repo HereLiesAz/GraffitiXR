@@ -4,6 +4,7 @@
 #include "include/DepthScaleFit.h"
 #include "include/DesignFilters.h"
 #include "include/ShapeMatch.h"
+#include "include/GpuReloc.h"
 #include <limits>
 #include <jni.h>
 #include <EGL/egl.h>
@@ -1399,38 +1400,71 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     const glm::mat4 priorCamFromFp = glm::make_mat4(mapPriorPose);
     const float paintGatePx = 0.1f * std::sqrt((float)(gray.cols * gray.cols + gray.rows * gray.rows));
 
-    auto buildCorr = [&](const cv::Mat& g, const cv::Mat& Hback,
-                         std::vector<cv::Point2f>& outImg, std::vector<cv::Point3f>& outObj,
-                         std::vector<uint8_t>& outFromBackbone,
-                         const std::vector<cv::KeyPoint>* preKps = nullptr, const cv::Mat* preDescs = nullptr) {
-        std::vector<cv::KeyPoint> localKps; cv::Mat localDescs;
-        if (!(preKps && preDescs)) {
-            bool sp = spOk;
-            if (sp && !mSuperPoint.detect(g, localKps, localDescs)) sp = false;
-            if (!sp) mFeatureDetector->detectAndCompute(g, cv::noArray(), localKps, localDescs);
-        }
-        const std::vector<cv::KeyPoint>& kps = (preKps && preDescs) ? *preKps : localKps;
-        const cv::Mat& descs = (preKps && preDescs) ? *preDescs : localDescs;
-        if (descs.empty() || wallDescs.empty()) return;
-        // Width too: knnMatch throws on a column mismatch, and a doodle from a peer or a saved
-        // project can be the right type at the wrong width.
-        if (descs.type() != wallDescs.type() || descs.cols != wallDescs.cols) return;
-        // trainIdx indexes wallDescs' ROWS but is used to subscript wallKps3d, so the two must be
-        // the same length. Every in-tree producer keeps them aligned; a truncated or hand-edited
-        // .gxr does not, and the result would be an out-of-bounds vector read feeding garbage 3D
-        // points into solvePnPRansac. The map path (below) already guards this; the wall path did
-        // not. Refuse rather than relocalize against nonsense.
-        if (wallKps3d.size() != (size_t)wallDescs.rows) return;
+    // Every pass's detection is done first and its matching queued; all of it then runs as one batch (on
+    // the GPU when it can), and the correspondences are assembled afterwards in the passes' order. No pass
+    // reads another's matches before detecting, so the result is the same as matching pass by pass.
+    struct PassInput {
+        std::vector<cv::KeyPoint> kps;
+        cv::Mat descs, Hback;
+        bool isBase = false;
+        int wallJob = -1, paintJob = -1;
+        std::function<void(size_t)> added;   // the pass's own count and log, given what it added
+    };
+    std::vector<PassInput> passes;
+    std::vector<gpureloc::Job> jobs;
+    auto queueJob = [&](const cv::Mat& query, const cv::Mat& train, int k) {
+        gpureloc::Job job;
+        job.query = query;
+        job.train = train;
+        job.k = k;
+        jobs.push_back(std::move(job));
+        return (int)jobs.size() - 1;
+    };
 
-        cv::Ptr<cv::DescriptorMatcher>& matcher = (descs.type() == CV_32F) ? mL2Matcher : mMatcher;
-        std::vector<std::vector<cv::DMatch>> matches;
-        matcher->knnMatch(descs, wallDescs, matches, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
+    auto queuePass = [&](const cv::Mat& g, const cv::Mat& Hback, std::function<void(size_t)> added,
+                         const std::vector<cv::KeyPoint>* preKps = nullptr, const cv::Mat* preDescs = nullptr) {
+        PassInput in;
+        in.Hback = Hback;
+        in.added = std::move(added);
+        in.isBase = preKps && preDescs;
+        if (in.isBase) {
+            in.kps = *preKps;
+            in.descs = *preDescs;
+        } else {
+            bool sp = spOk;
+            if (sp && !mSuperPoint.detect(g, in.kps, in.descs)) sp = false;
+            if (!sp) mFeatureDetector->detectAndCompute(g, cv::noArray(), in.kps, in.descs);
+        }
+        const cv::Mat& descs = in.descs;
+        // Width too: knnMatch throws on a column mismatch, and a doodle from a peer or a saved
+        // project can be the right type at the wrong width. And trainIdx indexes wallDescs' ROWS but
+        // is used to subscript wallKps3d, so the two must be the same length. Every in-tree producer
+        // keeps them aligned; a truncated or hand-edited .gxr does not, and the result would be an
+        // out-of-bounds vector read feeding garbage 3D points into solvePnPRansac. The map path
+        // (below) already guards this. Refuse rather than relocalize against nonsense.
+        if (!descs.empty() && !wallDescs.empty() && descs.type() == wallDescs.type() &&
+            descs.cols == wallDescs.cols && wallKps3d.size() == (size_t)wallDescs.rows) {
+            in.wallJob = queueJob(descs, wallDescs, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
+            if (paintUsable && descs.type() == paintDescs.type() && descs.cols == paintDescs.cols)
+                in.paintJob = queueJob(descs, paintDescs, 2);
+        }
+        passes.push_back(std::move(in));
+    };
+
+    auto buildCorr = [&](const PassInput& in,
+                         std::vector<cv::Point2f>& outImg, std::vector<cv::Point3f>& outObj,
+                         std::vector<uint8_t>& outFromBackbone) {
+        if (in.wallJob < 0) return;
+        const std::vector<cv::KeyPoint>& kps = in.kps;
+        const cv::Mat& descs = in.descs;
+        const cv::Mat& Hback = in.Hback;
+        const std::vector<std::vector<cv::DMatch>>& matches = jobs[(size_t)in.wallJob].matches;
+
         // A live keypoint answers for one stored point at most, across the wall and paint sets.
         std::vector<uint8_t> localUsed;
-        const bool isBase = preKps && preDescs;
-        if (!isBase) localUsed.assign(kps.size(), 0);
-        std::vector<uint8_t>& usedQuery = isBase ? baseUsed : localUsed;
-        for (auto& match : matches) {
+        if (!in.isBase) localUsed.assign(kps.size(), 0);
+        std::vector<uint8_t>& usedQuery = in.isBase ? baseUsed : localUsed;
+        for (const auto& match : matches) {
             if (match.size() < 2) continue;
             if (passesPointRatio(match, pointRows, relocLoweRatioFor(descs))) {
                 const int row = pointRow(pointRows, match[0].trainIdx);
@@ -1460,10 +1494,8 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         // Painted design features, in this pass too: SuperPoint is not scale-invariant, and the
         // scaled, rectified and turned passes are what reach paint seen from another distance or
         // angle. Never from a keypoint the wall already took.
-        if (!paintUsable || descs.type() != paintDescs.type() || descs.cols != paintDescs.cols) return;
-        std::vector<std::vector<cv::DMatch>> pm;
-        matcher->knnMatch(descs, paintDescs, pm, 2);
-        for (auto& m : pm) {
+        if (in.paintJob < 0) return;
+        for (const auto& m : jobs[(size_t)in.paintJob].matches) {
             if (m.size() < 2 || !(m[0].distance < relocLoweRatioFor(descs) * m[1].distance)) continue;
             if (usedQuery[(size_t)m[0].queryIdx] || paintSeen[(size_t)m[0].trainIdx]) continue;
             cv::Point2f p = kps[m[0].queryIdx].pt;
@@ -1493,7 +1525,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     std::vector<cv::Point3f> objPts;
     // 2.11: parallel to imgPts/objPts — 1 where the correspondence came from a backbone point.
     std::vector<uint8_t> corrFromBackbone;
-    buildCorr(gray, cv::Mat(), imgPts, objPts, corrFromBackbone, &baseKps, &baseDescs);
+    queuePass(gray, cv::Mat(), nullptr, &baseKps, &baseDescs);
 
     // Multi-scale matching (distance robustness). SuperPoint isn't scale-invariant, and the marks
     // shrink in the frame from far away and grow up close, so also match the frame DOWN- and
@@ -1511,7 +1543,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // pass looks at a centred window small enough that the magnified crop still fits the cap: the
     // marks are typically centred when the artist aims at them. ORB has no input cap, so its
     // passes are the plain full-frame 0.5x / 2x they always were.
-    auto matchScaled = [&](const RelocScalePass& pass) {
+    auto matchScaled = [&](const RelocScalePass& pass, std::function<void(size_t)> added) {
         cv::Mat src = gray(pass.roi);
         cv::Mat scaled;
         cv::resize(src, scaled, cv::Size(), pass.scale, pass.scale,
@@ -1522,16 +1554,17 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                           0.0, 1.0 / pass.scale, (double)pass.roi.y,
                           0.0, 0.0, 1.0};
         cv::Mat Hback = cv::Mat(3, 3, CV_64F, hdata).clone();
-        buildCorr(scaled, Hback, imgPts, objPts, corrFromBackbone);
+        queuePass(scaled, Hback, std::move(added));
     };
-    for (const RelocScalePass& pass : relocScalePasses(gray.cols, gray.rows, spOk)) matchScaled(pass);
+    for (const RelocScalePass& pass : relocScalePasses(gray.cols, gray.rows, spOk)) matchScaled(pass, nullptr);
     // And at the distance the outline's corners say the camera stands, when the passes above miss it.
     RelocScalePass seeded{cv::Rect(), 1.0};
     if (seededScalePass(seedScale, seedCentre, gray.cols, gray.rows, spOk, seeded)) {
-        const size_t before = imgPts.size();
-        matchScaled(seeded);
-        __android_log_print(ANDROID_LOG_INFO, "MobileGS", "outline scale seed %.2f added %zu corr",
-                            seeded.scale, imgPts.size() - before);
+        const double seededScale = seeded.scale;
+        matchScaled(seeded, [seededScale](size_t added) {
+            __android_log_print(ANDROID_LOG_INFO, "MobileGS", "outline scale seed %.2f added %zu corr",
+                                seededScale, added);
+        });
     }
 
     // Plane-guided rectification (perspective robustness for oblique views). The marks lie on a
@@ -1559,12 +1592,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             rectifiedRan = true;
             cv::Mat grayRect;
             cv::warpPerspective(gray, grayRect, Hfp_cur, gray.size());
-            size_t before = imgPts.size();
-            buildCorr(grayRect, Hcur_fp, imgPts, objPts, corrFromBackbone);
-            mLastRelocRectifiedCorr.store((int)(imgPts.size() - before), std::memory_order_relaxed);
-            if (imgPts.size() > before)
-                LOGI("Reloc: rectified (obliquity %.0f deg) added %zu corr (total %zu)",
-                     obliqDeg, imgPts.size() - before, imgPts.size());
+            queuePass(grayRect, Hcur_fp, [this, &imgPts, obliqDeg](size_t added) {
+                mLastRelocRectifiedCorr.store((int)added, std::memory_order_relaxed);
+                if (added > 0)
+                    LOGI("Reloc: rectified (obliquity %.0f deg) added %zu corr (total %zu)",
+                         obliqDeg, added, imgPts.size());
+            });
         }
     }
 
@@ -1582,12 +1615,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             cv::Mat Hturn(virtFromCur), Hback(virtFromCur.inv());
             cv::Mat grayTurned;
             cv::warpPerspective(gray, grayTurned, Hturn, gray.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
-            const size_t before = imgPts.size();
-            buildCorr(grayTurned, Hback, imgPts, objPts, corrFromBackbone);
-            mLastRelocTurnCorr.store((int)(imgPts.size() - before), std::memory_order_relaxed);
-            if (imgPts.size() > before)
-                LOGI("Reloc: sensor turn %.0f deg (obliquity %.0f deg) added %zu corr (total %zu)",
-                     turnDeg, obliqDeg, imgPts.size() - before, imgPts.size());
+            queuePass(grayTurned, Hback, [this, &imgPts, turnDeg, obliqDeg](size_t added) {
+                mLastRelocTurnCorr.store((int)added, std::memory_order_relaxed);
+                if (added > 0)
+                    LOGI("Reloc: sensor turn %.0f deg (obliquity %.0f deg) added %zu corr (total %zu)",
+                         turnDeg, obliqDeg, added, imgPts.size());
+            });
         }
     }
 
@@ -1604,6 +1637,8 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // Without a fresh pose the map is NOT dropped: a sensor guess gates it with a wide margin, and with
     // no guess at all the eligible map is tried whole (capped). The surroundings the artist's marks
     // were grown into are exactly what is left to see when the marks are covered or out of frame.
+    std::vector<int> visible;   // the map points gated into this frame
+    int mapJob = -1;
     if (mMapRelocEnabled.load(std::memory_order_relaxed) && !mapDescs.empty()
             && mapDescs.type() == wallDescs.type() && mapDescs.cols == wallDescs.cols
             && mapKps3d.size() == (size_t)mapDescs.rows) {
@@ -1612,7 +1647,6 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         // The gate asks "which map points land in THIS frame", so it projects with this frame's
         // camera -- the same K the prior pose was solved with -- not the doodle capture's.
         const double gfx = liveK[0], gfy = liveK[1], gcx = liveK[2], gcy = liveK[3];
-        std::vector<int> visible;
         visible.reserve(mapKps3d.size());
         const bool haveConf = mapConf.size() == mapKps3d.size() && mapObs.size() == mapKps3d.size();
         for (int i = 0; i < (int)mapKps3d.size(); ++i) {
@@ -1644,44 +1678,69 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
             cv::Mat gatedDescs((int)visible.size(), mapDescs.cols, mapDescs.type());
             for (size_t i = 0; i < visible.size(); ++i)
                 mapDescs.row(visible[i]).copyTo(gatedDescs.row((int)i));
-            if (!baseDescs.empty() && baseDescs.type() == gatedDescs.type() && baseDescs.cols == gatedDescs.cols) {
-                cv::Ptr<cv::DescriptorMatcher>& matcher = (baseDescs.type() == CV_32F) ? mL2Matcher : mMatcher;
-                std::vector<std::vector<cv::DMatch>> matches;
-                matcher->knnMatch(baseDescs, gatedDescs, matches, 2);
-                size_t before = imgPts.size();
-                std::vector<uint8_t> mapTaken(visible.size(), 0);
-                for (auto& m : matches) {
-                    if (m.size() < 2) continue;
-                    if (m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance) {
-                        // The same rule as the wall and paint passes: one live feature and one stored
-                        // point each count once. The map is grown from these frames, so it holds the
-                        // same marks; without this they would be counted again as fresh evidence.
-                        if (baseUsed[(size_t)m[0].queryIdx] || mapTaken[(size_t)m[0].trainIdx]) continue;
-                        const cv::Point2f q = baseKps[m[0].queryIdx].pt;
-                        bool counted = false;   // the scaled / rectified passes, or a keypoint on top of it
-                        for (const cv::Point2f& have : imgPts)
-                            if (std::abs(have.x - q.x) < kSameFeaturePx && std::abs(have.y - q.y) < kSameFeaturePx) {
-                                counted = true;
-                                break;
-                            }
-                        if (counted) continue;
-                        mapTaken[(size_t)m[0].trainIdx] = 1;
-                        imgPts.push_back(q);
-                        objPts.push_back(mapKps3d[visible[m[0].trainIdx]]);
-                        corrRow.push_back(-1);
-                        // NOT backbone: the persistent map is a separate point set that Φ has
-                        // never classified, so counting it in F_out would report a backbone the
-                        // partition never vouched for — and mask an empty F_out on exactly the
-                        // configuration (large overlay, marks off-frame) the map exists for.
-                        corrFromBackbone.push_back(0);
-                    }
-                }
-                mLastRelocMapCorr.store((int)(imgPts.size() - before), std::memory_order_relaxed);
-                if (imgPts.size() > before)
-                    LOGI("Reloc map: gated %zu/%zu pts, added %zu corr (total %zu)",
-                         visible.size(), mapKps3d.size(), imgPts.size() - before, imgPts.size());
+            if (!baseDescs.empty() && baseDescs.type() == gatedDescs.type() && baseDescs.cols == gatedDescs.cols)
+                mapJob = queueJob(baseDescs, gatedDescs, 2);
+        }
+    }
+
+    // Every match of the pass in one batch; the CPU takes all of it if the GPU cannot.
+    if (!jobs.empty()) {
+        const auto batchStart = std::chrono::steady_clock::now();
+        const bool onGpu = gpureloc::matchBatch(jobs);
+        if (!onGpu) {
+            for (gpureloc::Job& job : jobs) {
+                cv::Ptr<cv::DescriptorMatcher>& matcher = (job.query.type() == CV_32F) ? mL2Matcher : mMatcher;
+                job.matches.clear();
+                matcher->knnMatch(job.query, job.train, job.matches, job.k);
             }
         }
+        size_t queries = 0;
+        for (const gpureloc::Job& job : jobs) queries += (size_t)job.query.rows;
+        __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS",
+                            "ARDIAG match: path=%s jobs=%zu queries=%zu ms=%.1f", onGpu ? "gpu" : "cpu",
+                            jobs.size(), queries,
+                            std::chrono::duration<double, std::milli>(
+                                std::chrono::steady_clock::now() - batchStart).count());
+    }
+    for (const PassInput& in : passes) {
+        const size_t before = imgPts.size();
+        buildCorr(in, imgPts, objPts, corrFromBackbone);
+        if (in.added) in.added(imgPts.size() - before);
+    }
+
+    if (mapJob >= 0) {
+        size_t before = imgPts.size();
+        std::vector<uint8_t> mapTaken(visible.size(), 0);
+        for (const auto& m : jobs[(size_t)mapJob].matches) {
+            if (m.size() < 2) continue;
+            if (m[0].distance < relocLoweRatioFor(baseDescs) * m[1].distance) {
+                // The same rule as the wall and paint passes: one live feature and one stored
+                // point each count once. The map is grown from these frames, so it holds the
+                // same marks; without this they would be counted again as fresh evidence.
+                if (baseUsed[(size_t)m[0].queryIdx] || mapTaken[(size_t)m[0].trainIdx]) continue;
+                const cv::Point2f q = baseKps[m[0].queryIdx].pt;
+                bool counted = false;   // the scaled / rectified passes, or a keypoint on top of it
+                for (const cv::Point2f& have : imgPts)
+                    if (std::abs(have.x - q.x) < kSameFeaturePx && std::abs(have.y - q.y) < kSameFeaturePx) {
+                        counted = true;
+                        break;
+                    }
+                if (counted) continue;
+                mapTaken[(size_t)m[0].trainIdx] = 1;
+                imgPts.push_back(q);
+                objPts.push_back(mapKps3d[visible[m[0].trainIdx]]);
+                corrRow.push_back(-1);
+                // NOT backbone: the persistent map is a separate point set that Φ has
+                // never classified, so counting it in F_out would report a backbone the
+                // partition never vouched for — and mask an empty F_out on exactly the
+                // configuration (large overlay, marks off-frame) the map exists for.
+                corrFromBackbone.push_back(0);
+            }
+        }
+        mLastRelocMapCorr.store((int)(imgPts.size() - before), std::memory_order_relaxed);
+        if (imgPts.size() > before)
+            LOGI("Reloc map: gated %zu/%zu pts, added %zu corr (total %zu)",
+                 visible.size(), mapKps3d.size(), imgPts.size() - before, imgPts.size());
     }
 
     // Paint marks (the teleological reference set) were matched inside buildCorr, in every pass.
@@ -1741,26 +1800,59 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         // Several hypotheses, one winner: the default solver (5-point EPnP samples), AP3P (4-point
         // samples), and, when gravity is known in both frames, the two-point upright solver. The one
         // explaining the most correspondences wins (tie: lower error) and everything below is unchanged.
+        // Gravity in the live camera: the sensors' attitude, else the tracking view (ARCore, +Y up).
+        const bool hasTrackingView = relocView != nullptr && mHasTrackingPose.load(std::memory_order_relaxed);
+        const bool wantUpright = hasUpDoodle && (hasAttitude || hasTrackingView);
+        cv::Vec3d upObj = upDoodle, upLive(0.0, 0.0, 0.0);
+        if (wantUpright)
+            upLive = hasAttitude ? gravitypnp::upFromEarthRotation(relocAttitude)
+                                 : gravitypnp::upFromGlView(relocView);
+        cv::Vec3d upLiveUnit = upLive;
+        auto msSince = [](std::chrono::steady_clock::time_point from) {
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+        };
+        // The upright hypotheses are queued on the GPU first, so it works while the CPU runs the two
+        // OpenCV solvers below (which have no GPU path).
+        std::vector<gpureloc::Pair> drawn;
+        bool uprightQueued = false;
+        double gravityMs = 0.0;
+        auto t0 = std::chrono::steady_clock::now();
+        if (wantUpright && gravitypnp::uprightInputsOk(objPts, imgPts, liveK, upObj, upLiveUnit)) {
+            drawn = gpureloc::uprightPairs(objPts);
+            uprightQueued = gpureloc::submitUpright(drawn, objPts, imgPts, liveK, upObj, upLiveUnit,
+                                                    8.0 * gravitypnp::kLooseFactor);
+            gravityMs = msSince(t0);
+        }
+        t0 = std::chrono::steady_clock::now();
         gravitypnp::Pose best;
         best.ok = cv::solvePnPRansac(objPts, imgPts, intr, cv::Mat(), best.rvec, best.tvec, false, kPnpRansacIterations, 8.0, kPnpRansacConfidence, best.inliers);
         gravitypnp::score(best, objPts, imgPts, liveK, 8.0);
+        const double defaultMs = msSince(t0);
         const int defaultExplained = best.ok ? best.explained : -1;
         const char* solver = "default";
+        t0 = std::chrono::steady_clock::now();
         gravitypnp::Pose ap3p;
         try {
             ap3p.ok = cv::solvePnPRansac(objPts, imgPts, intr, cv::Mat(), ap3p.rvec, ap3p.tvec, false, kPnpRansacIterations, 8.0, kPnpRansacConfidence, ap3p.inliers, cv::SOLVEPNP_AP3P);
         } catch (const cv::Exception&) { ap3p.ok = false; }
         gravitypnp::score(ap3p, objPts, imgPts, liveK, 8.0);
+        const double ap3pMs = msSince(t0);
         const int ap3pExplained = ap3p.ok ? ap3p.explained : -1;
         if (gravitypnp::beats(ap3p, best)) { best = ap3p; solver = "ap3p"; }
-        // Gravity in the live camera: the sensors' attitude, else the tracking view (ARCore, +Y up).
         int gravityExplained = -1;
-        const bool hasTrackingView = relocView != nullptr && mHasTrackingPose.load(std::memory_order_relaxed);
-        if (hasUpDoodle && (hasAttitude || hasTrackingView)) {
-            const cv::Vec3d upLive = hasAttitude ? gravitypnp::upFromEarthRotation(relocAttitude)
-                                                 : gravitypnp::upFromGlView(relocView);
-            const gravitypnp::Pose upright =
-                gravitypnp::solveUpright(objPts, imgPts, liveK, upDoodle, upLive, 8.0);
+        const char* gravityPath = "none";
+        if (wantUpright) {
+            t0 = std::chrono::steady_clock::now();
+            gravitypnp::Pose upright;
+            std::vector<gpureloc::Score> scores;
+            gravityPath = "gpu";
+            if (!(uprightQueued && gpureloc::collectUpright(scores) &&
+                  gpureloc::finishUpright(drawn, scores, objPts, imgPts, liveK, upObj, upLiveUnit, 8.0,
+                                          upright))) {
+                gravityPath = "cpu";
+                upright = gravitypnp::solveUpright(objPts, imgPts, liveK, upDoodle, upLive, 8.0);
+            }
+            gravityMs += msSince(t0);
             if (upright.ok) gravityExplained = upright.explained;
             if (gravitypnp::beats(upright, best)) { best = upright; solver = "gravity"; }
         }
@@ -1768,9 +1860,10 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         tvec = best.tvec;
         inliers = best.inliers;
         __android_log_print(ANDROID_LOG_INFO, "graffitixr.MobileGS",
-                            "ARDIAG pnp: winner=%s explained default=%d ap3p=%d gravity=%d of %zu",
+                            "ARDIAG pnp: winner=%s explained default=%d ap3p=%d gravity=%d of %zu"
+                            " ms default=%.1f ap3p=%.1f gravity=%.1f path=%s",
                             best.ok ? solver : "none", defaultExplained, ap3pExplained, gravityExplained,
-                            imgPts.size());
+                            imgPts.size(), defaultMs, ap3pMs, gravityMs, gravityPath);
         if (!best.ok) {
             mLastRelocReject.store(kRelocPnpFailed, std::memory_order_relaxed);
         } else {
@@ -2093,6 +2186,8 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
 void MobileGS::relocThreadFunc() {
     setpriority(PRIO_PROCESS, 0, 10); // Standard background priority
     JniThreadAttacher attacher;
+    // Only this thread may use the GPU: a pass run inline (eval sync mode) stays on the CPU.
+    gpureloc::attachThread();
     while (mRelocRunning) {
         cv::Mat frame;
         float relocView[16];
@@ -2138,6 +2233,7 @@ void MobileGS::relocThreadFunc() {
         std::unique_lock<std::mutex> lock(mRelocMutex);
         mRelocCv.wait_for(lock, std::chrono::milliseconds(backoffMs), [this] { return !mRelocRunning; });
     }
+    gpureloc::releaseThread();
 }
 bool MobileGS::computeRectifyHomography(const float* viewCur16, const double* liveK4, cv::Mat& Hcur_fp,
                                         cv::Mat& Hfp_cur, double& obliquityDeg) {
