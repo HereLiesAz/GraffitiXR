@@ -50,7 +50,7 @@ A Cloud Anchors egy későbbi látogatáskor visszahelyezi a fal éleit. Az alka
 A munkamenet működtetéséhez a Google érzékelőadatokat dolgoz fel (pl. kamera és helyadatok). [További információ](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Mi kerül elküldésre:** a fal képi adatai a kamerából, a telefon ahhoz viszonyított helyzetével, a horgony létrehozásakor és újra, amikor az alkalmazás keresi.
-*   **Meddig:** a Google szerint a horgony létrehozásához feltöltött képi adatokat 24 órán belül törli. A belőlük épített horgonyt megtartja. Az alkalmazás 1 napot kér, ARCore API-kulcsos változatokban 365 napot.
+*   **Meddig:** a Google szerint a horgony létrehozásához feltöltött képi adatokat 24 órán belül törli. A belőlük épített horgonyt megtartja. Az alkalmazás 1 napot kér.
 *   **A horgony azonosítója** a projektben mentődik, és a megosztott másolatokkal együtt megy.
 *   **Kikapcsolás:** Beállítások → Adatvédelem → Cloud Anchors. Ez leállítja a további használatot. A már létrehozott horgonyokat nem törli, a projekt törlése sem; az alkalmazásban nincs erre gomb.
 

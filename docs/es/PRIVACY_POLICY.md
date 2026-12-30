@@ -50,7 +50,7 @@ Cloud Anchors vuelve a colocar los bordes de tu pared en una visita posterior. L
 Para hacer posible esta sesión, Google procesará datos de sensores (p. ej., cámara y ubicación). [Más información](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Qué se envía:** datos visuales de la pared desde la cámara, con la posición del teléfono respecto a ella, al crear el ancla y de nuevo cuando la app la busca.
-*   **Cuánto tiempo:** Google indica que los datos visuales subidos para crear un ancla se borran en 24 horas. Google conserva el ancla que construye con ellos. La app pide 1 día, o 365 días en las versiones con clave de API de ARCore.
+*   **Cuánto tiempo:** Google indica que los datos visuales subidos para crear un ancla se borran en 24 horas. Google conserva el ancla que construye con ellos. La app pide 1 día.
 *   **El ID del ancla** se guarda en el proyecto y va en las copias que compartes.
 *   **Desactivarlo:** Ajustes → Privacidad → Cloud Anchors. Detiene el uso posterior. No borra las anclas ya creadas, ni tampoco borrar un proyecto; la app no tiene un botón para eso.
 

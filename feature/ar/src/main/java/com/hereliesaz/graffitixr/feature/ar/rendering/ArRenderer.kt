@@ -532,9 +532,6 @@ class ArRenderer(
     /** The project's stored cloud anchor ([EdgeCloudAnchor.recordOf]), or null. Set by the view model. */
     @Volatile var edgeCloudRecordProvider: (() -> EdgeCloudAnchor.Record?)? = null
 
-    /** True when an ARCore API key is built in (365-day anchors); false = keyless (1-day anchors). */
-    @Volatile var edgeCloudKeyed = false
-
     /** A cloud anchor was hosted for the outline [outline]: the view model persists it (GL thread; hop off it). */
     @Volatile var onEdgeCloudHosted: ((EdgeCloudAnchor.Record, List<Float>) -> Unit)? = null
 
@@ -701,7 +698,7 @@ class ArRenderer(
         if (local != null && !cloudHostStarted) {
             if (local.trackingState == TrackingState.TRACKING) {
                 cloudHostStarted = true
-                val ttl = EdgeCloudAnchor.ttlDays(edgeCloudKeyed)
+                val ttl = EdgeCloudAnchor.TTL_DAYS
                 val snapshot = cloudHostOutline
                 try {
                     val generation = cloudGeneration
@@ -709,7 +706,7 @@ class ArRenderer(
                         // A stale answer must not be saved as the record of the wall now loaded.
                         if (generation == cloudGeneration) cloudHostResult = CloudHostResult(id, state.name, snapshot, ttl)
                     }
-                    Timber.i("ARDIAG cloud anchor host started ttl=${ttl}d keyed=$edgeCloudKeyed")
+                    Timber.i("ARDIAG cloud anchor host started ttl=${ttl}d")
                 } catch (e: Exception) {
                     Timber.w("ARDIAG cloud anchor host not started: ${e.javaClass.simpleName}")
                     cloudHostPlan.onHosted(false, mono)

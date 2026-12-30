@@ -178,7 +178,7 @@ normal) have no reproducible `E`. Written without a device run: see `tasks/edges
 support it). *Host:* with edges saved and `E` trusted and tracking (and no Doodle capture running), the renderer asks
 `estimateFeatureMapQualityForHosting`; below SUFFICIENT it shows "look at the wall from a few more angles" (first check, then every
 10th) and re-checks every 2 s, at most 30 times; at SUFFICIENT or GOOD it creates an anchor at `E`'s pose and calls
-`hostCloudAnchorAsync` (ttl 1 day keyless, 365 with a manifest API key). The id, the time and the ttl are stored with the outline
+`hostCloudAnchorAsync` (ttl 1 day). The id, the time and the ttl are stored with the outline
 (`GraffitiProject.surfaceOutlineCloudAnchorId` / `...HostedAtMillis` / `...TtlDays`; `SurfaceOutlinePersistence.saveCloudAnchor`
 refuses if the edges changed meanwhile; cleared with the outline; kept by the `ProjectManager` merge). A stored anchor inside the
 last tenth of its lifetime, expired, or reported not found is re-hosted once `E` is established again. *Resolve:* on a project open with

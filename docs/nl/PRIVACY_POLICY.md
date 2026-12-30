@@ -50,7 +50,7 @@ Cloud Anchors zet de randen van je muur bij een later bezoek terug op hun plek. 
 Om deze sessie mogelijk te maken, verwerkt Google sensorgegevens (bijv. camera en locatie). [Meer informatie](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Wat wordt verzonden:** beeldgegevens van de muur uit de camera, met de positie van de telefoon ten opzichte ervan, bij het maken van het anker en opnieuw als de app het zoekt.
-*   **Hoe lang:** volgens Google worden de beeldgegevens die voor een anker zijn geüpload binnen 24 uur verwijderd. Google bewaart het anker dat ervan is gemaakt. De app vraagt 1 dag, of 365 dagen in versies met een ARCore-API-sleutel.
+*   **Hoe lang:** volgens Google worden de beeldgegevens die voor een anker zijn geüpload binnen 24 uur verwijderd. Google bewaart het anker dat ervan is gemaakt. De app vraagt 1 dag.
 *   **De ID van het anker** staat in het project en gaat mee met gedeelde kopieën.
 *   **Uitzetten:** Instellingen → Privacy → Cloud Anchors. Dat stopt verder gebruik. Al gemaakte ankers worden niet verwijderd, ook niet door een project te wissen; de app heeft daar geen knop voor.
 

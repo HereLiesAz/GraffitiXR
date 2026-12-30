@@ -50,7 +50,7 @@ Cloud Anchors setzen deine Wandkanten bei einem späteren Besuch wieder an ihren
 Um diese Sitzung zu ermöglichen, verarbeitet Google Sensordaten (z. B. Kamera und Standort). [Mehr erfahren](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Was gesendet wird:** Bilddaten der Wand aus der Kamera und die Position des Telefons dazu, beim Erstellen des Ankers und erneut, wenn die App ihn sucht.
-*   **Wie lange:** Laut Google werden die beim Erstellen hochgeladenen Bilddaten innerhalb von 24 Stunden gelöscht. Den daraus gebauten Anker behält Google. Die App fragt 1 Tag an, in Versionen mit ARCore-API-Schlüssel 365 Tage.
+*   **Wie lange:** Laut Google werden die beim Erstellen hochgeladenen Bilddaten innerhalb von 24 Stunden gelöscht. Den daraus gebauten Anker behält Google. Die App fragt 1 Tag an.
 *   **Die Anker-ID** wird im Projekt gespeichert und geht mit geteilten Kopien mit.
 *   **Ausschalten:** Einstellungen → Datenschutz → Cloud Anchors. Das beendet die weitere Nutzung. Bereits erstellte Anker werden dadurch nicht gelöscht, auch nicht durch Löschen eines Projekts; die App hat dafür keine Schaltfläche.
 
