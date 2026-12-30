@@ -14,7 +14,7 @@ HereLiesAZ har laget GraffitiXR. Appen er gratis, og kildekoden er tilgjengelig 
 
 ## Det som blir på telefonen
 
-Prosjekter og innstillinger lagres i appens private lagring. Du legger til bilder med Androids bilde- eller filvelger, eller ved å dele dem til appen; velgeren gir appen bare det du velger. Et bilde som brukes som motiv eller bakgrunn, lagres som et nytt bilde uten de skjulte opplysningene (som GPS) fra originalfilen. Bakgrunnsfjerning skjer på telefonen, med en modell som følger med appen.
+Prosjekter og innstillinger lagres i appens private lagring. Du legger til bilder med Androids bilde- eller filvelger, eller ved å dele dem til appen; velgeren gir appen bare det du velger. Et bilde som brukes som motiv eller bakgrunn, lagres som et nytt bilde uten de skjulte opplysningene (som GPS) fra originalfilen. Bakgrunnsfjerning skjer på telefonen, med en modell som følger med appen. Et stort motiv beholdes også i full størrelse, for å vise detaljer når telefonen holdes i ro; skjulte detaljer fjernes også fra det.
 
 ## Tillatelser
 

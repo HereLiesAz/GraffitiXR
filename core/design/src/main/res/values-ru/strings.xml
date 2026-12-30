@@ -848,6 +848,7 @@
     <string name="stencil_layer_all">Все</string>
     <string name="stencil_sheet_position">Слой %1$d из %2$d</string>
     <string name="msg_image_reduced">Изображение больше %1$d пикс. и было уменьшено.</string>
+    <string name="msg_image_full_kept">Изображение больше %1$d пикс. В руке используется уменьшенная копия; все детали видны, когда телефон неподвижен.</string>
     <string name="lib_project_shared">Общая копия: при повторном подключении заменяется</string>
     <string name="lib_project_kept">Ваша копия общей росписи</string>
     <string name="lib_save_damaged_files">Сохранить файлы</string>
@@ -1020,7 +1021,7 @@
     <string name="tip_coop_join">Сканирует код другого телефона.</string>
     <string name="tip_coop_view">Переключает камеры двух телефонов.</string>
     <string name="tip_coop_leave">Разрывает связь телефонов.</string>
-    <string name="tip_layer_all">Показывает все листы.</string>
+    <string name="tip_layer_all">Показывает все листы. Кнопка тише листает их.</string>
     <string name="tip_layer_one">Только этот лист.</string>
     <string name="tip_layer_visible">Показать или скрыть лист.</string>
     <string name="tip_recapture">Заменяет старые Каракули новыми.</string>
@@ -1106,4 +1107,10 @@
     <string name="tip_step_colour">Слои в цвете или в тонах. Начинает заново.</string>
     <string name="tip_step_keep">Закрывает каракули постепенно: сначала малые слои. Начинает заново.</string>
     <string name="tip_step_paint">Сколько краски нужно на каждый слой.</string>
+    <string name="warn_battery_low">Низкий заряд: %1$d%%</string>
+    <string name="warn_phone_hot">Телефон греется. Может тормозить.</string>
+    <string name="warn_slow">Работает медленно.</string>
+    <string name="tip_device_warning">Предупреждение о батарее, нагреве или скорости.</string>
+    <string name="stencil_all_layers">Все слои</string>
+    <string name="stencil_layer_position">Слой %1$d из %2$d</string>
 </resources>

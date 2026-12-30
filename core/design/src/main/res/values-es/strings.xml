@@ -843,6 +843,7 @@
     <string name="stencil_layer_all">Todas</string>
     <string name="stencil_sheet_position">Capa %1$d de %2$d</string>
     <string name="msg_image_reduced">Esta imagen supera los %1$d px y se ha reducido.</string>
+    <string name="msg_image_full_kept">Esta imagen supera los %1$d px. En la mano se usa una copia más pequeña; el detalle completo aparece cuando el teléfono está quieto.</string>
     <string name="lib_project_shared">Copia compartida: al volver a unirte se reemplaza</string>
     <string name="lib_project_kept">Tu copia de un mural compartido</string>
     <string name="lib_save_damaged_files">Guardar archivos</string>
@@ -1015,7 +1016,7 @@
     <string name="tip_coop_join">Escanea el código del otro teléfono.</string>
     <string name="tip_coop_view">Cambia entre las dos cámaras.</string>
     <string name="tip_coop_leave">Termina el enlace entre teléfonos.</string>
-    <string name="tip_layer_all">Muestra todas las capas.</string>
+    <string name="tip_layer_all">Muestra todas las capas. Bajar volumen las recorre.</string>
     <string name="tip_layer_one">Muestra solo esta capa.</string>
     <string name="tip_layer_visible">Muestra u oculta esta capa.</string>
     <string name="tip_recapture">Sustituye el Garabato por uno nuevo.</string>
@@ -1101,4 +1102,10 @@
     <string name="tip_step_colour">Capas en color o en tonos. Empieza de nuevo.</string>
     <string name="tip_step_keep">Cubre los garabatos poco a poco: primero las capas pequeñas. Empieza de nuevo.</string>
     <string name="tip_step_paint">Cuánta pintura lleva cada capa.</string>
+    <string name="warn_battery_low">Batería baja: %1$d%%</string>
+    <string name="warn_phone_hot">Teléfono caliente. Puede ir más lento.</string>
+    <string name="warn_slow">Va lento.</string>
+    <string name="tip_device_warning">Aviso de batería, calor o velocidad.</string>
+    <string name="stencil_all_layers">Todas las capas</string>
+    <string name="stencil_layer_position">Capa %1$d de %2$d</string>
 </resources>

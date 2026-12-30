@@ -557,6 +557,7 @@
     <string name="stencil_layer_all">Lahat</string>
     <string name="stencil_sheet_position">Sheet %1$d ng %2$d</string>
     <string name="msg_image_reduced">Mas malaki sa %1$d px ang larawang ito kaya pinaliit.</string>
+    <string name="msg_image_full_kept">Mas malaki sa %1$d px ang larawang ito. Mas maliit na kopya ang gamit habang hawak; lalabas ang buong detalye kapag hindi gumagalaw ang telepono.</string>
     <string name="lib_project_shared">Nakabahaging kopya: papalitan kapag sumali ulit</string>
     <string name="lib_project_kept">Ang kopya mo ng nakabahaging mural</string>
     <string name="lib_save_damaged_files">I-save ang mga file</string>
@@ -729,7 +730,7 @@
     <string name="tip_coop_join">I-scan ang code ng isa pa.</string>
     <string name="tip_coop_view">Lipat sa dalawang camera.</string>
     <string name="tip_coop_leave">Tinatapos ang koneksyon.</string>
-    <string name="tip_layer_all">Lahat ng sheet.</string>
+    <string name="tip_layer_all">Lahat ng sheet. Volume down para magpalit.</string>
     <string name="tip_layer_one">Itong sheet lang.</string>
     <string name="tip_layer_visible">Ipakita o itago ang sheet.</string>
     <string name="tip_recapture">Papalitan ang lumang Guhit-guhit.</string>
@@ -815,4 +816,10 @@
     <string name="tip_step_colour">Mga patong na may kulay o tono. Uulit mula simula.</string>
     <string name="tip_step_keep">Unti-unting tinatakpan ang Doodle: maliliit na patong muna. Uulit mula simula.</string>
     <string name="tip_step_paint">Gaano karaming pintura bawat patong.</string>
+    <string name="warn_battery_low">Mahina na ang baterya: %1$d%%</string>
+    <string name="warn_phone_hot">Mainit ang telepono. Maaari itong bumagal.</string>
+    <string name="warn_slow">Mabagal ang takbo.</string>
+    <string name="tip_device_warning">Babala sa baterya, init o bilis.</string>
+    <string name="stencil_all_layers">Lahat ng layer</string>
+    <string name="stencil_layer_position">Layer %1$d sa %2$d</string>
 </resources>

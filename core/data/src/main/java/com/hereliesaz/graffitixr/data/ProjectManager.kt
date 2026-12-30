@@ -962,6 +962,7 @@ class ProjectManager @Inject constructor(
             design = project.design?.let { layer ->
                 layer.copy(
                     uri = uri(layer.uri),
+                    originalUri = uri(layer.originalUri),
                     stencilSheets = layer.stencilSheets.map { sheet -> sheet.copy(uri = path(sheet.uri)) },
                 )
             },
@@ -1412,6 +1413,8 @@ class ProjectManager @Inject constructor(
                 design = migrated.design?.let { layer ->
                     layer.copy(
                         uri = localUri(layer.uri)!!,
+                        // Without it the design is still whole, just not at full resolution.
+                        originalUri = optionalUri(layer.originalUri),
                         stencilSheets = layer.stencilSheets.map { sheet ->
                             sheet.copy(uri = localUri(Uri.parse(sheet.uri))!!.toString())
                         },

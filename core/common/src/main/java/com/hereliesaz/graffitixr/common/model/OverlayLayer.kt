@@ -42,4 +42,7 @@ data class OverlayLayer(
     val stencilVisibleLayers: Int? = null,
     val stencilSheets: List<StencilSheetSource> = emptyList(),
     val stencilDark: Boolean = true,
+    /** See [Layer.originalUri]. */
+    @Serializable(with = UriSerializer::class)
+    val originalUri: Uri? = null,
 )

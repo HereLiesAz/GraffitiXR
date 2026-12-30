@@ -14,7 +14,7 @@ A GraffitiXR-t HereLiesAZ készítette. Ingyenes, és a forráskódja megtekinth
 
 ## Ami a telefonodon marad
 
-A projektek és beállítások az alkalmazás saját tárhelyén vannak. Képet az Android fotó- vagy fájlválasztójával, vagy az alkalmazásba megosztva adhatsz hozzá; a választó csak a kiválasztottat adja át. A mintaként vagy háttérként használt kép új képként mentődik, az eredeti fájl rejtett adatai (például GPS) nélkül. A háttér eltávolítása a telefonodon fut, az alkalmazás részét képező modellel.
+A projektek és beállítások az alkalmazás saját tárhelyén vannak. Képet az Android fotó- vagy fájlválasztójával, vagy az alkalmazásba megosztva adhatsz hozzá; a választó csak a kiválasztottat adja át. A mintaként vagy háttérként használt kép új képként mentődik, az eredeti fájl rejtett adatai (például GPS) nélkül. A háttér eltávolítása a telefonodon fut, az alkalmazás részét képező modellel. A nagy terv teljes méretben is megmarad, hogy a részletek látszódjanak, amikor a telefon mozdulatlan; ebből is eltávolítjuk a rejtett adatokat.
 
 ## Engedélyek
 
