@@ -19,18 +19,14 @@ import onnxruntime as ort
 import torch
 from huggingface_hub import hf_hub_download
 
-UPSTREAM_REPO = "PrunaAI/P-SuperPoint"
-UPSTREAM_REVISION = "69790122f85807aaeded838b27b5d9f895c14e97"
-CHECKPOINT = "src/superpoint_pruning/weights/16_16_24_32_64.ckpt"
-PRUNING_CONFIG = {
-    "backbone_0_1": 16,
-    "backbone_1_0": 16,
-    "backbone_1_1": 24,
-    "backbone_2_0": 32,
-    "backbone_2_1": 64,
-}
-WIDTH = 640
-HEIGHT = 480
+from pruna_superpoint_model_config import (
+    CHECKPOINT,
+    HEIGHT,
+    PRUNING_CONFIG,
+    UPSTREAM_REPO,
+    UPSTREAM_REVISION,
+    WIDTH,
+)
 
 
 def main() -> None:
