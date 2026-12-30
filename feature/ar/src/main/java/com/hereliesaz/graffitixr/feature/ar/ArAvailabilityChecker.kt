@@ -24,7 +24,7 @@ object ArAvailabilityChecker {
         var availability: ArCoreApk.Availability = try {
             ArCoreApk.getInstance().checkAvailability(context)
         } catch (t: Throwable) {
-            Timber.w(t, "ArCoreApk.checkAvailability threw; treating as unsupported")
+            Timber.w(t, "ArCoreApk.checkAvailability failed; availability will be retried")
             return Result.Unknown
         }
 
@@ -37,7 +37,7 @@ object ArAvailabilityChecker {
             availability = try {
                 ArCoreApk.getInstance().checkAvailability(context)
             } catch (t: Throwable) {
-                Timber.w(t, "ArCoreApk.checkAvailability threw mid-poll")
+                Timber.w(t, "ArCoreApk.checkAvailability failed mid-poll; availability will be retried")
                 return Result.Unknown
             }
         }
