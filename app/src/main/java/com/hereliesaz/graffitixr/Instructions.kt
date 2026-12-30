@@ -38,7 +38,7 @@ internal fun nextInstruction(
     hasDoodle: Boolean,
     busy: Boolean,
     completed: Set<String>,
-    /** Steps is on screen; it works outside the stages too (Overlay, Trace). */
+    /** Learning is on screen; it works outside the stages too (Overlay, Trace). */
     steps: Boolean = false,
 ): Instruction? {
     if (busy || !hasPicture) return null
@@ -46,7 +46,8 @@ internal fun nextInstruction(
         it.key !in completed && when (it) {
             Instruction.STEPS -> steps
             Instruction.PLACE -> stage == Stage.PLACE
-            Instruction.PAINT -> stage == Stage.PAINT
+            // It says to Freeze, which Learning hides.
+            Instruction.PAINT -> stage == Stage.PAINT && !steps
             Instruction.COVER_DOODLES -> stage == Stage.PAINT && hasDoodle
         }
     }

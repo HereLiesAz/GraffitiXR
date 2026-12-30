@@ -248,6 +248,8 @@ resting hand or the paper itself can't trigger it by accident. Exports a transpa
 was, Link edits from the peer wait and land in order on unlock, and an image shared into the app
 waits too (its replace prompt would take touches). In AR the screen also locks by itself while the
 proximity sensor is covered (a pocket, the phone face-down) and unlocks when it is uncovered.
+Freeze is not offered while Learning shows (UI_UX.md 1b), and opening Learning unfreezes; the proximity
+lock is unchanged.
 
 ---
 
@@ -672,8 +674,9 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   transport and adds an explicit host wall-frame/backend/scale descriptor so cross-backend peers
   cannot silently treat unrelated coordinates as equivalent. Protocol **v10** derives a separate HMAC key
   for each handshake proof. **v11** adds `Op.DesignCleared` (an undone first import leaves the guest's
-  screen too) and the multi-address QR. **v12** adds `GUEST_VIEW` / `GUEST_VIEW_RESULT`, the hand phone's camera. **v13** (current; older peers are
-  rejected) adds `Op.StepPlanChange`, so both Link phones share the same Steps coat and progress.
+  screen too) and the multi-address QR. **v12** adds `GUEST_VIEW` / `GUEST_VIEW_RESULT`, the hand phone's
+  camera. **v13** added `Op.StepPlanChange`; **v14** (the current version; older peers are rejected) replaces
+  it with `Op.StepShare`: Learning on both phones.
 - **Sharing lasts until the artist stops it:** a guest who leaves, or misses the 30 s reconnect window,
   puts the host back to waiting on the same QR/token. Only the artist (or a change of project or wall
   frame) ends it. There is no foreground service or Wi-Fi lock, so a pocketed host phone can still drop.
@@ -728,6 +731,10 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   session is written to the standalone slot even while the host is in another mode. A new host
   session (host restarted) clears the guest's unsent edits — the fresh bulk is the baseline. v3
   peers are rejected at the handshake.
+  **Learning:** `Op.StepShare` carries the plan (tones or sheet colours, coat, ticks, Cover under, on)
+  and an 8×8 brightness fingerprint and aspect of the picture, never pixels or file names. Either phone
+  sends it; the host saves it without an undo step and re-emits it. A phone whose picture or sheets do
+  not match keeps its progress and shows no coat. Only the host may mark the plan as moved on by its camera.
   **Known limit:** an incoming op (the echo of the guest's previous gesture, or a host edit)
   arriving mid-gesture overrides the guest's in-progress drag.
   **Size limit:** one bulk transfer is held in memory on both ends, so Link carries projects up to

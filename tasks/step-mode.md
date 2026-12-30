@@ -1,6 +1,6 @@
-# Steps: guided painting
+# Learning: guided painting
 
-Phases 1 and 2 are built (not yet run on a device or through Gradle); 3–5 are not. Researched 2026-12-30.
+Phases 1–4 are built (not yet run on a device or through Gradle); 5 is not. Code identifiers still say "step". Researched 2026-12-30.
 
 ## What Da Vinci Eye does
 
@@ -17,19 +17,19 @@ Sources: [tutorial](https://davincieyeapp.com/how-to-draw-a-realistic-portrait-d
 
 ## Ours
 
-Inside **Paint**, not a fourth stage. One button, **Steps**.
+Inside **Paint**, not a fourth stage. One button, **Learning**.
 
 | | |
 |---|---|
 | Source | Imported `.fux` sheets, in their paint order. Otherwise 2–8 tones cut from the picture. |
-| On the wall | The current step alone, flat highlight. Finished steps off. |
-| Strip | Numbered swatches in the step's real tone or sheet colour. Tap any. |
-| Advance | **Done** and **Back**. The artist decides. |
-| Cover under | Each step also fills what later coats will cover (default on: opaque paint). Off: exact areas. |
+| On the wall | The current coat alone, flat highlight. Finished coats off. |
+| Strip | Numbered swatches in the coat's real tone or sheet colour. Tap any. |
+| Advance | By itself when the camera sees the coat covered. Numbers to move by hand; **Back** undoes. No Done button. |
+| Cover under | Each coat also fills what later coats will cover (default on: opaque paint). Off: exact areas. |
 | Last step | Whole picture, to check. |
-| Resume | Plan, current step and done steps saved in the project. |
+| Resume | Plan, current coat and done coats saved in the project. |
 
-Where we beat them: sheet colours from Stencil Artist, mural paint order, a hint from the camera when a step looks covered, and both phones in Link.
+Where we beat them: sheet colours from Stencil Artist, mural paint order, moving on by itself when a coat is covered, and both phones in Link.
 
 ## Rules
 
@@ -41,8 +41,8 @@ Where we beat them: sheet colours from Stencil Artist, mural paint order, a hint
 ## Risks
 
 - **A base coat can cover the whole Doodle at once.** With "Cover under" on, warn before step 1 and keep the phone watching.
-- The engine compares paint with the *finished* picture. Undercoats may not read as painted, so camera hints can only suggest, never advance.
-- The painted grid is coarse (24 columns), skips areas as light as the bare wall, and does not exist without ARCore. The hint is therefore AR-only.
+- The engine compares paint with the *finished* picture. Undercoats may not read as painted, so where the camera cannot tell, nothing moves and the numbers are the way on.
+- The painted grid is coarse (24 columns), skips areas as light as the bare wall, and does not exist without ARCore.
 - Cut from a photo, tone areas can be too fine to paint. Smooth and drop specks, scaled to the size on the wall.
 
 ## Build
@@ -63,17 +63,17 @@ Each phase ships alone.
 - [x] Entry in Paint; one-line first-time instruction; help topics; strings.
 - [x] Tests: the design bitmap is identical before and after; `HelpCoverageTest`; `docs/UI_UX.md`.
 
-### 3. Camera hint
+### 3. Camera advance
 
-- [~] JNI getter for the painted grid (dimensions + painted/paper flags only; no pixels). Implemented in draft PR #2231; pending merge.
-- [~] Share of the current step's cells painted; at 85%: "Looks covered. Done?" The hint never advances. Implemented in draft PR #2231; pending merge.
-- [~] No hint without a locked AR placement. Synthetic-grid tests cover the ratio, paper exclusion, threshold, stale-plan rejection and empty/malformed cases. Implemented in draft PR #2231; pending merge.
+- [x] JNI getter for the painted grid.
+- [x] Share of the current coat's cells painted; at 85% it is ticked and the next shown.
+- [x] Nothing moves without a placement. Tests with synthetic grids.
 
 ### 4. Link
 
-- [~] New `Op.StepPlanChange` carries the plan/current index, never pixels or masks; protocol 13. Implemented in draft PR #2231; pending merge.
-- [~] Local changes and first entry emit the op; remote changes persist and update the guest UI.
-- [~] Guest policy bounds the plan; newer plan ops supersede stale queued ones. Codec, policy and outbox tests added.
+- [x] New op carrying the step index and plan, not pixels; protocol 14.
+- [x] The hand phone and tripod phone show the same step.
+- [x] Tests: codec, guest policy, supersession.
 
 ### 5. Later
 
@@ -85,13 +85,14 @@ Each phase ships alone.
 
 1. Cover under is on by default.
 2. Tones only (plus imported sheets); no colour extraction yet.
-3. The name is **Steps**.
+3. The name is **Learning** ("Steps" is too close to Da Vinci Eye's name for theirs).
+4. No Done button or prompt; a covered coat moves on by itself.
+5. No Freeze while Learning is on.
 
 ## As built
 
-- Implemented in draft PR #2231, not live until merge: the camera hint downsamples the current display-only mask to native grid resolution and compares it with painted/paper flags, only after the exact active plan's mask has rendered. At 85% it says "Looks covered. Done?" once for that step; no placement means no hint, and the artist still taps Done.
-- Implemented in draft PR #2231, not live until merge: Link protocol v13 sends only the serializable `StepPlan`; masks and pixels stay local and are re-cut from each device's project picture.
 - Offered in Paint (AR, locked), Overlay and Trace. Not in Mockup: it is a preview, and shows the whole picture.
 - The highlight is neon green (`#39FF14`).
 - `StepPlan.tones` is the blueprint's "count": sheet coats are counted from the picture.
-- Camera-hint and Link paths are unit-tested but not yet verified on physical phones.
+- Moving on (`StepHint`, `MobileGS::paintCells`): the grid is read once a second while Learning shows in anchored AR. A coat must first read under 50% painted, so an undercoat or an earlier session moves nothing. Each coat is judged only where its colour is final (its area less later coats), with Cover under on or off; the highlight still shows the union.
+- Link (`Op.StepShare`, `StepLink`, protocol 14, replacing #2231's `Op.StepPlanChange`): the tripod phone judges and moves the shared plan on.

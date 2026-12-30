@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 enum class StepSource { TONES, SHEETS }
 
 /**
- * Steps: painting the picture one coat at a time (tasks/step-mode.md). Saved in the project; the masks are
+ * Learning: painting the picture one coat at a time (tasks/step-mode.md). Saved in the project; the masks are
  * not, they are cut again from the picture, so only a plan is stored and it can never carry another
  * picture's areas.
  *
@@ -27,7 +27,7 @@ data class StepPlan(
     val coverUnder: Boolean = true,
     /** [stepPictureKey] of the picture [current] and [done] belong to. */
     val picture: String = "",
-    /** Steps is showing; off keeps the progress for next time. */
+    /** Learning is showing; off keeps the progress for next time. */
     val on: Boolean = false,
 ) {
     /** This plan for the picture [key]: the same plan, or a fresh start when the picture changed. */
@@ -43,9 +43,15 @@ data class StepPlan(
         return copy(done = ticked, current = next)
     }
 
-    fun back(): StepPlan = copy(current = (current - 1).coerceAtLeast(0))
+    /** Back to the coat before, unticked: it undoes a coat that moved on too soon. */
+    fun back(): StepPlan = if (current == 0) this else copy(current = current - 1, done = done - (current - 1))
 
-    fun goTo(step: Int, coats: Int): StepPlan = copy(current = step.coerceIn(0, coats))
+    /** A tapped number. Tapping the next one ticks the coat left behind; going anywhere else does not. */
+    fun goTo(step: Int, coats: Int): StepPlan {
+        val target = step.coerceIn(0, coats)
+        val ticked = if (target == current + 1 && current < coats) done + current else done
+        return copy(current = target, done = ticked)
+    }
 
     /** A different number of tones is a different set of coats, so progress starts again. */
     fun withTones(count: Int): StepPlan {
@@ -64,7 +70,7 @@ data class StepPlan(
 }
 
 /**
- * What makes a picture a different picture to Steps: the file, the sheets and the effects that redraw it.
+ * What makes a picture a different picture to Learning: the file, the sheets and the effects that redraw it.
  * File names only: opening a shared project file moves every file to a new folder. Tone and colour
  * adjustments are left out: they shift where the tones are cut, not which picture is being painted.
  */
@@ -78,17 +84,23 @@ fun stepPictureKey(design: Layer): String = buildString {
     }
 }
 
-/** Steps is offered where painting happens: Paint, and its fallbacks Overlay and Trace. */
+/** Learning is offered where painting happens: Paint, and its fallbacks Overlay and Trace. */
 fun stepsApply(mode: EditorMode, hasPicture: Boolean, placementLocked: Boolean): Boolean = hasPicture && when (mode) {
     EditorMode.AR -> placementLocked
     EditorMode.OVERLAY, EditorMode.TRACE -> true
     EditorMode.DESIGN, EditorMode.MOCKUP -> false
 }
 
-/** Steps is on and this screen is one it works on. */
+/** Learning is on and this screen is one it works on. */
 val EditorUiState.stepsShowing: Boolean
     get() = stepPlan?.on == true &&
         stepsApply(editorMode, design != null, modeAdjustments[EditorMode.AR]?.isTransformLocked == true)
+
+/**
+ * Freeze is not offered while Learning shows: the artist has coats and Back to tap, and a screen already
+ * frozen when it opens is unfrozen.
+ */
+val EditorUiState.freezeOffered: Boolean get() = !stepsShowing
 
 /** The base-coat warning is due: step 1 with Cover under paints nearly the whole Doodle at once. */
 val EditorUiState.stepWarningDue: Boolean

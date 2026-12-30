@@ -1163,3 +1163,32 @@ TEST(MobileGSGuestView, TheHostsOwnViewOverrulesTheGuestOnce) {
     EXPECT_LT(MobileGSTestPeer::paintedCells(r.g) * 2, claimed) << "the guest put back what the host overruled";
     r.g.setEvalSyncReloc(false, 1);
 }
+
+// Learning's "looks covered" hint reads the grid cell by cell: nothing without a placement, and off the
+// outlined surface a cell is not judged, painted or not.
+TEST(MobileGSPaintCells, NothingWithoutAPlacementAndNoVerdictOffTheSurface) {
+    GuestRig r;
+    const int n = MobileGSTestPeer::gridCells(r.g);
+    ASSERT_GT(n, 0);
+    MobileGSTestPeer::markCells(r.g, false, false);
+    std::vector<uint8_t> cells = r.g.paintCells();
+    ASSERT_EQ((size_t)n + 2, cells.size());
+    EXPECT_EQ(n, (int)cells[0] * (int)cells[1]);
+    EXPECT_EQ(0, (int)std::count(cells.begin() + 2, cells.end(), 2));
+    EXPECT_GT((int)std::count(cells.begin() + 2, cells.end(), 1), 0);
+    MobileGSTestPeer::markCells(r.g, true, false);
+    cells = r.g.paintCells();
+    EXPECT_EQ(0, (int)std::count(cells.begin() + 2, cells.end(), 1));
+    const int judged = (int)std::count(cells.begin() + 2, cells.end(), 2);
+    EXPECT_GT(judged, 0);
+
+    // An outline round the left half only: the right half's cells are left alone.
+    const float halfW = 800.f / (2.0f * r.K[0]), halfH = 600.f / (2.0f * r.K[1]);
+    const float left[12] = {-halfW, -halfH, 1.f, 0.f, -halfH, 1.f, 0.f, halfH, 1.f, -halfW, halfH, 1.f};
+    ASSERT_TRUE(r.g.setSurfaceOutline(left, 4));
+    cells = r.g.paintCells();
+    EXPECT_LT((int)std::count(cells.begin() + 2, cells.end(), 2), judged);
+
+    r.g.setDesignPlacement(nullptr, 0.f, 0.f);
+    EXPECT_TRUE(r.g.paintCells().empty());
+}

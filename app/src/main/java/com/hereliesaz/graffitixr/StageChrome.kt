@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.hereliesaz.graffitixr.common.model.freezeOffered
 import com.hereliesaz.graffitixr.common.model.Stage
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.convey.ChipState
@@ -142,7 +143,7 @@ internal fun StageChrome(
     onUnlockHint: () -> Unit = {},
     /** Offered in Paint: the one tap that locks the touchscreen for painting. */
     onFreeze: (() -> Unit)? = null,
-    /** Offered where painting happens: turns Steps on and off. */
+    /** Offered where painting happens: turns Learning on and off. */
     onSteps: (() -> Unit)? = null,
     stepsOn: Boolean = false,
     /** Offered in Place when the design has moved since it was last locked. */
@@ -755,7 +756,7 @@ internal fun StageChromeHost(
             editorUiState.transformStash != null ||
                 (stage == Stage.PLACE && editorUiState.modeAdjustments[ar]?.isPlaced() == true)
             ),
-        onFreeze = onFreeze.takeIf { stage == Stage.PAINT },
+        onFreeze = onFreeze.takeIf { stage == Stage.PAINT && editorUiState.freezeOffered },
         onSteps = ({
             if (editorUiState.stepPlan?.on == true) editorViewModel.closeSteps() else editorViewModel.openSteps()
         }).takeIf { com.hereliesaz.graffitixr.common.model.stepsApply(mode, hasPicture, locked) },

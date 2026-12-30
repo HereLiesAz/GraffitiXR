@@ -1568,4 +1568,25 @@ class EditorViewModelTest {
         assertTrue(viewModel.uiState.value.showDesignGrid)
         assertEquals(planes, viewModel.uiState.value.showPlaneGrids)
     }
+
+    @Test
+    fun `a peer opening Learning ends freeze at once`() = runTest {
+        liveRepo()
+        open(GraffitiProject(id = "a", design = design("a1")))
+        viewModel.setEditorMode(EditorMode.TRACE)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setFrozen(true)
+
+        // The design here has no pixels loaded, so there is no other picture to tell it from.
+        viewModel.applyGuestOp(
+            com.hereliesaz.graffitixr.common.model.Op.StepShare(
+                com.hereliesaz.graffitixr.common.model.StepSource.TONES, 4, 1, listOf(0), true, true,
+                emptyList(), List(64) { 10 }, 1f,
+            )
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.stepPlan?.current)
+        assertEquals(true, viewModel.uiState.value.stepPlan?.on)
+    }
 }

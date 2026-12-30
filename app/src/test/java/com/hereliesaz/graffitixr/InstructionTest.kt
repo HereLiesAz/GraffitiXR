@@ -24,11 +24,12 @@ class InstructionTest {
     }
 
     @Test
-    fun `Steps says what to do first, in the stages or outside them`() {
+    fun `Learning says what to do first, and never to Freeze while it shows`() {
         assertEquals(Instruction.STEPS, nextInstruction(null, true, true, false, emptySet(), steps = true))
         assertEquals(Instruction.STEPS, nextInstruction(Stage.PAINT, true, true, false, emptySet(), steps = true))
+        // Paint's own tip says to Freeze, which is hidden here.
         assertEquals(
-            Instruction.PAINT,
+            Instruction.COVER_DOODLES,
             nextInstruction(Stage.PAINT, true, true, false, setOf(Instruction.STEPS.key), steps = true),
         )
     }

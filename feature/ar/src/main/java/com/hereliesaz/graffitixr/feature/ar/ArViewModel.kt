@@ -294,6 +294,9 @@ class ArViewModel @Inject constructor(
         }
     }
 
+    /** The engine's painted grid, for Learning's "looks covered" hint. Call off the main thread. */
+    fun paintCells(): ByteArray? = slamManager.getPaintCells()
+
     fun setLinkContributeEnabled(on: Boolean) {
         viewModelScope.launch { settingsRepository.setLinkContributeEnabled(on) }
     }
