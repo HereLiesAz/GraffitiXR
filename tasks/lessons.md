@@ -36,3 +36,4 @@
 
 - 2026-12-30: Use android-actions/setup-android@v4 in new workflows. v3's default package set still requests the deprecated Android SDK `tools` package, which Google no longer serves; if v3 must be used, set `packages: platform-tools` explicitly.
 - 2026-12-30: JNI strings from `GetStringUTFChars` are invalid after `ReleaseStringUTFChars`; log or copy the value before releasing it.
+- 2026-12-30: Distortion-head training must load the exact MIT rpautrat SuperPoint source and checkpoint used by the shipped ONNX model. Never reuse `convert_superpoint.py` or a generic checkpoint override: that script still contains the incompatible Magic Leap architecture and non-commercial weights URL.
