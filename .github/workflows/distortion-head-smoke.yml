@@ -28,6 +28,12 @@ jobs:
 
           notebook_path = Path("scripts/distortion_head/train_kaggle.ipynb")
           builder_path = Path("scripts/distortion_head/_build_kaggle_notebook.py")
+          import py_compile
+          for script in ("scripts/distortion_head/superpoint_backbone.py",
+                         "scripts/distortion_head/train.py",
+                         "scripts/distortion_head/export_onnx.py",
+                         str(builder_path)):
+              py_compile.compile(script, doraise=True)
           notebook = json.loads(notebook_path.read_text())
           for index, cell in enumerate(notebook["cells"]):
               if cell["cell_type"] == "code":
