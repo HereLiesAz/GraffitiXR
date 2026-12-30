@@ -1550,6 +1550,8 @@ class MainActivity : AppCompatActivity() {
                         val showStepBar = editorUiState.stepsShowing && editorUiState.stepSwatches.isNotEmpty() &&
                             topBarAllowed
                         val showLayerBar = layerSheets.isNotEmpty() && !editorUiState.stepsShowing && topBarAllowed
+                        // Below the top HUD, and never under the "?".
+                        val underHud = maxOf(HELP_TOGGLE_HEIGHT, hudStackHeight)
                         val layerBarHeight =
                             if (showLayerBar || showStepBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
 
@@ -1559,7 +1561,6 @@ class MainActivity : AppCompatActivity() {
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
                             !mainUiState.isConfirmingDoodle
                         ) {
-                            val underHud = maxOf(HELP_TOGGLE_HEIGHT, hudStackHeight)
                             Box(Modifier.fillMaxSize().padding(top = maxOf(layerBarHeight, underHud))) {
                                 com.hereliesaz.graffitixr.feature.ar.StandaloneOverlayUi(standaloneUiHost)
                             }
