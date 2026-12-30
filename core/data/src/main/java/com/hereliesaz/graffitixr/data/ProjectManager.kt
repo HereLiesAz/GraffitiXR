@@ -16,6 +16,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import java.io.ByteArrayOutputStream
@@ -92,7 +93,7 @@ class ProjectManager @Inject constructor(
         private val GUEST_WORK_KEYS = listOf(
             "doodle", "doodleImageUris", "evolutionImageUris", "cleanWallUri", "backgroundImageUri",
             "arCoreCaptureImageUri", "paintMarks", "paintGrid", "sphereSlamReferenceUri",
-            "sphereSlamPaintMarks", "sphereSlamPaintGrid",
+            "sphereSlamPaintMarks", "sphereSlamPaintGrid", "stepPlan",
         )
 
         /**
@@ -468,6 +469,9 @@ class ProjectManager @Inject constructor(
                     surfaceOutlineCloudTtlDays =
                         if (projectData.surfaceOutlineCloudAnchorId != null) projectData.surfaceOutlineCloudTtlDays
                         else existing.surfaceOutlineCloudTtlDays,
+                    // Steps progress is painting already done on the wall: a writer that never
+                    // saw it must not erase it.
+                    stepPlan = projectData.stepPlan ?: existing.stepPlan,
                 )
             } else projectData
         } else projectData
@@ -1689,7 +1693,9 @@ class ProjectManager @Inject constructor(
         val edited = File(dir, SPECTATOR_EDITED).exists() || run {
             val received = parse(File(dir, SPECTATOR_BASELINE))
             val now = parse(manifest)
-            received != null && now != null && GUEST_WORK_KEYS.any { received[it] != now[it] }
+            // An absent key and a written null are the same: a manifest from before a field existed.
+            received != null && now != null &&
+                GUEST_WORK_KEYS.any { (received[it] ?: JsonNull) != (now[it] ?: JsonNull) }
         }
         if (!edited) return
         val old = runCatching { readManifest(manifest) }.getOrNull() ?: return

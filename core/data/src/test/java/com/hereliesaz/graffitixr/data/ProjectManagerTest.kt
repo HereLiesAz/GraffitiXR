@@ -459,6 +459,23 @@ class ProjectManagerTest {
     }
 
     @Test
+    fun `stale whole-object save keeps the step progress`() = runTest {
+        val plan = com.hereliesaz.graffitixr.common.model.StepPlan(current = 2, done = setOf(0, 1), on = true)
+        manager.saveProject(mockContext, GraffitiProject(id = "steps", name = "Wall", stepPlan = plan))
+        manager.saveProject(mockContext, GraffitiProject(id = "steps", name = "Renamed"))
+        assertEquals(plan, manager.loadProjectMetadata(mockContext, "steps")?.stepPlan)
+    }
+
+    @Test
+    fun `import keeps the step progress and an old project has none`() = runTest {
+        val manifest = """{"id":"planned","name":"Wall","stepPlan":{"current":1,"done":[0],"coverUnder":false}}"""
+        val imported = importZip(zipOf("project.json" to manifest.toByteArray()))
+        assertEquals(setOf(0), imported?.stepPlan?.done)
+        assertEquals(1, manager.loadProjectMetadata(mockContext, "planned")?.stepPlan?.current)
+        assertNull(importZip(zipOf("project.json" to projectJson("unplanned")))?.stepPlan)
+    }
+
+    @Test
     fun `exact save can clear the wall width`() = runTest {
         manager.saveProject(mockContext, GraffitiProject(id = "ww_clear", name = "Wall", wallWidthMeters = 3f))
         manager.saveProjectExact(mockContext, GraffitiProject(id = "ww_clear", name = "Wall"))

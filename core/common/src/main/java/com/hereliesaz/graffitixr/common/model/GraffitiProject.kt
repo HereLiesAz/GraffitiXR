@@ -457,7 +457,9 @@ data class GraffitiProject(
 
     // Per-host expansion of the removed navigation rail (host id -> expanded). Nothing reads or writes
     // it now; kept so projects saved by older builds round-trip.
-    val railExpansion: Map<String, Boolean> = emptyMap()
+    val railExpansion: Map<String, Boolean> = emptyMap(),
+    /** Steps: how the picture is being painted coat by coat, and how far it got. */
+    val stepPlan: StepPlan? = null,
 )
 
 /** Below this capture distance (metres) an ARCore phone tracks the project with the standalone tracker. */

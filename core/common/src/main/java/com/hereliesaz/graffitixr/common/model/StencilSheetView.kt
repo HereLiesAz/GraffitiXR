@@ -7,6 +7,17 @@ package com.hereliesaz.graffitixr.common.model
 fun List<StencilSheetSource>.sheetsToShow(only: Int?): List<StencilSheetSource> =
     only?.let { getOrNull(it) }?.let { listOf(it) } ?: filter { it.visible }
 
-/** [design] as it is drawn on screen: the selected sheet alone when one is chosen. */
-fun EditorUiState.shown(design: Layer): Layer =
-    soloSheetBitmap?.takeIf { selectedStencilSheet != null }?.let { design.copy(bitmap = it) } ?: design
+/**
+ * [design] as it is drawn on screen: the current step's highlight while Steps shows it, else the selected
+ * sheet alone when one is chosen. Display only: the design itself is never changed.
+ *
+ * The highlight keeps the design's placement, transform and opacity. Its own colour adjustments are reset,
+ * because they are already in the mask (which pixels belong to the step) and would recolour the highlight.
+ */
+fun EditorUiState.shown(design: Layer, steps: Boolean = true): Layer =
+    stepLayer?.takeIf { steps }?.let {
+        design.copy(
+            bitmap = it, isInverted = false, brightness = 0f, contrast = 1f, saturation = 1f,
+            colorBalanceR = 1f, colorBalanceG = 1f, colorBalanceB = 1f,
+        )
+    } ?: soloSheetBitmap?.takeIf { selectedStencilSheet != null }?.let { design.copy(bitmap = it) } ?: design
