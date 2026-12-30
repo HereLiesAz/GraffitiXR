@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: prunasuperpoint-eval
@@ -65,22 +66,36 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
       - name: Install Android build components
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          # API 37's published SDK package includes the .0 minor component.
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
 
       - name: Assemble evaluation APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Verify evaluation APK output
+        run: |
+          ls -lah app/build/outputs/apk/debug
+          test -n "$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name 'GraffitiXR-debug-*.apk' -print -quit)"
 
       - name: Upload evaluation APK
         uses: actions/upload-artifact@v4
         with:
           name: graffitixr-prunasuperpoint-evaluation
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/GraffitiXR-debug-*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # This is target-local evaluation CI, not a centrally executed workflow.
+      - name: Report CI result
+        if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@cf53843a41468e943eaee3cc49a6508766f94353
+        with:
+          summary: PrunaSuperPoint export and Android debug APK evaluation.

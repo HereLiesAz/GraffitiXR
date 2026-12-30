@@ -529,4 +529,13 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 - [x] Replace the legacy gateway-dispatch proxies with inert trackers for APK and AAB, preserving the registered push and manual-dispatch inputs.
 - [ ] Verify the repository webhook starts the central APK/AAB workflows and the target commit receives terminal status/check results.
+
+# Android 17 API 37 CI package resolution
+
+- [x] Replace the nonexistent `platforms;android-37` SDK package with the published `platforms;android-37.0` ID and assert the platform directory exists.
+- [x] Use JDK 21; the first build passed SDK installation, ONNX export, and `:app:assembleDebug` (`BUILD SUCCESSFUL` in 4m34s).
+- [x] Match artifact upload to the app's custom `GraffitiXR-debug-*.apk` filename and assert the file exists before upload; the previous upload path incorrectly expected `app-debug.apk`.
+- [x] Re-run the PrunaSuperPoint evaluation APK workflow (run `52842126207`): ONNX export, Android debug build, APK verification, and artifact upload all succeeded.
+- [ ] Verify the `ci-report` OIDC step on run `52844493635` and confirm central sync registers this workflow as target-local CI.
+- [ ] Confirm current-main APK/AAB test and release workflows complete successfully.
   Triage 2026-12-30: the recorded green runs were manual dispatches; no push-triggered run after 232d20cc is recorded yet.
