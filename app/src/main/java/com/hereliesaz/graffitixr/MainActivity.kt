@@ -911,7 +911,14 @@ class MainActivity : AppCompatActivity() {
                             // so the editor is never entered without a real loaded project.
                             DashboardViewModel.DESTINATION_EDITOR -> {
                                 showSettings = false
-                                navController.replaceWith(EditorMode.DESIGN.name)
+                                // A project locked to the wall is being painted: straight back to Paint.
+                                navController.replaceWith(
+                                    openingRoute(
+                                        projectRepository.currentProject.value,
+                                        standaloneAr = arUiState.isArCoreAvailabilityResolved &&
+                                            !arUiState.isArCoreAvailable,
+                                    )
+                                )
                             }
                         }
                     }
