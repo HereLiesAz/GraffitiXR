@@ -2992,6 +2992,13 @@ class MainActivity : AppCompatActivity() {
                 }
                 val markingFirstWall = firstRunStage != FirstRunStage.NONE
 
+                // Full resolution while the phone stands still. The Link host is the tripod phone.
+                SteadyPhoneEffect(
+                    enabled = editorUiState.design?.originalUri != null && !showLibrary,
+                    mounted = arUiState.coopRole == CoopRole.HOST,
+                    onSteady = editorViewModel::setSteady,
+                )
+
                 LaunchedEffect(
                     mainUiState.isTouchLocked, editorUiState.editorMode, arUiState.batteryTier,
                     showLibrary, markingFirstWall, pocketDimmed, sunlight,

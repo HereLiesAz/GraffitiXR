@@ -848,6 +848,7 @@
     <string name="stencil_layer_all">Alle</string>
     <string name="stencil_sheet_position">Vel %1$d van %2$d</string>
     <string name="msg_image_reduced">Deze afbeelding is groter dan %1$d px en is verkleind.</string>
+    <string name="msg_image_full_kept">Deze afbeelding is groter dan %1$d px. In de hand wordt een kleinere kopie gebruikt; alle details verschijnen als de telefoon stilstaat.</string>
     <string name="lib_project_shared">Gedeelde kopie: opnieuw deelnemen vervangt deze</string>
     <string name="lib_project_kept">Jouw kopie van een gedeelde muurschildering</string>
     <string name="lib_save_damaged_files">Bestanden opslaan</string>

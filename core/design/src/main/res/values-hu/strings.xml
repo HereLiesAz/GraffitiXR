@@ -848,6 +848,7 @@
     <string name="stencil_layer_all">Mind</string>
     <string name="stencil_sheet_position">%1$d. réteg, összesen %2$d</string>
     <string name="msg_image_reduced">Ez a kép nagyobb %1$d px-nél, ezért le lett kicsinyítve.</string>
+    <string name="msg_image_full_kept">Ez a kép nagyobb %1$d px-nél. Kézben tartva kisebb másolat látszik; a teljes részletesség akkor jelenik meg, ha a telefon mozdulatlan.</string>
     <string name="lib_project_shared">Megosztott másolat: újracsatlakozáskor lecserélődik</string>
     <string name="lib_project_kept">Egy megosztott falfestmény saját másolata</string>
     <string name="lib_save_damaged_files">Fájlok mentése</string>

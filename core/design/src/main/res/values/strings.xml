@@ -923,6 +923,7 @@
     <string name="stencil_layer_all">All</string>
     <string name="stencil_sheet_position">Sheet %1$d of %2$d</string>
     <string name="msg_image_reduced">This image is larger than %1$d px and was reduced to fit.</string>
+    <string name="msg_image_full_kept">This image is larger than %1$d px. A smaller copy is used in the hand; full detail shows when the phone is held steady.</string>
     <string name="lib_project_shared">Shared copy: joining again replaces it</string>
     <string name="lib_project_kept">Your copy of a shared mural</string>
     <string name="lib_save_damaged_files">Save files</string>
