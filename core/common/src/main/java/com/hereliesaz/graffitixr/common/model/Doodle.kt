@@ -191,6 +191,19 @@ data class Doodle(
      */
     fun isLegacyFrame(): Boolean = points3d.isNotEmpty() && captureRotationDeg < 0
 
+    /**
+     * True when [newer] is this Doodle with rows added behind it (the background close-ups): the same
+     * capture, grown. A writer still holding this one is out of date, not offering a new target.
+     */
+    fun isExtendedBy(newer: Doodle): Boolean =
+        descriptorsRows > 0 && newer.descriptorsRows > descriptorsRows &&
+            captureAnchorCam == newer.captureAnchorCam &&
+            descriptorsCols == newer.descriptorsCols && descriptorsType == newer.descriptorsType &&
+            newer.points3d.size >= points3d.size &&
+            newer.points3d.subList(0, points3d.size) == points3d &&
+            newer.descriptorsData.size > descriptorsData.size &&
+            newer.descriptorsData.copyOf(descriptorsData.size).contentEquals(descriptorsData)
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (javaClass != other?.javaClass) return false

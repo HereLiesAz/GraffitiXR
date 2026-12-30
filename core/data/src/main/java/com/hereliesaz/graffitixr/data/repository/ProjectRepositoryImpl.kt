@@ -111,7 +111,10 @@ class ProjectRepositoryImpl @Inject constructor(
      */
     private fun withSessionState(stored: GraffitiProject, snapshot: GraffitiProject): GraffitiProject {
         var merged = stored
-        if (snapshot.doodle == stored.doodle) {
+        // The stored Doodle may have gained its close-ups since: still the same target.
+        val sameDoodle = snapshot.doodle == stored.doodle ||
+            snapshot.doodle?.let { old -> stored.doodle?.let(old::isExtendedBy) } == true
+        if (sameDoodle) {
             merged = merged.copy(
                 wallFeatureMap = snapshot.wallFeatureMap ?: stored.wallFeatureMap,
                 paintMarks = snapshot.paintMarks ?: stored.paintMarks,

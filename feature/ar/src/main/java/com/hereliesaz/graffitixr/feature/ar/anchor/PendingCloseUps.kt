@@ -124,14 +124,7 @@ internal object CloseUpAppend {
     }
 
     /** True when [newer] is [older] with rows added behind it: the same capture, grown. */
-    fun isExtension(older: Doodle, newer: Doodle): Boolean =
-        older.descriptorsRows > 0 && newer.descriptorsRows > older.descriptorsRows &&
-            older.captureAnchorCam == newer.captureAnchorCam &&
-            older.descriptorsCols == newer.descriptorsCols && older.descriptorsType == newer.descriptorsType &&
-            newer.points3d.size >= older.points3d.size &&
-            newer.points3d.subList(0, older.points3d.size) == older.points3d &&
-            newer.descriptorsData.size > older.descriptorsData.size &&
-            newer.descriptorsData.copyOf(older.descriptorsData.size).contentEquals(older.descriptorsData)
+    fun isExtension(older: Doodle, newer: Doodle): Boolean = older.isExtendedBy(newer)
 }
 
 /**
