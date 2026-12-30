@@ -80,6 +80,8 @@ class ArViewModelTest {
         every { NativeLibLoader.loadAll() } returns Unit
         mockkObject(SphereSlam)
         every { SphereSlam.isOperational() } returns true
+        mockkObject(ArAvailabilityChecker)
+        coEvery { ArAvailabilityChecker.check(any()) } returns ArAvailabilityChecker.Result.Supported
         // Reference-persistence tests exercise the atomic URI/metadata transaction, not feature
         // extraction. Supply a valid doodle so the mandatory teleological-SLAM precondition is
         // satisfied without making those tests depend on OpenCV/native descriptor extraction.
@@ -133,6 +135,7 @@ class ArViewModelTest {
         unmockkStatic(Paint::class)
         unmockkConstructor(Paint::class)
         unmockkObject(StandaloneFingerprintBuilder)
+        unmockkObject(ArAvailabilityChecker)
         unmockkObject(SphereSlam)
         unmockkObject(NativeLibLoader)
     }

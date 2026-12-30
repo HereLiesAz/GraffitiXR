@@ -16,6 +16,7 @@ class LiveSettingsPolicyTest {
         assertFalse(
             isArCoreBackendSelected(ArAvailabilityChecker.Result.NeedsInstallOrUpdate, arCoreOptIn = true),
         )
+        assertFalse(isArCoreBackendSelected(ArAvailabilityChecker.Result.Unknown, arCoreOptIn = true))
     }
 
     @Test

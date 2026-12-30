@@ -2076,10 +2076,46 @@ class ArViewModel @Inject constructor(
     // crash was its NPE in reconcileMonocularDepth. (A `= null` initializer is harmless either way:
     // Kotlin emits none for a default value. A non-default one, like `= -1`, would overwrite.)
 
-    // ArAvailabilityChecker's verdict, resolved once per process (a later ARCore install isn't
-    // auto-detected). Cached so a "Use ARCore" toggle re-derives the backend without re-running the
-    // checker, and so monocular depth knows whether ARCore depth can be the source. Null until resolved.
+    // The last conclusive ARCore capability result. Unknown is never cached: availability can be
+    // transient while Play Services for AR starts, and an install can complete while the app is away.
     @Volatile private var arCoreCheckResult: ArAvailabilityChecker.Result? = null
+    private val arCoreAvailabilityMutex = Mutex()
+    private var arCoreAvailabilityRefreshJob: Job? = null
+
+    private suspend fun resolveInitialArCoreAvailability(): ArAvailabilityChecker.Result {
+        while (true) {
+            val result = arCoreAvailabilityMutex.withLock {
+                arCoreCheckResult ?: ArAvailabilityChecker.check(appContext).also {
+                    if (it != ArAvailabilityChecker.Result.Unknown) arCoreCheckResult = it
+                }
+            }
+            if (result != ArAvailabilityChecker.Result.Unknown) return result
+            kotlinx.coroutines.delay(ARCORE_AVAILABILITY_RETRY_MS)
+        }
+    }
+
+    /** Recheck after returning from Play Services for AR or after a transient availability failure. */
+    private fun refreshArCoreAvailability() {
+        arCoreAvailabilityRefreshJob?.cancel()
+        arCoreAvailabilityRefreshJob = viewModelScope.launch {
+            val previous = arCoreCheckResult
+            val result = arCoreAvailabilityMutex.withLock {
+                ArAvailabilityChecker.check(appContext).also {
+                    if (it != ArAvailabilityChecker.Result.Unknown) arCoreCheckResult = it
+                }
+            }
+            if (result == ArAvailabilityChecker.Result.Unknown) return@launch
+            if (
+                result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate &&
+                previous != ArAvailabilityChecker.Result.NeedsInstallOrUpdate
+            ) {
+                _arCoreInstallNeeded.value = true
+            }
+            val optedIn = settingsRepository.arCoreEnabled.firstOrNull() ?: true
+            applyArCoreBackendSelection(result, optedIn && !closeRangeStandalone.value)
+        }
+    }
+
 
     private val _arCoreInstallNeeded = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -2182,18 +2218,13 @@ class ArViewModel @Inject constructor(
             // devices, so we may be running on hardware that ARCore does not
             // support. The result drives mode-chooser visibility and the
             // first-launch "AR unavailable" onboarding step.
-            val result = ArAvailabilityChecker.check(appContext)
-            arCoreCheckResult = result
+            val result = resolveInitialArCoreAvailability()
             if (result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate) _arCoreInstallNeeded.value = true
             // Only a fully INSTALLED ARCore routes into the ARCore Session path. A device that is
-            // ARCore-capable but has no Google Play Services for AR installed (or too old an APK) reports
-            // NeedsInstallOrUpdate. Treating that as "available" opened an ARCore Session on a device
-            // with no ARCore runtime (MainActivity now offers the install, via requestInstall).
-            // That session never received a camera frame and surfaced "Camera isn't delivering frames".
-            // Those devices take the CameraX + SphereSLAM standalone path instead, which needs no ARCore
-            // APK — the app's documented fallback ("unsupported devices remain in AR mode and take the
-            // CameraX + SphereSLAM standalone path"). A later install isn't auto-detected mid-process,
-            // which is acceptable: standalone AR is fully functional without ARCore.
+            // ARCore-capable but has no Play Services for AR installed (or an outdated APK) reports
+            // NeedsInstallOrUpdate and stays on the safe standalone path while the install is offered.
+            // Returning from Play Services for AR rechecks availability, so a successful install can
+            // select ARCore in this same process rather than leaving the app stranded on SphereSLAM.
             // The user can force the standalone path even on an ARCore-capable device (Settings →
             // "Use ARCore"). Treat an opt-out exactly like unsupported hardware: same doodle
             // cleanup, same standalone routing. The checker result is cached above and the backend is
@@ -2204,7 +2235,7 @@ class ArViewModel @Inject constructor(
             kotlinx.coroutines.flow.combine(settingsRepository.arCoreEnabled, closeRangeStandalone) { optIn, close ->
                 optIn && !close
             }.distinctUntilChanged().collect { arCoreOptIn ->
-                applyArCoreBackendSelection(result, arCoreOptIn)
+                applyArCoreBackendSelection(arCoreCheckResult ?: result, arCoreOptIn)
             }
         }
         viewModelScope.launch(dispatchers.io) {
@@ -2573,6 +2604,7 @@ class ArViewModel @Inject constructor(
         result: ArAvailabilityChecker.Result,
         arCoreOptIn: Boolean,
     ) {
+        if (result == ArAvailabilityChecker.Result.Unknown) return
         val supported = isArCoreBackendSelected(result, arCoreOptIn)
         val before = _uiState.value
         val firstResolution = !before.isArCoreAvailabilityResolved
@@ -2825,6 +2857,9 @@ class ArViewModel @Inject constructor(
 
     fun onActivityResumed() {
         isActivityResumed = true
+        if (arCoreCheckResult != ArAvailabilityChecker.Result.Supported) {
+            refreshArCoreAvailability()
+        }
         updateSessionStateLocked()
     }
 
@@ -7488,6 +7523,7 @@ class ArViewModel @Inject constructor(
 
     // --- Doodle demo: headless doodle build ---
     internal companion object {
+        private const val ARCORE_AVAILABILITY_RETRY_MS = 2_000L
         /** An anchor nearer than this is a close target (canvas, paper): focus stays AUTO. */
         const val CLOSE_TARGET_ENTER_M = 1.0f
         /** How long an anchored session may go untracked before Overlay is offered. Unmeasured. */

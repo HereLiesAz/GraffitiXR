@@ -147,6 +147,34 @@ class ArViewModelLiveSettingsTest {
     }
 
     @Test
+    fun `transient availability failure does not block recovery on resume`() {
+        val vm = newViewModel(ArAvailabilityChecker.Result.Unknown)
+        testDispatcher.scheduler.runCurrent()
+
+        coEvery { ArAvailabilityChecker.check(any()) } returns ArAvailabilityChecker.Result.Supported
+        vm.onActivityResumed()
+        testDispatcher.scheduler.runCurrent()
+
+        assertTrue(vm.uiState.value.isArCoreAvailabilityResolved)
+        assertTrue(vm.uiState.value.isArCoreAvailable)
+    }
+
+    @Test
+    fun `returning from ARCore installation rechecks capability and restores ARCore backend`() {
+        val vm = newViewModel(ArAvailabilityChecker.Result.NeedsInstallOrUpdate)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.isArCoreAvailable)
+        assertTrue(vm.uiState.value.isArCoreAvailabilityResolved)
+
+        coEvery { ArAvailabilityChecker.check(any()) } returns ArAvailabilityChecker.Result.Supported
+        vm.onActivityResumed()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isArCoreAvailable)
+        assertEquals(SphereSlamRuntimeMode.ARCORE_SIDECAR, vm.uiState.value.sphereSlamRuntimeStatus.mode)
+    }
+
+    @Test
     fun `Use ARCore on cannot select ARCore on an unsupported device`() {
         arCoreEnabled.value = false
         val vm = newViewModel(ArAvailabilityChecker.Result.Unsupported)
