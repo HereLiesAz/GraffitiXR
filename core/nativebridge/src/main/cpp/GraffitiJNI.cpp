@@ -821,12 +821,18 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeFeedColorFrame(
 
 JNIEXPORT jboolean JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadSuperPoint(
-        JNIEnv* env, jobject thiz, jobject assetManager) {
+        JNIEnv* env, jobject thiz, jobject assetManager, jstring assetName) {
     std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
-    if (!gSlamEngine) return JNI_FALSE;
+    if (!gSlamEngine || !assetName) return JNI_FALSE;
     AAssetManager* mgr = AAssetManager_fromJava(env, assetManager);
-    AAsset* asset = AAssetManager_open(mgr, "superpoint.onnx", AASSET_MODE_BUFFER);
-    if (!asset) return JNI_FALSE;
+    const char* assetPath = env->GetStringUTFChars(assetName, nullptr);
+    if (!assetPath) return JNI_FALSE;
+    AAsset* asset = AAssetManager_open(mgr, assetPath, AASSET_MODE_BUFFER);
+    env->ReleaseStringUTFChars(assetName, assetPath);
+    if (!asset) {
+        LOGE("SuperPoint asset not found: %s", assetPath);
+        return JNI_FALSE;
+    }
     size_t size = (size_t)AAsset_getLength(asset);
     std::vector<uchar> buf(size);
     AAsset_read(asset, buf.data(), (off_t)size);
