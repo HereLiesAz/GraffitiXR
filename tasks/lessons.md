@@ -27,3 +27,4 @@
 - 2026-12-29: Say "Doodle", not "marks", in anything the user reads. Instructions are terse.
 - Type-check changed Kotlin (kotlinc, no Gradle) before pushing: #2226 put a `Stage?` into a `Stage` parameter and broke `main`.
 - Async image/mask work must publish the full input key with its result. Source-bitmap identity alone does not prove a rendered mask matches the active step; consumers must gate on exact plan-key equality and test stale-result rejection.
+- 2026-12-30: A compile error in an untouched file is real until a build proves otherwise: `CoopHostQrOverlay.kt` was written off as a classpath mismatch and broke `main`. Check the release-aab commit status on `main` after every merge.

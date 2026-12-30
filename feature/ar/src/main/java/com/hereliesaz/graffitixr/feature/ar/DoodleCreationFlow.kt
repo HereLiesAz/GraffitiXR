@@ -84,6 +84,8 @@ fun DoodleCreationUi(
     latestCapture: suspend () -> Pair<Bitmap?, Bitmap?> = { rawBitmap to annotatedBitmap },
     keypoints: FloatArray? = null,
     edgesAvailable: Boolean = false,
+    /** The measured height of the stage chrome underneath, which stays up during the capture. */
+    bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val scope = rememberCoroutineScope()
     val currentLatestCapture by rememberUpdatedState(latestCapture)
@@ -141,9 +143,8 @@ fun DoodleCreationUi(
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                // Above the stage chrome, which stays up while the capture waits for its tap.
-                                .padding(bottom = 148.dp),
+                                // Above the stage chrome (its height includes the navigation bar).
+                                .padding(bottom = bottomClearance + 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             if (onCleanWallPhoto != null) {

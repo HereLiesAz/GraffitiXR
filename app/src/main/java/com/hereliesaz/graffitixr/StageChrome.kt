@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
@@ -149,8 +150,12 @@ internal fun StageChrome(
     /** The design's width on the wall, offered in Place when it is known; a tap types a new one. */
     widthLabel: String? = null,
     onWidth: () -> Unit = {},
+    /** The height the bottom stack takes (navigation bar included), 0 when gone: capture controls sit above it. */
+    onHeight: (androidx.compose.ui.unit.Dp) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onHeight(0.dp) } }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val controlHeight = if (frozen || stage == Stage.PAINT) GxrConvey.GloveControlHeight else GxrConvey.ControlHeight
     if (frozen) {
         GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
@@ -205,7 +210,9 @@ internal fun StageChrome(
         Box(modifier.fillMaxSize()) {
             Column(
                 // Above the system navigation bar: the app draws edge to edge, and the stage bar sat under its buttons.
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
+                    .navigationBarsPadding().padding(bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -495,6 +502,7 @@ internal fun StageChromeHost(
     /** The design's size on the wall in metres (width, height), when the AR renderer has placed it. */
     designSizeMeters: Pair<Float, Float>? = null,
     torchControl: @Composable () -> Unit = {},
+    onChromeHeight: (androidx.compose.ui.unit.Dp) -> Unit = {},
 ) {
     val mode = editorUiState.editorMode
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
@@ -720,6 +728,7 @@ internal fun StageChromeHost(
         // Place has two ways to capture, Doodle and Area (outlining the wall or canvas edges), and both are always
         // offered: use one, then the other. The one last used starts by itself on entering Place. In Mockup both show too.
         captureHint = captureHintText,
+        onHeight = onChromeHeight,
         showModeChips = stage == Stage.PLACE || mode == com.hereliesaz.graffitixr.common.model.EditorMode.MOCKUP,
         pointsState = doodleChip.takeIf { showDoodleChip(doodleAvailable, existingDoodle, areaChip != null) },
         edgesState = areaChip,
