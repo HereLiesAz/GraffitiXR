@@ -53,6 +53,7 @@ def main() -> None:
     )
 
     torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
     model = SuperPoint(return_dense=True, load_default_weights=False)
     model.prune_backbone(PRUNING_CONFIG)
     model.load_pruned_weights(checkpoint)
