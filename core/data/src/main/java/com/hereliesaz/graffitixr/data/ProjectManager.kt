@@ -836,7 +836,7 @@ class ProjectManager @Inject constructor(
      * [appendDoodleImage] pruned), or a new one whose commit lost the race. Best-effort.
      */
     suspend fun deleteDoodleImages(uris: Collection<Uri>) = withContext(Dispatchers.IO) {
-        val projectsRoot = File(context.filesDir, "projects").canonicalFile
+        val projectsRoot = File(appContext.filesDir, "projects").canonicalFile
         synchronized(fileLock) {
             uris.forEach { uri ->
                 try {
@@ -1096,7 +1096,6 @@ class ProjectManager @Inject constructor(
      * out. Not an importable .gxr. The manifest goes in only if it parses, with location removed.
      */
     fun exportDamagedProjectToUri(context: Context, projectId: String, uri: Uri): Boolean {
-        if (!isSafeProjectId(projectId)) return false
         val folder = File(context.filesDir, "projects/$projectId")
         if (!isSafeProjectId(projectId) || !folder.isDirectory) return false
         return try {

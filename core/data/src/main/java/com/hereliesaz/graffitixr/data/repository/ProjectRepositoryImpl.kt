@@ -197,20 +197,20 @@ class ProjectRepositoryImpl @Inject constructor(
             }
             val file = File(root, filename).canonicalFile
             check(file.parentFile == root) { "Unsafe artifact filename: $filename" }
-        // Atomic write: a half-written map.bin / doodle can crash native loaders.
-        val tmp = File.createTempFile("${file.name}.", ".tmp", root)
-        try {
-            // Flushed to the device before the rename, like ProjectManager's writers: without the
-            // sync a power loss after the rename can leave an empty or partial file under the final name.
-            java.io.FileOutputStream(tmp).use { out ->
-                out.write(data)
-                out.flush()
-                out.fd.sync()
+            // Atomic write: a half-written map.bin / doodle can crash native loaders.
+            val tmp = File.createTempFile("${file.name}.", ".tmp", root)
+            try {
+                // Flushed to the device before the rename, like ProjectManager's writers: without the
+                // sync a power loss after the rename can leave an empty or partial file under the final name.
+                java.io.FileOutputStream(tmp).use { out ->
+                    out.write(data)
+                    out.flush()
+                    out.fd.sync()
+                }
+                check(tmp.renameTo(file)) { "Could not replace $filename" }
+            } finally {
+                tmp.delete()
             }
-            check(tmp.renameTo(file)) { "Could not replace $filename" }
-        } finally {
-            tmp.delete()
-        }
             file.absolutePath
         }
     }
