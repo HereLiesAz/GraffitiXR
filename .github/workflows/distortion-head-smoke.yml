@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   smoke:
@@ -78,3 +79,10 @@ jobs:
           path: ${{ runner.temp }}/distortion-head/distortion_head.onnx
           if-no-files-found: error
           retention-days: 7
+
+      # One-batch CPU smoke only; real model training runs in Kaggle or Colab.
+      - name: Report CI result
+        if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@cf53843a41468e943eaee3cc49a6508766f94353
+        with:
+          summary: Distortion-head training pipeline CPU smoke and ONNX/OpenCV parity.
