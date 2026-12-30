@@ -567,3 +567,11 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Gravity-aware two-point solver (`include/GravityPnP.h`) competing on the live path; host tests in `GravityPnPTest.cpp`.
 - [ ] Compile and run: nothing was built or run when this was written (release build on GitHub; `tools/run_native_host_tests.sh` by hand).
 - [ ] Device check: in `ARDIAG pnp:` lines, gravity should explain a similar or larger count than the default. A count that is always near zero means a frame convention is wrong.
+
+# Ease anchor corrections into the drawn overlay
+
+- [x] `CorrectionEaser`: time-based ease (about 250 ms), 3 mm / 0.2 degree deadband, snaps on real relocks; unit tests.
+- [x] Consensus membership changes reported as a backbone step (`AnchorOrchestrator.takeMembershipStep`) and eased.
+- [x] Wired into the artwork and CV-preview draws only; everything else keeps the true pose.
+- [ ] CI: compile and unit tests (nothing was built or run when this was written).
+- [ ] On device: check that fixes glide, nothing swims at rest, and a relock still snaps.

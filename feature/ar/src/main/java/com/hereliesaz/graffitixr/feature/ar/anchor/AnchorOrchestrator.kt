@@ -103,6 +103,19 @@ class AnchorOrchestrator {
     @Volatile var isHolding: Boolean = false
         private set
 
+    /** The last consensus, as each anchor that voted in it saw it: `anchor⁻¹ ∘ consensus`. */
+    private var lastVoters: List<Pair<ConsensusAnchor, Pose>> = emptyList()
+    private var membershipStep: FloatArray? = null
+
+    /**
+     * The jump the last [getConsensusMatrix] calls made because the set of voting anchors changed, as
+     * `new⁻¹ ∘ old` (both in the same ARCore frame, so a world rebase is not part of it), or null.
+     * Consumed by the call. Only the drawn pose uses it, to ease the jump in ([CorrectionEaser]).
+     */
+    fun takeMembershipStep(): FloatArray? = synchronized(this) {
+        membershipStep.also { membershipStep = null }
+    }
+
     /**
      * Resets only this orchestrator's Kotlin state. No ARCore native calls occur here, by design.
      *
@@ -213,6 +226,9 @@ class AnchorOrchestrator {
                 // that leaves outMatrix all zeros without throwing — so this fallback could never be
                 // asserted. Same layout as PoseFusion.identity().
                 else identity().copyInto(outMatrix)
+                // Coming back from a dropout is a recovery, not a change to ease in.
+                lastVoters = emptyList()
+                membershipStep = null
             }
             return
         }
@@ -305,10 +321,36 @@ class AnchorOrchestrator {
 
         val finalPose = Pose(avgPos, avgQuat)
         finalPose.toMatrix(outMatrix, 0)
+        recordMembershipStep(finalPose, kept, tracking)
         // Remember this good matrix so a subsequent tracking dropout holds here instead of the origin.
         synchronized(this) {
             System.arraycopy(outMatrix, 0, lastGoodMatrix, 0, 16)
             hasLastGood = true
+        }
+    }
+
+    /**
+     * When the voters differ from last time, rebuilds last time's consensus from an anchor that voted
+     * then and still tracks (preferably one that still votes) and keeps the difference.
+     */
+    private fun recordMembershipStep(
+        consensus: Pose,
+        voters: List<ConsensusAnchor>,
+        tracking: List<ConsensusAnchor>,
+    ) {
+        synchronized(this) {
+            val previous = lastVoters
+            if (previous.isNotEmpty() && previous.map { it.first } != voters) {
+                val witness = previous.firstOrNull { it.first in voters }
+                    ?: previous.firstOrNull { it.first in tracking }
+                if (witness != null) {
+                    val old = witness.first.anchor.pose.compose(witness.second)
+                    val step = FloatArray(16)
+                    consensus.inverse().compose(old).toMatrix(step, 0)
+                    membershipStep = step
+                }
+            }
+            lastVoters = voters.map { it to it.anchor.pose.inverse().compose(consensus) }
         }
     }
 
@@ -326,6 +368,8 @@ class AnchorOrchestrator {
     private fun clearStateLocked() {
         consensusAnchors.clear()
         hasLastGood = false
+        lastVoters = emptyList()
+        membershipStep = null
     }
 
     private fun identity() = floatArrayOf(1f,0f,0f,0f, 0f,1f,0f,0f, 0f,0f,1f,0f, 0f,0f,0f,1f)
