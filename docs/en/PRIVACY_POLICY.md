@@ -42,7 +42,7 @@ We may employ third-party companies and individuals due to the following reasons
 
 Subject isolation (background removal) runs **U²-Net**, a model bundled in the app, entirely on your device. Nothing is downloaded for it and no image leaves the device.
 
-Drawn **Lines** use a second model (Informative Drawings, about 17 MB) that is not in the app. The first time you turn Lines on the app asks; if you agree it is downloaded from huggingface.co. The request carries nothing about you or your projects; as with any web request, the server sees your IP address. After that it runs entirely on your device, offline.
+Drawn **Lines** use two more models (Informative Drawings, about 34 MB together) that are not in the app. The first time you turn Lines on, or open Learning while painting, the app asks; if you agree they are downloaded from huggingface.co. The requests carry nothing about you or your projects; as with any web request, the server sees your IP address. After that they run entirely on your device, offline.
 
 On devices that support it, AR mode runs on **Google Play Services for AR (ARCore)**, provided by Google LLC and governed by the [Google Privacy Policy](https://policies.google.com/privacy). ARCore processes camera frames and motion-sensor data to track the device; see Google's [ARCore privacy requirements](https://developers.google.com/ar/develop/privacy-requirements) for what it collects. On devices without ARCore the app uses its own tracking and ARCore is never involved.
 

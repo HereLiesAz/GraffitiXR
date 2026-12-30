@@ -42,7 +42,7 @@ Wir können Drittunternehmen und -personen aus folgenden Gründen beschäftigen:
 
 Die Motivfreistellung (Hintergrundentfernung) nutzt **U²-Net**, ein in die App eingebautes Modell, vollständig auf Ihrem Gerät. Dafür wird nichts heruntergeladen, und kein Bild verlässt das Gerät.
 
-Gezeichnete **Linien** verwenden ein zweites Modell (Informative Drawings, etwa 17 MB), das nicht in der App enthalten ist. Wenn Sie Linien zum ersten Mal einschalten, fragt die App; stimmen Sie zu, wird es von huggingface.co heruntergeladen. Die Anfrage enthält nichts über Sie oder Ihre Projekte; wie bei jeder Webanfrage sieht der Server Ihre IP-Adresse. Danach läuft es vollständig auf Ihrem Gerät, offline.
+Gezeichnete **Linien** verwenden zwei weitere Modelle (Informative Drawings, zusammen etwa 34 MB), die nicht in der App enthalten sind. Wenn Sie Linien zum ersten Mal einschalten oder beim Malen „Lernen“ öffnen, fragt die App; stimmen Sie zu, werden sie von huggingface.co heruntergeladen. Die Anfragen enthalten nichts über Sie oder Ihre Projekte; wie bei jeder Webanfrage sieht der Server Ihre IP-Adresse. Danach laufen sie vollständig auf Ihrem Gerät, offline.
 
 Auf unterstützten Geräten läuft der AR-Modus mit **Google Play-Dienste für AR (ARCore)**, bereitgestellt von Google LLC und geregelt durch die [Datenschutzerklärung von Google](https://policies.google.com/privacy). ARCore verarbeitet Kamerabilder und Bewegungssensordaten, um das Gerät zu verfolgen; was es erhebt, steht in Googles [ARCore-Datenschutzanforderungen](https://developers.google.com/ar/develop/privacy-requirements). Auf Geräten ohne ARCore nutzt die App ihr eigenes Tracking, und ARCore ist nie beteiligt.
 

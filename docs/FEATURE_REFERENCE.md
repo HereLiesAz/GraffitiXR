@@ -412,9 +412,10 @@ the design's two toggleable rendering effects.
   applied together with the Outline sketch effect (`isSketch`, `onToggleOutline` / `design.outline`) in
   `EditorViewModel.applyDesignEffects`: isolation runs first, Outline second, each falling back to its
   input on failure so one effect failing doesn't cost the whole image.
-- With the line model downloaded (on consent; `LineModel`, `docs/MODELS.md`), Outline is the line network's
-  own sketch as alpha lines (`LineArtExtractor`); without it, or if it fails, `SketchProcessor`'s dodge-blend
-  effect. Invisible stroke geometry and band reveal: `EditorViewModel.designLineDrawing()`, `LineArtRenderer`.
+- With the line models downloaded (on consent; `LineModel`, `docs/MODELS.md`), Outline is the two line
+  networks' own sketches laid over each other as alpha lines (`LineArtExtractor`); with neither, or if they
+  fail, `SketchProcessor`'s dodge-blend effect. Invisible stroke geometry and band reveal:
+  `EditorViewModel.designLineDrawing()`, `LineArtRenderer`. Learning uses them for lines first (UI_UX.md 1b).
 - Effects are re-derived from the untouched source bitmap on every toggle (not baked in), so turning
   one off restores the original exactly.
 - The bitmap fed to the segmenter is always downsampled to ≤2048 px on its longest side, not the
@@ -678,8 +679,9 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   cannot silently treat unrelated coordinates as equivalent. Protocol **v10** derives a separate HMAC key
   for each handshake proof. **v11** adds `Op.DesignCleared` (an undone first import leaves the guest's
   screen too) and the multi-address QR. **v12** adds `GUEST_VIEW` / `GUEST_VIEW_RESULT`, the hand phone's
-  camera. **v13** added `Op.StepPlanChange`; **v14** (the current version; older peers are rejected) replaces
-  it with `Op.StepShare`: Learning on both phones.
+  camera. **v13** added `Op.StepPlanChange`; **v14** replaces
+  it with `Op.StepShare`: Learning on both phones. **v15** (the current version; older peers are rejected)
+  adds `Op.StepLines`, Learning's strokes, and the line fields of `Op.StepShare`.
 - **Sharing lasts until the artist stops it:** a guest who leaves, or misses the 30 s reconnect window,
   puts the host back to waiting on the same QR/token. Only the artist (or a change of project or wall
   frame) ends it. There is no foreground service or Wi-Fi lock, so a pocketed host phone can still drop.
@@ -738,6 +740,8 @@ Robust LAN peer-to-peer sync for collaborative painting — **no cloud, no accou
   and an 8×8 brightness fingerprint and aspect of the picture, never pixels or file names. Either phone
   sends it; the host saves it without an undo step and re-emits it. A phone whose picture or sheets do
   not match keeps its progress and shows no coat. Only the host may mark the plan as moved on by its camera.
+  The host alone sends `Op.StepLines` (stroke polylines quantized to the picture, never pixels), when its
+  strokes are ready and when a peer joins; the hand phone reveals its own line sketch along them.
   **Known limit:** an incoming op (the echo of the guest's previous gesture, or a host edit)
   arriving mid-gesture overrides the guest's in-progress drag.
   **Size limit:** one bulk transfer is held in memory on both ends, so Link carries projects up to
@@ -830,7 +834,7 @@ locked by a contract test.
   serializers for `Uri`, `Offset`, `BlendMode`.
 - **Import safety:** archive import and spectator load are hardened against Zip-Slip.
 - **Privacy:** offline-first — no accounts and no server of our own. The network is used by co-op sessions, the
-  launch update check, the line-drawing model download (on consent, once), and ARCore Cloud Anchors (visual feature data of the marked wall goes to Google); see
+  launch update check, the line-drawing model downloads (on consent, once), and ARCore Cloud Anchors (visual feature data of the marked wall goes to Google); see
   `docs/en/PRIVACY_POLICY.md`.
 
 ---

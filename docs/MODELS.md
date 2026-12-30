@@ -18,12 +18,14 @@ pinned size and SHA-256 before it is kept and again before it is loaded.
 
 | File | Weights | License | Notes |
 |---|---|---|---|
+| `informative_drawings_anime.onnx` (editor) | [carolineec/informative-drawings](https://github.com/carolineec/informative-drawings) `anime_style/netG_A_latest.pth`, ONNX export from [hironow/informative-drawings-anime-ONNX](https://huggingface.co/hironow/informative-drawings-anime-ONNX) `onnx/anime_fp32.onnx` @ `a6926155…` | Same as below (the export's card: MIT, © Caroline Chan). | Lines, second pass. Same input and output as below. 17,185,981 B, sha256 `aee69180…c1b0`. |
 | `informative_drawings_opensketch.onnx` (editor) | [carolineec/informative-drawings](https://github.com/carolineec/informative-drawings) `opensketch_style/netG_A_latest.pth`, ONNX export from [backnotprop/informative-drawings-image-to-opensketch-onnx](https://huggingface.co/backnotprop/informative-drawings-image-to-opensketch-onnx) `model.onnx` @ `b18595c1…` | Code MIT, © 2022 Caroline Chan (`feature/editor/src/main/assets/informative_drawings.LICENSE.txt`). The authors state no separate weight licence and the training drawings are a third-party set; the app's use is non-commercial. | Lines (`LineArtExtractor.kt`, OpenCV DNN). Input `[1,3,H,W]` RGB 0..1, longer side 768 (512 under 4 GB RAM), multiples of 8; output `[1,1,H,W]`, lines dark, shown as it comes out. 17,198,443 B, sha256 `4ed7a5c2…bb4b`. |
 
 Checked 2026-12-30: the authors' `model.zip` (sha256 `00e845f8…d1b2`, linked from their README) holds
 `opensketch_style` with sha256 `30a53478…74e0`; the ONNX file's output in OpenCV 5.1.0 differs from those
-weights in PyTorch by at most 3e-6. Contour and anime were evaluated too; the owner chose opensketch. If the
-mirror goes away, change `URL_PINNED` / `SHA256_PINNED` / `BYTES_PINNED` in `LineModel.kt`.
+weights in PyTorch by at most 3e-6. The anime export against `anime_style` (sha256 `c686ced2…f0c6` in the same
+zip) differs by at most 2e-6. Opensketch is the first pass, anime the second; the owner rejected contour. If a
+mirror goes away, change its URL, SHA-256 and size in `LineModel.kt`.
 
 ## Corrections
 

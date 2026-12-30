@@ -154,4 +154,5 @@ enum class HelpTopic(
     STEP_MORE(R.string.tip_step_more),
     STEP_COVER(R.string.tip_step_cover),
     STEP_START(R.string.tip_step_start),
+    STEP_LINES(R.string.tip_step_lines),
 }

@@ -42,7 +42,7 @@ Podemos emplear empresas y personas de terceros por los siguientes motivos:
 
 El aislamiento del sujeto (eliminación de fondo) usa **U²-Net**, un modelo incluido en la app, íntegramente en tu dispositivo. No se descarga nada para ello y ninguna imagen sale del dispositivo.
 
-Las **Líneas** dibujadas usan un segundo modelo (Informative Drawings, unos 17 MB) que no viene en la app. La primera vez que activas Líneas, la app pregunta; si aceptas, se descarga de huggingface.co. La solicitud no lleva nada sobre ti ni tus proyectos; como en cualquier solicitud web, el servidor ve tu dirección IP. Después funciona por completo en tu dispositivo, sin conexión.
+Las **Líneas** dibujadas usan dos modelos más (Informative Drawings, unos 34 MB en total) que no vienen en la app. La primera vez que activas Líneas, o abres Aprendizaje mientras pintas, la app pregunta; si aceptas, se descargan de huggingface.co. Las solicitudes no llevan nada sobre ti ni tus proyectos; como en cualquier solicitud web, el servidor ve tu dirección IP. Después funcionan por completo en tu dispositivo, sin conexión.
 
 En los dispositivos compatibles, el modo AR funciona con **Servicios de Google Play para RA (ARCore)**, proporcionados por Google LLC y regidos por la [Política de Privacidad de Google](https://policies.google.com/privacy). ARCore procesa fotogramas de la cámara y datos de los sensores de movimiento para seguir el dispositivo; consulta los [requisitos de privacidad de ARCore](https://developers.google.com/ar/develop/privacy-requirements) de Google para saber qué recopila. En dispositivos sin ARCore, la app usa su propio seguimiento y ARCore nunca interviene.
 

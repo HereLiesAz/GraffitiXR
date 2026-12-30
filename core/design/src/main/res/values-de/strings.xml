@@ -1081,9 +1081,14 @@
     <string name="line_model_title">Strichzeichnung</string>
     <string name="line_model_download">Laden</string>
     <string name="line_model_not_now">Nicht jetzt</string>
-    <string name="line_model_message">Lädt ein %1$d-MB-Modell. Danach offline.</string>
+    <string name="line_model_message">Lädt %1$d MB an Modellen. Danach offline.</string>
     <string name="line_model_downloading">Wird geladen…</string>
     <string name="line_model_failed">Download fehlgeschlagen.</string>
     <string name="line_model_credit">Linien: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Lädt das Modell für Strichzeichnungen.</string>
+    <string name="tip_line_model">Lädt die Modelle für Strichzeichnungen.</string>
+    <string name="steps_lines">Linien</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · Durchgang %3$d</string>
+    <string name="steps_lines_all">Alle Linien</string>
+    <string name="tip_step_lines">Zeichne eine Linie nach der anderen. Tippe eine andere an, um sie zu zeichnen.</string>
 </resources>

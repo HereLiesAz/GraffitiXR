@@ -1085,9 +1085,14 @@
     <string name="line_model_title">Linjeteckning</string>
     <string name="line_model_download">Ladda ner</string>
     <string name="line_model_not_now">Inte nu</string>
-    <string name="line_model_message">Laddar ner en modell på %1$d MB. Fungerar sedan offline.</string>
+    <string name="line_model_message">Laddar ner %1$d MB modeller. Fungerar sedan offline.</string>
     <string name="line_model_downloading">Laddar ner…</string>
     <string name="line_model_failed">Nedladdningen misslyckades.</string>
     <string name="line_model_credit">Linjer: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Laddar ner modellen för linjeteckning.</string>
+    <string name="tip_line_model">Laddar ner modellerna för linjeteckning.</string>
+    <string name="steps_lines">Linjer</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · Omgång %3$d</string>
+    <string name="steps_lines_all">Alla linjer</string>
+    <string name="tip_step_lines">Rita en linje i taget. Tryck på en annan för att rita den.</string>
 </resources>

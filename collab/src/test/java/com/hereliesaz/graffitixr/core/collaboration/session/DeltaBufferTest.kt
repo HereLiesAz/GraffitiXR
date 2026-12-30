@@ -216,5 +216,10 @@ class DeltaBufferTest {
         val replacement = Op.DesignReplace(Layer(id = "d", name = "design"))
         buf.append(3, replacement, 10)
         assertEquals(listOf<Pair<Long, Op>>(2L to second, 3L to replacement), buf.opsAfter(0))
+        val strokes = Op.StepLines("1.a", listOf(0), listOf(listOf(0, 0, 10, 10)))
+        val newer = strokes.copy(key = "1.b")
+        buf.append(4, strokes, 10)
+        buf.append(5, newer, 10)
+        assertEquals(listOf<Pair<Long, Op>>(2L to second, 3L to replacement, 5L to newer), buf.opsAfter(0))
     }
 }

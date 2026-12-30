@@ -31,6 +31,16 @@ Inside **Paint**, not a fourth stage. One button, **Learning**.
 
 Where we beat them: sheet colours from Stencil Artist, mural paint order, moving on by itself when a coat is covered, and both phones in Link.
 
+## Lines first
+
+Before the coats, the drawing is transferred stroke by stroke (UI_UX.md 1b).
+
+- Passes: opensketch's long strokes, then anime's additions, deduplicated by distance (`LineLayers`). No contour (owner).
+- Judging (`StrokeFollower`, pure): probes across the current stroke, read by the engine from the camera frame through the paint grid's pose (`MobileGS::setStrokeProbes`), against how the wall looked when the stroke began. Errs towards not advancing. Tolerance is the picture's long side / 70 to each side.
+- State: `StepPlan.line/lineDone/lineTrail/linesOver/lines/lineKey`; `lineKey` drops progress if the strokes differ.
+- Link: `Op.StepLines` (geometry) and the line fields of `Op.StepShare`, protocol 15.
+- Not tried on a wall or a device: the thresholds in `StrokeFollower` are from synthetic readings only.
+
 ## Rules
 
 1. **Never touch `design.bitmap`.** It is what tracking and progress are registered against; changing it zeroes painted cells. Draw the step as a display-only layer, as the grid is.

@@ -4921,7 +4921,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest
     if ((int)g.guestLatched.size() != n) {
         g.guestPending.assign((size_t)n, 0); g.guestLatched.assign((size_t)n, 0); g.guestDisputed.assign((size_t)n, 0);
     }
-    if (n == 0 || !mHasDesignPlacement || !(mDesignHalfW > 0) || !(mDesignHalfH > 0)) return;
+    if (!mHasDesignPlacement || !(mDesignHalfW > 0) || !(mDesignHalfH > 0)) return;
     // The camera the current PnP pose was solved with (the live frame's) -- the same pairing every
     // other consumer of mPnpCamFromFpWorld uses. Zero when that solve had no real intrinsics.
     float K[4];
@@ -4929,6 +4929,26 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest
     if (!(K[0] > 0) || !(K[1] > 0)) return;
     const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
     const glm::mat4 camFromDesign = glm::make_mat4(guest ? guest->camFromFp : mPnpCamFromFpWorld) * fpFromDesign;
+    // The stroke follower reads this phone's own camera, through the same pose and lens as the grid.
+    if (!guest && !mProbeUv.empty()) {
+        mProbeValues.assign(mProbeUv.size() / 2, -1.0f);
+        for (size_t i = 0; i < mProbeValues.size(); ++i) {
+            const glm::vec4 X(mDesignHalfW * (2.0f * mProbeUv[2 * i] - 1.0f),
+                              mDesignHalfH * (1.0f - 2.0f * mProbeUv[2 * i + 1]), 0.0f, 1.0f);
+            const glm::vec4 pc = camFromDesign * X;
+            if (!(pc.z > 1e-4f)) continue;
+            const float u = K[0] * pc.x / pc.z + K[2], v = K[1] * pc.y / pc.z + K[3];
+            cv::Vec3f rgb;
+            if (!std::isfinite(u) || !std::isfinite(v) || !sampleRgb(colorFrame, u, v, 1, rgb)) continue;
+            if (!mOutline2D.empty()) {
+                const glm::vec4 f = fpFromDesign * X;
+                if (outlineRejectsLocked(cv::Point3f(f.x, f.y, f.z))) continue;
+            }
+            mProbeValues[i] = 0.299f * rgb[0] + 0.587f * rgb[1] + 0.114f * rgb[2];
+        }
+        ++mProbeSeq;
+    }
+    if (n == 0) return;
 
     // Sample points live on an EXTENDED grid: the design's cells plus a one-cell ring around it.
     // Ring cells and transparent design cells are bare wall that is never painted — the steadiest
@@ -5439,6 +5459,21 @@ bool MobileGS::getPassStats(int pass, long out5[5]) const {
     out5[0] = st.ticks; out5[1] = st.observed; out5[2] = st.present;
     out5[3] = st.lastObserved; out5[4] = st.lastPresent;
     return true;
+}
+
+void MobileGS::setStrokeProbes(const std::vector<float>& uv, int id) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    mProbeUv = uv;
+    mProbeValues.clear();
+    mProbeId = id;
+}
+
+std::vector<float> MobileGS::strokeProbes() const {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (mProbeValues.empty()) return {};
+    std::vector<float> out{(float)mProbeSeq, (float)mProbeId};
+    out.insert(out.end(), mProbeValues.begin(), mProbeValues.end());
+    return out;
 }
 
 std::vector<uint8_t> MobileGS::paintCells() const {

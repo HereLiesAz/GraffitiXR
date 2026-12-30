@@ -297,6 +297,12 @@ class ArViewModel @Inject constructor(
     /** The engine's painted grid, for Learning's "looks covered" hint. Call off the main thread. */
     fun paintCells(): ByteArray? = slamManager.getPaintCells()
 
+    /** Where the engine is to read the wall for Learning's stroke follower; an empty [uv] stops it. */
+    fun setStrokeProbes(uv: FloatArray, id: Int) = slamManager.setStrokeProbes(uv, id)
+
+    /** The last reading there ({frame, id, luminance…}). Call off the main thread. */
+    fun strokeProbes(): FloatArray? = slamManager.getStrokeProbes()
+
     fun setLinkContributeEnabled(on: Boolean) {
         viewModelScope.launch { settingsRepository.setLinkContributeEnabled(on) }
     }

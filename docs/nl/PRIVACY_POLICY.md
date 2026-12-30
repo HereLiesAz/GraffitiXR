@@ -42,7 +42,7 @@ We kunnen om de volgende redenen externe bedrijven en personen in dienst nemen:
 
 Onderwerpisolatie (achtergrondverwijdering) gebruikt **U²-Net**, een model dat in de app is ingebouwd, volledig op uw apparaat. Er wordt niets voor gedownload en geen enkele afbeelding verlaat het apparaat.
 
-Getekende **Lijnen** gebruiken een tweede model (Informative Drawings, ongeveer 17 MB) dat niet in de app zit. De eerste keer dat u Lijnen aanzet, vraagt de app het; als u instemt, wordt het van huggingface.co gedownload. Het verzoek bevat niets over u of uw projecten; zoals bij elk webverzoek ziet de server uw IP-adres. Daarna draait het volledig op uw apparaat, offline.
+Getekende **Lijnen** gebruiken nog twee modellen (Informative Drawings, samen ongeveer 34 MB) die niet in de app zitten. De eerste keer dat u Lijnen aanzet, of tijdens het schilderen Leren opent, vraagt de app het; als u instemt, worden ze van huggingface.co gedownload. De verzoeken bevatten niets over u of uw projecten; zoals bij elk webverzoek ziet de server uw IP-adres. Daarna draaien ze volledig op uw apparaat, offline.
 
 Op apparaten die het ondersteunen, draait de AR-modus op **Google Play-services voor AR (ARCore)**, geleverd door Google LLC en vallend onder het [privacybeleid van Google](https://policies.google.com/privacy). ARCore verwerkt camerabeelden en gegevens van bewegingssensoren om het apparaat te volgen; zie Google's [privacyvereisten voor ARCore](https://developers.google.com/ar/develop/privacy-requirements) voor wat het verzamelt. Op apparaten zonder ARCore gebruikt de app zijn eigen tracking en komt ARCore er nooit aan te pas.
 

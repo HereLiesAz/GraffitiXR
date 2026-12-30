@@ -1301,6 +1301,17 @@ public:
      * still the one from before the current Doodle.
      */
     std::vector<uint8_t> paintCells() const;
+    /**
+     * Learning's stroke follower: where to read the wall. [uv] is u,v pairs on the design's placed box
+     * (0..1, v down), [id] names the set. Read from every frame the paint grid is, through the same pose;
+     * an empty set stops.
+     */
+    void setStrokeProbes(const std::vector<float>& uv, int id);
+    /**
+     * The last reading: {frame sequence, id, one luminance (0..255) per probe, -1 where the camera does not
+     * see it or it is off the outlined surface}. Empty until a frame has been read for this set.
+     */
+    std::vector<float> strokeProbes() const;
     float getFeatureProgress() const { return mFeatureProgress.load(std::memory_order_relaxed); }
     /** Running numbers for pass [pass]: {ticks, observed, present, lastObserved, lastPresent}. False for an unknown pass. */
     bool getPassStats(int pass, long out5[5]) const;
@@ -1415,6 +1426,10 @@ private:
     float mDesignHalfW = 0.0f;
     float mDesignHalfH = 0.0f;
     bool mHasDesignPlacement = false;
+    // Stroke follower probes (setStrokeProbes), guarded by mMutex.
+    std::vector<float> mProbeUv, mProbeValues;
+    int mProbeId = 0;
+    int mProbeSeq = 0;
     // VIO view matrix at doodle-capture time + flag; used to rectify oblique live views to the
     // doodle's frontal frame before matching (perspective-robust matching). False for doodles
     // restored without a capture view (rectification is then skipped — plain matching still runs).

@@ -81,7 +81,7 @@ class StrokeTracerTest {
 
     @Test
     fun `strokes scale from the map to picture pixels`() {
-        val art = LineArt.fromMap(listOf(floatArrayOf(0f, 0f, 9f, 0f)), 10, 5, 100, 100)
+        val art = LineArt.fromMap(listOf(listOf(floatArrayOf(0f, 0f, 9f, 0f))), 10, 5, 100, 100)
         assertArrayEquals(floatArrayOf(5f, 10f, 95f, 10f), art.strokes[0].points, 0.001f)
         assertEquals(90f, art.strokes[0].length, 0.001f)
     }

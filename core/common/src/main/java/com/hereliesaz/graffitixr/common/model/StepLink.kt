@@ -51,10 +51,13 @@ object StepLink {
             op.sheets.size <= MAX_COATS &&
             op.signature.size == GRID * GRID && op.signature.all { it in -1..255 } &&
             op.aspect.isFinite() && op.aspect > 0f &&
-            op.covered in -1 until MAX_COATS
+            op.covered in -1 until MAX_COATS &&
+            op.line in 0..LineWire.MAX_STROKES && op.lineDone.size <= LineWire.MAX_STROKES &&
+            op.lineDone.all { it in 0 until LineWire.MAX_STROKES } && op.lineTrail.size <= StepPlan.MAX_TRAIL &&
+            op.lineTrail.all { it in 0 until LineWire.MAX_STROKES } && op.lineKey.length <= LineWire.MAX_KEY
 
     /** Null while the picture's pixels are not loaded. */
-    fun share(plan: StepPlan, design: Layer): Op.StepShare? {
+    fun share(plan: StepPlan, design: Layer, linesAvailable: Boolean = false): Op.StepShare? {
         val bitmap = design.bitmap ?: return null
         return Op.StepShare(
             source = plan.source,
@@ -66,6 +69,13 @@ object StepLink {
             sheets = sheetsOf(design),
             signature = signature(bitmap),
             aspect = bitmap.width.toFloat() / bitmap.height,
+            linesAvailable = linesAvailable,
+            lines = plan.lines,
+            line = plan.line,
+            lineDone = plan.lineDone.sorted(),
+            lineTrail = plan.lineTrail,
+            linesOver = plan.linesOver,
+            lineKey = plan.lineKey,
         )
     }
 
@@ -89,5 +99,11 @@ object StepLink {
         coverUnder = op.coverUnder,
         picture = picture,
         on = op.on,
+        lines = op.lines,
+        line = op.line,
+        lineDone = op.lineDone.toSet(),
+        lineTrail = op.lineTrail,
+        linesOver = op.linesOver,
+        lineKey = op.lineKey,
     )
 }

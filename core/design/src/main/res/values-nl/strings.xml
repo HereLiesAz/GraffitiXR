@@ -1086,9 +1086,14 @@
     <string name="line_model_title">Lijntekening</string>
     <string name="line_model_download">Downloaden</string>
     <string name="line_model_not_now">Niet nu</string>
-    <string name="line_model_message">Downloadt een model van %1$d MB. Daarna offline.</string>
+    <string name="line_model_message">Downloadt %1$d MB aan modellen. Daarna offline.</string>
     <string name="line_model_downloading">Downloaden…</string>
     <string name="line_model_failed">Downloaden mislukt.</string>
     <string name="line_model_credit">Lijnen: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Downloadt het model voor lijntekeningen.</string>
+    <string name="tip_line_model">Downloadt de modellen voor lijntekeningen.</string>
+    <string name="steps_lines">Lijnen</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · Ronde %3$d</string>
+    <string name="steps_lines_all">Alle lijnen</string>
+    <string name="tip_step_lines">Teken één lijn per keer. Tik op een andere om die te tekenen.</string>
 </resources>

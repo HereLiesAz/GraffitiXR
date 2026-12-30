@@ -795,9 +795,14 @@
     <string name="line_model_title">Guhit na linya</string>
     <string name="line_model_download">I-download</string>
     <string name="line_model_not_now">Hindi muna</string>
-    <string name="line_model_message">Magda-download ng %1$d MB na modelo. Offline na pagkatapos.</string>
+    <string name="line_model_message">Magda-download ng %1$d MB na mga modelo. Offline na pagkatapos.</string>
     <string name="line_model_downloading">Nagda-download…</string>
     <string name="line_model_failed">Hindi na-download.</string>
     <string name="line_model_credit">Mga linya: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Dina-download ang modelo ng guhit.</string>
+    <string name="tip_line_model">Dina-download ang mga modelo ng guhit.</string>
+    <string name="steps_lines">Mga linya</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · Pasada %3$d</string>
+    <string name="steps_lines_all">Lahat ng linya</string>
+    <string name="tip_step_lines">Gumuhit ng isang linya sa bawat beses. I-tap ang iba para iyon ang iguhit.</string>
 </resources>

@@ -42,7 +42,7 @@ Az alábbi okokból alkalmazhatunk harmadik fél cégeket és magánszemélyeket
 
 Az alany kiemelése (háttér eltávolítása) a **U²-Net** nevű, az alkalmazásba épített modellt futtatja, teljesen az eszközödön. Ehhez semmi sem töltődik le, és egyetlen kép sem hagyja el az eszközt.
 
-A rajzolt **Vonalak** egy második modellt használnak (Informative Drawings, kb. 17 MB), amely nincs benne az alkalmazásban. A Vonalak első bekapcsolásakor az alkalmazás rákérdez; ha beleegyezel, a huggingface.co-ról töltődik le. A kérés semmit nem tartalmaz rólad vagy a projektjeidről; mint minden webes kérésnél, a szerver látja az IP-címedet. Ezután teljesen az eszközödön fut, offline.
+A rajzolt **Vonalak** két további modellt használnak (Informative Drawings, együtt kb. 34 MB), amelyek nincsenek benne az alkalmazásban. A Vonalak első bekapcsolásakor, vagy amikor festés közben először nyitod meg a tanulást, az alkalmazás rákérdez; ha beleegyezel, a huggingface.co-ról töltődnek le. A kérések semmit nem tartalmaznak rólad vagy a projektjeidről; mint minden webes kérésnél, a szerver látja az IP-címedet. Ezután teljesen az eszközödön futnak, offline.
 
 A támogatott eszközökön az AR mód a **Google Play-szolgáltatások AR-hez (ARCore)** segítségével fut, amelyet a Google LLC biztosít, és a [Google adatvédelmi irányelvei](https://policies.google.com/privacy) szabályoznak. Az ARCore a kamera képkockáit és a mozgásérzékelők adatait dolgozza fel az eszköz követéséhez; hogy mit gyűjt, azt a Google [ARCore adatvédelmi követelményei](https://developers.google.com/ar/develop/privacy-requirements) írják le. ARCore nélküli eszközökön az alkalmazás saját követést használ, és az ARCore sosem vesz részt.
 

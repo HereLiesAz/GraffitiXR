@@ -1,7 +1,8 @@
-Informative Drawings (line drawing model, downloaded after install)
+Informative Drawings (line drawing models, downloaded after install)
 https://github.com/carolineec/informative-drawings
 C. Chan, F. Durand, P. Isola, "Learning to generate line drawings that convey geometry and semantics", CVPR 2022.
 ONNX export: https://huggingface.co/backnotprop/informative-drawings-image-to-opensketch-onnx
+ONNX export: https://huggingface.co/hironow/informative-drawings-anime-ONNX
 
 MIT License
 

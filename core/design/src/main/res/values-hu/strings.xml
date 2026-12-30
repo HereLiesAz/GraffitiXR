@@ -1086,9 +1086,14 @@
     <string name="line_model_title">Vonalrajz</string>
     <string name="line_model_download">Letöltés</string>
     <string name="line_model_not_now">Most nem</string>
-    <string name="line_model_message">Letölt egy %1$d MB-os modellt. Utána offline működik.</string>
+    <string name="line_model_message">Letölt %1$d MB modellt. Utána offline működik.</string>
     <string name="line_model_downloading">Letöltés…</string>
     <string name="line_model_failed">A letöltés nem sikerült.</string>
     <string name="line_model_credit">Vonalak: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Letölti a vonalrajz modelljét.</string>
+    <string name="tip_line_model">Letölti a vonalrajz modelljeit.</string>
+    <string name="steps_lines">Vonalak</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · %3$d. kör</string>
+    <string name="steps_lines_all">Minden vonal</string>
+    <string name="tip_step_lines">Egyszerre egy vonalat rajzolj. Koppints egy másikra, hogy azt rajzold.</string>
 </resources>

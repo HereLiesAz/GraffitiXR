@@ -107,6 +107,8 @@ import com.hereliesaz.graffitixr.common.model.EditorPanel
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.StepPlan
+import com.hereliesaz.graffitixr.common.model.linesDue
+import com.hereliesaz.graffitixr.common.model.linesApply
 import com.hereliesaz.graffitixr.common.model.StepSource
 import com.hereliesaz.graffitixr.common.model.freezeOffered
 import com.hereliesaz.graffitixr.common.model.stepLayer
@@ -186,6 +188,26 @@ import kotlin.math.abs
 
 /** How often Learning reads the painted grid; the engine judges about once a second. */
 private const val STEP_COVER_POLL_MS = 1_000L
+private const val STROKE_POLL_MS = 400L
+
+/** What the Learning bar says about lines: null when this screen has none to offer. */
+private fun stepBarLines(state: EditorUiState, plan: StepPlan): com.hereliesaz.graffitixr.design.convey.StepBarLines? {
+    val art = state.stepLineArt?.takeIf { state.stepLineBitmap === state.design?.bitmap }
+    val offered = state.linesApply && plan.untouched && (art != null || !plan.lines)
+    val backToLines = state.linesApply && art != null && plan.current == 0 && plan.linesOver && plan.untouched
+    if (!offered && !state.linesDue) return null
+    val showing = state.linesDue && art != null
+    val pass = art?.strokes?.getOrNull(plan.line)?.pass
+    return com.hereliesaz.graffitixr.design.convey.StepBarLines(
+        on = plan.lines,
+        showing = showing,
+        line = if (showing) plan.line else 0,
+        count = art?.strokes?.size ?: 0,
+        pass = pass?.plus(1) ?: 0,
+        passes = art?.passes ?: 0,
+        canBack = if (showing) plan.lineTrail.isNotEmpty() else backToLines,
+    )
+}
 
 private const val LIBRARY_ROUTE = "library"
 
@@ -2053,7 +2075,9 @@ class MainActivity : AppCompatActivity() {
                                     tones = stepPlan.tones.takeIf { stepPlan.source == StepSource.TONES },
                                     toneRange = StepPlan.MIN_TONES..StepPlan.MAX_TONES,
                                     coverUnder = stepPlan.coverUnder,
+                                    lines = stepBarLines(editorUiState, stepPlan),
                                     actions = com.hereliesaz.graffitixr.design.convey.StepBarActions(
+                                        onLines = { editorViewModel.onStepLines(it) },
                                         onSelect = { editorViewModel.onStepSelected(it) },
                                         onBack = { editorViewModel.onStepBack() },
                                         onTones = { editorViewModel.onStepTones(it) },
@@ -2821,10 +2845,25 @@ class MainActivity : AppCompatActivity() {
                             kotlinx.coroutines.delay(STEP_COVER_POLL_MS)
                         }
                     }
+                    // Following the current stroke, on the camera phone: the engine reads the wall at these
+                    // points, and the stroke moves on when it has been seen drawn.
+                    val probes = editorUiState.stepProbes.takeIf {
+                        editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished &&
+                            arUiState.coopRole != CoopRole.GUEST && !covered
+                    }
+                    LaunchedEffect(probes) {
+                        arViewModel.setStrokeProbes(probes?.uv ?: FloatArray(0), probes?.id ?: 0)
+                        while (probes != null) {
+                            kotlinx.coroutines.delay(STROKE_POLL_MS)
+                            editorViewModel.onStrokeReading(
+                                withContext(Dispatchers.IO) { arViewModel.strokeProbes() }
+                            )
+                        }
+                    }
                     // A phone that joins gets the plan; a hand phone that left keeps its own.
                     val linked = arUiState.coopSessionState is CoopSessionState.Connected
                     LaunchedEffect(linked, arUiState.coopRole) {
-                        if (linked && arUiState.coopRole == CoopRole.HOST) editorViewModel.shareSteps()
+                        if (linked && arUiState.coopRole == CoopRole.HOST) editorViewModel.onPeerJoined()
                         if (arUiState.coopRole == CoopRole.NONE) editorViewModel.forgetStepPeer()
                     }
                     // Before the base coat, which with Cover under paints nearly the whole Doodle.

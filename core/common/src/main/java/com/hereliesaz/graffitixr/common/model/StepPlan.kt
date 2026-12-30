@@ -29,11 +29,63 @@ data class StepPlan(
     val picture: String = "",
     /** Learning is showing; off keeps the progress for next time. */
     val on: Boolean = false,
+    /** The drawing is transferred stroke by stroke before the coats. */
+    val lines: Boolean = true,
+    /** The stroke being drawn; the stroke count when the whole drawing is up to check. */
+    val line: Int = 0,
+    val lineDone: Set<Int> = emptySet(),
+    /** The strokes come from, newest last: what Back returns to. */
+    val lineTrail: List<Int> = emptyList(),
+    /** The artist has gone on to the coats. */
+    val linesOver: Boolean = false,
+    /** The stroke list [line] and [lineDone] index (`LineArt.key`). */
+    val lineKey: String = "",
 ) {
     /** This plan for the picture [key]: the same plan, or a fresh start when the picture changed. */
     fun forPicture(key: String, source: StepSource): StepPlan =
         if (picture == key && this.source == source) this
-        else copy(picture = key, source = source, current = 0, done = emptySet())
+        else copy(picture = key, source = source, current = 0, done = emptySet()).withoutLineProgress()
+
+    /** What the coats are cut and judged by: following strokes changes nothing about them. */
+    val coatPart: StepPlan
+        get() = copy(line = 0, lineDone = emptySet(), lineTrail = emptyList(), linesOver = false, lineKey = "")
+
+    private fun withoutLineProgress(): StepPlan =
+        copy(line = 0, lineDone = emptySet(), lineTrail = emptyList(), linesOver = false, lineKey = "")
+
+    /** This plan for a stroke list: progress is kept only while [same] says it indexes the same strokes. */
+    fun forLines(key: String, same: Boolean): StepPlan = when {
+        lineKey == key -> this
+        same -> copy(lineKey = key)
+        else -> copy(line = 0, lineDone = emptySet(), lineTrail = emptyList(), lineKey = key)
+    }
+
+    /**
+     * The current stroke is drawn: tick it and go to the next one not done, wrapping to any passed over, else
+     * the whole drawing.
+     */
+    fun lineCovered(count: Int): StepPlan {
+        if (line !in 0 until count) return this
+        val ticked = lineDone + line
+        val next = (line + 1 until count).firstOrNull { it !in ticked }
+            ?: (0 until line).firstOrNull { it !in ticked } ?: count
+        return copy(line = next, lineDone = ticked, lineTrail = trailed(line))
+    }
+
+    /** A tapped line. As with coats, tapping the next one ticks the stroke left behind; others do not. */
+    fun lineTo(index: Int, count: Int): StepPlan {
+        if (index !in 0 until count || index == line) return this
+        val ticked = if (index == line + 1) lineDone + line else lineDone - index
+        return copy(line = index, lineDone = ticked, lineTrail = trailed(line))
+    }
+
+    /** Back to the stroke before, unticked. */
+    fun lineBack(): StepPlan {
+        val previous = lineTrail.lastOrNull() ?: return this
+        return copy(line = previous, lineDone = lineDone - previous, lineTrail = lineTrail.dropLast(1))
+    }
+
+    private fun trailed(index: Int): List<Int> = (lineTrail + index).takeLast(MAX_TRAIL)
 
     /** The current coat is painted: tick it and move to the next one not done, else the whole picture. */
     fun markDone(coats: Int): StepPlan {
@@ -66,6 +118,7 @@ data class StepPlan(
         const val MIN_TONES = 2
         const val MAX_TONES = 8
         const val DEFAULT_TONES = 4
+        const val MAX_TRAIL = 64
     }
 }
 
@@ -104,11 +157,32 @@ val EditorUiState.freezeOffered: Boolean get() = !stepsShowing
 
 /** The base-coat warning is due: step 1 with Cover under paints nearly the whole Doodle at once. */
 val EditorUiState.stepWarningDue: Boolean
-    get() = stepsShowing && !stepWarningSeen && stepPlan?.let { it.coverUnder && it.untouched } == true
+    get() = stepsShowing && !stepWarningSeen && !linesDue && !stepLinesPending &&
+        lineModel != LineModelState.ASK && lineModel != LineModelState.DOWNLOADING &&
+        stepPlan?.let { it.coverUnder && it.untouched } == true
+
+/** This screen is one where strokes can be followed: anchored painting, or a hand phone told so. */
+val EditorUiState.linesApply: Boolean
+    get() = stepsShowing && (stepPeer?.linesAvailable ?: (editorMode == EditorMode.AR))
+
+/** Learning is on the lines: a stroke at a time, before any coat. */
+val EditorUiState.linesDue: Boolean
+    get() {
+        val plan = stepPlan ?: return false
+        val art = stepLineArt ?: return false
+        return linesApply && plan.lines && !plan.linesOver && plan.untouched && art.strokes.isNotEmpty() &&
+            stepLineBitmap === design?.bitmap
+    }
+
+/** The strokes are on the wall. */
+val EditorUiState.linesShowing: Boolean get() = linesDue && stepLineLayer != null
 
 /**
  * The highlight to draw in place of the picture, or null to draw the picture. Never a mask cut from a
  * bitmap other than the one on screen.
  */
 val EditorUiState.stepLayer: Bitmap?
-    get() = stepBitmap?.takeIf { stepsShowing && !stepWarningDue && stepSourceBitmap === design?.bitmap }
+    get() = if (linesShowing) stepLineLayer
+    else stepBitmap?.takeIf {
+        stepsShowing && !stepWarningDue && !stepLinesPending && !linesDue && stepSourceBitmap === design?.bitmap
+    }

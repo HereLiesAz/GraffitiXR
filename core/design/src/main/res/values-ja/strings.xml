@@ -1091,4 +1091,9 @@
     <string name="line_model_failed">ダウンロードに失敗しました。</string>
     <string name="line_model_credit">線画: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">線画モデルをダウンロードします。</string>
+    <string name="steps_lines">線</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · %3$d回目</string>
+    <string name="steps_lines_all">すべての線</string>
+    <string name="tip_step_lines">線を1本ずつ描きます。別の線をタップすると、その線になります。</string>
 </resources>

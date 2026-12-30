@@ -1274,6 +1274,7 @@ class EditorViewModelTest {
     fun `without the line model outline offers the download and fetches only on yes`() = runTest {
         every { lineArtExtractor.isModelReady } returns false
         coEvery { lineArtExtractor.download() } returns Result.success(Unit)
+        coEvery { lineArtExtractor.sketch(any(), any()) } returns mockk(relaxed = true)
         addDesign()
         viewModel.onToggleOutline()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -1289,6 +1290,7 @@ class EditorViewModelTest {
     fun `a declined line model is not offered again and a failed download says so`() = runTest {
         every { lineArtExtractor.isModelReady } returns false
         coEvery { lineArtExtractor.download() } returns Result.failure(java.io.IOException())
+        coEvery { lineArtExtractor.sketch(any(), any()) } returns mockk(relaxed = true)
         addDesign()
         viewModel.onToggleOutline()
         viewModel.onLineModelAccepted()
@@ -1302,6 +1304,17 @@ class EditorViewModelTest {
         viewModel.onToggleOutline()
         viewModel.onToggleOutline()
         assertEquals(LineModelState.IDLE, viewModel.uiState.value.lineModel)
+    }
+
+    @Test
+    fun `opening Learning while painting asks for the line models`() = runTest {
+        every { lineArtExtractor.isModelReady } returns false
+        every { lineArtExtractor.missingMegabytes } returns 34
+        addDesign()
+        viewModel.openSteps()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(LineModelState.ASK, viewModel.uiState.value.lineModel)
+        assertEquals(34, viewModel.uiState.value.lineModelMegabytes)
     }
 
     @Test
@@ -1626,11 +1639,11 @@ class EditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         viewModel.setFrozen(true)
 
-        // The design here has no pixels loaded, so there is no other picture to tell it from.
+        // The mocked picture is blank all over, which the fingerprint says as -1 in every cell.
         viewModel.applyGuestOp(
             com.hereliesaz.graffitixr.common.model.Op.StepShare(
                 com.hereliesaz.graffitixr.common.model.StepSource.TONES, 4, 1, listOf(0), true, true,
-                emptyList(), List(64) { 10 }, 1f,
+                emptyList(), List(64) { -1 }, 1f,
             )
         )
         testDispatcher.scheduler.advanceUntilIdle()

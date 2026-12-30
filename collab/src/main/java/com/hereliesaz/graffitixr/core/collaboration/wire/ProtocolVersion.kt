@@ -48,7 +48,10 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  *
  * v14 replaces it with [com.hereliesaz.graffitixr.common.model.Op.StepShare] (Learning on both phones): the
  * plan with a picture fingerprint instead of file names. A v13 peer cannot decode it.
+ *
+ * v15 adds Op.StepLines (Learning's strokes) and the stroke fields of Op.StepShare, which a v14 peer
+ * cannot decode.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 14
+    const val CURRENT: Int = 15
 }

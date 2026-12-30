@@ -1081,9 +1081,14 @@
     <string name="line_model_title">Strektegning</string>
     <string name="line_model_download">Last ned</string>
     <string name="line_model_not_now">Ikke nå</string>
-    <string name="line_model_message">Laster ned en modell på %1$d MB. Virker deretter uten nett.</string>
+    <string name="line_model_message">Laster ned %1$d MB med modeller. Virker deretter uten nett.</string>
     <string name="line_model_downloading">Laster ned…</string>
     <string name="line_model_failed">Nedlastingen mislyktes.</string>
     <string name="line_model_credit">Streker: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Laster ned modellen for strektegning.</string>
+    <string name="tip_line_model">Laster ned modellene for strektegning.</string>
+    <string name="steps_lines">Linjer</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · Runde %3$d</string>
+    <string name="steps_lines_all">Alle linjer</string>
+    <string name="tip_step_lines">Tegn én linje om gangen. Trykk på en annen for å tegne den.</string>
 </resources>

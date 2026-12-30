@@ -78,6 +78,27 @@ sealed class Op {
         val signature: List<Int>,
         val aspect: Float,
         val covered: Int = -1,
+        /** The camera phone has strokes to follow: the hand phone shows the same one. */
+        val linesAvailable: Boolean = false,
+        val lines: Boolean = true,
+        val line: Int = 0,
+        val lineDone: List<Int> = emptyList(),
+        val lineTrail: List<Int> = emptyList(),
+        val linesOver: Boolean = false,
+        /** Names the stroke list [line] indexes, as sent in [StepLines]. */
+        val lineKey: String = "",
+    ) : Op()
+
+    /**
+     * Learning: the camera phone's strokes, so the hand phone shows the very same ones without tracing its
+     * own. Geometry only, no pixels: each stroke is x0,y0,x1,y1… as 0..[com.hereliesaz.graffitixr.common.model
+     * .LineWire.SCALE] of the picture's width and height. Only the camera phone sends it.
+     */
+    @Serializable
+    data class StepLines(
+        val key: String,
+        val passes: List<Int>,
+        val strokes: List<List<Int>>,
     ) : Op()
 
     @Serializable

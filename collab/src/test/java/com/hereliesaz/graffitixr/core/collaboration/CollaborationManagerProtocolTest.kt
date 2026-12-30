@@ -39,6 +39,11 @@ class CollaborationManagerProtocolTest {
     }
 
     @Test
+    fun `Learning strokes are a v15 protocol feature`() {
+        assertTrue(ProtocolVersion.CURRENT >= 15)
+    }
+
+    @Test
     fun `the manager is a singleton so the editor and AR share one session`() {
         assertTrue(CollaborationManager::class.java.isAnnotationPresent(javax.inject.Singleton::class.java))
         assertTrue(!NoLanAddressException::class.java.isAnnotationPresent(javax.inject.Singleton::class.java))

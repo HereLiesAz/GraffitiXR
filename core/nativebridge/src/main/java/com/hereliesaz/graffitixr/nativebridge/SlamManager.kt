@@ -672,6 +672,15 @@ class SlamManager @Inject constructor(
     /** The painted grid cell by cell, for Learning's hint (`StepHint`); null without a design placement. */
     fun getPaintCells(): ByteArray? = nativeGetPaintCells()
 
+    /**
+     * Learning's stroke follower: the wall is read at [uv] (u,v pairs on the design's box) from every frame
+     * the paint grid is. [id] names the set; an empty one stops.
+     */
+    fun setStrokeProbes(uv: FloatArray, id: Int) = nativeSetStrokeProbes(uv, id)
+
+    /** {frame sequence, set id, luminance per probe or -1}; null until a frame has been read. */
+    fun getStrokeProbes(): FloatArray? = nativeGetStrokeProbes()
+
     /** Restore [exportPaintGrid] output; applied once the same design's grid exists. */
     fun restorePaintGrid(state: ByteArray) = nativeRestorePaintGrid(state)
 
@@ -1245,6 +1254,8 @@ class SlamManager @Inject constructor(
     private external fun nativeSetChangePassEnabled(enabled: Boolean)
     private external fun nativeExportPaintGrid(): ByteArray?
     private external fun nativeGetPaintCells(): ByteArray?
+    private external fun nativeSetStrokeProbes(uv: FloatArray, id: Int)
+    private external fun nativeGetStrokeProbes(): FloatArray?
     private external fun nativeRelocWantsFrame(): Boolean
     private external fun nativeGetDoodleGeneration(): Long
     private external fun nativeGetRelocPaintInliers(): Int

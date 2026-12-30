@@ -1713,6 +1713,28 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetPaintCells(JNIE
     return out;
 }
 
+// Learning's stroke follower (MobileGS::setStrokeProbes / strokeProbes).
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetStrokeProbes(JNIEnv* env, jobject, jfloatArray uv, jint id) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine || !uv) return;
+    std::vector<float> in((size_t)env->GetArrayLength(uv));
+    if (!in.empty()) env->GetFloatArrayRegion(uv, 0, (jsize)in.size(), in.data());
+    gSlamEngine->setStrokeProbes(in, (int)id);
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetStrokeProbes(JNIEnv* env, jobject) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return nullptr;
+    const std::vector<float> values = gSlamEngine->strokeProbes();
+    if (values.empty()) return nullptr;
+    jfloatArray out = env->NewFloatArray((jsize)values.size());
+    if (!out) return nullptr;
+    env->SetFloatArrayRegion(out, 0, (jsize)values.size(), values.data());
+    return out;
+}
+
 // The CV preview (everything the passes look for, in the design's pixel space): [width int32 LE]
 // [height int32 LE] then width*height RGBA bytes. Null when no design is registered.
 JNIEXPORT jbyteArray JNICALL

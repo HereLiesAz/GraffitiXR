@@ -42,7 +42,7 @@ Vi kan ansette tredjepartsselskaper og enkeltpersoner på grunn av følgende år
 
 Motivisolering (bakgrunnsfjerning) bruker **U²-Net**, en modell som er bygd inn i appen, helt på enheten din. Ingenting lastes ned for det, og ingen bilder forlater enheten.
 
-Tegnede **Streker** bruker en annen modell (Informative Drawings, ca. 17 MB) som ikke følger med appen. Første gang du slår på Streker, spør appen; sier du ja, lastes den ned fra huggingface.co. Forespørselen inneholder ingenting om deg eller prosjektene dine; som ved alle nettforespørsler ser serveren IP-adressen din. Deretter kjører den helt på enheten din, uten nett.
+Tegnede **Streker** bruker to modeller til (Informative Drawings, ca. 34 MB til sammen) som ikke følger med appen. Første gang du slår på Streker, eller åpner læringsmodus mens du maler, spør appen; sier du ja, lastes de ned fra huggingface.co. Forespørslene inneholder ingenting om deg eller prosjektene dine; som ved alle nettforespørsler ser serveren IP-adressen din. Deretter kjører de helt på enheten din, uten nett.
 
 På enheter som støtter det, kjører AR-modus på **Google Play-tjenester for AR (ARCore)**, levert av Google LLC og underlagt [Googles personvernerklæring](https://policies.google.com/privacy). ARCore behandler kamerabilder og data fra bevegelsessensorene for å spore enheten; se Googles [personvernkrav for ARCore](https://developers.google.com/ar/develop/privacy-requirements) for hva det samler inn. På enheter uten ARCore bruker appen sin egen sporing, og ARCore er aldri involvert.
 

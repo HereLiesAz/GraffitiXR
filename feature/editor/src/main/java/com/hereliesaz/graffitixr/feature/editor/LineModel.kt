@@ -8,13 +8,13 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * The line-drawing network's file: not bundled, fetched once on the artist's say-so, and used only
+ * One line-drawing network's file: not bundled, fetched once on the artist's say-so, and used only
  * if its SHA-256 is the pinned one. Provenance and licence: `docs/MODELS.md`.
  */
 class LineModel(
     private val file: File,
     private val url: String = URL_PINNED,
-    private val bytes: Long = BYTES_PINNED,
+    val bytes: Long = BYTES_PINNED,
     private val sha256: String = SHA256_PINNED,
     private val open: (String) -> InputStream = ::openHttps,
 ) {
@@ -79,10 +79,14 @@ class LineModel(
             "resolve/b18595c10a34b8aa5f9a699029a6016602a1be0e/model.onnx"
         const val SHA256_PINNED = "4ed7a5c28aadf8655fbbafe0ed5340be2beab9ad1baa84894bbabeb5d5c9bb4b"
         const val BYTES_PINNED = 17_198_443L
-        // ────────────────────────────────────────────────────────────────────────────────────────
 
-        /** The size the consent prompt shows. */
-        const val MEGABYTES = (BYTES_PINNED / 1_000_000L).toInt()
+        // The second pass: the authors' `anime_style` weights, exported to ONNX by a third party, checked
+        // against the authors' PyTorch output (docs/MODELS.md).
+        const val ANIME_URL = "https://huggingface.co/hironow/informative-drawings-anime-ONNX/" +
+            "resolve/a692615551d9dcadc11cc5ad755846b767cb506a/onnx/anime_fp32.onnx"
+        const val ANIME_SHA256 = "aee6918092a9e685f17c3149267faf27e7e883b8efac4607d966fd5ec685b1c0"
+        const val ANIME_BYTES = 17_185_981L
+        // ────────────────────────────────────────────────────────────────────────────────────────
 
         private fun openHttps(url: String): InputStream {
             val connection = URL(url).openConnection() as HttpURLConnection

@@ -271,6 +271,16 @@ data class EditorUiState(
     val stepRenderedPlan: StepPlan? = null,
     /** The base-coat warning has been acknowledged for this run of Learning. */
     val stepWarningSeen: Boolean = false,
+    /** Learning, lines first: the strokes of [stepLineBitmap]'s drawing; null without them. */
+    val stepLineArt: com.hereliesaz.graffitixr.common.util.LineArt? = null,
+    /** The strokes on the wall now, the size of the picture; see [stepLayer]. */
+    val stepLineLayer: Bitmap? = null,
+    /** The design bitmap [stepLineArt] belongs to. */
+    val stepLineBitmap: Bitmap? = null,
+    /** The drawing is being made: the coats wait for it. */
+    val stepLinesPending: Boolean = false,
+    /** Where on the wall the camera is to look to follow the current stroke. */
+    val stepProbes: com.hereliesaz.graffitixr.common.util.ProbeRequest? = null,
     /** Learning in Link, hand phone: the plan the two phones last shared. */
     val stepPeer: Op.StepShare? = null,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
@@ -303,6 +313,8 @@ data class EditorUiState(
     val effectFailureMessage: String? = null,
     /** Where the offer and download of the line-drawing model stand. Never saved. */
     val lineModel: LineModelState = LineModelState.IDLE,
+    /** What the line models still missing would download, in MB. */
+    val lineModelMegabytes: Int = 0,
     /**
      * Transient, self-clearing — a content:// Uri for the current project's `.gxr`, freshly
      * written to cache, ready for MainActivity to hand to an ACTION_SEND chooser ("share this

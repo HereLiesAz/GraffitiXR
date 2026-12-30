@@ -15,6 +15,12 @@ import androidx.lifecycle.viewModelScope
 import com.hereliesaz.graffitixr.common.DispatcherProvider
 import com.hereliesaz.graffitixr.common.coop.OpEmitter
 import com.hereliesaz.graffitixr.common.util.StepHint
+import com.hereliesaz.graffitixr.common.util.LineArt
+import com.hereliesaz.graffitixr.common.util.LineHit
+import com.hereliesaz.graffitixr.common.model.LineWire
+import com.hereliesaz.graffitixr.common.model.linesApply
+import com.hereliesaz.graffitixr.common.model.linesDue
+import com.hereliesaz.graffitixr.common.model.linesShowing
 import com.hereliesaz.graffitixr.common.model.stepWarningDue
 import com.hereliesaz.graffitixr.common.model.stepsApply
 import com.hereliesaz.graffitixr.common.model.stepLayer
@@ -257,6 +263,12 @@ class EditorViewModel @Inject constructor(
         }
         viewModelScope.launch(dispatchers.main) {
             combine(_uiState, stepWallWidth, ::stepKey).distinctUntilChanged().collectLatest { buildStep(it) }
+        }
+        viewModelScope.launch(dispatchers.main) {
+            combine(_uiState, lineModelRevision, ::lineSourceKey).distinctUntilChanged().collectLatest { buildLines(it) }
+        }
+        viewModelScope.launch(dispatchers.main) {
+            combine(_uiState, lineDrawn, ::lineViewKey).distinctUntilChanged().collectLatest { drawLines(it) }
         }
         viewModelScope.launch(dispatchers.main) {
             settingsRepository.backgroundColor.collect { argb ->
@@ -1018,7 +1030,9 @@ class EditorViewModel @Inject constructor(
 
     private fun offerLineModel() {
         if (lineArtExtractor.isModelReady || lineModelDeclined || lineModelJob?.isActive == true) return
-        _uiState.update { it.copy(lineModel = LineModelState.ASK) }
+        _uiState.update {
+            it.copy(lineModel = LineModelState.ASK, lineModelMegabytes = lineArtExtractor.missingMegabytes)
+        }
     }
 
     /** "Not now" holds until the app is started again. */
@@ -1034,7 +1048,9 @@ class EditorViewModel @Inject constructor(
             val result = lineArtExtractor.download()
             _uiState.update { it.copy(lineModel = if (result.isSuccess) LineModelState.IDLE else LineModelState.FAILED) }
             // The picture may have changed, or Lines been switched off, while it was on its way.
-            if (result.isSuccess && _uiState.value.design?.isSketch == true) recomputeDesignEffects()
+            // One model may have arrived without the other: that is one more pass than before.
+            lineModelRevision.value++
+            if (_uiState.value.design?.isSketch == true) recomputeDesignEffects()
         }
     }
 
@@ -1048,8 +1064,9 @@ class EditorViewModel @Inject constructor(
      * never the strokes). Null without a design or the model.
      */
     suspend fun designLineDrawing(): com.hereliesaz.graffitixr.common.util.LineDrawing? {
-        val source = designSourceBitmap ?: return null
         val design = _uiState.value.design ?: return null
+        // A hand phone may hold only the picture itself.
+        val source = designSourceBitmap ?: design.bitmap?.takeIf { !design.isSketch && !design.isStencil } ?: return null
         return withContext(dispatchers.default) {
             // The same picture the effect draws from: composited and isolated, not yet outlined.
             lineArtExtractor.drawing(applyDesignEffects(source, design.copy(isSketch = false, isStencil = false)).bitmap)
@@ -1903,8 +1920,14 @@ class EditorViewModel @Inject constructor(
             offset = Offset.Zero, scale = 1f, rotationX = 0f, rotationY = 0f, rotationZ = 0f, opacity = 1f,
             isImageLocked = false,
         )
-        return StepKey(bitmap, coats, state.stepPlan ?: return null, wallWidthMeters, state.stepPeer)
+        return StepKey(bitmap, coats, state.stepPlan?.coatPart ?: return null, wallWidthMeters, state.stepPeer?.coatKey())
     }
+
+    /** The peer's plan as far as cutting coats goes, so a stroke moving on recuts nothing. */
+    private fun Op.StepShare.coatKey(): Op.StepShare = copy(
+        linesAvailable = false, lines = true, line = 0, lineDone = emptyList(), lineTrail = emptyList(),
+        linesOver = false, lineKey = "", covered = -1,
+    )
 
     private suspend fun buildStep(key: StepKey?) {
         if (key == null) {
@@ -1934,10 +1957,12 @@ class EditorViewModel @Inject constructor(
         var plan = key.plan.forPicture(picture, StepLink.sourceOf(key.design))
         if (plan != key.plan) {
             // A new copy of the picture the phones share (the host's, arriving after its plan) keeps it.
-            if (peer != null) plan = StepLink.plan(peer, picture)
+            val shared = _uiState.value.stepPeer?.let { StepLink.plan(it, picture) }
+            val next = shared ?: _uiState.value.stepPlan?.forPicture(picture, plan.source) ?: plan
+            plan = next.coatPart
             // Another picture: nothing cut from the old one stays up, and progress starts again.
             _uiState.update {
-                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepJudge = null,
+                it.copy(stepPlan = next, stepSwatches = emptyList(), stepBitmap = null, stepJudge = null,
                     stepWarningSeen = peer != null, stepRenderedPlan = null)
             }
             if (peer == null) {
@@ -1968,7 +1993,7 @@ class EditorViewModel @Inject constructor(
         val coats = render?.swatches?.size ?: 0
         // A picture can hold fewer tones than asked for, leaving the saved step past the end.
         if (render != null && plan.current > coats) {
-            _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats), stepRenderedPlan = null) }
+            _uiState.update { it.copy(stepPlan = it.stepPlan?.goTo(coats, coats), stepRenderedPlan = null) }
             return
         }
         _uiState.update {
@@ -1991,6 +2016,11 @@ class EditorViewModel @Inject constructor(
             val plan = (it.stepPlan ?: StepPlan()).forPicture(stepPictureKey(design), StepLink.sourceOf(design))
             it.copy(stepPlan = plan.copy(on = true), stepWarningSeen = false)
         }
+        // Lines come first, and are drawn by the models: ask for them here as for the Lines view.
+        val state = _uiState.value
+        if (state.editorMode == EditorMode.AR && state.stepPlan?.let { it.lines && !it.linesOver && it.untouched } == true) {
+            offerLineModel()
+        }
         saveProject()
         shareStepChange()
     }
@@ -1998,11 +2028,159 @@ class EditorViewModel @Inject constructor(
     /** Turns Steps off; the progress stays in the project. */
     fun closeSteps() = changeSteps { it.copy(on = false) }
 
-    fun onStepBack() = changeSteps { it.back() }
+    fun onStepBack() {
+        val state = _uiState.value
+        val plan = state.stepPlan ?: return
+        when {
+            state.linesDue -> changeSteps { it.lineBack() }
+            // Back from the first coat is back to the lines, when there are any.
+            plan.current == 0 && plan.linesOver && plan.untouched && state.stepLineArt != null && state.linesApply ->
+                changeSteps { it.copy(linesOver = false) }
+            else -> changeSteps { it.back() }
+        }
+    }
 
     fun onStepSelected(step: Int) {
         val coats = _uiState.value.stepSwatches.size
-        if (coats > 0) changeSteps { it.goTo(step, coats) }
+        if (coats <= 0) return
+        // From the lines a number is the way on to the coats, and ticks none of them.
+        if (_uiState.value.linesDue) changeSteps { it.copy(current = step.coerceIn(0, coats), linesOver = true) }
+        else changeSteps { it.goTo(step, coats) }
+    }
+
+    /** The Lines switch: on goes back to the strokes, off leaves them out. */
+    fun onStepLines(on: Boolean) = changeSteps { it.copy(lines = on, linesOver = false) }
+
+    /** A tap on the picture at pixel ([x], [y]): draw the line tapped instead. */
+    fun onLineTapped(x: Float, y: Float) {
+        val state = _uiState.value
+        val plan = state.stepPlan ?: return
+        val art = state.stepLineArt ?: return
+        if (!state.linesShowing) return
+        // Only what is on the wall can be tapped.
+        val pass = art.strokes.getOrNull(plan.line)?.pass
+        val shown = art.strokes.indices.filter {
+            it != plan.line && (pass == null || it in plan.lineDone || art.strokes[it].pass == pass)
+        }
+        val tapped = LineHit.nearest(art, shown, x, y) ?: return
+        changeSteps { it.lineTo(tapped, art.strokes.size) }
+    }
+
+    // --- Lines first: the drawing, stroke by stroke --------------------------------------------------
+
+    /** What the drawing is made from; null while no strokes are wanted. */
+    private data class LineSourceKey(
+        val bitmap: Bitmap,
+        val isolated: Boolean,
+        val adjustments: List<Float>,
+        val inverted: Boolean,
+        val models: Int,
+        val peer: Op.StepLines?,
+    )
+
+    private fun lineSourceKey(state: EditorUiState, models: Int): LineSourceKey? {
+        val plan = state.stepPlan ?: return null
+        val design = state.design ?: return null
+        val bitmap = design.bitmap ?: return null
+        if (!state.linesApply || !plan.lines || !plan.untouched) return null
+        return LineSourceKey(
+            bitmap, design.isSubjectIsolated,
+            listOf(design.brightness, design.contrast, design.saturation, design.colorBalanceR, design.colorBalanceG, design.colorBalanceB),
+            design.isInverted, models, if (state.stepPeer != null) peerLines else null,
+        )
+    }
+
+    private suspend fun buildLines(key: LineSourceKey?) {
+        if (key == null || !lineArtExtractor.hasModel) {
+            lineSketch = null
+            _uiState.update {
+                it.copy(stepLineArt = null, stepLineBitmap = null, stepLineLayer = null, stepLinesPending = false)
+            }
+            return
+        }
+        _uiState.update {
+            it.copy(stepLineArt = null, stepLineBitmap = null, stepLineLayer = null, stepLinesPending = true)
+        }
+        val drawing = designLineDrawing()
+        val state = _uiState.value
+        val peer = state.stepPeer
+        val art = when {
+            drawing == null -> null
+            peer == null -> drawing.art
+            // The hand phone shows the camera phone's strokes, never its own tracing of them.
+            else -> peerLines?.takeIf { it.key == peer.lineKey }
+                ?.let { LineWire.decode(it, drawing.art.width, drawing.art.height) }
+        }
+        if (art == null || art.strokes.isEmpty()) {
+            _uiState.update { it.copy(stepLinesPending = false) }
+            return
+        }
+        lineSketch = drawing?.sketch
+        val before = state.stepPlan
+        val plan = if (peer == null) before?.forLines(art.key, art.continues(before.lineKey)) else before
+        _uiState.update {
+            it.copy(stepPlan = plan, stepLineArt = art, stepLineBitmap = key.bitmap)
+        }
+        if (peer == null) {
+            if (plan != before) saveProject()
+            shareSteps()
+        }
+    }
+
+    private data class LineViewKey(
+        val art: LineArt?,
+        val plan: StepPlan?,
+        val bitmap: Bitmap?,
+        val due: Boolean,
+        val drawn: List<Boolean>,
+        val follow: Boolean,
+        val rotation: Float,
+    )
+
+    private fun lineViewKey(state: EditorUiState, drawn: List<Boolean>) = LineViewKey(
+        state.stepLineArt, state.stepPlan, state.stepLineBitmap, state.linesDue, drawn,
+        // Only the camera phone judges, and only what is on the wall now.
+        state.stepPeer == null && state.editorMode == EditorMode.AR,
+        state.design?.rotationZ ?: 0f,
+    )
+
+    private suspend fun drawLines(key: LineViewKey) {
+        val art = key.art
+        val plan = key.plan
+        val bitmap = key.bitmap
+        val sketch = lineSketch
+        if (art == null || plan == null || bitmap == null || sketch == null || !key.due) {
+            lineWatch.stop()
+            _uiState.update {
+                it.copy(stepLineLayer = null, stepProbes = null, stepLinesPending = it.stepLinesPending && art == null)
+            }
+            return
+        }
+        val probes = if (key.follow) lineWatch.watch(art, plan, key.rotation) else lineWatch.stop()
+        val drawn = lineWatch.drawn
+        val layer = withContext(dispatchers.default) {
+            try {
+                renderLines(bitmap.width, bitmap.height, sketch, art, plan, drawn)
+            } catch (e: OutOfMemoryError) {
+                android.util.Log.e("EditorViewModel", "Not enough memory to show the line", e)
+                null
+            }
+        }
+        _uiState.update { it.copy(stepLineLayer = layer, stepProbes = probes, stepLinesPending = false) }
+    }
+
+    /**
+     * One reading of the wall along the current stroke (see [com.hereliesaz.graffitixr.common.util.StrokeFollower]).
+     * A stroke seen mostly drawn is ticked and the next shown. Nothing moves without a reading.
+     */
+    fun onStrokeReading(reading: FloatArray?) {
+        val state = _uiState.value
+        val art = state.stepLineArt ?: return
+        val plan = state.stepPlan ?: return
+        if (reading == null || !state.linesShowing || state.stepPeer != null) return
+        val covered = lineWatch.read(reading)
+        lineDrawn.value = lineWatch.drawn
+        if (covered) changeSteps { plan.lineCovered(art.strokes.size) }
     }
 
     fun onStepTones(count: Int) = changeSteps { it.withTones(count) }
@@ -2036,6 +2214,14 @@ class EditorViewModel @Inject constructor(
     private var mismatchedBitmap: Bitmap? = null
     private val stepWatch = StepHint.Watch()
     private var stepCells: Pair<List<Any>, BooleanArray?>? = null
+    private val lineWatch = LineWatch()
+    private val lineDrawn = MutableStateFlow<List<Boolean>>(emptyList())
+    private val lineModelRevision = MutableStateFlow(0)
+    private var lineSketch: Bitmap? = null
+    /** Hand phone: the camera phone's strokes. */
+    private var peerLines: Op.StepLines? = null
+    /** Camera phone: the strokes the other phone has. */
+    private var sentLines: Op.StepLines? = null
 
     /** A change made on this phone goes to the other one, and is now the plan the two share. */
     private fun shareStepChange(covered: Int = -1) {
@@ -2043,7 +2229,8 @@ class EditorViewModel @Inject constructor(
         if (state.stepPeer != null) {
             val plan = state.stepPlan ?: return
             val design = state.design ?: return
-            StepLink.share(plan, design)?.let { op -> _uiState.update { it.copy(stepPeer = op) } }
+            StepLink.share(plan, design, state.stepPeer?.linesAvailable == true)
+                ?.let { op -> _uiState.update { it.copy(stepPeer = op) } }
         }
         shareSteps(covered)
     }
@@ -2054,11 +2241,29 @@ class EditorViewModel @Inject constructor(
         val state = _uiState.value
         val plan = state.stepPlan ?: return
         val design = state.design ?: return
-        emitOp((StepLink.share(plan, design) ?: return).copy(covered = covered))
+        // The hand phone keeps what the camera phone told it; the camera phone says what it has, and sends it.
+        val art = state.stepLineArt.takeIf { state.stepPeer == null && state.linesApply }
+        val lines = art?.let { LineWire.encode(it) }
+        if (lines != null && lines != sentLines) {
+            sentLines = lines
+            emitOp(lines)
+        }
+        val available = state.stepPeer?.linesAvailable ?: (lines != null)
+        emitOp((StepLink.share(plan, design, available) ?: return).copy(covered = covered))
+    }
+
+    /** A phone joined: it has none of this yet. */
+    fun onPeerJoined() {
+        sentLines = null
+        shareSteps()
     }
 
     /** Link ended on the hand phone: the plan is its own again. */
-    fun forgetStepPeer() = _uiState.update { it.copy(stepPeer = null) }
+    fun forgetStepPeer() {
+        peerLines = null
+        sentLines = null
+        _uiState.update { it.copy(stepPeer = null) }
+    }
 
     /**
      * One reading of the engine's painted grid (see [StepHint]), taken while Learning shows. A coat it
@@ -2074,8 +2279,8 @@ class EditorViewModel @Inject constructor(
         if (state.stepLayer == null) return
         val judge = state.stepJudge ?: return
         val coats = state.stepSwatches.size
-        if (grid == null || grid.size < 2 || !StepHint.cutFor(plan, state.stepRenderedPlan) || plan.current >= coats ||
-            state.stepWarningDue
+        if (grid == null || grid.size < 2 || !StepHint.cutFor(plan.coatPart, state.stepRenderedPlan) || plan.current >= coats ||
+            state.stepWarningDue || state.linesDue || state.stepLinesPending
         ) return
         val columns = grid[0].toInt()
         val rows = grid[1].toInt()
@@ -2427,10 +2632,17 @@ class EditorViewModel @Inject constructor(
             return
         }
         val picture = design?.let(::stepPictureKey) ?: _uiState.value.stepPlan?.picture.orEmpty()
-        _uiState.update { it.copy(stepPlan = StepLink.plan(op, picture), stepWarningSeen = true) }
+        val own = _uiState.value.stepPlan
+        var plan = StepLink.plan(op, picture)
+        // Its stroke numbers mean something only against this phone's strokes.
+        val stale = own != null && op.lineKey != own.lineKey
+        if (stale) {
+            plan = plan.copy(line = own!!.line, lineDone = own.lineDone, lineTrail = own.lineTrail, lineKey = own.lineKey)
+        }
+        _uiState.update { it.copy(stepPlan = plan, stepWarningSeen = true) }
         stepWatch.reset()
-        persistStepPlan(StepLink.plan(op, picture))
-        emitOp(op)
+        persistStepPlan(plan)
+        if (stale) onPeerJoined() else emitOp(op)
     }
 
     /**
@@ -2565,6 +2777,11 @@ class EditorViewModel @Inject constructor(
                 }
             }
             is Op.DesignProps -> dispatch(EditorIntent.SetDesignProps(op.props))
+            is Op.StepLines -> if (LineWire.plausible(op)) {
+                peerLines = op
+                if (!lineArtExtractor.isModelReady) offerLineModel()
+                lineModelRevision.value++
+            }
             is Op.StepShare -> if (StepLink.plausible(op)) {
                 val picture = _uiState.value.design?.let(::stepPictureKey) ?: ""
                 if (op.covered >= 0 && op != _uiState.value.stepPeer) announceCovered(op.covered)

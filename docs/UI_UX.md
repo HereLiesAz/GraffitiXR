@@ -54,11 +54,23 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 - **No Freeze.** While Learning shows, Freeze is not offered anywhere (Paint bar, AR and Trace Tools), and a screen already frozen when it opens (from either phone) is unfrozen. Leaving Learning brings Freeze back. The screen still locks while the proximity sensor is covered.
 - **Link.** Both phones show the same coat, and a number, Back or a setting on either moves both (also with the hand phone in view-only mode, where the strip sits over the tripod's view). Only the plan travels, never pixels. The tripod phone judges what is covered. A hand phone whose picture or sheets differ shows no coat and says so.
 
+### Lines first
+
+Before the coats, on the anchored screen (Paint in AR), the drawing goes onto the wall one stroke at a time.
+
+- **Two passes.** The construction, then the additions. The count is "12 / 80 · Pass 1".
+- **On the wall.** The current stroke glows; what the camera has seen drawn of it turns white; finished strokes are dim; the rest of the pass is faint. Every visible line is the sketch's own pixels.
+- **Advance.** By itself, when the camera has seen the stroke mostly drawn. No Done button.
+- **By hand.** Tap a line on the wall to draw that one instead; tapping the next one in order ticks the one left. **Back** undoes.
+- **End.** After the last stroke the whole drawing shows once, to check what strokes miss. A coat number goes on to the coats; **Back** on coat 1 returns.
+- **Skip.** The **Lines** chip turns them off; a coat number skips ahead. With no model, lines off or Overlay/Trace, Learning starts at the coats.
+- **Link.** The camera phone sends its strokes as geometry (`Op.StepLines`); the hand phone shows the same stroke with its own picture's pixels, and can tap or go back. Without the model it shows no strokes, only what Learning shows otherwise.
+
 ## 1c. Lines: a drawing, not a filter
 
-**Lines** shows the line network's own sketch of the picture (opensketch style), searching strokes and all, as alpha lines (`LineArtExtractor`). Nothing is thresholded, thinned or redrawn. The first time it is turned on without the model a popup gives the size (17 MB) and asks: **Download** or **Not now** (not asked again until the app restarts). Until the model is there, and if it cannot be downloaded or run, Lines is the old pencil effect. Once downloaded it works offline. Credit: Settings > App information.
+**Lines** shows two line networks' own sketches of the picture (opensketch and anime styles) laid over each other (the darker ink at each pixel), searching strokes and all, as alpha lines (`LineArtExtractor`). Nothing is thresholded, thinned or redrawn. The first time it is turned on with a model missing, a popup gives the size of what is missing (34 MB for both) and asks: **Download** or **Not now** (not asked again until the app restarts). A missing model drops its share; with neither, Lines is the old pencil effect. Once downloaded it works offline. Credit: Settings > App information.
 
-For going through the drawing stroke by stroke: `EditorViewModel.designLineDrawing()` gives the sketch plus its strokes (`LineArt`, picture pixels, with lengths, longest first). The strokes are geometry only and are never drawn; `LineDrawing.reveal(indices)` shows the sketch's own pixels in a band around the chosen ones.
+For going through the drawing stroke by stroke: `EditorViewModel.designLineDrawing()` gives the sketch plus its strokes (`LineArt`, picture pixels, with lengths): first the long strokes of the opensketch map (the construction), then only what the anime map adds that is not already there (`LineLayers`), each pass longest first. The strokes are geometry only and are never drawn; `LineDrawing.reveal(indices)` shows the sketch's own pixels in a band around the chosen ones.
 
 ## 2. The Viewport & Gestures
 

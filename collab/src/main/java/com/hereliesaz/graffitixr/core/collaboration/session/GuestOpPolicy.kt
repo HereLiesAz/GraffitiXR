@@ -36,6 +36,8 @@ import com.hereliesaz.graffitixr.common.model.StepLink
  * [Op.StepShare] (Learning's plan) is accepted when its values are in range; it carries no pixels or file
  * names, but may not claim a coat was seen covered: only the host's camera judges what is painted.
  *
+ * [Op.StepLines] (Learning's strokes) is the camera phone's alone.
+ *
  * Everything else is design state or a non-AR mode's screen-space adjustment, which mean the same
  * thing on both devices.
  */
@@ -48,6 +50,8 @@ internal object GuestOpPolicy {
         is Op.SurfaceOutline -> plausibleOutline(op.points)
         // What is painted is judged by the camera phone alone.
         is Op.StepShare -> op.covered == -1 && StepLink.plausible(op)
+        // The strokes are the camera phone's drawing.
+        is Op.StepLines -> false
         is Op.DesignTransform, is Op.DesignProps -> true
     }
 

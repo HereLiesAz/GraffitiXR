@@ -58,6 +58,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.model.EditorMode
+import com.hereliesaz.graffitixr.common.util.LineHit
+import com.hereliesaz.graffitixr.common.model.linesShowing
 import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.FeedbackEvent
@@ -886,6 +888,7 @@ fun MainScreen(
         // sign the effect didn't apply.
         LineModelPrompt(
             state = uiState.lineModel,
+            megabytes = uiState.lineModelMegabytes,
             onAccept = { editorViewModel.onLineModelAccepted() },
             onDecline = { editorViewModel.onLineModelDeclined() },
             onFailureShown = { editorViewModel.onLineModelFailureShown() },
@@ -1174,6 +1177,7 @@ fun MainScreen(
                         if (!isPaintStage || isTouchLocked) return@pointerInput
                         val cfg = com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig(pxPerDp = density)
                         var g = com.hereliesaz.graffitixr.common.gesture.PaintGestureState()
+                        val tapSlop = viewConfiguration.touchSlop
                         // One opacity drag is one undo step, saved and shared when it ends.
                         var opacityStarted = false
                         fun push(r: com.hereliesaz.graffitixr.common.gesture.PaintGestureResult) {
@@ -1201,17 +1205,25 @@ fun MainScreen(
                                 push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                     g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Down(
                                         down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()), cfg))
+                                // A short touch that stays put is a tap: in Learning, on a line.
+                                var tap = true
                                 while (true) {
                                     val ev = withTimeoutOrNull(com.hereliesaz.graffitixr.common.gesture.PaintGestureConfig.HOLD_MS) {
                                         awaitPointerEvent()
                                     }
                                     if (ev == null) {
+                                        tap = false
                                         push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                             g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.HoldElapsed, cfg))
                                         continue
                                     }
                                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!ch.pressed) { ch.consume(); break }
+                                    if ((ch.position - down.position).getDistance() > tapSlop) tap = false
+                                    if (!ch.pressed) {
+                                        ch.consume()
+                                        if (tap) onTapLine(editorViewModel, down.position, size)
+                                        break
+                                    }
                                     push(com.hereliesaz.graffitixr.common.gesture.PaintGestureReducer.reduce(
                                         g, com.hereliesaz.graffitixr.common.gesture.PaintGestureInput.Move(ch.position.x, ch.position.y), cfg))
                                     ch.consume()
@@ -1259,7 +1271,10 @@ fun MainScreen(
                                 // happens while the Target button is selected (isWaitingForTap):
                                 // once a target is accepted the user must re-select that button to
                                 // make another, and the active layer takes over screen gestures.
-                                onTap = { editorViewModel.onDismissPanel() }
+                                onTap = {
+                                    editorViewModel.onDismissPanel()
+                                    onTapLine(editorViewModel, it, size)
+                                }
                             )
                         }
                     }
@@ -1327,6 +1342,32 @@ fun MainScreen(
         }
 
     }
+}
+
+/** A tap on the picture while Learning shows its lines: the line under the finger is drawn instead. */
+private fun onTapLine(
+    viewModel: EditorViewModel,
+    at: androidx.compose.ui.geometry.Offset,
+    view: IntSize,
+) {
+    val state = viewModel.uiState.value
+    if (!state.linesShowing || view.width <= 0 || view.height <= 0) return
+    val art = state.stepLineArt ?: return
+    val design = state.design ?: return
+    val point = if (state.editorMode == EditorMode.AR) {
+        val (u, v) = com.hereliesaz.graffitixr.feature.ar.rendering.ScreenQuad.textureAt(
+            2f * at.x / view.width - 1f, 1f - 2f * at.y / view.height,
+        ) ?: return
+        LineHit.fromTexture(u, v, art.width, art.height, design.rotationZ)
+    } else {
+        val mode = state.modeAdjustments[state.editorMode] ?: com.hereliesaz.graffitixr.common.model.ModeAdjustment()
+        LineHit.fromScreen(
+            at.x, at.y, view.width.toFloat(), view.height.toFloat(), art.width, art.height,
+            LineHit.FlatTransform(design.offset.x, design.offset.y, design.scale, design.rotationZ),
+            LineHit.FlatTransform(mode.offsetX, mode.offsetY, mode.scale, mode.rotation),
+        ) ?: return
+    }
+    viewModel.onLineTapped(point.first, point.second)
 }
 
 /**

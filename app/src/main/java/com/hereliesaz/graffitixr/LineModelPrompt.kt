@@ -8,13 +8,14 @@ import com.hereliesaz.graffitixr.design.components.GxrDialog
 import com.hereliesaz.graffitixr.design.components.GxrDialogText
 import com.hereliesaz.graffitixr.design.feedback.HudMessages
 import com.hereliesaz.graffitixr.design.help.HelpTopic
-import com.hereliesaz.graffitixr.feature.editor.LineModel
 import com.hereliesaz.graffitixr.design.R as DesignR
 
 /** Asks before the line-drawing model is downloaded, and says how the download is going. */
 @Composable
 internal fun LineModelPrompt(
     state: LineModelState,
+    /** What would be downloaded: the models still missing, together. */
+    megabytes: Int,
     onAccept: () -> Unit,
     onDecline: () -> Unit,
     onFailureShown: () -> Unit,
@@ -36,6 +37,6 @@ internal fun LineModelPrompt(
         dismissLabel = stringResource(DesignR.string.line_model_not_now),
         onDismiss = onDecline,
     ) {
-        GxrDialogText(stringResource(DesignR.string.line_model_message, LineModel.MEGABYTES))
+        GxrDialogText(stringResource(DesignR.string.line_model_message, megabytes))
     }
 }

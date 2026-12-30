@@ -228,7 +228,7 @@ GraffitiXR:
   (`CloudAnchorGate`; Settings > Privacy turns it off) and send visual data again when resolving
   (`ArRenderer.observeEdgeCloud`); the launch **update check** calls Play's in-app update API or
   GitHub's public releases API (`UpdateChecker`); Link sends the project to the paired device over the LAN.
-  Release builds upload no crash reports. The line-drawing model (~17 MB, model data, no code) is downloaded
+  Release builds upload no crash reports. The two line-drawing models (~34 MB, model data, no code) are downloaded
   from huggingface.co only after the artist agrees (`LineModel`). See `docs/en/PRIVACY_POLICY.md`.
 - **Third‑party SDKs that may collect data:** Google Play Services / ARCore is present. Review its
   data practices and disclose anything it collects on your behalf. *(An earlier version of this

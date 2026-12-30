@@ -1081,9 +1081,14 @@
     <string name="line_model_title">Disegno a linee</string>
     <string name="line_model_download">Scarica</string>
     <string name="line_model_not_now">Non ora</string>
-    <string name="line_model_message">Scarica un modello di %1$d MB. Poi funziona offline.</string>
+    <string name="line_model_message">Scarica %1$d MB di modelli. Poi funziona offline.</string>
     <string name="line_model_downloading">Scaricamento…</string>
     <string name="line_model_failed">Download non riuscito.</string>
     <string name="line_model_credit">Linee: Informative Drawings, © 2022 Caroline Chan, MIT</string>
-    <string name="tip_line_model">Scarica il modello per il disegno a linee.</string>
+    <string name="tip_line_model">Scarica i modelli per il disegno a linee.</string>
+    <string name="steps_lines">Linee</string>
+    <string name="steps_line">%1$d / %2$d</string>
+    <string name="steps_line_pass">%1$d / %2$d · Passata %3$d</string>
+    <string name="steps_lines_all">Tutte le linee</string>
+    <string name="tip_step_lines">Disegna una linea alla volta. Toccane un’altra per disegnare quella.</string>
 </resources>

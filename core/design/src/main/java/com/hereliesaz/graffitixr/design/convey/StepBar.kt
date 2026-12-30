@@ -33,6 +33,21 @@ class StepBarActions(
     val onBack: () -> Unit,
     val onTones: (Int) -> Unit,
     val onCoverUnder: (Boolean) -> Unit,
+    val onLines: (Boolean) -> Unit,
+)
+
+/**
+ * The lines that come before the coats. [showing]: one is on the wall ([line] of [count], pass [pass] of
+ * [passes]; [line] == [count] is the whole drawing, to check). [on] is the switch.
+ */
+class StepBarLines(
+    val on: Boolean,
+    val showing: Boolean,
+    val line: Int,
+    val count: Int,
+    val pass: Int,
+    val passes: Int,
+    val canBack: Boolean,
 )
 
 /**
@@ -42,7 +57,8 @@ class StepBarActions(
  *
  * [current] runs from 0 to `swatches.size`, the last being the whole picture. [tones] is the number asked
  * for, or null when the coats are imported sheets. There is nothing to confirm: the camera moves on from a
- * covered coat, and the numbers are the way on where it cannot tell.
+ * covered coat, and the numbers are the way on where it cannot tell. While [lines] is showing no coat is
+ * chosen, and the count is of lines.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -55,9 +71,11 @@ fun StepBar(
     coverUnder: Boolean,
     actions: StepBarActions,
     modifier: Modifier = Modifier,
+    lines: StepBarLines? = null,
 ) {
     val coats = swatches.size
-    val whole = current >= coats
+    val inLines = lines?.showing == true
+    val whole = !inLines && current >= coats
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -74,7 +92,7 @@ fun StepBar(
                     // A painted coat shows a tick in place of its number; its place in the row still says which.
                     text = if (index in done) "✓" else "${index + 1}",
                     description = if (index in done) "$name, ${stringResource(R.string.done_button)}" else name,
-                    chosen = current == index,
+                    chosen = !inLines && current == index,
                     fill = swatchColor(argb),
                     ink = swatchNumberColor(argb),
                     help = HelpTopic.STEP_PICK,
@@ -98,10 +116,26 @@ fun StepBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (current > 0) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
+            val back = if (inLines) lines?.canBack == true else current > 0 || lines?.canBack == true
+            if (back) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
+            if (lines != null && inLines) {
+                val text = when {
+                    lines.line >= lines.count -> stringResource(R.string.steps_lines_all)
+                    lines.passes > 1 -> stringResource(R.string.steps_line_pass, lines.line + 1, lines.count, lines.pass)
+                    else -> stringResource(R.string.steps_line, lines.line + 1, lines.count)
+                }
+                Label(text, Modifier.align(Alignment.CenterVertically))
+            }
+            if (lines != null) {
+                Chip(stringResource(R.string.steps_lines), HelpTopic.STEP_LINES, selected = lines.on, role = Role.Switch) {
+                    actions.onLines(!lines.on)
+                }
+            }
             // The whole picture is not a coat; its chip above says where the artist is.
-            if (!whole) Label(stringResource(R.string.steps_count, current + 1, coats), Modifier.align(Alignment.CenterVertically))
-            if (!whole) {
+            if (!whole && !inLines) {
+                Label(stringResource(R.string.steps_count, current + 1, coats), Modifier.align(Alignment.CenterVertically))
+            }
+            if (!whole && !inLines) {
                 Chip(
                     stringResource(R.string.steps_cover),
                     HelpTopic.STEP_COVER,
@@ -109,7 +143,7 @@ fun StepBar(
                     role = Role.Switch,
                 ) { actions.onCoverUnder(!coverUnder) }
             }
-            if (tones != null) {
+            if (tones != null && !inLines) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (tones > toneRange.first) {
                         Chip("−", HelpTopic.STEP_FEWER, description = stringResource(R.string.steps_fewer)) {

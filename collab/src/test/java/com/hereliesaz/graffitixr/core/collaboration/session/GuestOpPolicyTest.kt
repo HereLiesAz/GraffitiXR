@@ -85,5 +85,14 @@ class GuestOpPolicyTest {
         assertFalse(GuestOpPolicy.allows(share.copy(current = 4096), ARCORE, ARCORE))
         assertFalse(GuestOpPolicy.allows(share.copy(signature = emptyList()), ARCORE, ARCORE))
         assertFalse(GuestOpPolicy.allows(share.copy(covered = 0), ARCORE, ARCORE))
+        assertTrue(GuestOpPolicy.allows(share.copy(line = 11, lineDone = listOf(10)), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(line = -1), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(lineDone = listOf(1_000_000)), ARCORE, ARCORE))
+    }
+
+    @Test
+    fun `only the camera phone sends the strokes`() {
+        val lines = Op.StepLines("1.a", listOf(0), listOf(listOf(0, 0, 10, 10)))
+        assertFalse(GuestOpPolicy.allows(lines, ARCORE, ARCORE))
     }
 }
