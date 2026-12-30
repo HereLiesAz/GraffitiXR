@@ -117,7 +117,9 @@ class SlamManagerModelLoadingTest {
         assertEquals(Void.TYPE, loadEnhancer.returnType)
 
         val nativeLoadSuperPoint =
-            SlamManager::class.java.getDeclaredMethod("nativeLoadSuperPoint", AssetManager::class.java)
+            SlamManager::class.java.getDeclaredMethod(
+                "nativeLoadSuperPoint", AssetManager::class.java, String::class.java
+            )
         assertTrue(
             "nativeLoadSuperPoint must be declared external (JNI-backed)",
             Modifier.isNative(nativeLoadSuperPoint.modifiers),
