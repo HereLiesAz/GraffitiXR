@@ -1,0 +1,88 @@
+name: Distortion-head MIT backbone smoke test
+
+on:
+  push:
+    branches:
+      - distortion/pruna-backbone
+    paths:
+      - "scripts/distortion_head/**"
+      - "scripts/export_superpoint_rpautrat.py"
+      - ".github/workflows/distortion-head-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate generated Kaggle notebook source
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          notebook_path = Path("scripts/distortion_head/train_kaggle.ipynb")
+          builder_path = Path("scripts/distortion_head/_build_kaggle_notebook.py")
+          import py_compile
+          for script in ("scripts/distortion_head/superpoint_backbone.py",
+                         "scripts/distortion_head/train.py",
+                         "scripts/distortion_head/export_onnx.py",
+                         str(builder_path)):
+              py_compile.compile(script, doraise=True)
+          notebook = json.loads(notebook_path.read_text())
+          for index, cell in enumerate(notebook["cells"]):
+              if cell["cell_type"] == "code":
+                  compile("".join(cell["source"]), f"{notebook_path}:cell-{index}", "exec")
+          sources = notebook_path.read_text() + builder_path.read_text()
+          for forbidden in ("magicleap/SuperPointPretrainedNetwork", "superpoint_v1.pth",
+                            "0x0.st", "tmpfiles.org", "transfer.sh"):
+              if forbidden in sources:
+                  raise SystemExit(f"forbidden legacy or upload reference remains: {forbidden}")
+          if "ccf30088721dba97a9612d1bdd9b8d1bb49ac642" not in sources:
+              raise SystemExit("pinned MIT rpautrat source commit missing")
+          print(f"Validated {len(notebook['cells'])} notebook cells; no legacy weights or upload cells.")
+          PY
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU training and export dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install numpy==1.26.4 opencv-python-headless==4.11.0.86 onnx==1.19.0
+
+      - name: Train one-batch CPU smoke run
+        run: |
+          python scripts/distortion_head/train.py \
+            --steps 1 --batch 2 --epochs 1 --workers 0 \
+            --train-len 4 --val-len 4 --out "$RUNNER_TEMP/distortion-head"
+
+      - name: Export and verify OpenCV DNN graph
+        run: |
+          python scripts/distortion_head/export_onnx.py \
+            --head "$RUNNER_TEMP/distortion-head/head_best.pth" \
+            --output "$RUNNER_TEMP/distortion-head/distortion_head.onnx" --require-opencv
+
+      - name: Upload smoke-test model
+        uses: actions/upload-artifact@v4
+        with:
+          name: distortion-head-mit-smoke
+          path: ${{ runner.temp }}/distortion-head/distortion_head.onnx
+          if-no-files-found: error
+          retention-days: 7
+
+      # One-batch CPU smoke only; real model training runs in Kaggle or Colab.
+      - name: Report CI result
+        if: always()
+        uses: HereLiesAz/workflows/.github/actions/ci-report@cf53843a41468e943eaee3cc49a6508766f94353
+        with:
+          summary: Distortion-head training pipeline CPU smoke and ONNX/OpenCV parity.

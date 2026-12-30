@@ -18,11 +18,14 @@ distortion between them plus a confidence and a coverage (= painting-progress) s
 ## Setup
 
 ```bash
-pip install torch opencv-python numpy
+pip install torch opencv-python numpy onnx
 ```
 
-SuperPoint weights are auto-downloaded (same source as `scripts/convert_superpoint.py`) and
-cached under `.cache/superpoint_v1.pth`.
+The backbone is the exact MIT-licensed rpautrat/SuperPoint v6 implementation and checkpoint
+used by the shipped `superpoint.onnx`. The model source is pinned to commit
+`ccf30088721dba97a9612d1bdd9b8d1bb49ac642`; the checkpoint SHA-256 is
+`cd5d19a5061848e248c17728878ea166b66512076d43c77dbcf27f4a88a56084`. Both are cached under
+`.cache/rpautrat_superpoint/`. Magic Leap's non-commercial `superpoint_v1.pth` is not accepted.
 
 ## Smoke test (no data, procedural textures)
 
@@ -55,8 +58,8 @@ synthetic warps. Best checkpoint → `checkpoints/head_best.pth`.
 
 ## Export to ONNX (OpenCV DNN compatible)
 
-**Do not ship a head exported from the current backbone**: it is Magic Leap's non-commercial SuperPoint
-(`docs/MODELS.md`), and the app build rejects `distortion_head.onnx` in any module's assets.
+The exporter embeds the same MIT-licensed rpautrat backbone used by the app. The resulting head
+still requires offline validation and the native/device acceptance work below before shipping.
 
 ```bash
 python3 scripts/distortion_head/export_onnx.py \
@@ -65,8 +68,9 @@ python3 scripts/distortion_head/export_onnx.py \
 ```
 
 The exported graph is self-contained (frozen SuperPoint + head): native code feeds two gray
-images and reads `distortion[13]`. The exporter also attempts an OpenCV-DNN reload as a
-compatibility check.
+images and reads `distortion[13]`. The exporter reloads it in OpenCV DNN and compares its
+output against PyTorch; pass `--require-opencv` to make a missing or mismatched OpenCV runtime
+fail CI (the smoke workflow does this).
 
 ## Device wiring (live)
 

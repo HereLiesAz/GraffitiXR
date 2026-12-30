@@ -1,78 +1,90 @@
 #!/usr/bin/env python3
 """
-superpoint_backbone.py — frozen SuperPoint feature extractor for the distortion head.
+Frozen, MIT-licensed rpautrat SuperPoint backbone for DistortionHead training.
 
-Reuses the *exact* architecture and pre-trained weights from
-``scripts/convert_superpoint.py`` (single source of truth — the on-device model and the
-training backbone must be identical), and exposes the dense, L2-normalised descriptor map
-``desc [B, 256, H/8, W/8]`` that the distortion head consumes.
-
-SuperPoint is always frozen here: we never backprop into it.
+Uses the exact reference architecture and checkpoint used by GraffitiXR's shipped
+superpoint.onnx. The old Magic Leap superpoint_v1.pth path is intentionally not accepted:
+those weights are non-commercial and must never enter a training/export artifact.
 """
-
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import pathlib
+import urllib.request
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 _THIS = pathlib.Path(__file__).resolve()
-_CONVERT = _THIS.parents[1] / "convert_superpoint.py"
+_EXPORTER = _THIS.parents[1] / "export_superpoint_rpautrat.py"
+UPSTREAM_COMMIT = "ccf30088721dba97a9612d1bdd9b8d1bb49ac642"
+MODEL_URL = f"https://raw.githubusercontent.com/rpautrat/SuperPoint/{UPSTREAM_COMMIT}/superpoint_pytorch.py"
+WEIGHTS_URL = f"https://raw.githubusercontent.com/rpautrat/SuperPoint/{UPSTREAM_COMMIT}/weights/superpoint_v6_from_tf.pth"
+WEIGHTS_SHA256 = "cd5d19a5061848e248c17728878ea166b66512076d43c77dbcf27f4a88a56084"
+CACHE_DIR = _THIS.parents[2] / ".cache" / "rpautrat_superpoint"
 
 
-def _load_convert_module():
-    """Import convert_superpoint.py as a module without running its __main__."""
-    spec = importlib.util.spec_from_file_location("convert_superpoint", _CONVERT)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+def _download(url: str, destination: pathlib.Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.is_file():
+        return
+    temporary = destination.with_suffix(destination.suffix + ".part")
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response, temporary.open("wb") as out:
+            while chunk := response.read(1 << 20):
+                out.write(chunk)
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _load_exporter():
+    spec = importlib.util.spec_from_file_location("graffitixr_superpoint_exporter", _EXPORTER)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Cannot load pinned SuperPoint exporter: {_EXPORTER}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class FrozenSuperPoint(nn.Module):
-    """Wraps the official SuperPointNet, frozen, returning only the dense desc map.
-
-    Input : gray image [B, 1, H, W] in [0, 1], H and W multiples of 8.
-    Output: desc       [B, 256, H/8, W/8], L2-normalised over the channel dim.
-    """
+    """Dense L2-normalised descriptors from the exact shipped MIT SuperPoint."""
 
     DESC_DIM = 256
     STRIDE = 8
 
-    def __init__(self, weights_path: str | None = None):
+    def __init__(self):
         super().__init__()
-        conv = _load_convert_module()
-        self.net = conv.SuperPointNet()
-        if weights_path is None:
-            conv.download_weights()
-            weights_path = str(conv.WEIGHTS_CACHE)
-        state = torch.load(weights_path, map_location="cpu")
-        self.net.load_state_dict(state)
-        self.net.eval()
-        for p in self.net.parameters():
-            p.requires_grad_(False)
+        model_path = CACHE_DIR / "superpoint_pytorch.py"
+        weights_path = CACHE_DIR / "superpoint_v6_from_tf.pth"
+        _download(MODEL_URL, model_path)
+        _download(WEIGHTS_URL, weights_path)
+        digest = hashlib.sha256(weights_path.read_bytes()).hexdigest()
+        if digest != WEIGHTS_SHA256:
+            raise RuntimeError(f"rpautrat SuperPoint checkpoint SHA-256 mismatch: {digest}")
+        exporter = _load_exporter()
+        reference = exporter.load_reference(model_path, weights_path)
+        self.net = exporter.DenseSuperPoint(reference).eval()
+        for parameter in self.net.parameters():
+            parameter.requires_grad_(False)
 
     @torch.no_grad()
     def forward(self, gray: torch.Tensor) -> torch.Tensor:
-        # SuperPointNet.forward returns (semi, desc); desc is already L2-normalised.
         _, desc = self.net(gray)
         return desc
 
     @torch.no_grad()
     def features_at(self, gray: torch.Tensor, out_hw: int) -> torch.Tensor:
-        """desc map resized (bilinear) to a fixed out_hw x out_hw grid, re-normalised."""
         desc = self.forward(gray)
         desc = F.interpolate(desc, size=(out_hw, out_hw), mode="bilinear", align_corners=False)
-        desc = F.normalize(desc, p=2, dim=1)
-        return desc
+        return F.normalize(desc, p=2, dim=1)
 
 
 if __name__ == "__main__":
-    # Smoke test: one forward pass on a dummy image.
-    sp = FrozenSuperPoint()
-    x = torch.rand(2, 1, 256, 256)
-    d = sp.features_at(x, out_hw=32)
-    print("desc:", tuple(d.shape), "| frozen params:",
-          sum(p.numel() for p in sp.parameters()))
+    backbone = FrozenSuperPoint()
+    sample = torch.rand(2, 1, 256, 256)
+    descriptors = backbone.features_at(sample, out_hw=32)
+    print("desc:", tuple(descriptors.shape),
+          "| frozen params:", sum(p.numel() for p in backbone.parameters()))
