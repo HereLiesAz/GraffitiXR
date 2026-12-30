@@ -33,6 +33,10 @@ class GraffitiApplication : Application() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
+    /** Lazy: it brings up SlamManager, which must wait for the native libraries. */
+    @Inject
+    lateinit var closeUpBuilder: dagger.Lazy<com.hereliesaz.graffitixr.feature.ar.anchor.CloseUpBackgroundBuilder>
+
     override fun onCreate() {
         super.onCreate()
         com.hereliesaz.graffitixr.design.feedback.HudMessages.init(this)
@@ -67,6 +71,9 @@ class GraffitiApplication : Application() {
         com.hereliesaz.graffitixr.nativebridge.NativeCrashHandler.install(
             java.io.File(cacheDir, crashFileName).absolutePath
         )
+
+        // 1.1c. Finish any Doodle close-ups a capture deferred, in this run or an earlier one.
+        if (!currentProcessName().endsWith(":probe")) closeUpBuilder.get().start()
 
         // 1.2. Setup Crash Reporting
         CrashReporter(

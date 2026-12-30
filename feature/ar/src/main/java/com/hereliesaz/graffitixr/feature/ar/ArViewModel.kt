@@ -5036,7 +5036,12 @@ class ArViewModel @Inject constructor(
             // A write error (a full disk) must not take the app down from a viewModelScope launch: native
             // holds the partition for this session either way.
             try {
-                projectRepository.updateProject { if (it.id == forProjectId) it.copy(doodle = updated) else it }
+                // Not over a Doodle that has since gained its background close-ups.
+                projectRepository.updateProject {
+                    if (it.id == forProjectId && it.doodle?.descriptorsRows == updated.descriptorsRows) {
+                        it.copy(doodle = updated)
+                    } else it
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -5207,6 +5212,29 @@ class ArViewModel @Inject constructor(
             // including the ones the partition itself causes — from re-pushing and, on the refusal
             // path, from re-wiping native's artwork registration every time a layer is saved.
             if (current == incoming) {
+                reportExit(NativeStateOwner.LoadExit.UNCHANGED)
+                partitionLiveDoodleIfNeeded()
+                return
+            }
+            // The same Doodle with its background close-ups added: push just that. Everything else
+            // native holds (wall map, paint, grown rows, maybe unsaved) stays; it keeps the grown
+            // rows behind an extended Doodle itself (MobileGS::restoreWallDoodleMetric).
+            val live = liveDoodle
+            val before = current?.doodle
+            if (fp != null && before != null && current?.projectId == project.id && live?.projectId == project.id &&
+                com.hereliesaz.graffitixr.feature.ar.anchor.CloseUpAppend.isExtension(before, fp)
+            ) {
+                slamManager.restoreWallDoodleMetric(
+                    fp.descriptorsData, fp.descriptorsRows, fp.descriptorsCols,
+                    fp.descriptorsType, fp.points3d.toFloatArray(),
+                    live.anchor, live.intrinsics,
+                    viewMatrix = live.view,
+                    regions = fp.regions,
+                )
+                liveDoodle = LiveDoodle(fp, live.anchor, live.intrinsics, live.view, project.id)
+                loadedDoodle = incoming
+                lastPartitionedPose = null
+                lastSavedWallRows.addAndGet(fp.descriptorsRows - before.descriptorsRows)
                 reportExit(NativeStateOwner.LoadExit.UNCHANGED)
                 partitionLiveDoodleIfNeeded()
                 return
@@ -7768,6 +7796,8 @@ class ArViewModel @Inject constructor(
                     // The first run moves on as soon as the Doodle can be relocked: waiting for the
                     // close-ups outlasted the detect timeouts, which then reported it as not read.
                     onUsable = { doodleBuilt = true },
+                    // This Doodle is never saved, so the finer close-ups are not worth their heat.
+                    onDeferred = {},
                 )
                 if (fp != null) {
                     doodleBuilt = true
