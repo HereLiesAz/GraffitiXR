@@ -11,7 +11,7 @@ import com.hereliesaz.graffitixr.common.model.CameraTargetFps
 
 /**
  * Whether the ARCore backend is selected: ARCore must be fully installed and supported on this
- * device ([checkResult], resolved once per process — a later install is not auto-detected) AND the
+ * device ([checkResult], refreshed after the app returns from the background) AND the
  * artist must not have turned "Use ARCore" off. Anything else takes the CameraX + SphereSLAM
  * standalone path. Re-derived on every toggle of [arCoreOptIn].
  */
