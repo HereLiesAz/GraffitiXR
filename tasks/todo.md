@@ -419,7 +419,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [~] Wave 1: security, privacy, release, docs, tests
   - [x] Security, Cloud Anchor consent, release dependency and documentation fixes: PR #2220.
   - [x] Privacy policy and one-day Cloud Anchor retention updates: PRs #2233 and #2234.
-  - [ ] Resolve central release workflow failures #2196 and #2082; verify tests gate release workflows.
+  - [ ] After workflows PR #416 merges, rerun APK/AAB on current main (compile fixes in #2232); close #2196/#2082 only after clean builds and tests actually execute.
 - [~] Wave 2: AR paths
   - [x] SLAM-fed image tracking and AR lifecycle fixes: PRs #2219, #2220 and #2228.
   - [ ] Device validation: shared-camera lifecycle and image-database swaps.
