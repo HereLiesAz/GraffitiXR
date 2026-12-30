@@ -450,3 +450,10 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Generate and validate the ONNX asset in GitHub Actions.
 - [ ] Measure fp32 vs Pruna latency on the target Android device.
 - [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.
+
+# Android 17 API 37 CI package resolution
+
+- [x] Pin `compileSdkMinor = 0` in all ten Android modules so AGP resolves the API 37.0 platform.
+- [x] Install `platforms;android-37.0` in the PrunaSuperPoint evaluation workflow; assert the platform directory exists.
+- [ ] Re-run the PrunaSuperPoint evaluation APK build and verify the artifact.
+- [ ] Confirm current-main APK/AAB test and release workflows complete successfully.
