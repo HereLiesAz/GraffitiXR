@@ -332,7 +332,7 @@
     <string name="status_scan_surfaces">Scannen Sie Oberflächen in Ihrer Nähe.</string>
     <string name="status_tap_surface">Tippen Sie auf eine Oberfläche, um einen Anker zu platzieren.</string>
     <string name="status_ready">Bereit. (%1$d Pkt.)</string>
-    <string name="unlock_hint">Lautstärke Hoch, Runter, Hoch, Runter — schnell — zum Entsperren</string>
+    <string name="unlock_hint">Lautstärke Hoch, Runter, Hoch, Runter — schnell — um das Einfrieren zu beenden</string>
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
@@ -484,8 +484,8 @@
     <!-- Flashlight help text. -->
     <string name="help_light">Taschenlampe: Geräte-LED umschalten. Anweisungen: Verwenden Sie diese Funktion, um dunkle Wände für ein besseres AR-Tracking zu beleuchten.</string>
     <!-- Lock/Freeze help text. -->
-    <string name="help_lock_trace">Einfrieren: Sperrt den gesamten Touchscreen, damit Pauspapier das Design nicht verschiebt — anders als Sperren blockiert dies auch Scrollen und Tippen. Zum Beenden: Lautstärke Hoch, Runter, Hoch, Runter — schnell — drücken.</string>
-    <string name="help_lock_ar">Einfrieren: sperrt den ganzen Touchscreen, während du malst, damit Hand, Ärmel oder Tasche das Design nicht verschieben und keinen Modus wechseln. Der Bildschirm sperrt sich außerdem von selbst, sobald er abgedeckt ist (in der Tasche, mit der Vorderseite nach unten). Zum Beenden schnell Lauter, Leiser, Lauter, Leiser drücken.</string>
+    <string name="help_lock_trace">Einfrieren: friert den gesamten Touchscreen ein, damit Pauspapier das Design nicht verschiebt — anders als Sperren blockiert dies auch Scrollen und Tippen. Zum Beenden: Lautstärke Hoch, Runter, Hoch, Runter — schnell — drücken.</string>
+    <string name="help_lock_ar">Einfrieren: friert den ganzen Touchscreen ein, während du malst, damit Hand, Ärmel oder Tasche das Design nicht verschieben und keinen Modus wechseln. Der Bildschirm friert außerdem von selbst ein, sobald er abgedeckt ist (in der Tasche, mit der Vorderseite nach unten). Zum Beenden schnell Lauter, Leiser, Lauter, Leiser drücken.</string>
     <!-- Interactive 'Help' help text. -->
     <!-- Individual Layer help text. -->
 
@@ -989,7 +989,7 @@
     <string name="tip_reset">Setzt das Bild auf den Anfang zurück.</string>
     <string name="tip_last_lock">Zurück zur zuletzt fixierten Position.</string>
     <string name="tip_width">Breite des Bildes an der Wand eingeben.</string>
-    <string name="tip_freeze">Sperrt den Bildschirm beim Malen.</string>
+    <string name="tip_freeze">Friert den Bildschirm beim Malen ein.</string>
     <string name="tip_open">Ein Bild wählen.</string>
     <string name="tip_stencil">Schablonenblätter oder Stencil Artist.</string>
     <string name="tip_adjust">Ton und Farbe des Bildes.</string>

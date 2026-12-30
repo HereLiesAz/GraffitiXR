@@ -137,6 +137,11 @@ object MetricDoodleBuilder {
          * while the close-ups are still being learned. Not called without close-ups.
          */
         onUsable: () -> Unit = {},
+        /**
+         * Non-null returns as soon as the quick set is in: the finer close-ups are not detected here
+         * but handed to this, once, to be made for the returned Doodle. Not called when there are none.
+         */
+        onDeferred: ((DeferredBuild) -> Unit)? = null,
     ): Doodle? {
         lastDetected = 0; lastPlaced = 0; lastRequired = minPoints
         // One per capture, shared by every install stage and both detector passes.
@@ -158,8 +163,11 @@ object MetricDoodleBuilder {
                     minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry, onUsable)
                 // Install the photo's own features straight away so relocalization starts now; the
                 // close-ups below only add to it.
-                if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap)
+                if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap, deferFine = onDeferred != null)
+                var later: List<CloseUpFeatures.View> = emptyList()
+                val perView = perViewBudget(bitmap, basePixels, glView, planePointWorld, planeNormalWorld)
                 val (mPixels, mDescs) = withCloseUps(bitmap, mask, basePixels, baseDescs, features.closeUps,
+                    deferFine = onDeferred != null, onDeferredViews = { later = it },
                     onQuickSet = { p, d -> early.install(p, d) }, firstStage = 2, stages = 3, stepsBefore = 1,
                     captureDistanceMeters = captureDistanceMeters(glView, planePointWorld, planeNormalWorld),
                     viewSide = CloseUpFeatures.SUPERPOINT_VIEW_SIDE) { view, _ ->
@@ -174,7 +182,11 @@ object MetricDoodleBuilder {
                 } finally {
                     if (mDescs !== descs) mDescs.release()
                 }
-                if (fp != null) return fp
+                if (fp != null) {
+                    report(onDeferred, fp, later, perView, true, CloseUpFeatures.SUPERPOINT_VIEW_SIDE,
+                        cvView, intr, planePointWorld, planeNormalWorld)
+                    return fp
+                }
             } finally {
                 descs.release()
             }
@@ -202,24 +214,54 @@ object MetricDoodleBuilder {
             val (basePixels, baseDescs) = applyMask(mask, bitmap, pixels, d)
             val early = EarlyInstall(slam, cvView, intr, planePointWorld, planeNormalWorld, anchorModel,
                 minPoints, glView, rotationDeg, mask, bitmap.width, bitmap.height, carry, onUsable)
-            if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap)
+            if (features.closeUps) early.installBase(basePixels, baseDescs, bitmap, deferFine = onDeferred != null)
+            var later: List<CloseUpFeatures.View> = emptyList()
+            val perView = perViewBudget(bitmap, basePixels, glView, planePointWorld, planeNormalWorld)
             val (mPixels, mDescs) = withCloseUps(bitmap, mask, basePixels, baseDescs, features.closeUps,
+                deferFine = onDeferred != null, onDeferredViews = { later = it },
                 onQuickSet = { p, dd -> early.install(p, dd) }, firstStage = 2, stages = 3, stepsBefore = 1,
                 captureDistanceMeters = captureDistanceMeters(glView, planePointWorld, planeNormalWorld)) { view, n ->
                 StandaloneFingerprintBuilder.detectOrb(view, null, n, slam)
             }
             if (baseDescs !== d && baseDescs !== mDescs) baseDescs.release()
             try {
-                return ingestSingle(slam, carry, mDescs, mPixels, cvView, intr,
+                val fp = ingestSingle(slam, carry, mDescs, mPixels, cvView, intr,
                     planePointWorld, planeNormalWorld, anchorModel, minPoints, glView, rotationDeg,
                     markCenterOverride = early.markCenter,
                     pinMask = mask, photoW = bitmap.width, photoH = bitmap.height)
+                if (fp != null) {
+                    report(onDeferred, fp, later, perView, false, CloseUpFeatures.MAX_VIEW_SIDE,
+                        cvView, intr, planePointWorld, planeNormalWorld)
+                }
+                return fp
             } finally {
                 if (mDescs !== d) mDescs.release()
             }
         } finally {
             gray.release(); norm.release(); kp.release(); d.release()
         }
+    }
+
+    /** The per-crop budget over every crop of this capture, deferred ones included. */
+    private fun perViewBudget(
+        photo: Bitmap, pixels: List<Pixel>, glView: FloatArray, point: FloatArray, normal: FloatArray,
+    ): Int = CloseUpFeatures.perViewBudget(
+        pixels.size,
+        CloseUpFeatures.viewCount(
+            photo.width, photo.height,
+            CloseUpFeatures.maxZoomFor(captureDistanceMeters(glView, point, normal)),
+            pixelArray(pixels),
+        ),
+    )
+
+    private fun report(
+        onDeferred: ((DeferredBuild) -> Unit)?, fp: Doodle, views: List<CloseUpFeatures.View>,
+        perView: Int, superPoint: Boolean, viewSide: Int,
+        cvView: FloatArray, intr: FloatArray, point: FloatArray, normal: FloatArray,
+    ) {
+        if (onDeferred == null || views.isEmpty()) return
+        val work = DeferredCloseUps(views, perView, superPoint, viewSide, cvView, intr, point, normal)
+        onDeferred(DeferredBuild(CloseUpJob(fp.descriptorsRows, fp.descriptorsData.contentHashCode(), work)))
     }
 
     /**
@@ -242,11 +284,12 @@ object MetricDoodleBuilder {
             private set
 
         /** Stage 1 of 3: the photo's own features. Reports itself, since the close-ups report the rest. */
-        fun installBase(pixels: List<Pixel>, descs: Mat, photo: Bitmap) {
+        fun installBase(pixels: List<Pixel>, descs: Mat, photo: Bitmap, deferFine: Boolean = false) {
             // The same crop list the close-up pass will walk: zoom cap from the capture distance.
+            val measured = CloseUpFeatures.maxZoomFor(captureDistanceMeters(glView, planePointWorld, planeNormalWorld))
             val total = 1 + CloseUpFeatures.viewCount(
                 photo.width, photo.height,
-                CloseUpFeatures.maxZoomFor(captureDistanceMeters(glView, planePointWorld, planeNormalWorld)),
+                if (deferFine) minOf(measured, CloseUpFeatures.QUICK_MAX_ZOOM) else measured,
                 pixelArray(pixels),
             )
             DoodleBuildProgress.set(DoodleBuildProgress.Step(1, 3, 0, 1, 0, total))
@@ -300,6 +343,8 @@ object MetricDoodleBuilder {
         captureDistanceMeters: Double? = null,
         /** The close-up's long side, see [CloseUpFeatures.outputSize]; SuperPoint takes no more than 640. */
         viewSide: Int = CloseUpFeatures.MAX_VIEW_SIDE,
+        deferFine: Boolean = false,
+        onDeferredViews: ((List<CloseUpFeatures.View>) -> Unit)? = null,
         detect: (Bitmap, Int) -> StandaloneFingerprintBuilder.DetectedFeatures?,
     ): Pair<List<Pixel>, Mat> {
         if (!enabled || pixels.isEmpty() || descs.empty()) return pixels to descs
@@ -315,6 +360,8 @@ object MetricDoodleBuilder {
             maxZoom = CloseUpFeatures.maxZoomFor(captureDistanceMeters),
             basePositions = pixelArray(pixels),
             viewSide = viewSide,
+            deferFine = deferFine,
+            onDeferred = onDeferredViews,
             detect = detect,
         )
         return mergeCloseUps(bitmap, mask, pixels, descs, extra) ?: (pixels to descs)

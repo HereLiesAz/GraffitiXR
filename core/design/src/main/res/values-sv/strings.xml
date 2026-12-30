@@ -337,7 +337,7 @@
     <string name="status_scan_surfaces">Skanna ytor runt dig.</string>
     <string name="status_tap_surface">Tryck på en yta för att placera ankare.</string>
     <string name="status_ready">Redo. (%1$d poäng)</string>
-    <string name="unlock_hint">Volym Upp, Ner, Upp, Ner — snabbt — för att låsa upp</string>
+    <string name="unlock_hint">Volym Upp, Ner, Upp, Ner — snabbt — för att häva frysningen</string>
 
 
     <string name="lib_app_title">GraffitiXR</string>
@@ -489,8 +489,8 @@
 
     <string name="help_light">Ficklampa: Växla enhetens LED. Instruktioner: Använd detta för att belysa mörka väggar för bättre AR-spårning.</string>
 
-    <string name="help_lock_trace">Frys: låser hela pekskärmen så att kalkerpapper inte drar i designen — till skillnad från Lås blockerar detta även skrollning och tryck. För att avsluta, tryck snabbt Volym Upp, Ner, Upp, Ner.</string>
-    <string name="help_lock_ar">Frys: låser hela pekskärmen medan du målar, så att en hand, en ärm eller en ficka inte flyttar designen eller byter läge. Skärmen låser sig också själv när den är täckt (i fickan, med framsidan nedåt). Avsluta genom att snabbt trycka Volym upp, ned, upp, ned.</string>
+    <string name="help_lock_trace">Frys: fryser hela pekskärmen så att kalkerpapper inte drar i designen — till skillnad från Lås blockerar detta även skrollning och tryck. För att avsluta, tryck snabbt Volym Upp, Ner, Upp, Ner.</string>
+    <string name="help_lock_ar">Frys: fryser hela pekskärmen medan du målar, så att en hand, en ärm eller en ficka inte flyttar designen eller byter läge. Skärmen fryser också av sig själv när den är täckt (i fickan, med framsidan nedåt). Avsluta genom att snabbt trycka Volym upp, ned, upp, ned.</string>
 
 
 
@@ -993,7 +993,7 @@
     <string name="tip_reset">Återställer bilden till början.</string>
     <string name="tip_last_lock">Tillbaka till senast låsta läget.</string>
     <string name="tip_width">Skriv bildens bredd på väggen.</string>
-    <string name="tip_freeze">Låser skärmen medan du målar.</string>
+    <string name="tip_freeze">Fryser skärmen medan du målar.</string>
     <string name="tip_open">Välj en bild.</string>
     <string name="tip_stencil">Schablonark, eller Stencil Artist.</string>
     <string name="tip_adjust">Justerar ton och färg.</string>

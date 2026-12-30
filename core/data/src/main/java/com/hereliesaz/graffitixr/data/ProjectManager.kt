@@ -82,6 +82,9 @@ class ProjectManager @Inject constructor(
         private const val MANIFEST_BACKUP = "project.json.bak"
         private const val MANIFEST_DAMAGED = "project.json.damaged"
 
+        /** A capture's unfinished close-ups (feature/ar `PendingCloseUps`): device-local, never archived. */
+        private const val PENDING_WORK_PREFIX = "closeups_"
+
         /** Device-local bookkeeping that never goes into an archive. */
         private val LOCAL_ONLY_FILES =
             setOf("project.json", MANIFEST_BACKUP, MANIFEST_DAMAGED, SPECTATOR_BASELINE, SPECTATOR_EDITED)
@@ -1111,7 +1114,7 @@ class ProjectManager @Inject constructor(
                     val files = folder.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }
                     for (file in files) {
                         val name = file.relativeTo(folder).invariantSeparatorsPath
-                        if (name in LOCAL_ONLY_FILES) continue
+                        if (name in LOCAL_ONLY_FILES || name.startsWith(PENDING_WORK_PREFIX)) continue
                         zos.putNextEntry(ZipEntry(name))
                         FileInputStream(file).use { it.copyTo(zos) }
                         zos.closeEntry()
@@ -1139,7 +1142,7 @@ class ProjectManager @Inject constructor(
             // manifest temp still holds the capture location.
             .filter { it.isFile && !it.name.endsWith(".tmp") }
             .map { it.relativeTo(folder).invariantSeparatorsPath to it }
-            .filter { (name, _) -> name !in superseded }
+            .filter { (name, _) -> name !in superseded && !name.startsWith(PENDING_WORK_PREFIX) }
             .toList()
     }
 

@@ -332,7 +332,7 @@
     <string name="status_scan_surfaces">Scansiona le superfici intorno a te.</string>
     <string name="status_tap_surface">Tocca una superficie per posizionare l\'ancora.</string>
     <string name="status_ready">Pronto. (%1$d punti)</string>
-    <string name="unlock_hint">Volume Su, Giù, Su, Giù — rapidamente — per sbloccare</string>
+    <string name="unlock_hint">Volume Su, Giù, Su, Giù — rapidamente — per scongelare</string>
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
@@ -484,8 +484,8 @@
     <!-- Flashlight help text. -->
     <string name="help_light">Torcia: Attiva/disattiva il LED del dispositivo. Istruzioni: Usa questo per illuminare muri scuri per un migliore tracciamento AR.</string>
     <!-- Lock/Freeze help text. -->
-    <string name="help_lock_trace">Congela: blocca l\'intero touchscreen in modo che la carta da lucido non trascini il disegno — a differenza di Blocca, questo blocca anche lo scorrimento e i tocchi. Per uscire, premi rapidamente Volume Su, Giù, Su, Giù.</string>
-    <string name="help_lock_ar">Blocca: blocca tutto il touchscreen mentre dipingi, così una mano, una manica o una tasca non spostano il design né cambiano modalità. Lo schermo si blocca anche da solo quando è coperto (in tasca, a faccia in giù). Per uscire, premi in fretta Volume su, giù, su, giù.</string>
+    <string name="help_lock_trace">Congela: congela l\'intero touchscreen in modo che la carta da lucido non trascini il disegno — a differenza di Blocca, questo blocca anche lo scorrimento e i tocchi. Per uscire, premi rapidamente Volume Su, Giù, Su, Giù.</string>
+    <string name="help_lock_ar">Congela: congela tutto il touchscreen mentre dipingi, così una mano, una manica o una tasca non spostano il design né cambiano modalità. Lo schermo si congela anche da solo quando è coperto (in tasca, a faccia in giù). Per uscire, premi in fretta Volume su, giù, su, giù.</string>
     <!-- Interactive \'Help\' help text. -->
     <!-- Individual Layer help text. -->
 
@@ -989,7 +989,7 @@
     <string name="tip_reset">Riporta l’immagine all’inizio.</string>
     <string name="tip_last_lock">Torna all’ultima posizione bloccata.</string>
     <string name="tip_width">Scrivi la larghezza dell’immagine sul muro.</string>
-    <string name="tip_freeze">Blocca lo schermo mentre dipingi.</string>
+    <string name="tip_freeze">Congela lo schermo mentre dipingi.</string>
     <string name="tip_open">Scegli un’immagine.</string>
     <string name="tip_stencil">Fogli dello stencil, o Stencil Artist.</string>
     <string name="tip_adjust">Regola toni e colore.</string>

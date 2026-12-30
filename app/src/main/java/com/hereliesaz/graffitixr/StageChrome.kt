@@ -304,7 +304,7 @@ internal fun StageChrome(
                 // History and the stage's own actions: each shows only while it has something to do
                 // (what cannot be used is hidden).
                 val historyShown = hasPicture && (undoCount > 0 || redoCount > 0 || resetActive)
-                val hasActions = historyShown || onFreeze != null || onSteps != null || onRestoreLock != null || widthLabel != null
+                val hasActions = historyShown || onSteps != null || onRestoreLock != null || widthLabel != null
                 val actions: @Composable () -> Unit = {
                     if (historyShown && undoCount > 0) {
                         com.hereliesaz.graffitixr.design.components.GxrIconButton(
@@ -318,7 +318,6 @@ internal fun StageChrome(
                     if (onRestoreLock != null) Pill(stringResource(DesignR.string.place_restore_lock), false, HelpTopic.LAST_LOCK, onRestoreLock)
                     if (widthLabel != null) Pill(widthLabel, false, HelpTopic.WIDTH, onWidth)
                     if (onSteps != null) Pill(stringResource(DesignR.string.steps_button), stepsOn, HelpTopic.STEPS, onSteps)
-                    if (onFreeze != null) Pill(stringResource(DesignR.string.freeze_button), false, HelpTopic.FREEZE, onFreeze)
                     if (historyShown && redoCount > 0) {
                         com.hereliesaz.graffitixr.design.components.GxrIconButton(
                             onClick = onRedo,
@@ -416,7 +415,18 @@ internal fun StageChrome(
                             )
                         }
                     }
-                    if (isRightHanded) settings() else flashlight()
+                    // Freeze: a lock icon beside the flashlight, where the frozen screen shows its lock.
+                    val freeze: @Composable () -> Unit = {
+                        if (onFreeze != null) {
+                            com.hereliesaz.graffitixr.design.components.GxrIconButton(
+                                onClick = onFreeze,
+                                help = HelpTopic.FREEZE,
+                                icon = Icons.Outlined.Lock,
+                                contentDescription = stringResource(DesignR.string.freeze_button),
+                            )
+                        }
+                    }
+                    if (isRightHanded) settings() else { flashlight(); freeze() }
                     if (stage != null) {
                         StageSwitch(
                             modifier = Modifier.weight(1f),
@@ -443,7 +453,7 @@ internal fun StageChrome(
                         }
                     }
                     wholePicture()
-                    if (isRightHanded) flashlight() else settings()
+                    if (isRightHanded) { freeze(); flashlight() } else settings()
                 }
             }
         }

@@ -254,17 +254,20 @@ internal object CloseUpFeatures {
         budgetMs: Long = FINE_BUDGET_MS,
         now: () -> Long = { System.nanoTime() / 1_000_000L },
         /**
-         * Called once, at the end, with the crops the [budgetMs] clock cut off (empty when none). No
-         * production caller passes this yet, so those crops are currently lost.
+         * True leaves every crop past the quick set undetected (they are [onDeferred]'s, for
+         * [CloseUpBackgroundBuilder]); the per-crop budget is still shared over all of them.
          */
+        deferFine: Boolean = false,
+        /** Called once, at the end, with the crops deferred or cut off by the [budgetMs] clock. */
         onDeferred: ((List<View>) -> Unit)? = null,
         detect: (Bitmap, Int) -> DetectedFeatures?,
     ): DetectedFeatures? {
-        val views = prioritized(views(photo.width, photo.height, maxZoom = maxZoom), basePositions)
+        val all = prioritized(views(photo.width, photo.height, maxZoom = maxZoom), basePositions)
+        val views = if (deferFine) all.filter { it.zoom <= QUICK_MAX_ZOOM } else all
         val quickCount = views.count { it.zoom <= QUICK_MAX_ZOOM }
         val budget = FineBudget(budgetMs, now)
         if (quickCount == 0) budget.start()
-        val per = perViewBudget(baseRows, views.size)
+        val per = perViewBudget(baseRows, all.size)
         val parts = ArrayList<DetectedFeatures>(views.size)
         // The slow part of building a target: the artist sees it count down.
         val total = stepsBefore + views.size
@@ -311,7 +314,7 @@ internal object CloseUpFeatures {
         } finally {
             DoodleBuildProgress.set(null)
         }
-        onDeferred?.invoke(views.subList(cutAt, views.size).toList())
+        onDeferred?.invoke(views.subList(cutAt, views.size) + all.drop(views.size))
         return concat(parts)
     }
 }

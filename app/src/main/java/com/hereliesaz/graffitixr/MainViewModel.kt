@@ -927,11 +927,15 @@ class MainViewModel @Inject constructor(
                 }
                 return@launch
             }
+            // The finer close-ups are made after the save, in the background: the button stops
+            // blocking once the Doodle is usable.
+            var deferred: com.hereliesaz.graffitixr.feature.ar.anchor.DeferredBuild? = null
             val fp = MetricDoodleBuilder.buildSingle(
                 slamManager, bitmap, view, intr, planePoint, planeNormal, anchor,
                 rotationDeg = rotationDeg,
                 mask = selectionMask,
                 features = doodleFeatures.value,
+                onDeferred = { deferred = it },
             )
             if (fp == null) {
                 // Say WHICH way it fell short. "Not enough texture" was the same message whether the
@@ -1026,6 +1030,11 @@ class MainViewModel @Inject constructor(
             }
             // The pruned entries are no longer referenced now that the list is committed.
             projectManager.deleteDoodleImages(baseDoodleUris - updatedDoodleUris.toSet())
+            deferred?.let { later ->
+                // Only extra views: failing to keep them must not report the saved Doodle as failed.
+                runCatching { later.store(context.filesDir, currentProject.id, bitmap, selectionMask) }
+                    .onFailure { timber.log.Timber.w(it, "ARDIAG close-ups not kept") }
+            }
             projectRepository.loadProject(currentProject.id)
             _uiState.update { it.copy(doodleCapturedThisSession = true) }
             withContext(Dispatchers.Main) {

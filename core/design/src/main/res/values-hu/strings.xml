@@ -337,7 +337,7 @@
     <string name="status_scan_surfaces">Szkenneld a körülötted lévő felületeket.</string>
     <string name="status_tap_surface">Koppints egy felületre a horgony elhelyezéséhez.</string>
     <string name="status_ready">Kész. (%1$d pont)</string>
-    <string name="unlock_hint">Hangerő Fel, Le, Fel, Le — gyorsan — a feloldáshoz</string>
+    <string name="unlock_hint">Hangerő Fel, Le, Fel, Le — gyorsan — a fagyasztás feloldásához</string>
 
 
     <string name="lib_app_title">GraffitiXR</string>
@@ -489,8 +489,8 @@
 
     <string name="help_light">Zseblámpa: Kapcsold be az eszköz LED-jét. Utasítások: Használd ezt sötét falak megvilágítására a jobb AR követés érdekében.</string>
 
-    <string name="help_lock_trace">Fagyasztás: zárolja a teljes érintőképernyőt, hogy a pauszpapír ne mozdítsa el a tervet — a Zárolással ellentétben ez a görgetést és az érintéseket is blokkolja. Kilépéshez nyomja meg gyorsan: Hangerő Fel, Le, Fel, Le.</string>
-    <string name="help_lock_ar">Fagyasztás: festés közben lezárja az egész érintőképernyőt, hogy kéz, ujj vagy zseb ne mozdítsa el a tervet és ne váltson módot. A képernyő magától is lezár, ha le van takarva (zsebben, képernyővel lefelé). A kilépéshez gyorsan nyomd meg: Hangerő fel, le, fel, le.</string>
+    <string name="help_lock_trace">Fagyasztás: befagyasztja a teljes érintőképernyőt, hogy a pauszpapír ne mozdítsa el a tervet — a Zárolással ellentétben ez a görgetést és az érintéseket is blokkolja. Kilépéshez nyomja meg gyorsan: Hangerő Fel, Le, Fel, Le.</string>
+    <string name="help_lock_ar">Fagyasztás: festés közben befagyasztja az egész érintőképernyőt, hogy kéz, ujj vagy zseb ne mozdítsa el a tervet és ne váltson módot. A képernyő magától is befagy, ha le van takarva (zsebben, képernyővel lefelé). A kilépéshez gyorsan nyomd meg: Hangerő fel, le, fel, le.</string>
 
 
 
@@ -994,7 +994,7 @@
     <string name="tip_reset">Visszaállítja a képet a kiindulásra.</string>
     <string name="tip_last_lock">Vissza a legutóbb rögzített helyre.</string>
     <string name="tip_width">Írd be a kép szélességét a falon.</string>
-    <string name="tip_freeze">Lezárja a képernyőt festés közben.</string>
+    <string name="tip_freeze">Befagyasztja a képernyőt festés közben.</string>
     <string name="tip_open">Válassz képet.</string>
     <string name="tip_stencil">Sablonlapok vagy a Stencil Artist.</string>
     <string name="tip_adjust">A kép tónusa és színe.</string>
