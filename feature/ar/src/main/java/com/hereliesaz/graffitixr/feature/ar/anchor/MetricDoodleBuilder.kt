@@ -184,7 +184,10 @@ object MetricDoodleBuilder {
                 }
                 if (fp != null) {
                     report(onDeferred, fp, later, perView, true, CloseUpFeatures.SUPERPOINT_VIEW_SIDE,
-                        cvView, intr, planePointWorld, planeNormalWorld)
+                        cvView, intr, planePointWorld, planeNormalWorld,
+                        tilts(features.closeUps, bitmap, basePixels, glView, cvView, intr, planePointWorld,
+                            planeNormalWorld, CloseUpFeatures.SUPERPOINT_VIEW_SIDE),
+                        TiltedViews.perViewBudget(basePixels.size))
                     return fp
                 }
             } finally {
@@ -231,7 +234,10 @@ object MetricDoodleBuilder {
                     pinMask = mask, photoW = bitmap.width, photoH = bitmap.height)
                 if (fp != null) {
                     report(onDeferred, fp, later, perView, false, CloseUpFeatures.MAX_VIEW_SIDE,
-                        cvView, intr, planePointWorld, planeNormalWorld)
+                        cvView, intr, planePointWorld, planeNormalWorld,
+                        tilts(features.closeUps, bitmap, basePixels, glView, cvView, intr, planePointWorld,
+                            planeNormalWorld, CloseUpFeatures.MAX_VIEW_SIDE),
+                        TiltedViews.perViewBudget(basePixels.size))
                 }
                 return fp
             } finally {
@@ -258,10 +264,22 @@ object MetricDoodleBuilder {
         onDeferred: ((DeferredBuild) -> Unit)?, fp: Doodle, views: List<CloseUpFeatures.View>,
         perView: Int, superPoint: Boolean, viewSide: Int,
         cvView: FloatArray, intr: FloatArray, point: FloatArray, normal: FloatArray,
+        tilts: List<TiltedViews.Tilt>, perTilt: Int,
     ) {
-        if (onDeferred == null || views.isEmpty()) return
-        val work = DeferredCloseUps(views, perView, superPoint, viewSide, cvView, intr, point, normal)
+        if (onDeferred == null || (views.isEmpty() && tilts.isEmpty())) return
+        val work = DeferredCloseUps(views, perView, superPoint, viewSide, cvView, intr, point, normal, tilts, perTilt)
         onDeferred(DeferredBuild(CloseUpJob(fp.descriptorsRows, fp.descriptorsData.contentHashCode(), work)))
+    }
+
+    /** The tilted views to make later; none without close-ups or without a measured wall. */
+    private fun tilts(
+        enabled: Boolean, photo: Bitmap, pixels: List<Pixel>, glView: FloatArray, cvView: FloatArray,
+        intr: FloatArray, point: FloatArray, normal: FloatArray, viewSide: Int,
+    ): List<TiltedViews.Tilt> {
+        if (!enabled || captureDistanceMeters(glView, point, normal) == null) return emptyList()
+        return TiltedViews.plan(
+            photo.width, photo.height, pixelArray(pixels), cvView, intr, point, normal, viewSide,
+        )
     }
 
     /**

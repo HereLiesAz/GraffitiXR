@@ -8,6 +8,8 @@
 #include <jni.h>
 #include <EGL/egl.h>
 #include <algorithm>
+#include <array>
+#include <map>
 #include <android/log.h>
 #include <cfloat>
 #include <cstring>
@@ -24,6 +26,32 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "MobileGS", __VA_ARGS__)
 
 namespace {
+// Doodle rows at bit-identical 3D points are one wall point seen several ways: the capture's own row
+// and the rows its tilted views added there (CloseUpAppend.appendTilted). For each row, the first row
+// of its point; empty when no point repeats.
+std::vector<int> repeatedPointRows(const std::vector<cv::Point3f>& pts) {
+    std::vector<int> first(pts.size());
+    std::map<std::array<float, 3>, int> seen;
+    bool repeats = false;
+    for (size_t i = 0; i < pts.size(); ++i) {
+        const auto r = seen.emplace(std::array<float, 3>{pts[i].x, pts[i].y, pts[i].z}, (int)i);
+        first[i] = r.first->second;
+        if (!r.second) repeats = true;
+    }
+    if (!repeats) first.clear();
+    return first;
+}
+// Enough neighbours to reach past every row of one point (the capture's and six tilted views).
+constexpr int kRepeatedPointNeighbours = 8;
+inline int pointRow(const std::vector<int>& first, int row) { return first.empty() ? row : first[(size_t)row]; }
+// Lowe's ratio against the nearest row of ANOTHER point: two views of one point are not rivals.
+bool passesPointRatio(const std::vector<cv::DMatch>& m, const std::vector<int>& first, float ratio) {
+    for (size_t j = 1; j < m.size(); ++j)
+        if (pointRow(first, m[j].trainIdx) != pointRow(first, m[0].trainIdx))
+            return m[0].distance < ratio * m[j].distance;
+    return false;
+}
+
 // Normalize illumination so feature matching survives light/color changes: CLAHE on the luma. MUST be
 // applied identically to BOTH doodle build and live reloc detection or descriptors stop matching.
 // thread_local so the reloc/map/UI threads each keep their own reusable instance.
@@ -1163,6 +1191,8 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // apart: they must agree about which doodle is partitioned or the diagnostics describe
     // a different point set from the one PnP saw.
     const bool usePartition = wallRegions.size() == wallKps3d.size();
+    // Everything below that is about a wall POINT is indexed by its first row.
+    const std::vector<int> pointRows = repeatedPointRows(wallKps3d);
     // The partition no longer decides what the global solve sees: a mark under the design stays in
     // it until the paint grid has its cell painted (wallCovered, from the snapshot above). That also
     // removes the old all-or-nothing switch, which flipped on once a dozen OUTSIDE rows existed --
@@ -1172,11 +1202,11 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // -1 sentinel. Zero here is a real measurement meaning F_out is empty (the artwork covers
     // the whole wall), which is the one state reloc cannot recover from; reporting a legacy
     // doodle as zero would raise that alarm on every project saved before Phase 2.
-    mLastRelocBackboneFeatures.store(
-        usePartition
-            ? (int)std::count(wallRegions.begin(), wallRegions.end(), kRegionOutside)
-            : (int)wallKps3d.size(),
-        std::memory_order_relaxed);
+    int backbonePoints = 0;
+    for (size_t i = 0; i < wallKps3d.size(); ++i)
+        if (pointRow(pointRows, (int)i) == (int)i && (!usePartition || wallRegions[i] == kRegionOutside))
+            ++backbonePoints;
+    mLastRelocBackboneFeatures.store(backbonePoints, std::memory_order_relaxed);
 
     if (frame.empty()) return;
 
@@ -1272,7 +1302,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
 
         cv::Ptr<cv::DescriptorMatcher>& matcher = (descs.type() == CV_32F) ? mL2Matcher : mMatcher;
         std::vector<std::vector<cv::DMatch>> matches;
-        matcher->knnMatch(descs, wallDescs, matches, 2);
+        matcher->knnMatch(descs, wallDescs, matches, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
         // A live keypoint answers for one stored point at most, across the wall and paint sets.
         std::vector<uint8_t> localUsed;
         const bool isBase = preKps && preDescs;
@@ -1280,15 +1310,16 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         std::vector<uint8_t>& usedQuery = isBase ? baseUsed : localUsed;
         for (auto& match : matches) {
             if (match.size() < 2) continue;
-            if (match[0].distance < relocLoweRatioFor(descs) * match[1].distance) {
+            if (passesPointRatio(match, pointRows, relocLoweRatioFor(descs))) {
+                const int row = pointRow(pointRows, match[0].trainIdx);
                 // Points under the artwork (PAPER.md §5) are the work surface and decay as it is
                 // painted. They are matched like any other until painted over: wallCovered marks
                 // the INSIDE / BAND rows whose cell is painted and which the locks no longer see.
-                if (!wallCovered.empty() && wallCovered[match[0].trainIdx]) continue;
-                if (corrSeen[match[0].trainIdx]) continue;
-                corrSeen[match[0].trainIdx] = 1;
+                if (!wallCovered.empty() && wallCovered[row]) continue;
+                if (corrSeen[row]) continue;
+                corrSeen[row] = 1;
                 usedQuery[(size_t)match[0].queryIdx] = 1;
-                corrRow.push_back(match[0].trainIdx);
+                corrRow.push_back(row);
                 cv::Point2f p = kps[match[0].queryIdx].pt;
                 if (!Hback.empty()) {
                     std::vector<cv::Point2f> in{p}, outp;
@@ -1296,12 +1327,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     p = outp[0];
                 }
                 outImg.push_back(p);
-                outObj.push_back(wallKps3d[match[0].trainIdx]);
+                outObj.push_back(wallKps3d[row]);
                 // Backbone (F_out) is the OUTSIDE rows under a usable partition, and without one
                 // the whole doodle (2.7's zero-length rule). Recorded per correspondence rather
                 // than counted, because the inlier attribution below indexes back through this.
                 outFromBackbone.push_back(
-                    (!usePartition || wallRegions[match[0].trainIdx] == kRegionOutside) ? 1 : 0);
+                    (!usePartition || wallRegions[row] == kRegionOutside) ? 1 : 0);
             }
         }
         // Painted design features, in this pass too: SuperPoint is not scale-invariant, and the
@@ -4507,6 +4538,8 @@ bool MobileGS::autoFitDesign(float* out5, bool minimumEvidence) {
         sets.push_back(std::move(fs));
     }
 
+    const std::vector<int> wallPointRows = repeatedPointRows(wall);
+    const std::vector<int> noRepeats;
     const float W = (float)designGray.cols, Hh = (float)designGray.rows;
     int bestInl = 0; cv::Mat bestM;
     for (const Target& t : targets) {
@@ -4517,10 +4550,13 @@ bool MobileGS::autoFitDesign(float* out5, bool minimumEvidence) {
             cv::Ptr<cv::DescriptorMatcher> m = dd.type() == CV_32F
                 ? cv::DescriptorMatcher::create(cv::DescriptorMatcher::BRUTEFORCE)
                 : cv::DescriptorMatcher::create(cv::DescriptorMatcher::BRUTEFORCE_HAMMING);
-            std::vector<std::vector<cv::DMatch>> km; m->knnMatch(dd, td, km, 2);
+            const std::vector<int>& pointRows = t.descs == &wallDescs && wall.size() == (size_t)td.rows
+                ? wallPointRows : noRepeats;
+            std::vector<std::vector<cv::DMatch>> km;
+            m->knnMatch(dd, td, km, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
             std::vector<cv::Point2f> src, dst;
             for (auto& mm : km) {
-                if (mm.size() < 2 || !(mm[0].distance < 0.8f * mm[1].distance)) continue;
+                if (mm.size() < 2 || !passesPointRatio(mm, pointRows, 0.8f)) continue;
                 const cv::Point2f& to = (*t.local)[(size_t)mm[0].trainIdx];
                 if (!std::isfinite(to.x) || !std::isfinite(to.y)) continue;
                 // Design pixel -> design-local metres at the CURRENT extents.
@@ -4796,13 +4832,14 @@ bool MobileGS::observeGuestFrame(const cv::Mat& frame, const float* intr4) {
 
     cv::BFMatcher matcher(descs.type() == CV_32F ? cv::NORM_L2 : cv::NORM_HAMMING);
     std::vector<std::vector<cv::DMatch>> knn;
-    matcher.knnMatch(descs, wallDescs, knn, 2);
+    const std::vector<int> pointRows = repeatedPointRows(wallPts);
+    matcher.knnMatch(descs, wallDescs, knn, pointRows.empty() ? 2 : kRepeatedPointNeighbours);
     std::vector<int> best(wallPts.size(), -1);
     std::vector<float> bestDist(wallPts.size(), 0.0f);
     const float ratio = relocLoweRatioFor(descs);
     for (const auto& m : knn) {
-        if (m.size() < 2 || !(m[0].distance < ratio * m[1].distance)) continue;
-        const size_t w = (size_t)m[0].trainIdx;
+        if (m.size() < 2 || (size_t)m[0].trainIdx >= best.size() || !passesPointRatio(m, pointRows, ratio)) continue;
+        const size_t w = (size_t)pointRow(pointRows, m[0].trainIdx);
         if (w >= best.size() || (best[w] >= 0 && bestDist[w] <= m[0].distance)) continue;
         best[w] = m[0].queryIdx; bestDist[w] = m[0].distance;
     }

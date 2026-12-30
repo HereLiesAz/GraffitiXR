@@ -28,10 +28,11 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * Finishes the close-ups a capture deferred ([PendingCloseUps]) while the app is in use, and adds them
- * to the saved Doodle. Watches the open project, so the same path serves a capture just saved and one
- * interrupted in an earlier run. One crop at a time on a low-priority thread, with a pause between
- * crops, and none while the phone is saving power or hot, or a new capture is being built.
+ * Finishes the close-ups and tilted views ([TiltedViews]) a capture deferred ([PendingCloseUps]) while
+ * the app is in use, and adds them to the saved Doodle. Watches the open project, so the same path
+ * serves a capture just saved and one interrupted in an earlier run. One view at a time on a
+ * low-priority thread, with a pause between them, and none while the phone is saving power or hot, or
+ * a new capture is being built.
  */
 @Singleton
 class CloseUpBackgroundBuilder @Inject constructor(
@@ -92,24 +93,34 @@ class CloseUpBackgroundBuilder @Inject constructor(
         } else null
         try {
             if (job.work.superPoint && !awaitSuperPoint(photo)) return
-            while (job.next < job.work.views.size) {
+            while (job.next < job.steps) {
                 awaitQuiet()
-                job = job.copy(found = plus(job.found, detect(photo, job.work, job.work.views[job.next])), next = job.next + 1)
+                val tilt = job.next - job.work.views.size
+                job = if (tilt < 0) {
+                    job.copy(found = plus(job.found, detect(photo, job.work, job.work.views[job.next])), next = job.next + 1)
+                } else {
+                    job.copy(tilted = plus(job.tilted, detect(photo, job.work, job.work.tilts[tilt])), next = job.next + 1)
+                }
                 if (!PendingCloseUps.checkpoint(dir, job)) return
                 delay(CROP_GAP_MS)
             }
             val found = job.found?.let { StandaloneFingerprintBuilder.filterByMask(it, mask, photo.width, photo.height) }
+            val tilted = job.tilted?.let { StandaloneFingerprintBuilder.filterByMask(it, mask, photo.width, photo.height) }
             val done = job
             // Publishing the grown Doodle cancels this run (the rows changed): the write and the
             // clean-up must still both happen.
             withContext(NonCancellable) {
-                if (found != null && found.rows > 0) {
+                if ((found?.rows ?: 0) > 0 || (tilted?.rows ?: 0) > 0) {
                     projectRepository.updateStoredProject(projectId) { p ->
                         val doodle = p.doodle
-                        if (doodle == null || !done.belongsTo(doodle)) p
-                        else p.copy(doodle = CloseUpAppend.append(doodle, found, done.work, pinned = mask != null))
+                        if (doodle == null || !done.belongsTo(doodle)) return@updateStoredProject p
+                        var grown: com.hereliesaz.graffitixr.common.model.Doodle = doodle
+                        if (found != null) grown = CloseUpAppend.append(grown, found, done.work, pinned = mask != null)
+                        // After the close-ups, so the tilted views are checked against those too.
+                        if (tilted != null) grown = CloseUpAppend.appendTilted(grown, tilted, done.work, pinned = mask != null)
+                        if (grown === doodle) p else p.copy(doodle = grown)
                     }
-                    Timber.i("ARDIAG background close-ups added up to ${found.rows} features")
+                    Timber.i("ARDIAG background close-ups added up to ${(found?.rows ?: 0) + (tilted?.rows ?: 0)} features")
                 }
                 PendingCloseUps.finish(dir, done)
             }
@@ -141,6 +152,20 @@ class CloseUpBackgroundBuilder @Inject constructor(
         } finally {
             if (view !== crop) view.recycle()
             if (crop !== photo) crop.recycle()
+        }
+    }
+
+    private fun detect(
+        photo: Bitmap, work: DeferredCloseUps, tilt: TiltedViews.Tilt,
+    ): StandaloneFingerprintBuilder.DetectedFeatures? {
+        val view = TiltedViews.render(photo, tilt)
+        try {
+            // ORB is asked for spare features: some land on the black beyond the photo.
+            val found = if (work.superPoint) StandaloneFingerprintBuilder.detectSuperPoint(slam, view)
+            else StandaloneFingerprintBuilder.detectOrb(view, null, work.perTilt * 2, slam)
+            return found?.let { TiltedViews.mapBack(it, tilt, photo.width, photo.height, work.perTilt) }
+        } finally {
+            view.recycle()
         }
     }
 
