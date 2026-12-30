@@ -50,7 +50,7 @@ Cloud Anchors put your wall edges back on a later visit. The app asks the first 
 To power this session, Google will process sensor data (e.g., camera and location). [Learn more](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **What is sent:** visual data of the wall from the camera, with the phone's position relative to it, when the anchor is made and again when the app looks for it.
-*   **How long:** Google says the visual data uploaded to make an anchor is deleted within 24 hours. Google keeps the anchor it builds from it. The app asks for 1 day, or 365 days in builds with an ARCore API key.
+*   **How long:** Google says the visual data uploaded to make an anchor is deleted within 24 hours. Google keeps the anchor it builds from it. The app asks for 1 day.
 *   **The anchor's ID** is saved in the project, and goes with copies you share.
 *   **Turning it off:** Settings → Privacy → Cloud Anchors. This stops further use. It does not delete anchors already made, and deleting a project does not either; the app has no button for that.
 

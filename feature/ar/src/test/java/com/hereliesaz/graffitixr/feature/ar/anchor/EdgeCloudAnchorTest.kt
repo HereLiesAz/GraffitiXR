@@ -19,9 +19,8 @@ class EdgeCloudAnchorTest {
 
     // --- ttl / expiry / re-host decision --------------------------------------------------------------
 
-    @Test fun `ttl is 1 day keyless and 365 with a key`() {
-        assertEquals(1, EdgeCloudAnchor.ttlDays(false))
-        assertEquals(365, EdgeCloudAnchor.ttlDays(true))
+    @Test fun `anchors are hosted for the one day ARCore allows without OAuth`() {
+        assertEquals(1, EdgeCloudAnchor.TTL_DAYS)
     }
 
     @Test fun `a record needs an id, a time and a ttl`() {

@@ -50,7 +50,7 @@ Cloud Anchors rimette al loro posto i bordi del muro in una visita successiva. L
 Per rendere possibile questa sessione, Google elaborerà dati dei sensori (ad es. fotocamera e posizione). [Scopri di più](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Cosa viene inviato:** dati visivi del muro dalla fotocamera, con la posizione del telefono rispetto ad esso, quando si crea l'ancora e di nuovo quando l'app la cerca.
-*   **Per quanto tempo:** Google dichiara che i dati visivi caricati per creare un'ancora sono cancellati entro 24 ore. Google conserva l'ancora che ne ricava. L'app chiede 1 giorno, o 365 giorni nelle versioni con chiave API di ARCore.
+*   **Per quanto tempo:** Google dichiara che i dati visivi caricati per creare un'ancora sono cancellati entro 24 ore. Google conserva l'ancora che ne ricava. L'app chiede 1 giorno.
 *   **L'ID dell'ancora** è salvato nel progetto e va con le copie che condividi.
 *   **Disattivare:** Impostazioni → Privacy → Cloud Anchors. Interrompe l'uso successivo. Non cancella le ancore già create, e nemmeno eliminare un progetto; l'app non ha un pulsante per farlo.
 

@@ -50,7 +50,7 @@ Cloud Anchors lägger tillbaka väggens kanter på plats vid ett senare besök. 
 För att möjliggöra den här sessionen behandlar Google sensordata (t.ex. kamera och plats). [Läs mer](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Vad som skickas:** bilddata av väggen från kameran, med telefonens läge i förhållande till den, när ankaret skapas och igen när appen letar efter det.
-*   **Hur länge:** Google uppger att bilddata som laddas upp för att skapa ett ankare raderas inom 24 timmar. Google behåller ankaret som byggs av dem. Appen begär 1 dag, eller 365 dagar i versioner med en ARCore-API-nyckel.
+*   **Hur länge:** Google uppger att bilddata som laddas upp för att skapa ett ankare raderas inom 24 timmar. Google behåller ankaret som byggs av dem. Appen begär 1 dag.
 *   **Ankarets ID** sparas i projektet och följer med kopior du delar.
 *   **Stänga av:** Inställningar → Integritet → Cloud Anchors. Det stoppar fortsatt användning. Redan skapade ankare raderas inte, inte heller om du raderar ett projekt; appen har ingen knapp för det.
 

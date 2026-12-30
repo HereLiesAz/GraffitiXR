@@ -50,7 +50,7 @@ Cloud Anchors recoloca as bordas da sua parede numa visita posterior. O app perg
 Para viabilizar esta sessão, o Google processará dados de sensores (por exemplo, câmera e localização). [Saiba mais](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **O que é enviado:** dados visuais da parede pela câmera, com a posição do telefone em relação a ela, ao criar a âncora e de novo quando o app a procura.
-*   **Por quanto tempo:** o Google informa que os dados visuais enviados para criar uma âncora são apagados em até 24 horas. O Google mantém a âncora construída a partir deles. O app pede 1 dia, ou 365 dias em versões com chave de API do ARCore.
+*   **Por quanto tempo:** o Google informa que os dados visuais enviados para criar uma âncora são apagados em até 24 horas. O Google mantém a âncora construída a partir deles. O app pede 1 dia.
 *   **O ID da âncora** fica salvo no projeto e vai nas cópias que você compartilha.
 *   **Desativar:** Configurações → Privacidade → Cloud Anchors. Interrompe o uso futuro. Não apaga âncoras já criadas, e apagar um projeto também não; o app não tem um botão para isso.
 

@@ -50,7 +50,7 @@ Ibinabalik ng Cloud Anchors ang mga gilid ng pader mo sa susunod na pagbisita. N
 Para mapagana ang session na ito, ipoproseso ng Google ang data ng sensor (hal. camera at lokasyon). [Alamin pa](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 *   **Ang ipinapadala:** visual data ng pader mula sa camera, kasama ang posisyon ng telepono kaugnay nito, kapag ginagawa ang anchor at muli kapag hinahanap ito ng app.
-*   **Gaano katagal:** ayon sa Google, binubura sa loob ng 24 oras ang visual data na in-upload para gumawa ng anchor. Itinatago ng Google ang anchor na nabuo mula rito. Humihingi ang app ng 1 araw, o 365 araw sa mga build na may ARCore API key.
+*   **Gaano katagal:** ayon sa Google, binubura sa loob ng 24 oras ang visual data na in-upload para gumawa ng anchor. Itinatago ng Google ang anchor na nabuo mula rito. Humihingi ang app ng 1 araw.
 *   **Ang ID ng anchor** ay naka-save sa proyekto at kasama sa mga kopyang ibinabahagi mo.
 *   **Pag-off:** Settings → Privacy → Cloud Anchors. Ititigil nito ang susunod na paggamit. Hindi nito binubura ang mga nagawa nang anchor, pati ang pagbura ng proyekto; walang button para rito ang app.
 

@@ -10,12 +10,11 @@ import com.hereliesaz.sphereslam.math.RigidMath
  * and feeds these classes the clock, the tracking state and ARCore's answers.
  *
  * A cloud anchor describes ONE outline's frame: the record is written with the outline and cleared with it
- * (see `SurfaceOutlinePersistence`). Keyless ARCore auth allows 1-day anchors only; an API key lifts that to
- * 365 days ([ttlDays]).
+ * (see `SurfaceOutlinePersistence`). Anchors last [TTL_DAYS]: ARCore allows longer only with keyless (OAuth)
+ * authorization, which the app does not set up. An API key authorizes the calls but not a longer lifetime.
  */
 object EdgeCloudAnchor {
-    const val KEYLESS_TTL_DAYS = 1
-    const val KEYED_TTL_DAYS = 365
+    const val TTL_DAYS = 1
     const val MS_PER_DAY = 86_400_000L
 
     /** A resolve that has not answered by then is abandoned and the compass fallback stands. */
@@ -54,9 +53,6 @@ object EdgeCloudAnchor {
     /** A record from the three project fields, or null when any is unusable (blank id, no time, no ttl). */
     fun recordOf(id: String?, hostedAtMillis: Long, ttlDays: Int): Record? =
         if (!id.isNullOrBlank() && hostedAtMillis > 0L && ttlDays > 0) Record(id, hostedAtMillis, ttlDays) else null
-
-    /** 1 day without an API key, 365 with one. */
-    fun ttlDays(keyed: Boolean): Int = if (keyed) KEYED_TTL_DAYS else KEYLESS_TTL_DAYS
 
     fun expiresAtMillis(r: Record): Long = r.hostedAtMillis + r.ttlDays * MS_PER_DAY
 
