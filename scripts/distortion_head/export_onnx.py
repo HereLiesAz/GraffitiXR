@@ -29,6 +29,8 @@ def main():
     ap.add_argument("--grid", type=int, default=32)
     ap.add_argument("--output", type=str,
                     default="core/nativebridge/src/main/assets/distortion_head.onnx")
+    ap.add_argument("--require-opencv", action="store_true",
+                    help="fail unless OpenCV DNN loads the graph and matches PyTorch output")
     args = ap.parse_args()
 
     backbone = FrozenSuperPoint().eval()
@@ -55,16 +57,29 @@ def main():
     print(f"[✓] exported → {out_path} ({size_kb} KB)")
     print("    distortion[13] = [corners(8), pose(3), matchability(1), coverage(1)]")
 
-    # Sanity: re-load with OpenCV DNN if available (the on-device runtime).
+    # OpenCV DNN is the native runtime. In CI, require it and compare its output against
+    # the exact PyTorch graph rather than treating a failed import as a passing smoke test.
     try:
         import cv2
+        import numpy as np
+        with torch.no_grad():
+            expected = model(dummy_cur, dummy_fp).cpu().numpy()
         net = cv2.dnn.readNetFromONNX(str(out_path))
-        net.setInput(torch.zeros(1, 1, P, P).numpy(), "image_cur")
-        net.setInput(torch.zeros(1, 1, P, P).numpy(), "image_fp")
-        y = net.forward("distortion")
-        print(f"[✓] OpenCV DNN load OK, output shape {y.shape}")
+        net.setInput(dummy_cur.numpy(), "image_cur")
+        net.setInput(dummy_fp.numpy(), "image_fp")
+        actual = net.forward("distortion")
+        if actual.shape != (1, 13):
+            raise RuntimeError(f"OpenCV DNN output shape {actual.shape}, expected (1, 13)")
+        if not np.isfinite(actual).all():
+            raise RuntimeError("OpenCV DNN output contains non-finite values")
+        max_abs = float(np.max(np.abs(actual - expected)))
+        if max_abs > 1e-3:
+            raise RuntimeError(f"OpenCV DNN/PyTorch max abs error {max_abs:.6g} exceeds 1e-3")
+        print(f"[✓] OpenCV DNN parity OK, shape {actual.shape}, max abs error {max_abs:.3g}")
     except Exception as e:  # noqa: BLE001
         print(f"[!] OpenCV DNN check skipped/failed: {e}")
+        if args.require_opencv:
+            raise
 
 
 if __name__ == "__main__":
