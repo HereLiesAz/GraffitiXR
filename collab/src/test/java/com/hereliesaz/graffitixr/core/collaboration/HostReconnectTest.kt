@@ -147,6 +147,9 @@ class HostReconnectTest {
         )
         guest.connect()
         withTimeout(15_000) { host.state.first { it is CoopSessionState.Connected } }
+        // The host is Connected once it has written the bulk; the guest may still be mid-handshake,
+        // where it has no keys to say goodbye with and the host rightly waits out a reconnect.
+        withTimeout(15_000) { guest.state.first { it is CoopSessionState.Connected } }
 
         guest.close(CoopSessionState.EndReason.UserLeft)
 
