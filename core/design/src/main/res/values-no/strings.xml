@@ -1077,4 +1077,12 @@
     <string name="tip_step_more">Én tone mer. Starter på nytt.</string>
     <string name="tip_step_cover">Fyller også det senere lag skal dekke.</string>
     <string name="tip_step_start">Viser steg 1.</string>
+    <string name="line_model_title">Strektegning</string>
+    <string name="line_model_download">Last ned</string>
+    <string name="line_model_not_now">Ikke nå</string>
+    <string name="line_model_message">Laster ned en modell på %1$d MB. Virker deretter uten nett.</string>
+    <string name="line_model_downloading">Laster ned…</string>
+    <string name="line_model_failed">Nedlastingen mislyktes.</string>
+    <string name="line_model_credit">Streker: Informative Drawings, © 2022 Caroline Chan, MIT</string>
+    <string name="tip_line_model">Laster ned modellen for strektegning.</string>
 </resources>

@@ -410,6 +410,9 @@ the design's two toggleable rendering effects.
   applied together with the Outline sketch effect (`isSketch`, `onToggleOutline` / `design.outline`) in
   `EditorViewModel.applyDesignEffects`: isolation runs first, Outline second, each falling back to its
   input on failure so one effect failing doesn't cost the whole image.
+- With the line model downloaded (on consent; `LineModel`, `docs/MODELS.md`), Outline is the line network's
+  own sketch as alpha lines (`LineArtExtractor`); without it, or if it fails, `SketchProcessor`'s dodge-blend
+  effect. Invisible stroke geometry and band reveal: `EditorViewModel.designLineDrawing()`, `LineArtRenderer`.
 - Effects are re-derived from the untouched source bitmap on every toggle (not baked in), so turning
   one off restores the original exactly.
 - The bitmap fed to the segmenter is always downsampled to ≤2048 px on its longest side, not the
@@ -820,7 +823,7 @@ locked by a contract test.
   serializers for `Uri`, `Offset`, `BlendMode`.
 - **Import safety:** archive import and spectator load are hardened against Zip-Slip.
 - **Privacy:** offline-first — no accounts and no server of our own. The network is used by co-op sessions, the
-  launch update check, and ARCore Cloud Anchors (visual feature data of the marked wall goes to Google); see
+  launch update check, the line-drawing model download (on consent, once), and ARCore Cloud Anchors (visual feature data of the marked wall goes to Google); see
   `docs/en/PRIVACY_POLICY.md`.
 
 ---

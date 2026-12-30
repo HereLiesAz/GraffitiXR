@@ -489,6 +489,11 @@ fun SettingsScreen(
                                     color = com.hereliesaz.graffitixr.design.theme.BrandColors.Mute,
                                 )
                             }
+                            // Credit for the line model (MIT), which is downloaded rather than bundled.
+                            SettingsLink(
+                                androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.line_model_credit),
+                                LINE_MODEL_URL,
+                            )
                             // Only permissions the app actually declares: there is no notification
                             // row because the merged manifest has no POST_NOTIFICATIONS — the app
                             // posts no notifications, so the row could only ever read "not granted".
@@ -894,6 +899,7 @@ private fun SettingsSwitch(
 }
 
 private const val ARCORE_DATA_URL = "https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data"
+private const val LINE_MODEL_URL = "https://github.com/carolineec/informative-drawings"
 private const val GOOGLE_PRIVACY_URL = "https://policies.google.com/privacy"
 private const val APP_PRIVACY_URL = "https://github.com/HereLiesAz/GraffitiXR/blob/main/docs/en/PRIVACY_POLICY.md"
 

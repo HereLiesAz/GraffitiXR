@@ -50,6 +50,12 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 - **Specks.** Tone areas are smoothed and areas under about 2 cm on the wall (a small fraction of the picture when its size is not known) join their neighbour. Sheets are left as drawn.
 - **Kept.** The plan, current step and ticks are saved in the project and travel in `.gxr`. A different picture, effect, sheet set or number of tones starts the steps again. The masks are never stored.
 
+## 1c. Lines: a drawing, not a filter
+
+**Lines** shows the line network's own sketch of the picture (opensketch style), searching strokes and all, as alpha lines (`LineArtExtractor`). Nothing is thresholded, thinned or redrawn. The first time it is turned on without the model a popup gives the size (17 MB) and asks: **Download** or **Not now** (not asked again until the app restarts). Until the model is there, and if it cannot be downloaded or run, Lines is the old pencil effect. Once downloaded it works offline. Credit: Settings > App information.
+
+For going through the drawing stroke by stroke: `EditorViewModel.designLineDrawing()` gives the sketch plus its strokes (`LineArt`, picture pixels, with lengths, longest first). The strokes are geometry only and are never drawn; `LineDrawing.reveal(indices)` shows the sketch's own pixels in a band around the chosen ones.
+
 ## 2. The Viewport & Gestures
 
 The screen is divided into two layers: The **AR World** (Camera) and the **Overlay** (Image).

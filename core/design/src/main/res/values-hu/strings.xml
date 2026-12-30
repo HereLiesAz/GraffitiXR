@@ -1082,4 +1082,12 @@
     <string name="tip_step_more">Eggyel több tónus. Elölről kezdi.</string>
     <string name="tip_step_cover">Azt is kitölti, amit a későbbi rétegek befednek.</string>
     <string name="tip_step_start">Az 1. lépést mutatja.</string>
+    <string name="line_model_title">Vonalrajz</string>
+    <string name="line_model_download">Letöltés</string>
+    <string name="line_model_not_now">Most nem</string>
+    <string name="line_model_message">Letölt egy %1$d MB-os modellt. Utána offline működik.</string>
+    <string name="line_model_downloading">Letöltés…</string>
+    <string name="line_model_failed">A letöltés nem sikerült.</string>
+    <string name="line_model_credit">Vonalak: Informative Drawings, © 2022 Caroline Chan, MIT</string>
+    <string name="tip_line_model">Letölti a vonalrajz modelljét.</string>
 </resources>

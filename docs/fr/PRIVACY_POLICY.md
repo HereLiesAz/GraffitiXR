@@ -42,6 +42,8 @@ Nous pouvons employer des sociétés tierces et des personnes pour les raisons s
 
 L'isolement du sujet (suppression de l'arrière-plan) utilise **U²-Net**, un modèle intégré à l'application, entièrement sur votre appareil. Rien n'est téléchargé pour cela et aucune image ne quitte l'appareil.
 
+Les **Traits** dessinés utilisent un second modèle (Informative Drawings, environ 17 Mo) absent de l'application. La première fois que vous activez les traits, l'application demande ; si vous acceptez, il est téléchargé depuis huggingface.co. La requête ne contient rien sur vous ni sur vos projets ; comme pour toute requête web, le serveur voit votre adresse IP. Il s'exécute ensuite entièrement sur votre appareil, hors ligne.
+
 Sur les appareils compatibles, le mode RA fonctionne avec **Services Google Play pour la RA (ARCore)**, fournis par Google LLC et régis par les [Règles de confidentialité de Google](https://policies.google.com/privacy). ARCore traite les images de la caméra et les données des capteurs de mouvement pour suivre l'appareil ; consultez les [exigences de confidentialité d'ARCore](https://developers.google.com/ar/develop/privacy-requirements) de Google pour savoir ce qu'il collecte. Sur les appareils sans ARCore, l'application utilise son propre suivi et ARCore n'intervient jamais.
 
 ## Cloud Anchors

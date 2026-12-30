@@ -884,6 +884,12 @@ fun MainScreen(
         // Isolate/Outline falling back to the unchanged input (see EditorUiState.
         // effectFailureMessage's doc) used to leave the rail's "done" highlight lit with no other
         // sign the effect didn't apply.
+        LineModelPrompt(
+            state = uiState.lineModel,
+            onAccept = { editorViewModel.onLineModelAccepted() },
+            onDecline = { editorViewModel.onLineModelDeclined() },
+            onFailureShown = { editorViewModel.onLineModelFailureShown() },
+        )
         LaunchedEffect(uiState.effectFailureMessage) {
             val message = uiState.effectFailureMessage
             if (message != null) {

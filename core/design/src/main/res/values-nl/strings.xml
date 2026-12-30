@@ -1082,4 +1082,12 @@
     <string name="tip_step_more">Eén tint meer. Begint opnieuw.</string>
     <string name="tip_step_cover">Vult ook wat latere lagen bedekken.</string>
     <string name="tip_step_start">Toont stap 1.</string>
+    <string name="line_model_title">Lijntekening</string>
+    <string name="line_model_download">Downloaden</string>
+    <string name="line_model_not_now">Niet nu</string>
+    <string name="line_model_message">Downloadt een model van %1$d MB. Daarna offline.</string>
+    <string name="line_model_downloading">Downloaden…</string>
+    <string name="line_model_failed">Downloaden mislukt.</string>
+    <string name="line_model_credit">Lijnen: Informative Drawings, © 2022 Caroline Chan, MIT</string>
+    <string name="tip_line_model">Downloadt het model voor lijntekeningen.</string>
 </resources>
