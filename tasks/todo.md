@@ -447,3 +447,12 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Generate and validate the ONNX asset in GitHub Actions.
 - [ ] Measure fp32 vs Pruna latency on the target Android device.
 - [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.
+
+# Distortion-head license-safe retraining
+
+- [x] Replace the training backbone with the exact MIT rpautrat SuperPoint v6 implementation/checkpoint used by the shipped app; pin source commit and checkpoint SHA-256.
+- [x] Remove the legacy arbitrary `--weights` override so Magic Leap's non-commercial checkpoint cannot be selected accidentally.
+- [x] Update the Kaggle notebook generator and checked-in notebook to use the same pinned MIT backbone.
+- [ ] Run the training smoke test and a GPU training/validation pass; inspect corner error, pose MAE and matchability AUC.
+- [ ] Export the trained head and compare PyTorch vs ONNX/OpenCV outputs.
+- [ ] Only after validation, review the forbidden-asset gate and wire the model into device evaluation. Keep the release model unchanged until device results justify it.
