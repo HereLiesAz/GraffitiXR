@@ -1,11 +1,15 @@
 name: PrunaSuperPoint evaluation APK
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - eval/prunasuperpoint
     paths:
       - scripts/**
+      - core/nativebridge/**
+      - feature/dashboard/src/debug/**
+      - app/src/debug/assets/**
       - .github/workflows/pruna-superpoint-eval.yml
 
 permissions:
