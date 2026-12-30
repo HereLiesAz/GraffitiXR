@@ -218,6 +218,8 @@ Add a new top item as another row there, with its own condition; do not give it 
 
 What is pinned to the bottom of the screen (the "no Doodle" card, the saved-target search, the Link and glasses banners) is one Column in `MainActivity` sitting on the stage chrome's measured height, never at fixed offsets of its own. It stands aside while a capture has its own controls there. The standalone tracker's capture button and corner screen, and the AR explainer, keep above the chrome too; the motion coach is centred between the HUD and the chrome (smaller where that is short). Transient messages (`HudMessageHost`) take the same height and show above the chrome.
 
+**Short screens** (window under 520 dp tall: a phone in landscape, split screen) get a compact stack (`stageChromeLayout`): tighter spacing, the Place chips and history chips in one row, and, from 560 dp wide, the tray's switches beside its fields. Under 340 dp the part above the stage bar scrolls.
+
 ## Sheets cover the chrome
 
 The stage chrome stays up through capture, but not under a confirmation sheet (first-run photo, replace design, stencil layers, clean-wall ask, save, new project, crash report, the Link host code, glasses pairing and calibration): those are full-screen layers with their own buttons, and the chrome would draw over them.
