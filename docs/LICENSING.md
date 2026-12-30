@@ -22,9 +22,11 @@ boundaries are correct before code exists.
 Primary terms: `/LICENSE` (PolyForm). MIT text: `/docs/licenses/MIT.txt`. AGPL-3.0 (retained, not applied):
 `/docs/licenses/AGPL-3.0.txt`.
 
-**`distortion_head.onnx` is not shipped**: it embedded Magic Leap's SuperPoint backbone weights, licensed for
-non-commercial research use only. The build fails if it is put back in any module's assets
-(`app/build.gradle.kts`, `checkNoForbiddenAssets`). See [`MODELS.md`](MODELS.md).
+**The previously trained `distortion_head.onnx` is not shipped**: it embedded Magic Leap's SuperPoint
+backbone weights, licensed for non-commercial research use only. The training scaffold now uses the
+MIT-licensed rpautrat checkpoint instead, but any newly exported head remains excluded from app assets
+until its checkpoint provenance and export are independently verified. The build gate in
+`app/build.gradle.kts` remains in place for that reason. See [`MODELS.md`](MODELS.md).
 
 SphereSLAM brings in **artoolkitX** (LGPL-3.0 with a static-linking exception; compiled into `libsphereslam.so`)
 and the **MiDaS v2.1 Small** depth model (MIT). Their license texts travel in the APK with SphereSLAM's
