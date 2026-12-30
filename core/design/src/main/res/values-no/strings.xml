@@ -1108,4 +1108,6 @@
     <string name="tip_device_warning">Varsel om batteri, varme eller fart.</string>
     <string name="stencil_all_layers">Alle lag</string>
     <string name="stencil_layer_position">Lag %1$d av %2$d</string>
+    <string name="offscreen_doodle">Krusedull</string>
+    <string name="offscreen_behind">bak deg</string>
 </resources>

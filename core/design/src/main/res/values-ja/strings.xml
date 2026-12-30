@@ -1113,4 +1113,6 @@
     <string name="tip_device_warning">電池、熱、速度の警告です。</string>
     <string name="stencil_all_layers">全レイヤー</string>
     <string name="stencil_layer_position">レイヤー %1$d／%2$d</string>
+    <string name="offscreen_doodle">らくがき</string>
+    <string name="offscreen_behind">後ろ</string>
 </resources>

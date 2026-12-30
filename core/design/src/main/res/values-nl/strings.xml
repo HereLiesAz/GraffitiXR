@@ -1113,4 +1113,6 @@
     <string name="tip_device_warning">Waarschuwing over batterij, hitte of snelheid.</string>
     <string name="stencil_all_layers">Alle lagen</string>
     <string name="stencil_layer_position">Laag %1$d van %2$d</string>
+    <string name="offscreen_doodle">Krabbel</string>
+    <string name="offscreen_behind">achter je</string>
 </resources>

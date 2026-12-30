@@ -1112,4 +1112,6 @@
     <string name="tip_device_warning">Varning om batteri, värme eller fart.</string>
     <string name="stencil_all_layers">Alla lager</string>
     <string name="stencil_layer_position">Lager %1$d av %2$d</string>
+    <string name="offscreen_doodle">Krumelur</string>
+    <string name="offscreen_behind">bakom dig</string>
 </resources>

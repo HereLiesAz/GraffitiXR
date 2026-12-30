@@ -1113,4 +1113,6 @@
     <string name="tip_device_warning">Figyelmeztetés: akkumulátor, hő vagy sebesség.</string>
     <string name="stencil_all_layers">Minden réteg</string>
     <string name="stencil_layer_position">%1$d. réteg / %2$d</string>
+    <string name="offscreen_doodle">Firka</string>
+    <string name="offscreen_behind">mögötted</string>
 </resources>

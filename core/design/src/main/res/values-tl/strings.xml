@@ -822,4 +822,6 @@
     <string name="tip_device_warning">Babala sa baterya, init o bilis.</string>
     <string name="stencil_all_layers">Lahat ng layer</string>
     <string name="stencil_layer_position">Layer %1$d sa %2$d</string>
+    <string name="offscreen_doodle">Guhit-guhit</string>
+    <string name="offscreen_behind">nasa likod mo</string>
 </resources>
