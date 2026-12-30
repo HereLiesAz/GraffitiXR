@@ -129,7 +129,7 @@ internal class GuestSession(
 
     /** Send one camera frame. Dropped unless the connection is live with the snapshot installed. */
     fun sendGuestView(view: GuestView) {
-        if (phase != Phase.Live || !snapshotInstalled || !view.isValid()) return
+        if (phase != Phase.Live || !snapshotInstalled || needsBulk || !view.isValid()) return
         scope.launch {
             val output = liveOutput ?: return@launch
             val crypto = liveCrypto ?: return@launch
@@ -158,7 +158,7 @@ internal class GuestSession(
      * a reconnect, and the host's re-broadcast of it arrives back as an ordinary DELTA.
      */
     fun sendOp(op: Op): Boolean {
-        if (phase == Phase.Ended || !snapshotInstalled) return false
+        if (phase == Phase.Ended || !snapshotInstalled || needsBulk) return false
         if (op is Op.DesignReplace) designDiverged = true
         // A wall width or outline is project state, not design state, so a locally replaced design doesn't hold it back.
         if (designDiverged && op !is Op.WallWidth && op !is Op.SurfaceOutline) return false
@@ -552,6 +552,8 @@ internal class GuestSession(
     }
 
     private fun publishInstalled() {
+        // A replay marker from the previous connection must not undo a newer overflow/failure.
+        if (needsBulk) return
         snapshotInstalled = true
         synchronized(phaseLock) {
             if (phase == Phase.Live) _state.value = CoopSessionState.Connected(peerName = hostName)
