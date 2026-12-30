@@ -85,6 +85,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.hereliesaz.graffitixr.common.timelapse.TimelapseEncoders
+import com.hereliesaz.graffitixr.common.timelapse.TimelapseMarker
+import com.hereliesaz.graffitixr.common.util.PaintList
 import com.hereliesaz.graffitixr.common.timelapse.TimelapseResult
 import com.hereliesaz.graffitixr.common.timelapse.TimelapseStop
 import com.hereliesaz.graffitixr.common.timelapse.createTimelapseRecorder
@@ -206,6 +208,31 @@ private fun stepBarLines(state: EditorUiState, plan: StepPlan): com.hereliesaz.g
         pass = pass?.plus(1) ?: 0,
         passes = art?.passes ?: 0,
         canBack = if (showing) plan.lineTrail.isNotEmpty() else backToLines,
+    )
+}
+
+/** The paint list for a picture [widthMeters] wide on the wall; null while that is not known. */
+@Composable
+private fun stepBarPaint(
+    state: EditorUiState,
+    widthMeters: Float?,
+    imperial: Boolean,
+): com.hereliesaz.graffitixr.design.convey.StepPaint? {
+    val bitmap = state.design?.bitmap
+    if (widthMeters == null || widthMeters <= 0f || bitmap == null || state.stepShares.isEmpty() ||
+        state.stepShares.size != state.stepSwatches.size
+    ) return null
+    val heightMeters = widthMeters * bitmap.height / bitmap.width
+    val volumes = state.stepShares.map { PaintList.volume(it, widthMeters, heightMeters, imperial) }
+    return com.hereliesaz.graffitixr.design.convey.StepPaint(
+        amounts = volumes.map { PaintList.format(it, imperial) },
+        total = androidx.compose.ui.res.stringResource(
+            com.hereliesaz.graffitixr.design.R.string.steps_paint_total, PaintList.format(volumes.sum(), imperial),
+        ),
+        assumes = androidx.compose.ui.res.stringResource(
+            if (imperial) com.hereliesaz.graffitixr.design.R.string.steps_paint_cover_imperial
+            else com.hereliesaz.graffitixr.design.R.string.steps_paint_cover,
+        ),
     )
 }
 
@@ -2075,12 +2102,25 @@ class MainActivity : AppCompatActivity() {
                                     toneRange = StepPlan.MIN_TONES..StepPlan.MAX_TONES,
                                     coverUnder = stepPlan.coverUnder,
                                     lines = stepBarLines(editorUiState, stepPlan),
+                                    colours = stepPlan.colours.takeIf {
+                                        stepPlan.source == StepSource.TONES && (editorUiState.stepColourful || it)
+                                    },
+                                    keepDoodle = stepPlan.keepDoodle,
+                                    paint = stepBarPaint(
+                                        editorUiState,
+                                        designSizeMeters?.first?.takeIf {
+                                            inAr && arUiState.isAnchorEstablished
+                                        },
+                                        arUiState.isImperialUnits,
+                                    ),
                                     actions = com.hereliesaz.graffitixr.design.convey.StepBarActions(
                                         onLines = { editorViewModel.onStepLines(it) },
                                         onSelect = { editorViewModel.onStepSelected(it) },
                                         onBack = { editorViewModel.onStepBack() },
                                         onTones = { editorViewModel.onStepTones(it) },
                                         onCoverUnder = { editorViewModel.onStepCoverUnder(it) },
+                                        onColours = { editorViewModel.onStepColours(it) },
+                                        onKeepDoodle = { editorViewModel.onStepKeepDoodle(it) },
                                     ),
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
@@ -2836,6 +2876,12 @@ class MainActivity : AppCompatActivity() {
                                 editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
                             }
                         )
+                    }
+                    // A time-lapse is marked at each coat: whenever the coat on the wall changes, and at the start.
+                    val coatMarker = editorUiState.stepPlan?.takeIf { editorUiState.stepsShowing && !editorUiState.linesDue }
+                        ?.let { TimelapseMarker.coat(it.current, editorUiState.stepSwatches) }
+                    LaunchedEffect(coatMarker, timelapseMode != null) {
+                        if (coatMarker != null && timelapseMode != null) timelapse.mark(coatMarker)
                     }
                     // Freeze and Learning are never on together, however either was reached.
                     LaunchedEffect(editorUiState.freezeOffered, mainUiState.isTouchLocked) {

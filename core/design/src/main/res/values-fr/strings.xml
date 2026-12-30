@@ -796,8 +796,8 @@
     <string name="steps_button">Apprendre</string>
     <string name="steps_count">Couche %1$d sur %2$d</string>
     <string name="steps_tones">Tons : %1$d</string>
-    <string name="steps_fewer">Moins de tons</string>
-    <string name="steps_more">Plus de tons</string>
+    <string name="steps_fewer">Moins de couches</string>
+    <string name="steps_more">Plus de couches</string>
     <string name="steps_cover">Couvrir dessous</string>
     <string name="steps_back">Retour</string>
     <string name="steps_warning">La couche 1 couvre presque tout. Ne recouvrez pas les gribouillis d’un coup, et faites-le devant la caméra.</string>
@@ -810,8 +810,8 @@
     <string name="tip_step_pick">Affiche cette couche. Le numéro suivant coche celle quittée.</string>
     <string name="tip_step_whole">Affiche l’image entière.</string>
     <string name="tip_step_back">Affiche la couche précédente, décochée.</string>
-    <string name="tip_step_fewer">Un ton de moins. Recommence.</string>
-    <string name="tip_step_more">Un ton de plus. Recommence.</string>
+    <string name="tip_step_fewer">Une couche de moins. Recommence.</string>
+    <string name="tip_step_more">Une couche de plus. Recommence.</string>
     <string name="tip_step_cover">Remplit aussi ce que les couches suivantes couvriront.</string>
     <string name="tip_step_start">Affiche la couche 1.</string>
     <string name="line_model_title">Dessin au trait</string>
@@ -827,4 +827,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Passe %3$d</string>
     <string name="steps_lines_all">Tous les traits</string>
     <string name="tip_step_lines">Dessine un trait à la fois. Touche-en un autre pour le dessiner.</string>
+    <string name="steps_colour">Couleur</string>
+    <string name="steps_colours">Couleurs : %1$d</string>
+    <string name="steps_keep">Garder les gribouillis</string>
+    <string name="steps_paint">Liste de peinture</string>
+    <string name="steps_paint_total">Total : %1$s</string>
+    <string name="steps_paint_cover">1 L couvre 10 m². Une couche.</string>
+    <string name="steps_paint_cover_imperial">1 gal couvre 400 sq ft. Une couche.</string>
+    <string name="tip_step_colour">Couches en couleur ou en tons. Recommence.</string>
+    <string name="tip_step_keep">Couvre les gribouillis peu à peu : petites couches d\'abord. Recommence.</string>
+    <string name="tip_step_paint">La peinture qu\'il faut pour chaque couche.</string>
 </resources>

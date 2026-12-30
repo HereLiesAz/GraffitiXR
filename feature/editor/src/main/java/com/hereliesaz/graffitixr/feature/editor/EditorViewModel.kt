@@ -2004,6 +2004,8 @@ class EditorViewModel @Inject constructor(
                 stepSwatches = render?.swatches.orEmpty(),
                 stepBitmap = render?.layer,
                 stepJudge = render?.judge,
+                stepShares = render?.shares.orEmpty(),
+                stepColourful = render?.colourful == true,
                 stepSourceBitmap = key.bitmap,
                 stepRenderedPlan = plan.takeIf { render != null },
             )
@@ -2194,6 +2196,14 @@ class EditorViewModel @Inject constructor(
         changeSteps { it.copy(coverUnder = coverUnder) }
     }
 
+    fun onStepColours(on: Boolean) = changeSteps { it.withColours(on) }
+
+    fun onStepKeepDoodle(on: Boolean) {
+        // Turning it off before anything is painted brings back the base coat: warn again.
+        if (!on) _uiState.update { it.copy(stepWarningSeen = false) }
+        changeSteps { it.withKeepDoodle(on) }
+    }
+
     fun onStepWarningSeen() = _uiState.update { it.copy(stepWarningSeen = true) }
 
     fun setStepWallWidth(meters: Float?) {
@@ -2297,7 +2307,7 @@ class EditorViewModel @Inject constructor(
         }.also { stepCells = key to it }
         // The plan moved on while the cells were being worked out: this reading is the old coat's.
         if (_uiState.value.stepPlan != plan) return
-        val coat = listOf(plan.picture, plan.tones, plan.current, plan.coverUnder)
+        val coat = listOf(plan.picture, plan.tones, plan.colours, plan.keepDoodle, plan.current, plan.coverUnder)
         if (!stepWatch.covered(coat, cells?.let { StepHint.share(grid, it) })) return
         stepWatch.reset()
         _uiState.update { it.copy(stepPlan = plan.markDone(coats)) }

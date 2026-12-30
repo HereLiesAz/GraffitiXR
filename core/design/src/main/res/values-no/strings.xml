@@ -1060,8 +1060,8 @@
     <string name="steps_button">Læring</string>
     <string name="steps_count">Strøk %1$d av %2$d</string>
     <string name="steps_tones">Toner: %1$d</string>
-    <string name="steps_fewer">Færre toner</string>
-    <string name="steps_more">Flere toner</string>
+    <string name="steps_fewer">Færre lag</string>
+    <string name="steps_more">Flere lag</string>
     <string name="steps_cover">Dekk under</string>
     <string name="steps_back">Tilbake</string>
     <string name="steps_warning">Strøk 1 dekker nesten alt. Ikke mal over alle krusedullene på en gang, og gjør det foran kameraet.</string>
@@ -1074,8 +1074,8 @@
     <string name="tip_step_pick">Viser dette strøket. Neste tall haker av det du forlater.</string>
     <string name="tip_step_whole">Viser hele bildet.</string>
     <string name="tip_step_back">Viser strøket før, uten hake.</string>
-    <string name="tip_step_fewer">Én tone færre. Starter på nytt.</string>
-    <string name="tip_step_more">Én tone mer. Starter på nytt.</string>
+    <string name="tip_step_fewer">Ett lag færre. Starter på nytt.</string>
+    <string name="tip_step_more">Ett lag mer. Starter på nytt.</string>
     <string name="tip_step_cover">Fyller også det senere lag skal dekke.</string>
     <string name="tip_step_start">Viser strøk 1.</string>
     <string name="line_model_title">Strektegning</string>
@@ -1091,4 +1091,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Runde %3$d</string>
     <string name="steps_lines_all">Alle linjer</string>
     <string name="tip_step_lines">Tegn én linje om gangen. Trykk på en annen for å tegne den.</string>
+    <string name="steps_colour">Farge</string>
+    <string name="steps_colours">Farger: %1$d</string>
+    <string name="steps_keep">Spar kruseduller</string>
+    <string name="steps_paint">Malingsliste</string>
+    <string name="steps_paint_total">Totalt: %1$s</string>
+    <string name="steps_paint_cover">1 L dekker 10 m². Ett strøk.</string>
+    <string name="steps_paint_cover_imperial">1 gal dekker 400 sq ft. Ett strøk.</string>
+    <string name="tip_step_colour">Lag i farger eller toner. Starter på nytt.</string>
+    <string name="tip_step_keep">Dekker krusedullene gradvis: små lag først. Starter på nytt.</string>
+    <string name="tip_step_paint">Hvor mye maling hvert lag trenger.</string>
 </resources>

@@ -12,6 +12,10 @@ class TimelapseSessionTest {
         val written = mutableListOf<String>()
         var closed = 0
         var fail = false
+        override fun mark(marker: TimelapseMarker) {
+            written += "mark " + marker.label
+        }
+
         override fun write(frame: String) {
             if (fail) throw IllegalStateException("encoder")
             written += frame
@@ -36,6 +40,27 @@ class TimelapseSessionTest {
         discard = { discarded += it },
         onResult = { results += it },
     )
+
+    @Test
+    fun `a mark goes onto the next frame only, and only while recording`() {
+        val s = session()
+        s.mark(TimelapseMarker("1/3", 0))
+        s.start()
+        s.offer("a")
+        s.mark(TimelapseMarker("1/3", 0))
+        s.mark(TimelapseMarker("2/3", 0))
+        s.offer("b")
+        s.offer("c")
+        assertEquals(listOf("a", "mark 2/3", "b", "c"), sink.written)
+    }
+
+    @Test
+    fun `coats are numbered and the whole picture is ticked`() {
+        val swatches = listOf(1L, 2L)
+        assertEquals(TimelapseMarker("2/2", 2L), TimelapseMarker.coat(1, swatches))
+        assertEquals("✓", TimelapseMarker.coat(2, swatches)?.label)
+        assertEquals(null, TimelapseMarker.coat(0, emptyList()))
+    }
 
     @Test
     fun `off unless started`() {

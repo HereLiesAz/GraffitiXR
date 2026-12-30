@@ -1065,8 +1065,8 @@
     <string name="steps_button">Обучение</string>
     <string name="steps_count">Слой %1$d из %2$d</string>
     <string name="steps_tones">Тонов: %1$d</string>
-    <string name="steps_fewer">Меньше тонов</string>
-    <string name="steps_more">Больше тонов</string>
+    <string name="steps_fewer">Меньше слоёв</string>
+    <string name="steps_more">Больше слоёв</string>
     <string name="steps_cover">С подложкой</string>
     <string name="steps_back">Назад</string>
     <string name="steps_warning">Слой 1 покрывает почти всё. Не закрашивайте все каракули сразу и делайте это перед камерой.</string>
@@ -1079,8 +1079,8 @@
     <string name="tip_step_pick">Показывает этот слой. Следующий номер отмечает оставленный.</string>
     <string name="tip_step_whole">Показывает всю картинку.</string>
     <string name="tip_step_back">Показывает предыдущий слой без отметки.</string>
-    <string name="tip_step_fewer">На один тон меньше. Начинает заново.</string>
-    <string name="tip_step_more">На один тон больше. Начинает заново.</string>
+    <string name="tip_step_fewer">На слой меньше. Начинает заново.</string>
+    <string name="tip_step_more">На слой больше. Начинает заново.</string>
     <string name="tip_step_cover">Заливает и то, что закроют следующие слои.</string>
     <string name="tip_step_start">Показывает слой 1.</string>
     <string name="line_model_title">Контурный рисунок</string>
@@ -1096,4 +1096,14 @@
     <string name="steps_line_pass">%1$d / %2$d · Проход %3$d</string>
     <string name="steps_lines_all">Все линии</string>
     <string name="tip_step_lines">Рисуйте по одной линии. Коснитесь другой, чтобы рисовать её.</string>
+    <string name="steps_colour">Цвет</string>
+    <string name="steps_colours">Цвета: %1$d</string>
+    <string name="steps_keep">Беречь каракули</string>
+    <string name="steps_paint">Список красок</string>
+    <string name="steps_paint_total">Всего: %1$s</string>
+    <string name="steps_paint_cover">1 л покрывает 10 м². Один слой.</string>
+    <string name="steps_paint_cover_imperial">1 gal покрывает 400 sq ft. Один слой.</string>
+    <string name="tip_step_colour">Слои в цвете или в тонах. Начинает заново.</string>
+    <string name="tip_step_keep">Закрывает каракули постепенно: сначала малые слои. Начинает заново.</string>
+    <string name="tip_step_paint">Сколько краски нужно на каждый слой.</string>
 </resources>

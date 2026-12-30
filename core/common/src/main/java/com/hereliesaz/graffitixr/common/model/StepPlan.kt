@@ -25,6 +25,10 @@ data class StepPlan(
     val done: Set<Int> = emptySet(),
     /** Each coat also fills what later coats will cover. */
     val coverUnder: Boolean = true,
+    /** Coats are colours cut from the picture rather than tones; [tones] is then the number of colours. */
+    val colours: Boolean = false,
+    /** Coats are painted smallest first and never under each other, so the Doodle is covered gradually. */
+    val keepDoodle: Boolean = false,
     /** [stepPictureKey] of the picture [current] and [done] belong to. */
     val picture: String = "",
     /** Learning is showing; off keeps the progress for next time. */
@@ -111,6 +115,17 @@ data class StepPlan(
         return if (next == tones) this else copy(tones = next, current = 0, done = emptySet())
     }
 
+    /** Colours and tones are different sets of coats, so progress starts again. */
+    fun withColours(on: Boolean): StepPlan =
+        if (on == colours) this else copy(colours = on, current = 0, done = emptySet())
+
+    /** A different order and different areas, so progress starts again. */
+    fun withKeepDoodle(on: Boolean): StepPlan =
+        if (on == keepDoodle) this else copy(keepDoodle = on, current = 0, done = emptySet())
+
+    /** [coverUnder] as it applies: keeping the Doodle rules it out. */
+    val paintsUnder: Boolean get() = coverUnder && !keepDoodle
+
     /** Nothing has been painted yet. */
     val untouched: Boolean get() = current == 0 && done.isEmpty()
 
@@ -159,7 +174,7 @@ val EditorUiState.freezeOffered: Boolean get() = !stepsShowing
 val EditorUiState.stepWarningDue: Boolean
     get() = stepsShowing && !stepWarningSeen && !linesDue && !stepLinesPending &&
         lineModel != LineModelState.ASK && lineModel != LineModelState.DOWNLOADING &&
-        stepPlan?.let { it.coverUnder && it.untouched } == true
+        stepPlan?.let { it.paintsUnder && it.untouched } == true
 
 /** This screen is one where strokes can be followed: anchored painting, or a hand phone told so. */
 val EditorUiState.linesApply: Boolean

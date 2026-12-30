@@ -1064,8 +1064,8 @@
     <string name="steps_button">學習</string>
     <string name="steps_count">第 %1$d 層，共 %2$d 層</string>
     <string name="steps_tones">色階：%1$d</string>
-    <string name="steps_fewer">減少色階</string>
-    <string name="steps_more">增加色階</string>
+    <string name="steps_fewer">減少層數</string>
+    <string name="steps_more">增加層數</string>
     <string name="steps_cover">鋪底</string>
     <string name="steps_back">返回</string>
     <string name="steps_warning">第 1 層幾乎蓋住全部。別一次把隨手畫全蓋住，要在鏡頭裡畫。</string>
@@ -1078,8 +1078,8 @@
     <string name="tip_step_pick">顯示這一層。點下一個數字會剔除離開的層。</string>
     <string name="tip_step_whole">顯示整張圖。</string>
     <string name="tip_step_back">顯示上一層，並取消剔號。</string>
-    <string name="tip_step_fewer">少一個色階，重新開始。</string>
-    <string name="tip_step_more">多一個色階，重新開始。</string>
+    <string name="tip_step_fewer">減少一層。重新開始。</string>
+    <string name="tip_step_more">增加一層。重新開始。</string>
     <string name="tip_step_cover">同時填上後面會蓋住的部分。</string>
     <string name="tip_step_start">顯示第 1 層。</string>
     <string name="line_model_title">線稿</string>
@@ -1095,4 +1095,14 @@
     <string name="steps_line_pass">%1$d / %2$d · 第%3$d遍</string>
     <string name="steps_lines_all">全部線條</string>
     <string name="tip_step_lines">一次畫一條線。點其他線即可改畫那條。</string>
+    <string name="steps_colour">彩色</string>
+    <string name="steps_colours">顏色：%1$d</string>
+    <string name="steps_keep">保留塗鴉</string>
+    <string name="steps_paint">顏料清單</string>
+    <string name="steps_paint_total">合計：%1$s</string>
+    <string name="steps_paint_cover">1 L 可塗 10 m²。一遍。</string>
+    <string name="steps_paint_cover_imperial">1 gal 可塗 400 sq ft。一遍。</string>
+    <string name="tip_step_colour">按顏色或色調分層。重新開始。</string>
+    <string name="tip_step_keep">逐步蓋住塗鴉：先塗小層。重新開始。</string>
+    <string name="tip_step_paint">每層需要多少顏料。</string>
 </resources>

@@ -76,6 +76,8 @@ object StepLink {
             lineTrail = plan.lineTrail,
             linesOver = plan.linesOver,
             lineKey = plan.lineKey,
+            colours = plan.colours,
+            keepDoodle = plan.keepDoodle,
         )
     }
 
@@ -105,5 +107,7 @@ object StepLink {
         lineTrail = op.lineTrail,
         linesOver = op.linesOver,
         lineKey = op.lineKey,
+        colours = op.colours,
+        keepDoodle = op.keepDoodle,
     )
 }
