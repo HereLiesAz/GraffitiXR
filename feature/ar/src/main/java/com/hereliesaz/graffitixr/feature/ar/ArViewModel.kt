@@ -7826,10 +7826,6 @@ class ArViewModel @Inject constructor(
         }
     }
 
-    fun setVisualizationHidden(hidden: Boolean) {
-        renderer?.hideVisualization = hidden
-    }
-
     // --- Adaptive perception throttle: device-stress signals -----------------------------------
     // Thermal pressure, power-save mode, and low battery each float perceptionSystemThrottle, which
     // MainScreen pushes to the renderer to floor perception redraws at 30 fps. The renderer also
