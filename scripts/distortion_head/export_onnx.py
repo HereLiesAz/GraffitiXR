@@ -25,14 +25,13 @@ from superpoint_backbone import FrozenSuperPoint
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--head", type=str, required=True, help="trained head .pth")
-    ap.add_argument("--weights", type=str, default=None, help="SuperPoint .pth (optional)")
     ap.add_argument("--patch", type=int, default=256)
     ap.add_argument("--grid", type=int, default=32)
     ap.add_argument("--output", type=str,
                     default="core/nativebridge/src/main/assets/distortion_head.onnx")
     args = ap.parse_args()
 
-    backbone = FrozenSuperPoint(args.weights).eval()
+    backbone = FrozenSuperPoint().eval()
     head = DistortionHead(grid=args.grid).eval()
     head.load_state_dict(torch.load(args.head, map_location="cpu"))
 
