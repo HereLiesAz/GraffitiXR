@@ -349,4 +349,36 @@ class SessionRobustnessTest {
         guest.close(CoopSessionState.EndReason.UserLeft)
         server.close()
     }
+    @Test
+    fun `slow guest applier resyncs instead of retaining an unbounded delta backlog`() = runBlocking {
+        val host = newHost()
+        val port = host.startListening()
+        val bulkCount = java.util.concurrent.atomic.AtomicInteger()
+        val applied = java.util.concurrent.atomic.AtomicInteger()
+        val guest = GuestSession(
+            host = "127.0.0.1",
+            port = port,
+            token = "tok",
+            protocolVersion = 1,
+            localDeviceName = "guest",
+            localBackend = CoopTrackingBackend.ARCORE,
+            onBulkReceived = { _, _, _ -> bulkCount.incrementAndGet() },
+            onOp = { delay(25); applied.incrementAndGet() },
+            reconnectWindowMs = 15_000L,
+            reconnectIntervalMs = 200L,
+        )
+        guest.connect()
+        try {
+            withTimeout(10_000) { while (bulkCount.get() < 1) delay(50) }
+            // The wire reader can receive these much faster than the deliberately slow applier.
+            repeat(1_500) { host.enqueueOp(stroke(it)) }
+            withTimeout(20_000) { while (bulkCount.get() < 2) delay(50) }
+            assertTrue("overflow must recover through a fresh authoritative bulk", bulkCount.get() >= 2)
+            assertTrue("some deltas should have been applied before resync", applied.get() > 0)
+        } finally {
+            host.close(CoopSessionState.EndReason.UserLeft)
+            guest.close(CoopSessionState.EndReason.UserLeft)
+        }
+    }
+
 }

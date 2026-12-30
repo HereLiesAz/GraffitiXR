@@ -50,12 +50,17 @@ internal class GuestSession(
             val project: ByteArray,
             val spatialFrame: CoopSpatialFrame,
         ) : Inbound
-        class Delta(val op: Op) : Inbound
+        class Delta(val op: Op, val encodedBytes: Int) : Inbound
         /** A replay-only reconnect: report Connected once everything queued before it is applied. */
         object Resumed : Inbound
     }
     private val applyLock = Any()
+    private companion object {
+        const val MAX_PENDING_INBOUND_DELTAS = 256
+        const val MAX_PENDING_INBOUND_BYTES = 32L * 1024 * 1024
+    }
     private val applyQueue = ArrayDeque<Inbound>()
+    private var pendingDeltaBytes = 0L
     private val applySignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     // Bumped whenever everything queued or in progress is superseded (a newer snapshot, a failed
     // apply, a new host session).
@@ -461,18 +466,47 @@ internal class GuestSession(
 
     private fun newEpoch() = synchronized(applyLock) {
         applyQueue.clear()
+        pendingDeltaBytes = 0L
         epoch++
     }
 
     private fun enqueue(item: Inbound) {
+        var overflowed = false
         synchronized(applyLock) {
             // Coalesce a backlog built up behind a slow install, by the host replay buffer's rules.
             if (item is Inbound.Delta) {
                 subsumedBy(item.op)?.let { subsumes ->
+                    val removedBytes = applyQueue.filterIsInstance<Inbound.Delta>()
+                        .filter { subsumes(it.op) }
+                        .sumOf { it.encodedBytes.toLong() }
                     applyQueue.removeAll { it is Inbound.Delta && subsumes(it.op) }
+                    pendingDeltaBytes = (pendingDeltaBytes - removedBytes).coerceAtLeast(0L)
                 }
+                val pendingOps = applyQueue.count { it is Inbound.Delta }
+                if (
+                    pendingOps >= MAX_PENDING_INBOUND_DELTAS ||
+                    pendingDeltaBytes + item.encodedBytes > MAX_PENDING_INBOUND_BYTES
+                ) {
+                    // Do not let a slow applier turn an authenticated peer's delta stream into an
+                    // unbounded heap queue. The host's snapshot is authoritative, so discard the
+                    // backlog and reconnect for a fresh bulk instead of silently dropping a delta.
+                    applyQueue.clear()
+                    pendingDeltaBytes = 0L
+                    epoch++
+                    needsBulk = true
+                    snapshotInstalled = false
+                    overflowed = true
+                } else {
+                    applyQueue.addLast(item)
+                    pendingDeltaBytes += item.encodedBytes
+                }
+            } else {
+                applyQueue.addLast(item)
             }
-            applyQueue.addLast(item)
+        }
+        if (overflowed) {
+            try { socket?.close() } catch (_: Exception) {}
+            return
         }
         applySignal.trySend(Unit)
     }
@@ -483,7 +517,11 @@ internal class GuestSession(
                 var at = 0
                 val item = synchronized(applyLock) {
                     at = epoch
-                    applyQueue.removeFirstOrNull()
+                    applyQueue.removeFirstOrNull().also { item ->
+                        if (item is Inbound.Delta) {
+                            pendingDeltaBytes = (pendingDeltaBytes - item.encodedBytes).coerceAtLeast(0L)
+                        }
+                    }
                 } ?: break
                 try {
                     apply(item, at)
@@ -626,7 +664,7 @@ internal class GuestSession(
                             val delta = OpCodec.decode<DeltaPayload>(bytes)
                             if (!needsBulk && delta.seq > lastQueuedSeq) {
                                 lastQueuedSeq = delta.seq
-                                enqueue(Inbound.Delta(delta.op))
+                                enqueue(Inbound.Delta(delta.op, bytes.size))
                             }
                         }
                         FrameType.PING -> {
