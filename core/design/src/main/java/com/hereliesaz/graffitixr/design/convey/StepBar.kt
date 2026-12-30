@@ -30,19 +30,19 @@ import com.hereliesaz.graffitixr.design.theme.HudScrim
 /** What [StepBar] can be asked to do. */
 class StepBarActions(
     val onSelect: (Int) -> Unit,
-    val onDone: () -> Unit,
     val onBack: () -> Unit,
     val onTones: (Int) -> Unit,
     val onCoverUnder: (Boolean) -> Unit,
 )
 
 /**
- * Steps: a numbered swatch per coat in its own tone or sheet colour, then one for the whole picture, and
- * under them Back, Done, the step count, the number of tones and Cover under. What has nothing to do on
+ * Learning: a numbered swatch per coat in its own tone or sheet colour, then one for the whole picture, and
+ * under them Back, the step count, the number of tones and Cover under. What has nothing to do on
  * the current step is hidden.
  *
  * [current] runs from 0 to `swatches.size`, the last being the whole picture. [tones] is the number asked
- * for, or null when the coats are imported sheets.
+ * for, or null when the coats are imported sheets. There is nothing to confirm: the camera moves on from a
+ * covered coat, and the numbers are the way on where it cannot tell.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -69,7 +69,7 @@ fun StepBar(
             verticalAlignment = Alignment.Top,
         ) {
             swatches.forEachIndexed { index, argb ->
-                val name = stringResource(R.string.steps_count, index + 1, coats + 1)
+                val name = stringResource(R.string.steps_count, index + 1, coats)
                 Swatch(
                     // A painted coat shows a tick in place of its number; its place in the row still says which.
                     text = if (index in done) "✓" else "${index + 1}",
@@ -99,17 +99,9 @@ fun StepBar(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (current > 0) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
-            Text(
-                text = stringResource(R.string.steps_count, current.coerceAtMost(coats) + 1, coats + 1),
-                color = androidx.compose.ui.graphics.Color.White,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .background(HudScrim, HudPillShape)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+            // The whole picture is not a coat; its chip above says where the artist is.
+            if (!whole) Label(stringResource(R.string.steps_count, current + 1, coats), Modifier.align(Alignment.CenterVertically))
             if (!whole) {
-                Chip(stringResource(R.string.done_button), HelpTopic.STEP_DONE) { actions.onDone() }
                 Chip(
                     stringResource(R.string.steps_cover),
                     HelpTopic.STEP_COVER,
@@ -124,12 +116,7 @@ fun StepBar(
                             actions.onTones(tones - 1)
                         }
                     }
-                    Text(
-                        text = stringResource(R.string.steps_tones, tones),
-                        color = androidx.compose.ui.graphics.Color.White,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.background(HudScrim, HudPillShape).padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    Label(stringResource(R.string.steps_tones, tones))
                     if (tones < toneRange.last) {
                         Chip("+", HelpTopic.STEP_MORE, description = stringResource(R.string.steps_more)) {
                             actions.onTones(tones + 1)
@@ -139,6 +126,16 @@ fun StepBar(
             }
         }
     }
+}
+
+@Composable
+private fun Label(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        color = androidx.compose.ui.graphics.Color.White,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier.background(HudScrim, HudPillShape).padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

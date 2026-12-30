@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.core.collaboration.wire
 
+import com.hereliesaz.graffitixr.common.model.StepSource
 import com.hereliesaz.graffitixr.common.model.CoopSessionState
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend
 import com.hereliesaz.graffitixr.core.collaboration.testSpatialFrame
@@ -76,5 +77,16 @@ class OpCodecTest {
             val original = ByePayload(reason)
             assertEquals(original, OpCodec.decode<ByePayload>(OpCodec.encode(original)))
         }
+    }
+
+    @Test
+    fun `Delta and GuestOp round-trip with the Learning ops`() {
+        val share = Op.StepShare(StepSource.TONES, 4, 1, listOf(0), true, true, emptyList(), List(64) { 10 }, 1f)
+        val delta = DeltaPayload(seq = 9L, op = share)
+        assertEquals(delta, OpCodec.decode<DeltaPayload>(OpCodec.encode(delta)))
+        val guestOp = GuestOpPayload(guestInstance = "g1", guestSeq = 5L, op = share)
+        assertEquals(guestOp, OpCodec.decode<GuestOpPayload>(OpCodec.encode(guestOp)))
+        val covered = DeltaPayload(seq = 10L, op = share.copy(covered = 0))
+        assertEquals(covered, OpCodec.decode<DeltaPayload>(OpCodec.encode(covered)))
     }
 }

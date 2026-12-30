@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.core.collaboration.session
 
+import com.hereliesaz.graffitixr.common.model.StepSource
 import com.hereliesaz.graffitixr.common.model.BrushStroke
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend.ARCORE
 import com.hereliesaz.graffitixr.common.model.CoopTrackingBackend.SPHERESLAM
@@ -69,5 +70,14 @@ class GuestOpPolicyTest {
     fun `authoring ops this app ignores are not sent`() {
         assertFalse(GuestOpPolicy.allows(Op.StrokeComplete(BrushStroke(points = listOf(1f))), ARCORE, ARCORE))
         assertFalse(GuestOpPolicy.allows(Op.TextContentChange("x"), ARCORE, ARCORE))
+    }
+
+    @Test
+    fun `a guest may move the Learning plan but not say what was seen covered`() {
+        val share = Op.StepShare(StepSource.TONES, 4, 1, listOf(0), true, true, emptyList(), List(64) { 10 }, 1f)
+        assertTrue(GuestOpPolicy.allows(share, ARCORE, SPHERESLAM))
+        assertFalse(GuestOpPolicy.allows(share.copy(current = 4096), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(signature = emptyList()), ARCORE, ARCORE))
+        assertFalse(GuestOpPolicy.allows(share.copy(covered = 0), ARCORE, ARCORE))
     }
 }

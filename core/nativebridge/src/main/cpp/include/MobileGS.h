@@ -1294,6 +1294,12 @@ public:
      */
     std::vector<uint8_t> exportPaintGrid() const;
     void restorePaintGrid(const std::vector<uint8_t>& blob);
+    /**
+     * The area grid for Learning's "looks covered" hint: {cols, rows, one byte per cell, row 0 at the top}
+     * where 0 = not judged (no design there, as light as the bare wall, or off the outlined surface),
+     * 1 = not seen painted, 2 = painted. Empty without a grid or a design placement.
+     */
+    std::vector<uint8_t> paintCells() const;
     float getFeatureProgress() const { return mFeatureProgress.load(std::memory_order_relaxed); }
     /** Running numbers for pass [pass]: {ticks, observed, present, lastObserved, lastPresent}. False for an unknown pass. */
     bool getPassStats(int pass, long out5[5]) const;

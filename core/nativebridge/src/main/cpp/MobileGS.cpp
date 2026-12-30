@@ -5441,6 +5441,28 @@ bool MobileGS::getPassStats(int pass, long out5[5]) const {
     return true;
 }
 
+std::vector<uint8_t> MobileGS::paintCells() const {
+    std::lock_guard<std::mutex> lock(mMutex);
+    const PaintGrid& g = mGrid;
+    const int n = g.cols * g.rows;
+    if (n <= 0 || !mHasDesignPlacement || !(mDesignHalfW > 0) || !(mDesignHalfH > 0) ||
+        g.weight.size() != (size_t)n || g.painted.size() != (size_t)n) return {};
+    std::vector<uint8_t> out((size_t)n + 2, 0);
+    out[0] = (uint8_t)g.cols; out[1] = (uint8_t)g.rows;
+    const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
+    for (int i = 0; i < n; ++i) {
+        if (g.weight[(size_t)i] <= 0 || (i < (int)g.paper.size() && g.paper[(size_t)i])) continue;
+        if (!mOutline2D.empty()) {
+            const float lx = mDesignHalfW * (2.0f * (i % g.cols + 0.5f) / g.cols - 1.0f);
+            const float ly = mDesignHalfH * (1.0f - 2.0f * (i / g.cols + 0.5f) / g.rows);
+            const glm::vec4 f = fpFromDesign * glm::vec4(lx, ly, 0.0f, 1.0f);
+            if (outlineRejectsLocked(cv::Point3f(f.x, f.y, f.z))) continue;
+        }
+        out[(size_t)i + 2] = g.painted[(size_t)i] ? 2 : 1;
+    }
+    return out;
+}
+
 std::vector<uint8_t> MobileGS::exportPaintGrid() const {
     std::lock_guard<std::mutex> lock(mMutex);
     const int n = mGrid.cols * mGrid.rows;

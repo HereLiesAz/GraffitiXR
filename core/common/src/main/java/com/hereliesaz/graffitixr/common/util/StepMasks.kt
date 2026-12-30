@@ -2,7 +2,7 @@
 package com.hereliesaz.graffitixr.common.util
 
 /**
- * The pixel logic of Steps, with no OpenCV or Android so it runs (and is tested) on the JVM.
+ * The pixel logic of Learning, with no OpenCV or Android so it runs (and is tested) on the JVM.
  *
  * A tone picture is one label per pixel: the index of its coat in paint order, or [NONE] where the picture
  * is transparent. A coat's mask is cut from the labels when it is wanted, so one 8-bit mask exists at a time.

@@ -1700,6 +1700,19 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeExportPaintGrid(JN
     return out;
 }
 
+// The painted grid cell by cell (MobileGS::paintCells), for Learning's hint. Null without a placement.
+JNIEXPORT jbyteArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetPaintCells(JNIEnv* env, jobject) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return nullptr;
+    const std::vector<uint8_t> cells = gSlamEngine->paintCells();
+    if (cells.empty()) return nullptr;
+    jbyteArray out = env->NewByteArray((jsize)cells.size());
+    if (!out) return nullptr;
+    env->SetByteArrayRegion(out, 0, (jsize)cells.size(), reinterpret_cast<const jbyte*>(cells.data()));
+    return out;
+}
+
 // The CV preview (everything the passes look for, in the design's pixel space): [width int32 LE]
 // [height int32 LE] then width*height RGBA bytes. Null when no design is registered.
 JNIEXPORT jbyteArray JNICALL

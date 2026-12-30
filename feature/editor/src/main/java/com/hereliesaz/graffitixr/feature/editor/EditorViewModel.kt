@@ -14,6 +14,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hereliesaz.graffitixr.common.DispatcherProvider
 import com.hereliesaz.graffitixr.common.coop.OpEmitter
+import com.hereliesaz.graffitixr.common.util.StepHint
+import com.hereliesaz.graffitixr.common.model.stepWarningDue
+import com.hereliesaz.graffitixr.common.model.stepsApply
+import com.hereliesaz.graffitixr.common.model.stepLayer
+import com.hereliesaz.graffitixr.common.model.StepLink
 import com.hereliesaz.graffitixr.common.model.*
 import com.hereliesaz.graffitixr.common.util.ImageUtils
 import com.hereliesaz.graffitixr.common.util.SketchProcessor
@@ -1834,7 +1839,13 @@ class EditorViewModel @Inject constructor(
     // --- Steps (tasks/step-mode.md) ---------------------------------------------------------------
 
     /** Everything the step highlight is drawn from; null while Steps is not on screen. */
-    private data class StepKey(val bitmap: Bitmap, val design: Layer, val plan: StepPlan, val wallWidthMeters: Float?)
+    private data class StepKey(
+        val bitmap: Bitmap,
+        val design: Layer,
+        val plan: StepPlan,
+        val wallWidthMeters: Float?,
+        val peer: Op.StepShare?,
+    )
 
     private fun stepKey(state: EditorUiState, wallWidthMeters: Float?): StepKey? {
         if (!state.stepsShowing) return null
@@ -1845,7 +1856,7 @@ class EditorViewModel @Inject constructor(
             offset = Offset.Zero, scale = 1f, rotationX = 0f, rotationY = 0f, rotationZ = 0f, opacity = 1f,
             isImageLocked = false,
         )
-        return StepKey(bitmap, coats, state.stepPlan ?: return null, wallWidthMeters)
+        return StepKey(bitmap, coats, state.stepPlan ?: return null, wallWidthMeters, state.stepPeer)
     }
 
     private suspend fun buildStep(key: StepKey?) {
@@ -1856,14 +1867,34 @@ class EditorViewModel @Inject constructor(
             }
             return
         }
-        val plan = key.plan.forPicture(stepPictureKey(key.design), stepSource(key.design))
+        val peer = key.peer
+        if (peer != null && !StepLink.matches(peer, key.design)) {
+            // The other phone's coats are not this picture's: show none, and leave its plan alone.
+            if (mismatchedBitmap !== key.bitmap) {
+                mismatchedBitmap = key.bitmap
+                com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+                    com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(DesignR.string.steps_differs),
+                    long = true,
+                )
+            }
+            _uiState.update { it.copy(stepSwatches = emptyList(), stepBitmap = null, stepSourceBitmap = null) }
+            return
+        }
+        mismatchedBitmap = null
+        val picture = stepPictureKey(key.design)
+        var plan = key.plan.forPicture(picture, StepLink.sourceOf(key.design))
         if (plan != key.plan) {
+            // A new copy of the picture the phones share (the host's, arriving after its plan) keeps it.
+            if (peer != null) plan = StepLink.plan(peer, picture)
             // Another picture: nothing cut from the old one stays up, and progress starts again.
             _uiState.update {
-                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepWarningSeen = false)
+                it.copy(stepPlan = plan, stepSwatches = emptyList(), stepBitmap = null, stepWarningSeen = peer != null)
             }
-            saveProject()
-            return
+            if (peer == null) {
+                saveProject()
+                if (!inSharedCopy()) shareSteps()
+            }
+            if (plan != key.plan) return
         }
         val render = withContext(dispatchers.default) {
             try {
@@ -1890,6 +1921,7 @@ class EditorViewModel @Inject constructor(
             _uiState.update { it.copy(stepPlan = plan.goTo(coats, coats)) }
             return
         }
+        renderedStep = plan.current
         _uiState.update {
             it.copy(
                 stepSwatches = render?.swatches.orEmpty(),
@@ -1899,25 +1931,21 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    private fun stepSource(design: Layer): StepSource =
-        if (design.stencilSheets.any { it.visible }) StepSource.SHEETS else StepSource.TONES
-
     /** Turns Steps on, resuming this picture's progress. */
     fun openSteps() {
         val design = _uiState.value.design ?: return
         // The highlight replaces the picture, so no single sheet is being viewed or edited.
         if (_uiState.value.selectedStencilSheet != null) onSelectStencilSheet(null)
         _uiState.update {
-            val plan = (it.stepPlan ?: StepPlan()).forPicture(stepPictureKey(design), stepSource(design))
+            val plan = (it.stepPlan ?: StepPlan()).forPicture(stepPictureKey(design), StepLink.sourceOf(design))
             it.copy(stepPlan = plan.copy(on = true), stepWarningSeen = false)
         }
         saveProject()
+        shareStepChange()
     }
 
     /** Turns Steps off; the progress stays in the project. */
     fun closeSteps() = changeSteps { it.copy(on = false) }
-
-    fun onStepDone() = changeSteps { it.markDone(_uiState.value.stepSwatches.size) }
 
     fun onStepBack() = changeSteps { it.back() }
 
@@ -1946,7 +1974,91 @@ class EditorViewModel @Inject constructor(
         val next = change(plan)
         if (next == plan) return
         _uiState.update { it.copy(stepPlan = next) }
+        stepWatch.reset()
         saveProject()
+        shareStepChange()
+    }
+
+    // --- Learning in Link (protocol v13) and moving on when a coat is covered ------------------------
+
+    /** The picture the "differs" message was last shown for. */
+    private var mismatchedBitmap: Bitmap? = null
+    /** The coat [EditorUiState.stepBitmap] was cut for. */
+    private var renderedStep = -1
+    private val stepWatch = StepHint.Watch()
+    private var stepCells: Pair<List<Any>, BooleanArray?>? = null
+
+    /** A change made on this phone goes to the other one, and is now the plan the two share. */
+    private fun shareStepChange(covered: Int = -1) {
+        val state = _uiState.value
+        if (state.stepPeer != null) {
+            val plan = state.stepPlan ?: return
+            val design = state.design ?: return
+            StepLink.share(plan, design)?.let { op -> _uiState.update { it.copy(stepPeer = op) } }
+        }
+        shareSteps(covered)
+    }
+
+    /** Sends this phone's plan to the other one; nothing outside Link. Also called when a phone joins. */
+    fun shareSteps(covered: Int = -1) {
+        if (!opEmitter.hasSession()) return
+        val state = _uiState.value
+        val plan = state.stepPlan ?: return
+        val design = state.design ?: return
+        emitOp((StepLink.share(plan, design) ?: return).copy(covered = covered))
+    }
+
+    /** Link ended on the hand phone: the plan is its own again. */
+    fun forgetStepPeer() = _uiState.update { it.copy(stepPeer = null) }
+
+    /**
+     * One reading of the engine's painted grid (see [StepHint]), taken while Learning shows. A coat it
+     * sees covered is ticked and the next shown. Nothing moves where the grid cannot judge, and not on the
+     * hand phone, which follows the camera phone.
+     */
+    suspend fun checkStepCover(grid: ByteArray?) {
+        val state = _uiState.value
+        val plan = state.stepPlan ?: return
+        val design = state.design ?: return
+        val bitmap = design.bitmap ?: return
+        val highlight = state.stepLayer ?: return
+        val coats = state.stepSwatches.size
+        if (grid == null || grid.size < 2 || renderedStep != plan.current || plan.current >= coats ||
+            state.stepWarningDue || !StepHint.judgeable(plan.current, plan.coverUnder)
+        ) return
+        val columns = grid[0].toInt()
+        val rows = grid[1].toInt()
+        val key = listOf<Any>(highlight, columns, rows, design.rotationZ)
+        val cells = stepCells?.takeIf { it.first == key }?.second ?: withContext(dispatchers.default) {
+            StepHint.cells(columns, rows, bitmap.width, bitmap.height, design.rotationZ) { x, y ->
+                (highlight.getPixel(x, y) ushr 24) >= 128
+            }
+        }.also { stepCells = key to it }
+        // The plan moved on while the cells were being worked out: this reading is the old coat's.
+        if (_uiState.value.stepPlan != plan) return
+        val coat = listOf(plan.picture, plan.tones, plan.current, plan.coverUnder)
+        if (!stepWatch.covered(coat, cells?.let { StepHint.share(grid, it) })) return
+        stepWatch.reset()
+        _uiState.update { it.copy(stepPlan = plan.markDone(coats)) }
+        announceCovered(plan.current)
+        saveProject()
+        shareStepChange(covered = plan.current)
+    }
+
+    private fun announceCovered(step: Int) = com.hereliesaz.graffitixr.design.feedback.HudMessages.show(
+        com.hereliesaz.graffitixr.design.feedback.HudMessages.appString(DesignR.string.steps_covered).format(step + 1),
+    )
+
+    /**
+     * A peer's plan turning Learning on ends Freeze before it is applied, so it is not held with the other
+     * edits: Learning and Freeze are never on together.
+     */
+    private fun unfreezeForSteps(op: Op) {
+        if (op !is Op.StepShare || !op.on || !StepLink.plausible(op)) return
+        val state = _uiState.value
+        val design = state.design ?: return
+        val locked = state.modeAdjustments[EditorMode.AR]?.isTransformLocked == true
+        if (stepsApply(state.editorMode, true, locked) && StepLink.matches(op, design)) setFrozen(false)
     }
 
     private fun sheetPaint(sheet: StencilSheetSource): Paint {
@@ -2076,6 +2188,7 @@ class EditorViewModel @Inject constructor(
         val target = projectRepository.currentProject.value ?: return
         if (!projectManager.isSpectatorProject(target.id)) return
         viewModelScope.launch(dispatchers.main) {
+            unfreezeForSteps(op)
             unlessFrozen {
                 val now = projectRepository.currentProject.value
                 if (now?.id == target.id && now.snapshotId == target.snapshotId &&
@@ -2194,6 +2307,7 @@ class EditorViewModel @Inject constructor(
      * (Measure's own Save is not undoable either).
      */
     fun applyGuestOp(op: Op, hostedArStandalone: Boolean = standaloneArBackendActive) {
+        unfreezeForSteps(op)
         if (synchronized(heldOps) { frozen }) {
             val target = _uiState.value.projectId ?: return
             val edit = HeldGuestEdit(target, op, hostedArStandalone)
@@ -2218,6 +2332,11 @@ class EditorViewModel @Inject constructor(
             }
             return
         }
+        if (op is Op.StepShare) {
+            applyGuestSteps(op)
+            return
+        }
+        if (op is Op.StepCovered) return
         if (op is Op.WallWidth) {
             persistWallWidth(op.meters) { emitOp(op) }
             return
@@ -2245,6 +2364,21 @@ class EditorViewModel @Inject constructor(
             saveProject()
             emitOp(op)
         }
+    }
+
+    /** A hand phone's Done, Back or other Learning change. One cut from another picture is corrected. */
+    private fun applyGuestSteps(op: Op.StepShare) {
+        if (!StepLink.plausible(op)) return
+        val design = _uiState.value.design
+        if (design != null && !StepLink.matches(op, design)) {
+            shareSteps()
+            return
+        }
+        val picture = design?.let(::stepPictureKey) ?: _uiState.value.stepPlan?.picture.orEmpty()
+        _uiState.update { it.copy(stepPlan = StepLink.plan(op, picture), stepWarningSeen = true) }
+        stepWatch.reset()
+        saveProject()
+        emitOp(op)
     }
 
     /**
@@ -2375,6 +2509,14 @@ class EditorViewModel @Inject constructor(
                 }
             }
             is Op.DesignProps -> dispatch(EditorIntent.SetDesignProps(op.props))
+            is Op.StepShare -> if (StepLink.plausible(op)) {
+                val picture = _uiState.value.design?.let(::stepPictureKey) ?: ""
+                if (op.covered >= 0 && op != _uiState.value.stepPeer) announceCovered(op.covered)
+                // The base-coat warning was answered on the phone that opened Learning.
+                _uiState.update {
+                    it.copy(stepPeer = op, stepPlan = StepLink.plan(op, picture), stepWarningSeen = true)
+                }
+            }
             is Op.WallWidth -> {
                 persistWallWidth(op.meters, onApplied)
                 return // onApplied runs once the width is written

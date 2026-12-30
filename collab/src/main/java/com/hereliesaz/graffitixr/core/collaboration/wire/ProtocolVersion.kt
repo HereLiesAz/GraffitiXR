@@ -43,7 +43,10 @@ package com.hereliesaz.graffitixr.core.collaboration.wire
  *
  * v12 adds GUEST_VIEW and GUEST_VIEW_RESULT: the hand phone's camera contributes on the host. A v11
  * host ignores unknown frame types, so the guest would send frames nothing uses or answers.
+ *
+ * v13 adds [com.hereliesaz.graffitixr.common.model.Op.StepShare] (Learning on both phones). A v12 peer
+ * cannot decode the new sealed-class variant.
  */
 internal object ProtocolVersion {
-    const val CURRENT: Int = 12
+    const val CURRENT: Int = 13
 }

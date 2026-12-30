@@ -469,7 +469,7 @@ class ProjectManager @Inject constructor(
                     surfaceOutlineCloudTtlDays =
                         if (projectData.surfaceOutlineCloudAnchorId != null) projectData.surfaceOutlineCloudTtlDays
                         else existing.surfaceOutlineCloudTtlDays,
-                    // Steps progress is painting already done on the wall: a writer that never
+                    // Learning progress is painting already done on the wall: a writer that never
                     // saw it must not erase it.
                     stepPlan = projectData.stepPlan ?: existing.stepPlan,
                 )

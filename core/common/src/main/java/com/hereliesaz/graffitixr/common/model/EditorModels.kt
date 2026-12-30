@@ -255,16 +255,18 @@ data class EditorUiState(
      * composite: the AR guide, saving, the thumbnail, export and co-op read that, never this.
      */
     val soloSheetBitmap: Bitmap? = null,
-    /** Steps: the saved plan, null until Steps is first opened in this project. */
+    /** Learning: the saved plan, null until Learning is first opened in this project. */
     val stepPlan: StepPlan? = null,
-    /** Steps: one ARGB colour per coat, in paint order; empty until the picture is cut. */
+    /** Learning: one ARGB colour per coat, in paint order; empty until the picture is cut. */
     val stepSwatches: List<Long> = emptyList(),
-    /** Steps: the current coat's highlight, for this screen only; see [stepLayer]. */
+    /** Learning: the current coat's highlight, for this screen only; see [stepLayer]. */
     val stepBitmap: Bitmap? = null,
     /** The design bitmap [stepBitmap] was cut from. */
     val stepSourceBitmap: Bitmap? = null,
-    /** The base-coat warning has been acknowledged for this run of Steps. */
+    /** The base-coat warning has been acknowledged for this run of Learning. */
     val stepWarningSeen: Boolean = false,
+    /** Learning in Link, hand phone: the plan the two phones last shared. */
+    val stepPeer: Op.StepShare? = null,
     /** Paint stage: a hold asked for the controls tray. An event: the tray's host consumes it. */
     val paintTrayRequested: Boolean = false,
     /** Bumped on every touch in Paint so the tray's idle timer restarts. */

@@ -669,6 +669,9 @@ class SlamManager @Inject constructor(
     /** Opaque per-project progress state (painted cells + learned paint colours), or null. */
     fun exportPaintGrid(): ByteArray? = nativeExportPaintGrid()
 
+    /** The painted grid cell by cell, for Learning's hint (`StepHint`); null without a design placement. */
+    fun getPaintCells(): ByteArray? = nativeGetPaintCells()
+
     /** Restore [exportPaintGrid] output; applied once the same design's grid exists. */
     fun restorePaintGrid(state: ByteArray) = nativeRestorePaintGrid(state)
 
@@ -1241,6 +1244,7 @@ class SlamManager @Inject constructor(
     private external fun nativeGetCleanWallStatus(): Int
     private external fun nativeSetChangePassEnabled(enabled: Boolean)
     private external fun nativeExportPaintGrid(): ByteArray?
+    private external fun nativeGetPaintCells(): ByteArray?
     private external fun nativeRelocWantsFrame(): Boolean
     private external fun nativeGetDoodleGeneration(): Long
     private external fun nativeGetRelocPaintInliers(): Int

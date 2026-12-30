@@ -58,6 +58,28 @@ sealed class Op {
     @Serializable
     data class SurfaceOutline(val points: List<Float>) : Op()
 
+    /**
+     * Learning (tasks/step-mode.md): the coat-by-coat plan and where it has got to (protocol v13), never
+     * pixels: each phone cuts the coats from its own copy of the picture. Sent by host or guest.
+     * [sheets] are the imported coats' colours (empty for tones), and [signature] and [aspect] say which
+     * picture the sender cut, so a peer holding another one shows nothing instead of the wrong coat
+     * (see `matches`). [covered] is the coat the host's camera has just seen painted, moving the plan on,
+     * or -1; a guest never sends one, as only the tripod phone judges what is painted.
+     */
+    @Serializable
+    data class StepShare(
+        val source: StepSource,
+        val tones: Int,
+        val current: Int,
+        val done: List<Int>,
+        val coverUnder: Boolean,
+        val on: Boolean,
+        val sheets: List<Long>,
+        val signature: List<Int>,
+        val aspect: Float,
+        val covered: Int = -1,
+    ) : Op()
+
     @Serializable
     data class DesignProps(val props: LayerProps) : Op()
 

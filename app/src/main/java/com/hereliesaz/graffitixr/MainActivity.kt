@@ -9,6 +9,7 @@ import com.hereliesaz.graffitixr.design.help.LocalHelp
 import com.hereliesaz.graffitixr.design.help.HelpState
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.boundsInRoot
 import com.hereliesaz.graffitixr.ui.coop.linkViewSwipe
 import com.hereliesaz.graffitixr.design.convey.gxrOutline
@@ -107,9 +108,11 @@ import com.hereliesaz.graffitixr.common.model.EditorUiState
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.StepPlan
 import com.hereliesaz.graffitixr.common.model.StepSource
+import com.hereliesaz.graffitixr.common.model.freezeOffered
 import com.hereliesaz.graffitixr.common.model.stepLayer
 import com.hereliesaz.graffitixr.common.model.stepWarningDue
 import com.hereliesaz.graffitixr.common.model.stepsShowing
+import com.hereliesaz.graffitixr.common.util.StepHint
 import com.hereliesaz.graffitixr.common.model.ArUiState
 import com.hereliesaz.graffitixr.common.security.SecurityProviderManager
 import com.hereliesaz.graffitixr.common.security.SecurityProviderState
@@ -181,6 +184,9 @@ import com.hereliesaz.graffitixr.design.theme.rememberAppStrings
 import com.hereliesaz.graffitixr.design.theme.rememberNavStrings
 import timber.log.Timber
 import kotlin.math.abs
+
+/** How often Learning reads the painted grid; the engine judges about once a second. */
+private const val STEP_COVER_POLL_MS = 1_000L
 
 private const val LIBRARY_ROUTE = "library"
 
@@ -1509,7 +1515,7 @@ class MainActivity : AppCompatActivity() {
                         var layerBarHeightPx by remember { mutableStateOf(0) }
                         val topBarAllowed = !showLibrary && !showSettings &&
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
-                        // Steps owns the top row while it shows: the sheets are its coats.
+                        // Learning owns the top row while it shows: the sheets are its coats.
                         val showStepBar = editorUiState.stepsShowing && editorUiState.stepSwatches.isNotEmpty() &&
                             topBarAllowed
                         val showLayerBar = layerSheets.isNotEmpty() && !editorUiState.stepsShowing && topBarAllowed
@@ -2052,13 +2058,14 @@ class MainActivity : AppCompatActivity() {
                                     coverUnder = stepPlan.coverUnder,
                                     actions = com.hereliesaz.graffitixr.design.convey.StepBarActions(
                                         onSelect = { editorViewModel.onStepSelected(it) },
-                                        onDone = { editorViewModel.onStepDone() },
                                         onBack = { editorViewModel.onStepBack() },
                                         onTones = { editorViewModel.onStepTones(it) },
                                         onCoverUnder = { editorViewModel.onStepCoverUnder(it) },
                                     ),
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
+                                        // Over the tripod's view too: either phone can change coats.
+                                        .zIndex(1f)
                                         .padding(top = 8.dp, end = HELP_TOGGLE_CLEARANCE)
                                         .onSizeChanged { layerBarHeightPx = it.height }
                                         .onGloballyPositioned { layerBarBottomPx = it.boundsInRoot().bottom },
@@ -2798,6 +2805,31 @@ class MainActivity : AppCompatActivity() {
                             }
                         )
                     }
+                    // Freeze and Learning are never on together, however either was reached.
+                    LaunchedEffect(editorUiState.freezeOffered, mainUiState.isTouchLocked) {
+                        if (!editorUiState.freezeOffered && mainUiState.isTouchLocked) {
+                            mainViewModel.setTouchLocked(false)
+                        }
+                    }
+                    // The painted grid, read only while Learning shows a coat it can judge, on the phone that
+                    // tracks the paint: a covered coat moves on by itself.
+                    val watchCover = editorUiState.stepsShowing && editorUiState.editorMode == EditorMode.AR &&
+                        arUiState.isAnchorEstablished && arUiState.coopRole != CoopRole.GUEST &&
+                        editorUiState.stepPlan?.let {
+                            it.current < editorUiState.stepSwatches.size && StepHint.judgeable(it.current, it.coverUnder)
+                        } == true
+                    LaunchedEffect(watchCover) {
+                        while (watchCover) {
+                            editorViewModel.checkStepCover(withContext(Dispatchers.IO) { arViewModel.paintCells() })
+                            kotlinx.coroutines.delay(STEP_COVER_POLL_MS)
+                        }
+                    }
+                    // A phone that joins gets the plan; a hand phone that left keeps its own.
+                    val linked = arUiState.coopSessionState is CoopSessionState.Connected
+                    LaunchedEffect(linked, arUiState.coopRole) {
+                        if (linked && arUiState.coopRole == CoopRole.HOST) editorViewModel.shareSteps()
+                        if (arUiState.coopRole == CoopRole.NONE) editorViewModel.forgetStepPeer()
+                    }
                     // Before the base coat, which with Cover under paints nearly the whole Doodle.
                     if (editorUiState.stepWarningDue && !covered) {
                         com.hereliesaz.graffitixr.design.components.GxrPopup(
@@ -3307,7 +3339,7 @@ class MainActivity : AppCompatActivity() {
                     )
                     // Freeze in AR, as in Trace: the whole touchscreen locked while painting, so a
                     // hand, a sleeve or a pocket can't drag the design, switch modes or re-capture.
-                    azRailSubItem(
+                    if (editorUiState.freezeOffered) azRailSubItem(
                         id = "mode.ar.freeze",
                         hostId = railHostOf("mode.ar.freeze"),
                         help = HelpTopic.FREEZE,
@@ -3582,7 +3614,7 @@ class MainActivity : AppCompatActivity() {
                 route = EditorMode.TRACE.name,
                 disabled = showLibrary,
             )
-            if (editorUiState.editorMode == EditorMode.TRACE) {
+            if (editorUiState.editorMode == EditorMode.TRACE && editorUiState.freezeOffered) {
                 azRailSubItem(
                     id = "mode.trace.freeze",
                     hostId = railHostOf("mode.trace.freeze"),

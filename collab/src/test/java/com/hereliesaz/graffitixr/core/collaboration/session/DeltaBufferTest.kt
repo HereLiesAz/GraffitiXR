@@ -1,6 +1,7 @@
 // collab/src/test/java/com/hereliesaz/graffitixr/core/collaboration/session/DeltaBufferTest.kt
 package com.hereliesaz.graffitixr.core.collaboration.session
 
+import com.hereliesaz.graffitixr.common.model.StepSource
 import com.hereliesaz.graffitixr.common.model.Layer
 import com.hereliesaz.graffitixr.common.model.ModeAdjustment
 import com.hereliesaz.graffitixr.common.model.Op
@@ -202,5 +203,18 @@ class DeltaBufferTest {
 
         assertEquals(1, buf.size())
         assertFalse("coalescing kept it in budget, so no history was lost", buf.hasGap())
+    }
+
+    @Test
+    fun `the newest Learning plan replaces older ones and survives a design replacement`() {
+        val buf = DeltaBuffer()
+        val first = Op.StepShare(StepSource.TONES, 4, 1, listOf(0), true, true, emptyList(), List(64) { 10 }, 1f)
+        val second = first.copy(current = 2)
+        buf.append(1, first, 10)
+        buf.append(2, second, 10)
+        assertEquals(listOf<Pair<Long, Op>>(2L to second), buf.opsAfter(0))
+        val replacement = Op.DesignReplace(Layer(id = "d", name = "design"))
+        buf.append(3, replacement, 10)
+        assertEquals(listOf<Pair<Long, Op>>(2L to second, 3L to replacement), buf.opsAfter(0))
     }
 }
