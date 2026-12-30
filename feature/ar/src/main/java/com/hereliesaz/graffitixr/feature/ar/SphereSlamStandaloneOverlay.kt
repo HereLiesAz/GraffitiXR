@@ -92,7 +92,7 @@ private const val KPM_METRICS_PREFIX = "SphereSLAM standalone KPM "
 // The status panel's distance from the top of the onscreen layer. The host's top badge row (distance chip,
 // close-up build progress, relocalization badge) sits at 16 dp and is about 40 dp tall; at 32 dp this panel's
 // text drew over the close-up progress pill during an initial standalone build. 72 dp clears that row.
-private val STATUS_TOP_PADDING = 72.dp
+private val STATUS_TOP_PADDING = 8.dp
 
 private val SPHERESLAM_DEFAULT_UNWARP_POINTS = listOf(
     Offset(0.25f, 0.25f),
@@ -699,7 +699,7 @@ fun SphereSlamStandaloneOverlay(
                                     }
                                 }
                             },
-                            modifier = Modifier.padding(bottom = 32.dp),
+                            modifier = Modifier.padding(bottom = maxOf(32.dp, bottomClearance + 8.dp)),
                         )
                     }
                 }
@@ -708,6 +708,7 @@ fun SphereSlamStandaloneOverlay(
             UnwarpScreen(
                 bitmap = raw,
                 points = unwarpPoints,
+                bottomClearance = bottomClearance,
                 onUpdatePoints = { unwarpPoints = it },
                 onConfirm = { points ->
                     scope.launch(Dispatchers.Default) {

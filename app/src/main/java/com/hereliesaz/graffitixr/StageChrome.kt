@@ -162,7 +162,9 @@ internal fun StageChrome(
         GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
             Box(modifier.fillMaxSize()) {
                 Row(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
+                        .navigationBarsPadding()
                         .padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
                     horizontalArrangement = if (isRightHanded) Arrangement.End else Arrangement.Start,
                 ) {

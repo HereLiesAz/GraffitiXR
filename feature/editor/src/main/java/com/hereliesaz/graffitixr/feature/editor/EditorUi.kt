@@ -19,7 +19,9 @@ fun EditorUi(
     uiState: EditorUiState,
     isTouchLocked: Boolean,
     strings: AppStrings,
-    isCapturingDoodle: Boolean = false
+    isCapturingDoodle: Boolean = false,
+    /** Height of the host's top HUD: what this overlay pins to the top starts below it. */
+    topClearance: androidx.compose.ui.unit.Dp = 56.dp,
 ) {
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -29,13 +31,13 @@ fun EditorUi(
 
         GestureFeedback(
             state = uiState,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp)
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = topClearance)
         )
 
         // At the top: the stage chrome's bar and tray own the bottom of the screen, and the colour
         // balance knobs (all this panel still draws) collided with them there.
         Column(
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 80.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = topClearance + 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Integrated Adjustments Panel (Knobs + Undo/Redo)

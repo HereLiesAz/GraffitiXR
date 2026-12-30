@@ -71,7 +71,7 @@ class AppChromeWiringSourceTest {
     fun `capture controls sit above the measured stage chrome`() {
         assertTrue(chrome.contains("onHeight = onChromeHeight"))
         assertTrue(activity.contains("onChromeHeight = { chromeHeight = it }"))
-        assertEquals(2, Regex("bottomClearance = chromeHeight").findAll(activity).count())
+        assertEquals(2, Regex("bottomClearance = aboveChrome").findAll(activity).count())
         assertFalse(activity.contains("padding(bottom = 160.dp)"))
     }
 
@@ -79,9 +79,72 @@ class AppChromeWiringSourceTest {
     fun `the mapping message sits above the stage chrome and Place arms the Doodle first`() {
         fun src(p: String) = listOf(java.io.File(p), java.io.File("app/$p")).first { it.exists() }.readText()
         val dir = "src/main/java/com/hereliesaz/graffitixr"
-        assertTrue(src("$dir/MainActivity.kt").contains("bottomClearance = chromeHeight,\n                                uiState"))
+        assertTrue(Regex("""MainScreen\(\s+bottomClearance = chromeHeight,""").containsMatchIn(src("$dir/MainActivity.kt")))
         val chrome = src("$dir/StageChrome.kt")
         assertTrue(chrome.contains("autoDoodleNow -> onDoodleMode()\n"))
         assertTrue(chrome.contains("!doodleAvailable && areaReady -> onAreaMode()"))
+    }
+
+    @Test
+    fun `what is pinned to the bottom is one stack on the stage chrome`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("bottom = aboveChrome + 8.dp"))
+        assertFalse(activity.contains("RAIL_SIDE_CONTROLS_BOTTOM"))
+        assertFalse(activity.contains("padding(bottom = 140.dp)"))
+        assertFalse(activity.contains("bottom = 220.dp"))
+    }
+
+    @Test
+    fun `transient messages sit above the stage chrome`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("HudMessageHost(bottomClearance = chromeHeight)"))
+    }
+
+    @Test
+    fun `the stage chrome is not drawn over the full-screen Link and glasses screens`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("!linkScreenUp && !glassesScreenUp &&"))
+    }
+
+    @Test
+    fun `the tracking status, camera banner and Link badge go under the top HUD stack, not over it`() {
+        val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
+            .first { it.exists() }.readText()
+        assertTrue(activity.contains("padding(top = maxOf(layerBarHeight, underHud))"))
+        val stack = activity.substringAfter("if (hudVisible) TimelapseIndicator(timelapse)").substringBefore("// 5. Diagnostic stats panel")
+        assertTrue(stack.contains("CameraPermissionDeniedBanner("))
+        assertTrue(stack.contains("SyncingBadge("))
+        assertFalse(activity.contains(".padding(bottom = 120.dp)"))
+    }
+
+    @Test
+    fun `the capture screens sit on the stage chrome and leave the middle clear`() {
+        val path = "src/main/java/com/hereliesaz/graffitixr/feature/ar/DoodleCreationFlow.kt"
+        val flow = listOf("../feature/ar/", "feature/ar/").map { java.io.File(it + path) }.first { it.exists() }.readText()
+        assertFalse(flow.contains("bottom = 148.dp"))
+        assertFalse(flow.contains("offset(y = (-96).dp)"))
+        assertTrue(flow.contains("bottom = bottomClearance + 12.dp"))
+    }
+
+    @Test
+    fun `gesture, axis and colour-balance read-outs start below the top HUD`() {
+        fun src(p: String) = listOf(java.io.File(p), java.io.File("app/$p")).first { it.exists() }.readText()
+        val dir = "src/main/java/com/hereliesaz/graffitixr"
+        assertTrue(src("$dir/MainScreen.kt").contains("statusBarsPadding().padding(top = topClearance)"))
+        assertTrue(src("$dir/MainActivity.kt").contains("EditorOverlay(editorViewModel, mainUiState, strings, underHud)"))
+    }
+
+    @Test
+    fun `the standalone capture and the coach keep off the stage chrome`() {
+        fun src(p: String) = listOf("", "app/", "../feature/ar/", "feature/ar/").map { java.io.File(it + p) }
+            .first { it.exists() }.readText()
+        val overlay = src("src/main/java/com/hereliesaz/graffitixr/feature/ar/SphereSlamStandaloneOverlay.kt")
+        assertTrue(overlay.contains("maxOf(32.dp, bottomClearance + 8.dp)"))
+        assertTrue(overlay.contains("bottomClearance = bottomClearance,"))
+        val activity = src("src/main/java/com/hereliesaz/graffitixr/MainActivity.kt")
+        assertTrue(activity.contains("padding(top = hudStackHeight, bottom = aboveChrome)"))
     }
 }

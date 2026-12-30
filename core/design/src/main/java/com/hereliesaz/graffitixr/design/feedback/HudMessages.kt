@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -73,9 +75,10 @@ object HudMessages {
 /**
  * Draws [HudMessages] one at a time, each for 2 s (3.5 s when long), in a popup above the bottom
  * edge, so it shows over every screen wherever it is composed. Place it once, at the root.
+ * [bottomClearance] is the height of whatever controls are up at the bottom: a message sits above them.
  */
 @Composable
-fun HudMessageHost(modifier: Modifier = Modifier) {
+fun HudMessageHost(modifier: Modifier = Modifier, bottomClearance: Dp = 0.dp) {
     var current by remember { mutableStateOf<HudMessage?>(null) }
     LaunchedEffect(Unit) {
         HudMessages.messages.collect { message ->
@@ -88,7 +91,7 @@ fun HudMessageHost(modifier: Modifier = Modifier) {
     if (current == null) return
     Popup(
         alignment = Alignment.BottomCenter,
-        offset = IntOffset(0, -BOTTOM_OFFSET_PX),
+        offset = IntOffset(0, -with(LocalDensity.current) { maxOf(MIN_BOTTOM, bottomClearance + 8.dp).roundToPx() }),
         properties = PopupProperties(focusable = false),
     ) {
     AnimatedVisibility(visible = current != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
@@ -110,5 +113,5 @@ private const val SHORT_MS = 2_000L
 private const val LONG_MS = 3_500L
 private const val GAP_MS = 150L
 
-// Above the knob row and the system navigation bar.
-private const val BOTTOM_OFFSET_PX = 360
+// With no controls up: still clear of the system navigation bar.
+private val MIN_BOTTOM = 96.dp
