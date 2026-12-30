@@ -9,8 +9,8 @@ import java.nio.FloatBuffer
 
 /**
  * Developer measurement (Settings > Developer): how long one SuperPoint forward pass over a 640 x 480
- * image takes on this phone, for the three model files (the shipped fp32, an fp16 conversion, an int8
- * QDQ quantization) and three ONNX Runtime execution providers (CPU, XNNPACK, NNAPI).
+ * image takes on this phone, for the shipped fp32 model, optional fp16/int8 conversions, and the
+ * debug-only Pruna-pruned model, across ONNX Runtime providers (CPU, XNNPACK, NNAPI).
  *
  * The app's own SuperPoint runs through OpenCV DNN (`SuperPointDetector.cpp`); this does not touch it. It
  * only says whether another runtime or a quantized model is worth wiring in, so the numbers are to be
@@ -31,6 +31,7 @@ internal object SuperPointBench {
         "fp32" to "superpoint.onnx", // the shipped model, merged in from core:nativebridge's assets
         "fp16" to "superpoint_bench/superpoint.fp16.onnx",
         "int8" to "superpoint_bench/superpoint.int8.onnx",
+        "pruna" to "superpoint_bench/prunasuperpoint.onnx",
     )
 
     private val providers = listOf("CPU", "XNNPACK", "NNAPI")
