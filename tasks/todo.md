@@ -412,6 +412,10 @@ corroboration counts and the paint grid. So the target is composed from pixels:
 Max 3 agents. Each works in its own worktree; merged, built and tested here before a PR.
 
 - [ ] Wave 1: editor, data, Link
+  - [x] Project-ID validation across project file boundaries; safe target-image cleanup.
+  - [x] Artifact writes serialized against deletion; missing projects are not recreated.
+  - [x] Bound inbound Link delta backlog by count and encoded bytes; resync on overflow.
+  - [ ] Finish remaining editor and Link audit findings.
 - [ ] Wave 1: security, privacy, release, docs, tests
 - [ ] Wave 2 (after image tracking lands): AR paths
 - [ ] Wave 2: teleological SLAM
