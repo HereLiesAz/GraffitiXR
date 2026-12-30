@@ -457,7 +457,7 @@ trained_head = train()
 """)
 
 # --------------------------------------------------------------------------- #
-md("## 7 · Export ONNX\nSelf-contained graph (frozen SuperPoint + head): two gray images → `distortion[13]`. Verified with ONNX Runtime (and OpenCV DNN if it accepts the graph).")
+md("## 7 · Export ONNX\nSelf-contained graph (frozen MIT SuperPoint + head): two gray images → `distortion[13]`. Both ONNX Runtime and OpenCV DNN must match PyTorch.")
 code(r"""
 P, grid = CONFIG["patch"], CONFIG["grid"]
 best_path = pathlib.Path(CONFIG["out"]) / "head_best.pth"
@@ -466,26 +466,43 @@ head.load_state_dict(torch.load(best_path, map_location="cpu"))
 wrapper = ExportWrapper(FrozenSuperPoint(), head, grid=grid).eval()
 
 onnx_path = str(pathlib.Path(CONFIG["out"]) / "distortion_head.onnx")
+dummy_cur = torch.zeros(1, 1, P, P)
+dummy_fp = torch.zeros(1, 1, P, P)
+with torch.no_grad():
+    expected = wrapper(dummy_cur, dummy_fp).cpu().numpy()
+
 torch.onnx.export(
-    wrapper, (torch.zeros(1, 1, P, P), torch.zeros(1, 1, P, P)), onnx_path,
+    wrapper, (dummy_cur, dummy_fp), onnx_path,
     opset_version=12, input_names=["image_cur", "image_fp"], output_names=["distortion"],
     dynamic_axes={"image_cur": {0: "B"}, "image_fp": {0: "B"}, "distortion": {0: "B"}},
 )
 print("exported", onnx_path, "|", os.path.getsize(onnx_path) // 1024, "KB")
 print("distortion[13] = [corners(8), pose(3), matchability(1), coverage(1)]")
 
+import onnx
+onnx.checker.check_model(onnx.load(onnx_path))
 import onnxruntime as ort
 sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
-y = sess.run(["distortion"], {"image_cur": np.zeros((1, 1, P, P), np.float32),
-                              "image_fp": np.zeros((1, 1, P, P), np.float32)})[0]
-print("ONNX Runtime OK | output", y.shape)
-try:
-    net = cv2.dnn.readNetFromONNX(onnx_path)
-    net.setInput(np.zeros((1, 1, P, P), np.float32), "image_cur")
-    net.setInput(np.zeros((1, 1, P, P), np.float32), "image_fp")
-    print("OpenCV DNN OK | output", net.forward("distortion").shape)
-except Exception as e:
-    print("OpenCV DNN check skipped/failed (expected if graph uses unsupported ops):", e)
+ort_y = sess.run(["distortion"], {"image_cur": dummy_cur.numpy(),
+                                  "image_fp": dummy_fp.numpy()})[0]
+if ort_y.shape != (1, 13) or not np.isfinite(ort_y).all():
+    raise RuntimeError(f"ONNX Runtime invalid output: shape={ort_y.shape}")
+ort_error = float(np.max(np.abs(ort_y - expected)))
+if ort_error > 1e-3:
+    raise RuntimeError(f"ONNX Runtime/PyTorch max abs error {ort_error:.6g} exceeds 1e-3")
+print(f"ONNX Runtime parity OK | max abs error {ort_error:.3g}")
+
+net = cv2.dnn.readNetFromONNX(onnx_path)
+net.setInput(dummy_cur.numpy(), "image_cur")
+net.setInput(dummy_fp.numpy(), "image_fp")
+cv_y = net.forward("distortion")
+if cv_y.shape != (1, 13) or not np.isfinite(cv_y).all():
+    raise RuntimeError(f"OpenCV DNN invalid output: shape={cv_y.shape}")
+cv_error = float(np.max(np.abs(cv_y - expected)))
+if cv_error > 1e-3:
+    raise RuntimeError(f"OpenCV DNN/PyTorch max abs error {cv_error:.6g} exceeds 1e-3")
+print(f"OpenCV DNN parity OK | max abs error {cv_error:.3g}")
+
 """)
 
 # --------------------------------------------------------------------------- #
