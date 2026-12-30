@@ -828,11 +828,9 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeLoadSuperPoint(
     const char* assetPath = env->GetStringUTFChars(assetName, nullptr);
     if (!assetPath) return JNI_FALSE;
     AAsset* asset = AAssetManager_open(mgr, assetPath, AASSET_MODE_BUFFER);
+    if (!asset) LOGE("SuperPoint asset not found: %s", assetPath);
     env->ReleaseStringUTFChars(assetName, assetPath);
-    if (!asset) {
-        LOGE("SuperPoint asset not found: %s", assetPath);
-        return JNI_FALSE;
-    }
+    if (!asset) return JNI_FALSE;
     size_t size = (size_t)AAsset_getLength(asset);
     std::vector<uchar> buf(size);
     AAsset_read(asset, buf.data(), (off_t)size);
