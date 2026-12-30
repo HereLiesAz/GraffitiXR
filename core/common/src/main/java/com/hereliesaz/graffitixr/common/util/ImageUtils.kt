@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
-import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -120,21 +119,6 @@ object ImageUtils {
                 Pair(0, 0)
             }
         }
-    }
-
-    // ==================== Bitmap Transformations ====================
-
-    /**
-     * Rotates a bitmap by the specified degrees.
-     *
-     * @param bitmap The source bitmap.
-     * @param degrees The angle to rotate (e.g., 90f, -90f).
-     * @return A new [Bitmap] instance with the rotation applied.
-     */
-    fun rotateBitmap(bitmap: Bitmap, degrees: Float): Bitmap {
-        val matrix = Matrix()
-        matrix.postRotate(degrees)
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
     // ==================== Serialization ====================
