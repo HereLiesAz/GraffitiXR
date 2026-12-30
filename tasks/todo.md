@@ -458,6 +458,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Remove the legacy arbitrary `--weights` override so Magic Leap's non-commercial checkpoint cannot be selected accidentally.
 - [x] Update the Kaggle notebook generator and checked-in notebook to use the same pinned MIT backbone.
 - [x] Add a GitHub CPU smoke workflow that trains one batch, exports the head, and requires OpenCV DNN/PyTorch output parity.
+- [x] Validate all checked-in Kaggle code cells compile and reject legacy-weight/public-upload references in CI.
 - [ ] Confirm the GitHub CPU smoke workflow passes.
 - [ ] Run a GPU training/validation pass; inspect corner error, pose MAE and matchability AUC.
 - [ ] Export the trained head and compare PyTorch vs ONNX/OpenCV outputs.
