@@ -5,7 +5,7 @@ on:
     branches:
       - eval/prunasuperpoint
     paths:
-      - scripts/export_pruna_superpoint.py
+      - scripts/**
       - .github/workflows/pruna-superpoint-eval.yml
 
 permissions:
