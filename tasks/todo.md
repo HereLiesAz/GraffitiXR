@@ -450,3 +450,7 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Generate and validate the ONNX asset in GitHub Actions.
 - [ ] Measure fp32 vs Pruna latency on the target Android device.
 - [ ] Compare Doodle feature yield, descriptor repeatability, relocalization and false-lock rates on the same real captures before considering a production switch.
+
+## Paused at the owner's request
+
+- [ ] Link with the phone pocketed: needs a foreground service and a Play Console declaration. The owner intends to add the declaration later; do not start until asked.
