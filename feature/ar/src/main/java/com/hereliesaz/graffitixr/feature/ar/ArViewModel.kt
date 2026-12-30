@@ -2076,10 +2076,42 @@ class ArViewModel @Inject constructor(
     // crash was its NPE in reconcileMonocularDepth. (A `= null` initializer is harmless either way:
     // Kotlin emits none for a default value. A non-default one, like `= -1`, would overwrite.)
 
-    // ArAvailabilityChecker's verdict, resolved once per process (a later ARCore install isn't
-    // auto-detected). Cached so a "Use ARCore" toggle re-derives the backend without re-running the
-    // checker, and so monocular depth knows whether ARCore depth can be the source. Null until resolved.
+    // The last conclusive ARCore capability result. Unknown is never cached: availability can be
+    // transient while Play Services for AR starts, and an install can complete while the app is away.
     @Volatile private var arCoreCheckResult: ArAvailabilityChecker.Result? = null
+    private val arCoreAvailabilityMutex = Mutex()
+    private var arCoreAvailabilityRefreshJob: Job? = null
+
+    private suspend fun resolveInitialArCoreAvailability(): ArAvailabilityChecker.Result {
+        while (true) {
+            val result = arCoreAvailabilityMutex.withLock {
+                arCoreCheckResult ?: ArAvailabilityChecker.check(appContext).also {
+                    if (it != ArAvailabilityChecker.Result.Unknown) arCoreCheckResult = it
+                }
+            }
+            if (result != ArAvailabilityChecker.Result.Unknown) return result
+            kotlinx.coroutines.delay(ARCORE_AVAILABILITY_RETRY_MS)
+        }
+    }
+
+    /** Recheck after returning from Play Services for AR or after a transient availability failure. */
+    private fun refreshArCoreAvailability() {
+        arCoreAvailabilityRefreshJob?.cancel()
+        arCoreAvailabilityRefreshJob = viewModelScope.launch {
+            val result = arCoreAvailabilityMutex.withLock { ArAvailabilityChecker.check(appContext) }
+            if (result == ArAvailabilityChecker.Result.Unknown) return@launch
+            arCoreCheckResult = result
+            if (result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate) {
+                _arCoreInstallNeeded.value = true
+            }
+            val optedIn = settingsRepository.arCoreEnabled.firstOrNull() ?: true
+            applyArCoreBackendSelection(result, optedIn && !closeRangeStandalone.value)
+        }
+    }
+
+    private companion object {
+        const val ARCORE_AVAILABILITY_RETRY_MS = 2_000L
+    }
 
     private val _arCoreInstallNeeded = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -2182,8 +2214,7 @@ class ArViewModel @Inject constructor(
             // devices, so we may be running on hardware that ARCore does not
             // support. The result drives mode-chooser visibility and the
             // first-launch "AR unavailable" onboarding step.
-            val result = ArAvailabilityChecker.check(appContext)
-            arCoreCheckResult = result
+            val result = resolveInitialArCoreAvailability()
             if (result == ArAvailabilityChecker.Result.NeedsInstallOrUpdate) _arCoreInstallNeeded.value = true
             // Only a fully INSTALLED ARCore routes into the ARCore Session path. A device that is
             // ARCore-capable but has no Google Play Services for AR installed (or too old an APK) reports
@@ -2204,7 +2235,7 @@ class ArViewModel @Inject constructor(
             kotlinx.coroutines.flow.combine(settingsRepository.arCoreEnabled, closeRangeStandalone) { optIn, close ->
                 optIn && !close
             }.distinctUntilChanged().collect { arCoreOptIn ->
-                applyArCoreBackendSelection(result, arCoreOptIn)
+                applyArCoreBackendSelection(arCoreCheckResult ?: result, arCoreOptIn)
             }
         }
         viewModelScope.launch(dispatchers.io) {
@@ -2573,6 +2604,7 @@ class ArViewModel @Inject constructor(
         result: ArAvailabilityChecker.Result,
         arCoreOptIn: Boolean,
     ) {
+        if (result == ArAvailabilityChecker.Result.Unknown) return
         val supported = isArCoreBackendSelected(result, arCoreOptIn)
         val before = _uiState.value
         val firstResolution = !before.isArCoreAvailabilityResolved
@@ -2825,6 +2857,7 @@ class ArViewModel @Inject constructor(
 
     fun onActivityResumed() {
         isActivityResumed = true
+        refreshArCoreAvailability()
         updateSessionStateLocked()
     }
 
