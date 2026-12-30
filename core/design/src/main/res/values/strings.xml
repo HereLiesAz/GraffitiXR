@@ -1011,7 +1011,7 @@
     <string name="tip_reset">Puts the picture back where it started.</string>
     <string name="tip_last_lock">Returns the picture to where you last locked it.</string>
     <string name="tip_width">Type how wide the picture is on the wall.</string>
-    <string name="tip_freeze">Locks the screen while you paint.</string>
+    <string name="tip_freeze">Freezes the screen while you paint.</string>
     <string name="tip_open">Choose a picture.</string>
     <string name="tip_stencil">Shows stencil sheets, or opens Stencil Artist.</string>
     <string name="tip_adjust">Tunes the picture’s tone and colour.</string>

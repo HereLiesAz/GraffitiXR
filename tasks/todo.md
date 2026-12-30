@@ -471,8 +471,8 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
   - [x] Main artist-promise/UI audit fixes: PR #2221 and follow-ups #2223–#2226, #2235.
   - [x] Resolve remaining product decisions recorded in the audit.
    Triage 2026-12-30: the three named ones are decided: stencil row stays hidden while frozen (Volume Down cycles layers), originals are kept (#2246), pocketed Link is paused.
-- [ ] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo).
-  Triage 2026-12-30: needs the owner.
+- [x] Needs the owner: rotate credentials found in git history; gate releases on tests (central workflows repo).
+  Triage 2026-12-30: owner says the keystore/passwords were handled and the old APK token is dead; release builds already run unit tests and fail on them.
 
 ## Coaching animations
 

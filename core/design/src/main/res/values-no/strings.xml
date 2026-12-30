@@ -332,7 +332,7 @@
     <string name="status_scan_surfaces">Skann overflater rundt deg.</string>
     <string name="status_tap_surface">Trykk på en overflate for å plassere anker.</string>
     <string name="status_ready">Ferdig. (%1$d poeng)</string>
-    <string name="unlock_hint">Volum Opp, Ned, Opp, Ned — raskt — for å låse opp</string>
+    <string name="unlock_hint">Volum Opp, Ned, Opp, Ned — raskt — for å oppheve frysingen</string>
 
     <!-- Library Screen -->
     <string name="lib_app_title">GraffitiXR</string>
@@ -484,8 +484,8 @@
     <!-- Flashlight help text. -->
     <string name="help_light">Lommelykt: Slå på enhetens LED. Instruksjoner: Bruk denne til å lyse opp mørke vegger for bedre AR-sporing.</string>
     <!-- Lock/Freeze help text. -->
-    <string name="help_lock_trace">Frys: låser hele berøringsskjermen slik at kalkerpapir ikke drar i designet — i motsetning til Lås blokkerer dette også rulling og trykk. For å avslutte, trykk raskt Volum Opp, Ned, Opp, Ned.</string>
-    <string name="help_lock_ar">Frys: låser hele berøringsskjermen mens du maler, så en hånd, et erme eller en lomme ikke flytter designet eller bytter modus. Skjermen låser seg også selv når den er tildekket (i lomma, med forsiden ned). For å avslutte, trykk raskt Volum opp, ned, opp, ned.</string>
+    <string name="help_lock_trace">Frys: fryser hele berøringsskjermen slik at kalkerpapir ikke drar i designet — i motsetning til Lås blokkerer dette også rulling og trykk. For å avslutte, trykk raskt Volum Opp, Ned, Opp, Ned.</string>
+    <string name="help_lock_ar">Frys: fryser hele berøringsskjermen mens du maler, så en hånd, et erme eller en lomme ikke flytter designet eller bytter modus. Skjermen fryser også av seg selv når den er tildekket (i lomma, med forsiden ned). For å avslutte, trykk raskt Volum opp, ned, opp, ned.</string>
     <!-- Interactive 'Help' help text. -->
     <!-- Individual Layer help text. -->
 
@@ -989,7 +989,7 @@
     <string name="tip_reset">Setter bildet tilbake til start.</string>
     <string name="tip_last_lock">Tilbake til sist låste plass.</string>
     <string name="tip_width">Skriv bredden på veggen.</string>
-    <string name="tip_freeze">Låser skjermen mens du maler.</string>
+    <string name="tip_freeze">Fryser skjermen mens du maler.</string>
     <string name="tip_open">Velg et bilde.</string>
     <string name="tip_stencil">Sjablonark, eller Stencil Artist.</string>
     <string name="tip_adjust">Justerer tone og farge.</string>

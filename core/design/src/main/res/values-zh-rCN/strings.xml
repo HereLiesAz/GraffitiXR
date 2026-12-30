@@ -337,7 +337,7 @@
     <string name="status_scan_surfaces">扫描您周围的表面。</string>
     <string name="status_tap_surface">点按一个表面以放置锚点。</string>
     <string name="status_ready">准备就绪。(%1$d 点)</string>
-    <string name="unlock_hint">快速按 音量上、下、上、下 解锁</string>
+    <string name="unlock_hint">快速按 音量上、下、上、下 解除冻结</string>
 
 
     <string name="lib_app_title">GraffitiXR</string>
@@ -489,8 +489,8 @@
 
     <string name="help_light">手电筒：切换设备 LED。说明：使用它照亮黑暗的墙壁以获得更好的 AR 追踪。</string>
 
-    <string name="help_lock_trace">冻结：锁定整个触摸屏，以免描图纸拖动设计——与锁定不同，这也会阻止滚动和点按。要退出，请快速按 音量上、下、上、下。</string>
-    <string name="help_lock_ar">冻结：在你喷涂时锁定整个触摸屏，让手、袖子或口袋都无法移动设计或切换模式。屏幕被遮住时（在口袋里、屏幕朝下）也会自动锁定。要退出，请快速按 音量加、减、加、减。</string>
+    <string name="help_lock_trace">冻结：冻结整个触摸屏，以免描图纸拖动设计——与锁定不同，这也会阻止滚动和点按。要退出，请快速按 音量上、下、上、下。</string>
+    <string name="help_lock_ar">冻结：在你喷涂时冻结整个触摸屏，让手、袖子或口袋都无法移动设计或切换模式。屏幕被遮住时（在口袋里、屏幕朝下）也会自动冻结。要退出，请快速按 音量加、减、加、减。</string>
 
 
 
@@ -993,7 +993,7 @@
     <string name="tip_reset">将图片恢复到初始位置。</string>
     <string name="tip_last_lock">回到上次锁定的位置。</string>
     <string name="tip_width">输入图片在墙上的宽度。</string>
-    <string name="tip_freeze">绘制时锁住屏幕。</string>
+    <string name="tip_freeze">绘制时冻结屏幕。</string>
     <string name="tip_open">选择图片。</string>
     <string name="tip_stencil">查看模板图层或打开 Stencil Artist。</string>
     <string name="tip_adjust">调整色调和颜色。</string>
