@@ -32,4 +32,9 @@ class StageChromeVisibilityTest {
     fun `adjustments require an image`() {
         assertFalse(shouldShowAdjustmentTray(false, false, false, false))
     }
+
+    @Test
+    fun `the tray hides while the Doodle or the edges are being pointed out`() {
+        assertFalse(shouldShowAdjustmentTray(true, false, false, false, marking = true))
+    }
 }

@@ -137,6 +137,8 @@ internal fun StageChrome(
     onRedo: () -> Unit = {},
     onReset: () -> Unit = {},
     /** Frozen: the chrome is the flashlight (still usable) and a lock icon that answers with the unfreeze hint. */
+    /** The artist is pointing out the Doodle or the surface's edges: the adjustments get out of the way. */
+    marking: Boolean = false,
     frozen: Boolean = false,
     onUnlockHint: () -> Unit = {},
     /** Offered in Paint: the one tap that locks the touchscreen for painting. */
@@ -198,7 +200,7 @@ internal fun StageChrome(
     }
     // Keep adjustments available in every image mode until its existing lock is engaged.
     // A transform gesture temporarily clears the tray; onGestureEnd restores it.
-    val showTray = shouldShowAdjustmentTray(hasPicture, touching, adjustmentsLocked, frozen)
+    val showTray = shouldShowAdjustmentTray(hasPicture, touching, adjustmentsLocked, frozen, marking)
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val layout = stageChromeLayout(configuration.screenWidthDp, configuration.screenHeightDp)
     GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
@@ -450,7 +452,8 @@ internal fun shouldShowAdjustmentTray(
     touching: Boolean,
     adjustmentsLocked: Boolean,
     frozen: Boolean,
-): Boolean = hasPicture && !touching && !adjustmentsLocked && !frozen
+    marking: Boolean = false,
+): Boolean = hasPicture && !touching && !adjustmentsLocked && !frozen && !marking
 
 /** How the bottom stack is arranged for the window it has. */
 internal data class StageChromeLayout(val compact: Boolean, val trayOneRow: Boolean, val scrolls: Boolean)
@@ -551,6 +554,8 @@ internal fun StageChromeHost(
     onRoute: (String) -> Unit,
     doodleAvailable: Boolean = false,
     autoDoodle: Boolean = false,
+    /** A Doodle capture is waiting, running or being confirmed. */
+    markingDoodle: Boolean = false,
     doodleCapturing: Boolean = false,
     existingDoodle: Boolean = false,
     onCaptureHintShown: (Boolean) -> Unit = {},
@@ -837,6 +842,7 @@ internal fun StageChromeHost(
         onRedo = { editorViewModel.onRedoClicked() },
         onReset = { editorViewModel.onResetClicked() },
         frozen = frozen,
+        marking = markingDoodle || doodleCapturing || outlining,
         onUnlockHint = onUnlockHint,
     )
 }
