@@ -1,4 +1,12 @@
 pluginManagement {
+    // Override AGP 9.5.3's bundled R8 9.5.29. The published DEX contains a register-type
+    // collision in MainActivity's 271-register Compose lambda; later R8 9.5.x includes
+    // register-allocation fixes for 8-bit-constrained registers and rematerialization.
+    // Keep AGP and Kotlin unchanged so this isolates the shrinker correction.
+    buildscript {
+        repositories { google() }
+        dependencies { classpath("com.android.tools:r8:9.5.39") }
+    }
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 
