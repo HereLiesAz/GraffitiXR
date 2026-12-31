@@ -1,12 +1,12 @@
 # central-source-path: .github/workflows/distortion-head-smoke.yml
-# central-source-sha256: c8435d12d12aaeebac528e3c1f0dac2701d7653fb2c49586312ccf359b892130
+# central-source-sha256: 95b4ec957725970357df6219b173b3e80abe2853ad87812113b7cecfb53e8900
 # This file intentionally contains no repository secrets.
 # central-run-tracker: HereLiesAz/workflows
 name: Distortion-head MIT backbone smoke test
 on:
   push:
     branches:
-      - distortion/pruna-backbone
+      - main
     paths:
       - "scripts/distortion_head/**"
       - "scripts/export_superpoint_rpautrat.py"
