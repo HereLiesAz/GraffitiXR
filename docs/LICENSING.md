@@ -22,11 +22,11 @@ boundaries are correct before code exists.
 Primary terms: `/LICENSE` (PolyForm). MIT text: `/docs/licenses/MIT.txt`. AGPL-3.0 (retained, not applied):
 `/docs/licenses/AGPL-3.0.txt`.
 
-**The previously trained `distortion_head.onnx` is not shipped**: it embedded Magic Leap's SuperPoint
-backbone weights, licensed for non-commercial research use only. The training scaffold now uses the
-MIT-licensed rpautrat checkpoint instead, but any newly exported head remains excluded from app assets
-until its checkpoint provenance and export are independently verified. The build gate in
-`app/build.gradle.kts` remains in place for that reason. See [`MODELS.md`](MODELS.md).
+The former `distortion_head.onnx` was removed because it embedded Magic Leap's non-commercial
+SuperPoint weights. The replacement Colab export uses the pinned MIT-licensed rpautrat backbone and
+has been loaded and executed with OpenCV DNN. Its candidate SHA-256 and size are recorded in
+[`MODELS.md`](MODELS.md); the build gate accepts only that exact export. The model binary is not yet
+committed to the app assets, and the training corpus's redistribution terms still require review before release.
 
 SphereSLAM brings in **artoolkitX** (LGPL-3.0 with a static-linking exception; compiled into `libsphereslam.so`)
 and the **MiDaS v2.1 Small** depth model (MIT). Their license texts travel in the APK with SphereSLAM's
