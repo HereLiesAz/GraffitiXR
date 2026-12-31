@@ -14,8 +14,9 @@
  *
  *   distortion[13] = [corners(8), pose(3 = tilt°, log2(scale), roll°), matchability(1), coverage(1)]
  *
- * corners = the planar homography between the views (the viewpoint distortion); matchability gates
- * relocalization; coverage drives painting-progress. OpenCV-DNN compatible (opset-12, plain ops).
+ * The current trained export learns only matchability and coverage. Corners and pose remain untrained
+ * and are ignored; matchability/coverage are published as diagnostics, not relocalization gates.
+ * OpenCV-DNN compatible (opset-12, plain ops).
  * Optional: inert unless the distortion_head.onnx asset is present.
  */
 class DistortionHead {
