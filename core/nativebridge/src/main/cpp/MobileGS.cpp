@@ -2582,6 +2582,17 @@ bool MobileGS::outlineRejectsLocked(const cv::Point3f& p) const {
     return !inside && nearest2 > (double)kOutlineMarginM * kOutlineMarginM;
 }
 
+void MobileGS::setTransientMask(const uint8_t* mask, int size, int width) {
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (!mask || size <= 0 || width <= 0 || size % width != 0) {
+        mTransientMask.clear();
+        return;
+    }
+    mTransientMask.assign(mask, mask + size);
+    mTransientWidth = width;
+    mTransientAt = std::chrono::steady_clock::now();
+}
+
 bool MobileGS::setSurfaceOutline(const float* xyz, int n) {
     std::lock_guard<std::mutex> lock(mMutex);
     if (n == 0) {
@@ -5523,6 +5534,15 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest
     if (!(K[0] > 0) || !(K[1] > 0)) return;
     const glm::mat4 fpFromDesign = glm::make_mat4(mDesignFpFromDesign);
     const glm::mat4 camFromDesign = glm::make_mat4(guest ? guest->camFromFp : mPnpCamFromFpWorld) * fpFromDesign;
+    // Pixels of this phone's frame with something in front of the wall are neither read nor judged.
+    const bool masked = !guest && !mTransientMask.empty() &&
+        std::chrono::steady_clock::now() - mTransientAt < std::chrono::seconds(1);
+    auto transient = [&](float u, float v) {
+        if (!masked || colorFrame.empty() || u < 0 || v < 0 || u >= colorFrame.cols || v >= colorFrame.rows) return false;
+        const int rows = (int)mTransientMask.size() / mTransientWidth;
+        const int x = (int)(u * mTransientWidth / colorFrame.cols), y = (int)(v * rows / colorFrame.rows);
+        return mTransientMask[(size_t)(y * mTransientWidth + x)] != 0;
+    };
     // The stroke follower reads this phone's own camera, through the same pose and lens as the grid.
     if (!guest && !mProbeUv.empty()) {
         mProbeValues.assign(mProbeUv.size() / 2, -1.0f);
@@ -5533,7 +5553,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest
             if (!(pc.z > 1e-4f)) continue;
             const float u = K[0] * pc.x / pc.z + K[2], v = K[1] * pc.y / pc.z + K[3];
             cv::Vec3f rgb;
-            if (!std::isfinite(u) || !std::isfinite(v) || !sampleRgb(colorFrame, u, v, 1, rgb)) continue;
+            if (!std::isfinite(u) || !std::isfinite(v) || transient(u, v) || !sampleRgb(colorFrame, u, v, 1, rgb)) continue;
             if (!mOutline2D.empty()) {
                 const glm::vec4 f = fpFromDesign * X;
                 if (outlineRejectsLocked(cv::Point3f(f.x, f.y, f.z))) continue;
@@ -5674,7 +5694,7 @@ void MobileGS::updatePaintGrid(const cv::Mat& colorFrame, const GuestView* guest
     std::vector<int> vis; std::vector<cv::Vec3f> cur;
     for (int e = 0; e < en; ++e) {
         float u, v; cv::Vec3f rgb;
-        if (project(camFromDesign, centre(e), K, u, v) && sampleRgb(rgbFrame, u, v, 3, rgb)) {
+        if (project(camFromDesign, centre(e), K, u, v) && !transient(u, v) && sampleRgb(rgbFrame, u, v, 3, rgb)) {
             vis.push_back(e); cur.push_back(rgb);
         }
     }

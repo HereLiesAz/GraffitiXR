@@ -467,6 +467,13 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 as painted so far) with their physical width. A fully tracked one anchors a return visit and corrects a
 standing anchor. ARCore needs the picture to fill about a quarter of the frame to first detect it.
 
+**Steadier view (ARCore EIS).** On phones that support it, the camera picture and artwork are
+electronically stabilised. Off with the shared camera.
+
+**People in the way (ARCore Scene Semantics).** A person, vehicle or tree standing in front of the wall is
+left out of paint progress and the Learning follower. It takes both the label and ARCore depth, so a painted
+figure on the wall still counts. The model is meant for outdoors.
+
 **Outdoors (ARCore Geospatial).** With the artist's Google consent (the Cloud Anchors prompt), precise
 location and a Street View grade fix, each Doodle lock records where the wall stands on Earth
 (`anchor/GeoAnchor`). A later visit puts the design there before the Doodle is found, and the Doodle then

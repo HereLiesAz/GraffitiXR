@@ -10,6 +10,7 @@ import com.hereliesaz.graffitixr.common.util.GlReleasable
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import com.google.ar.core.Coordinates3d
 
 class BackgroundRenderer : GlReleasable {
     private lateinit var quadVertices: FloatBuffer
@@ -40,6 +41,34 @@ class BackgroundRenderer : GlReleasable {
     /** Last UV set that passed [transformedTexCoordsAreSane], restored whenever a fresh transform is
      *  rejected. Starts as the identity mapping so the very first rejection still shows the frame. */
     private val lastGoodTexCoords = QUAD_TEXCOORDS.copyOf()
+
+    /** ARCore's electronic image stabilization is on for this session: draw its 3D quad and UVs. */
+    @Volatile var stabilized = false
+
+    private var uStabilizedParam = -1
+    private val eisPositions: FloatBuffer =
+        ByteBuffer.allocateDirect(4 * 3 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    private val eisTexCoords: FloatBuffer =
+        ByteBuffer.allocateDirect(4 * 3 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+
+    /** Fills the stabilized buffers; false (draw unstabilized) when ARCore gives nothing usable. */
+    private fun transformStabilized(frame: Frame): Boolean = try {
+        for ((output, buffer) in listOf(
+            Coordinates3d.EIS_NORMALIZED_DEVICE_COORDINATES to eisPositions,
+            Coordinates3d.EIS_TEXTURE_NORMALIZED to eisTexCoords,
+        )) {
+            quadVertices.position(0)
+            buffer.position(0)
+            frame.transformCoordinates3d(
+                Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES, quadVertices, output, buffer,
+            )
+            buffer.position(0)
+        }
+        (0 until 4).all { val w = eisTexCoords.get(it * 3 + 2); w.isFinite() && w != 0f }
+    } catch (t: Throwable) {
+        Log.w("ARDIAG", "BackgroundRenderer: stabilized transform threw", t)
+        false
+    }
 
     fun createOnGlThread(context: Context) {
         val textures = IntArray(1)
@@ -86,6 +115,7 @@ class BackgroundRenderer : GlReleasable {
         quadPositionParam = GLES30.glGetAttribLocation(backgroundProgram, "a_Position")
         quadTexCoordParam = GLES30.glGetAttribLocation(backgroundProgram, "a_TexCoord")
         uTextureParam = GLES30.glGetUniformLocation(backgroundProgram, "u_Texture")
+        uStabilizedParam = GLES30.glGetUniformLocation(backgroundProgram, "u_Stabilized")
     }
 
     /**
@@ -188,12 +218,22 @@ class BackgroundRenderer : GlReleasable {
         GLES30.glUniform1i(uTextureParam, 0)
 
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+        val eis = stabilized && transformStabilized(frame)
+        GLES30.glUniform1f(uStabilizedParam, if (eis) 1f else 0f)
         quadVertices.position(0)
-        GLES30.glVertexAttribPointer(quadPositionParam, 2, GLES30.GL_FLOAT, false, 0, quadVertices)
+        if (eis) {
+            GLES30.glVertexAttribPointer(quadPositionParam, 3, GLES30.GL_FLOAT, false, 0, eisPositions)
+        } else {
+            GLES30.glVertexAttribPointer(quadPositionParam, 2, GLES30.GL_FLOAT, false, 0, quadVertices)
+        }
         GLES30.glEnableVertexAttribArray(quadPositionParam)
 
         quadTexCoordTransformed.position(0)
-        GLES30.glVertexAttribPointer(quadTexCoordParam, 2, GLES30.GL_FLOAT, false, 0, quadTexCoordTransformed)
+        if (eis) {
+            GLES30.glVertexAttribPointer(quadTexCoordParam, 3, GLES30.GL_FLOAT, false, 0, eisTexCoords)
+        } else {
+            GLES30.glVertexAttribPointer(quadTexCoordParam, 2, GLES30.GL_FLOAT, false, 0, quadTexCoordTransformed)
+        }
         GLES30.glEnableVertexAttribArray(quadTexCoordParam)
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
@@ -288,11 +328,12 @@ class BackgroundRenderer : GlReleasable {
 
         private val VERTEX_SHADER = """#version 300 es
             layout(location = 0) in vec4 a_Position;
-            layout(location = 1) in vec2 a_TexCoord;
-            out vec2 v_TexCoord;
+            layout(location = 1) in vec3 a_TexCoord;
+            out vec3 v_TexCoord;
+            uniform float u_Stabilized;
             void main() {
                gl_Position = a_Position;
-               v_TexCoord = a_TexCoord;
+               v_TexCoord = vec3(a_TexCoord.xy, mix(1.0, a_TexCoord.z, u_Stabilized));
             }
         """.trimIndent()
 
@@ -300,11 +341,11 @@ class BackgroundRenderer : GlReleasable {
         private val FRAGMENT_SHADER = """#version 300 es
             #extension GL_OES_EGL_image_external_essl3 : require
             precision mediump float;
-            in vec2 v_TexCoord;
+            in vec3 v_TexCoord;
             uniform samplerExternalOES u_Texture;
             out vec4 FragColor;
             void main() {
-                FragColor = texture(u_Texture, v_TexCoord);
+                FragColor = texture(u_Texture, v_TexCoord.xy / v_TexCoord.z);
             }
         """.trimIndent()
 
@@ -312,21 +353,22 @@ class BackgroundRenderer : GlReleasable {
         // plain camera pass-through.
         private val VERTEX_SHADER_ES1 = """
             attribute vec4 a_Position;
-            attribute vec2 a_TexCoord;
-            varying vec2 v_TexCoord;
+            attribute vec3 a_TexCoord;
+            varying vec3 v_TexCoord;
+            uniform float u_Stabilized;
             void main() {
                gl_Position = a_Position;
-               v_TexCoord = a_TexCoord;
+               v_TexCoord = vec3(a_TexCoord.xy, mix(1.0, a_TexCoord.z, u_Stabilized));
             }
         """.trimIndent()
 
         private val FRAGMENT_SHADER_ES1 = """
             #extension GL_OES_EGL_image_external : require
             precision mediump float;
-            varying vec2 v_TexCoord;
+            varying vec3 v_TexCoord;
             uniform samplerExternalOES u_Texture;
             void main() {
-               gl_FragColor = texture2D(u_Texture, v_TexCoord);
+               gl_FragColor = texture2D(u_Texture, v_TexCoord.xy / v_TexCoord.z);
             }
         """.trimIndent()
     }
