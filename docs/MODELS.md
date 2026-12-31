@@ -8,6 +8,7 @@ Third-party weights keep their upstream license (see `docs/LICENSING.md`, "Bundl
 |---|---|---|---|
 | `superpoint.onnx` | [rpautrat/SuperPoint](https://github.com/rpautrat/SuperPoint) `weights/superpoint_v6_from_tf.pth` (PyTorch conversion of the authors' TensorFlow `sp_v6` model) | MIT, © 2018 Paul-Edouard Sarlin & Rémi Pautrat — full text in `core/nativebridge/src/main/assets/superpoint.LICENSE.txt` | Keypoints + 256-d descriptors for doodling and relocalization (`SuperPointDetector.cpp`). Input `image [1,1,H,W]` (dynamic H/W), outputs `semi [1,65,H/8,W/8]`, `desc [1,256,H/8,W/8]`. |
 | `zerodce.onnx` | Trained independently by the GraffitiXR author | Same as the app (PolyForm Noncommercial 1.0.0, see `/LICENSE`) | Low-light enhancement before feature detection (`LowLightEnhancer.cpp`). |
+| `distortion_head.onnx` (candidate export; not yet committed to the repository) | User-provided Colab export; embeds the MIT rpautrat SuperPoint v6 backbone listed above | Backbone MIT; the trained head and training-corpus redistribution rights remain subject to the export's provenance | Two raw grayscale 256×256 views → `distortion[13]`; only matchability and coverage were trained. Candidate size 11,769,592 B, SHA-256 `95feba5db067328cbed1541fc5492868aba418f98a87fd8bcd68afebcbdf889f`. Validation: matchability AUC 0.6721, coverage MAE 0.1833.
 | `midas_v21_small_256_fp16.tflite` (from SphereSLAM `:models`) | [isl-org/MiDaS](https://github.com/isl-org/MiDaS) v2.1 Small | MIT — text beside it (`midas_v21_small_256_fp16.LICENSE.txt`) | Monocular depth for the standalone (non-ARCore) map, on LiteRT. |
 | `u2netp.onnx` (editor) | [xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net) small model `u2netp`, ONNX export from [danielgatis/rembg](https://github.com/danielgatis/rembg) release v0.0.0 | U²-Net Apache-2.0; rembg export MIT — full texts in `feature/editor/src/main/assets/u2netp.LICENSE.txt` | Subject isolation (`SubjectIsolator.kt`, OpenCV DNN). Input `[1,3,320,320]` RGB, ImageNet-normalised; first output is the fused saliency map, min-max normalised. 4,574,861 B, sha256 `309c8469…ddd8`. Pinned by `SubjectModelTest` (native host tests). |
 
@@ -45,11 +46,14 @@ mirror goes away, change its URL, SHA-256 and size in `LineModel.kt`.
 - SuperPoint descriptors saved by the previous asset (`doodle`, `sphereSlamFingerprint`,
   `wallFeatureMap`, `sphereSlamWallFeatureMap`, `paintMarks` in `project.json`) no longer match;
   recapture the target. There is no migration.
-- `distortion_head.onnx` **was removed** (2026-12-29). Its 20 `backbone.net.*` tensors were byte-identical to
-  Magic Leap's `superpoint_v1.pth` (checked 2026-12-25), licensed for non-commercial research only. The engine
-  treats the head as optional (`nativeLoadDistortionHead` returns false without the asset) and corroboration
-  uses the design descriptor ratio alone. The training pipeline now uses the same MIT rpautrat backbone and
-  checkpoint as `superpoint.onnx`; a newly trained head must still be validated and must update
-  `checkNoForbiddenAssets` in `app/build.gradle.kts` before it can ship.
+- The former `distortion_head.onnx` was removed (2026-12-29) because its embedded backbone was
+  byte-identical to Magic Leap's non-commercial `superpoint_v1.pth`. The newly trained Colab export uses the
+  pinned MIT rpautrat backbone and was loaded and executed by OpenCV DNN on CPU; its graph accepts
+  `image_cur` / `image_fp` and returns fp32 `distortion[13]`. Only matchability and coverage were trained,
+  so corners and pose remain unused. The runtime now evaluates the model on the live matched crop and exposes
+  its two trained outputs as diagnostics; it does not let this checkpoint gate PnP or overwrite cumulative
+  painting progress. The binary is not yet in this branch: add the exact candidate artifact at
+  `core/nativebridge/src/main/assets/distortion_head.onnx`; `checkNoForbiddenAssets` pins its size and SHA-256
+  before it can ship.
 - When redistributing the app or the asset, keep `superpoint.LICENSE.txt` with it (the MIT notice
   must accompany copies of the weights).
