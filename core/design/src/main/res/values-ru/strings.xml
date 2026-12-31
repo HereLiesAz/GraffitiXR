@@ -856,7 +856,7 @@
     <string name="lib_save_damaged_failed">Не удалось сохранить файлы</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Запомнить эту стену с помощью Google?</string>
-    <string name="cloud_anchors_disclosure">При следующем визите возвращает контуры стены на место. Для работы этого сеанса Google будет обрабатывать данные датчиков (например, камеры и местоположения).</string>
+    <string name="cloud_anchors_disclosure">При следующем визите снова находит вашу стену. Для работы этого сеанса Google будет обрабатывать данные датчиков (например, камеры и местоположения).</string>
     <string name="cloud_anchors_allow">Разрешить</string>
     <string name="cloud_anchors_deny">Не разрешать</string>
     <string name="cloud_anchors_learn_more">Подробнее</string>

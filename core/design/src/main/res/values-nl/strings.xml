@@ -856,7 +856,7 @@
     <string name="lib_save_damaged_failed">Kan de bestanden niet opslaan</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Deze muur onthouden met hulp van Google?</string>
-    <string name="cloud_anchors_disclosure">Zet de randen van je muur bij je volgende bezoek terug op hun plek. Om deze sessie mogelijk te maken, verwerkt Google sensorgegevens (bijv. camera en locatie).</string>
+    <string name="cloud_anchors_disclosure">Vindt je muur terug bij je volgende bezoek. Om deze sessie mogelijk te maken, verwerkt Google sensorgegevens (bijv. camera en locatie).</string>
     <string name="cloud_anchors_allow">Toestaan</string>
     <string name="cloud_anchors_deny">Niet toestaan</string>
     <string name="cloud_anchors_learn_more">Meer informatie</string>

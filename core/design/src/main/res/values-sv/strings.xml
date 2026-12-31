@@ -855,7 +855,7 @@
     <string name="lib_save_damaged_failed">Det gick inte att spara filerna</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Komma ihåg väggen med hjälp av Google?</string>
-    <string name="cloud_anchors_disclosure">Lägger tillbaka väggens kanter på plats vid nästa besök. För att möjliggöra den här sessionen behandlar Google sensordata (t.ex. kamera och plats).</string>
+    <string name="cloud_anchors_disclosure">Hittar din vägg igen vid nästa besök. För att möjliggöra den här sessionen behandlar Google sensordata (t.ex. kamera och plats).</string>
     <string name="cloud_anchors_allow">Tillåt</string>
     <string name="cloud_anchors_deny">Tillåt inte</string>
     <string name="cloud_anchors_learn_more">Läs mer</string>

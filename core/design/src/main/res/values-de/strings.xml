@@ -851,7 +851,7 @@
     <string name="lib_save_damaged_failed">Die Dateien konnten nicht gespeichert werden</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Diese Wand mit Googles Hilfe merken?</string>
-    <string name="cloud_anchors_disclosure">Setzt deine Wandkanten beim nächsten Besuch wieder an ihren Platz. Um diese Sitzung zu ermöglichen, verarbeitet Google Sensordaten (z. B. Kamera und Standort).</string>
+    <string name="cloud_anchors_disclosure">Findet deine Wand beim nächsten Besuch wieder. Um diese Sitzung zu ermöglichen, verarbeitet Google Sensordaten (z. B. Kamera und Standort).</string>
     <string name="cloud_anchors_allow">Erlauben</string>
     <string name="cloud_anchors_deny">Nicht erlauben</string>
     <string name="cloud_anchors_learn_more">Mehr erfahren</string>

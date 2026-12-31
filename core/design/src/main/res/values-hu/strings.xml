@@ -856,7 +856,7 @@
     <string name="lib_save_damaged_failed">Nem sikerült menteni a fájlokat</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Megjegyezze a falat a Google segítségével?</string>
-    <string name="cloud_anchors_disclosure">A következő látogatáskor visszahelyezi a fal éleit. A munkamenet működtetéséhez a Google érzékelőadatokat dolgoz fel (pl. kamera és helyadatok).</string>
+    <string name="cloud_anchors_disclosure">A következő látogatáskor újra megtalálja a falat. A munkamenet működtetéséhez a Google érzékelőadatokat dolgoz fel (pl. kamera és helyadatok).</string>
     <string name="cloud_anchors_allow">Engedélyezés</string>
     <string name="cloud_anchors_deny">Tiltás</string>
     <string name="cloud_anchors_learn_more">További információ</string>

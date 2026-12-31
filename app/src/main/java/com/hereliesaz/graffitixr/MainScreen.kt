@@ -779,7 +779,10 @@ fun MainScreen(
                                 rendererRef.value = renderer
                                 arViewModel.attachSessionToRenderer(renderer)
                                 // Nothing goes to ARCore Cloud Anchors until the artist has allowed it.
-                                val cloudGate = CloudAnchorGate(renderer, cloudConsent)
+                                val cloudGate = CloudAnchorGate(renderer, cloudConsent) {
+                                    ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                                }
                                 cloudGateRef.value = cloudGate
                                 val view = GLSurfaceView(ctx).apply {
                                     setEGLContextClientVersion(3)

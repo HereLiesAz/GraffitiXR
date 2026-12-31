@@ -463,6 +463,13 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 
 ## 6. Relocalization & Teleological SLAM (ARCore/MobileGS path)
 
+**Outdoors (ARCore Geospatial).** With the artist's Google consent (the Cloud Anchors prompt), precise
+location and a Street View grade fix, each Doodle lock records where the wall stands on Earth
+(`anchor/GeoAnchor`). A later visit puts the design there before the Doodle is found, and the Doodle then
+corrects it. Building surfaces (Streetscape Geometry) can be anchored on when no plane or depth point is hit.
+Instant placement covers a centre hit test that finds nothing (never during a capture). Geospatial needs
+the ARCore API enabled for the app's Google Cloud project.
+
 **Second search (Depth Anything 3).** After 5 s of unbroken relocalization failure while ARCore is tracking,
 `Da3RelocFallback` runs DA3 Small on the capture photo and one live frame, scales the camera movement by the
 Doodle's metric points (`Da3Prior`), and `SlamManager.submitRelocPrior` searches that frame again near the

@@ -693,3 +693,10 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [ ] Not compiled or run. On the phone: DA3 run time and memory; camera convention of the export
       (`ARDIAG da3` / `ARDIAG pnp` log lines); whether it finds a repainted wall
 - [ ] Follow-up: audit ARCore anchors and trackables in use against what ARCore offers
+
+# Outdoor anchoring and instant placement (2026-12-31)
+
+- [x] Geospatial + Streetscape Geometry under the Cloud Anchor consent; place saved per Doodle
+- [x] Instant placement when the centre hit test finds nothing
+- [ ] Not compiled or run. Outdoors: does Earth authorize (API key / OAuth client), restore error in metres
+- [ ] Check: Augmented Images fed by the painted work as it progresses; Cloud Anchors for Doodle projects

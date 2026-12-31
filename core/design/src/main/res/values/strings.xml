@@ -931,7 +931,7 @@
     <string name="lib_save_damaged_failed">Couldn\'t save the files</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Keep this wall with Google\'s help?</string>
-    <string name="cloud_anchors_disclosure">Puts your wall edges back on your next visit. To power this session, Google will process sensor data (e.g., camera and location).</string>
+    <string name="cloud_anchors_disclosure">Finds your wall again on your next visit. To power this session, Google will process sensor data (e.g., camera and location).</string>
     <string name="cloud_anchors_allow">Allow</string>
     <string name="cloud_anchors_deny">Don\'t allow</string>
     <string name="cloud_anchors_learn_more">Learn more</string>

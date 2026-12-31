@@ -855,7 +855,7 @@
     <string name="lib_save_damaged_failed">无法保存文件</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">借助 Google 记住这面墙？</string>
-    <string name="cloud_anchors_disclosure">下次来访时将墙面边缘放回原位。为支持本次会话，Google 将处理传感器数据（例如相机和位置信息）。</string>
+    <string name="cloud_anchors_disclosure">下次来访时重新找到你的墙面。为支持本次会话，Google 将处理传感器数据（例如相机和位置信息）。</string>
     <string name="cloud_anchors_allow">允许</string>
     <string name="cloud_anchors_deny">不允许</string>
     <string name="cloud_anchors_learn_more">了解详情</string>

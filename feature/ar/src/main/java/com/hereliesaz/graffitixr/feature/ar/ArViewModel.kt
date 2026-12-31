@@ -3360,6 +3360,8 @@ class ArViewModel @Inject constructor(
             // (EdgeCloudAnchor.TTL_DAYS). Left off when this device cannot do it.
             config.cloudAnchorMode = Config.CloudAnchorMode.ENABLED
             if (!s.isSupported(config)) config.cloudAnchorMode = Config.CloudAnchorMode.DISABLED
+            // Places a design before any surface is mapped (ArRenderer, when the centre hit test finds nothing).
+            config.instantPlacementMode = Config.InstantPlacementMode.LOCAL_Y_UP
             
             // ARCore's Depth API (DepthMode.AUTOMATIC) is monocular/ML depth — built for single-camera
             // phones with no depth sensor — and it is what feeds plane finding and stabilizes the sparse
@@ -5770,6 +5772,22 @@ class ArViewModel @Inject constructor(
         renderer?.surfaceOutlineProvider = { projectRepository.currentProject.value?.surfaceOutline }
         renderer?.edgesOnlyProvider = { isEdgesOnlyProject(projectRepository.currentProject.value) }
         renderer?.edgeCoopProvider = { isCooperatingProject(projectRepository.currentProject.value) }
+        renderer?.geoProjectProvider = {
+            projectRepository.currentProject.value?.let { project ->
+                project.doodle?.let { doodle ->
+                    com.hereliesaz.graffitixr.feature.ar.anchor.GeoProject(
+                        project.id, doodle.points3d.hashCode(), project.geoAnchor,
+                    )
+                }
+            }
+        }
+        renderer?.onGeoAnchor = { projectId, record ->
+            viewModelScope.launch(dispatchers.io) {
+                projectRepository.updateProject { current ->
+                    if (current.id == projectId) current.copy(geoAnchor = record) else current
+                }
+            }
+        }
         renderer?.edgeCloudRecordProvider = {
             com.hereliesaz.graffitixr.feature.ar.anchor.SurfaceOutlinePersistence.storedCloudAnchor(projectRepository.currentProject.value)
         }

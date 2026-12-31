@@ -32,16 +32,18 @@ internal fun deadReckonedMappingView(refMappingView: FloatArray, refView: FloatA
     RigidMath.multiply(refMappingView, RigidMath.multiply(RigidMath.rigidInverse(refView), view))
 
 /** How good a centre hit is as a place to anchor the artwork. */
-internal enum class AnchorHitKind { PLANE_IN_POLYGON, DEPTH_OR_POINT, OTHER }
+internal enum class AnchorHitKind { PLANE_IN_POLYGON, DEPTH_OR_POINT, BUILDING, OTHER }
 
 /**
- * The first in-polygon plane hit, else the first depth/feature point, else nothing. A plane hit
+ * The first in-polygon plane hit, else the first depth/feature point, else the first building surface
+ * (Streetscape Geometry, a coarser model than what the camera measures), else nothing. A plane hit
  * outside its detected polygon is the plane's extension (a floor seen "through" a blank wall), not a
  * surface, so it is never chosen.
  */
 internal fun <T> chooseAnchorHit(hits: List<T>, kind: (T) -> AnchorHitKind): T? =
     hits.firstOrNull { kind(it) == AnchorHitKind.PLANE_IN_POLYGON }
         ?: hits.firstOrNull { kind(it) == AnchorHitKind.DEPTH_OR_POINT }
+        ?: hits.firstOrNull { kind(it) == AnchorHitKind.BUILDING }
 
 /** What to do with a pending anchor request this frame. */
 internal enum class AnchorRequestAction { ESTABLISH, WAIT, DROP }

@@ -400,6 +400,8 @@ data class GraffitiProject(
      * See tasks/todo.md "Surface outline".
      */
     val surfaceOutline: List<Float> = emptyList(),
+    /** The wall's place on Earth from ARCore Geospatial (feature/ar `anchor/GeoAnchor`); empty = none. */
+    val geoAnchor: List<Double> = emptyList(),
 
     /**
      * Where [surfaceOutline]'s frame sits relative to the earth, so the edges can be found again in a new

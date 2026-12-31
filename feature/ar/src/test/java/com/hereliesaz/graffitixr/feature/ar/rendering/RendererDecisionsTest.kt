@@ -39,6 +39,9 @@ class RendererDecisionsTest {
         val hits = listOf(AnchorHitKind.OTHER, AnchorHitKind.DEPTH_OR_POINT, AnchorHitKind.PLANE_IN_POLYGON)
         assertEquals(AnchorHitKind.PLANE_IN_POLYGON, chooseAnchorHit(hits) { it })
         assertEquals(AnchorHitKind.DEPTH_OR_POINT, chooseAnchorHit(hits.dropLast(1)) { it })
+        val outdoors = listOf(AnchorHitKind.BUILDING, AnchorHitKind.DEPTH_OR_POINT)
+        assertEquals(AnchorHitKind.DEPTH_OR_POINT, chooseAnchorHit(outdoors) { it })
+        assertEquals(AnchorHitKind.BUILDING, chooseAnchorHit(outdoors.take(1)) { it })
     }
 
     @Test fun `an anchor request waits for tracking and expires`() {
