@@ -1,10 +1,12 @@
 """Regression tests for the synthetic warps. Run with: python -m pytest test_data.py"""
 import itertools
 import math
+import random
+import random
 
 import numpy as np
 
-from data import SyntheticHomographyDataset, build_homography, corner_offsets
+from data import SyntheticHomographyDataset, build_homography, corner_offsets, occlude
 
 P = 256
 
@@ -40,3 +42,12 @@ def test_positional_arguments_still_reach_jitter_and_seed():
     data = SyntheticHomographyDataset(None, 256, 10, 0.25, 70.0, 2.0, 0.08, seed=1)
     assert data.max_roll == 30.0
     assert data.jitter == 0.08 * 256
+
+
+def test_paint_lowers_coverage_and_nothing_else_does():
+    patch = np.full((P, P), 128, np.uint8)
+    everywhere = np.ones((P, P), bool)
+    rng = random.Random(0)
+    values = [occlude(patch, everywhere, patch, rng)[1] for _ in range(50)]
+    assert all(0.0 <= v <= 1.0 for v in values)
+    assert max(values) == 1.0 and min(values) < 0.9

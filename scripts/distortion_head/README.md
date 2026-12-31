@@ -78,6 +78,16 @@ images and reads `distortion[13]`. The exporter reloads it in OpenCV DNN and com
 output against PyTorch; pass `--require-opencv` to make a missing or mismatched OpenCV runtime
 fail CI (the smoke workflow does this).
 
+## What is learned
+
+Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train with `train_colab.ipynb`
+(`train_kaggle.ipynb` is older and has not been given this change).
+
+## What is learned
+
+Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train with `train_colab.ipynb`
+(`train_kaggle.ipynb` is older and has not been given this change).
+
 ## Device wiring (live)
 
 No model is shipped. The app loads `distortion_head.onnx` if present but never runs it, so no output is

@@ -134,17 +134,21 @@ Self-supervised **homographic adaptation**; the head only ever sees frozen Super
 - **Corpus:** a few thousand generic wall/texture/mural images. Domain barely matters — the backbone
   is frozen and the runtime target is unseen at training time anyway. (Pipeline includes a
   procedural-texture fallback so it runs end-to-end with no corpus, for smoke tests.)
-- **Per sample:** take a canonical patch; synthesize a warped view via a plane-induced homography
-  with **tilt ≤ 70°, scale 0.25–4×, roll ≤ ±30°**, plus translation jitter (mimics
-  imperfect coarse localization), photometric aug (low-light, contrast, noise), and **random
-  occlusion masks** (paint-over / occlusion → drives `coverage`).
-- **Labels (free, from the synthetic `H`):**
-  - `corners` ← the known corner offsets → smooth-L1 (masked to positives).
-  - `pose` ← the construction parameters → smooth-L1 (masked to positives).
-  - `coverage` ← visible fraction after occlusion → L1 (masked to positives).
-  - `matchability` ← BCE; **positives** = warped-self, **negatives** = a *different* image's crop
-    and/or beyond-range warps. Negatives are critical — without them the head produces
-    false-positive snaps.
+- **Only `matchability` and `coverage` are learned.** The `corners` and `pose` losses are weighted 0:
+  nothing reads them, and corners never got accurate enough. The 13-value output keeps its shape;
+  `dist[0..10]` is meaningless.
+- **Only `matchability` and `coverage` are learned.** The `corners` and `pose` losses are weighted 0:
+  nothing reads them, and corners never got accurate enough. The 13-value output keeps its shape;
+  `dist[0..10]` is meaningless.
+- **Per sample:** warp a canonical patch (**tilt ≤ 70°, scale 0.25–4×, roll ≤ ±30°**, jitter), put
+  another texture around it, then paint over it with strokes and washes, flat or textured, at
+  60–100% opacity. Photometric augmentation (low light, contrast, noise) on both views.
+- **Labels:** `coverage` ← fraction of the target's footprint still showing (smooth-L1, positives
+  only); `matchability` ← BCE, where a negative is a *different* image of the same texture category,
+  warped and painted the same way.
+- **Best checkpoint:** lowest `(1 − match AUC) + coverage error`.
+- **Before wiring it in:** compare it on real photos of painted walls against the app's geometric
+  check. Synthetic scores do not show that it adds anything.
 
 ---
 

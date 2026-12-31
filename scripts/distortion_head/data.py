@@ -97,19 +97,25 @@ def photometric(img: np.ndarray, rng: random.Random) -> np.ndarray:
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def occlude(patch: np.ndarray, rng: random.Random) -> tuple[np.ndarray, float]:
-    """Black out random rectangles (paint-over / occlusion). Returns (patch, coverage)."""
+def occlude(patch, footprint, texture, rng):
+    """Paint over the view with strokes and washes, flat or textured. Returns (patch, coverage):
+    the fraction of the target's footprint still showing through."""
     P = patch.shape[0]
-    mask = np.ones((P, P), np.float32)
-    n = rng.randint(0, 3)
-    for _ in range(n):
-        w = rng.randint(P // 8, P // 2)
-        h = rng.randint(P // 8, P // 2)
-        x = rng.randint(0, P - w)
-        y = rng.randint(0, P - h)
-        patch[y:y + h, x:x + w] = 0
-        mask[y:y + h, x:x + w] = 0.0
-    return patch, float(mask.mean())
+    out = patch.astype(np.float32)
+    seen = np.ones((P, P), np.float32)
+    for _ in range(rng.randint(0, 4)):
+        alpha = np.zeros((P, P), np.float32)
+        opacity = rng.uniform(0.6, 1.0)
+        points = np.array([[rng.randint(0, P), rng.randint(0, P)] for _ in range(rng.randint(3, 7))], np.int32)
+        if rng.random() < 0.5:
+            cv2.polylines(alpha, [points], False, opacity, rng.randint(P // 24, P // 6))
+        else:
+            cv2.fillConvexPoly(alpha, cv2.convexHull(points), opacity)
+        paint = texture.astype(np.float32) if rng.random() < 0.5 else np.full((P, P), rng.uniform(0, 255), np.float32)
+        out += alpha * (paint - out)
+        seen *= 1.0 - alpha
+    visible = float(seen[footprint].mean()) if footprint.any() else 0.0
+    return out.astype(np.uint8), visible
 
 
 # --------------------------------------------------------------------------- #
@@ -135,6 +141,10 @@ class SyntheticHomographyDataset(Dataset):
             self.paths = sorted(p for p in root.rglob("*") if p.suffix.lower() in _IMG_EXTS)
         if not self.paths:
             print("[data] no corpus found — using procedural-texture fallback.")
+
+        self.by_dir = {}
+        for p in self.paths:
+            self.by_dir.setdefault(p.parent, []).append(p)
 
     def __len__(self) -> int:
         return self.length
@@ -167,12 +177,17 @@ class SyntheticHomographyDataset(Dataset):
         np.random.seed((self.base_seed * 1_000_003 + idx) % (2**32))
         P = self.P
 
-        def sample_patch() -> np.ndarray:
-            if self.paths:
-                return self._load_gray(rng.choice(self.paths), rng)
-            return self._procedural(rng)
+        def load(path):
+            return self._load_gray(path, rng) if path else self._procedural(rng)
 
-        canonical = sample_patch()
+        def any_image():
+            return load(rng.choice(self.paths) if self.paths else None)
+
+        path = rng.choice(self.paths) if self.paths else None
+        canonical = load(path)
+        # A wrong answer is another picture of the same kind (a DTD category is one folder), warped
+        # and painted like a right one, so neither the texture nor the warp gives it away.
+        alike = [p for p in self.by_dir.get(path.parent, []) if p != path] if path else []
 
         is_positive = rng.random() > self.neg_prob
         tilt = rng.uniform(0, self.max_tilt)
@@ -182,19 +197,14 @@ class SyntheticHomographyDataset(Dataset):
         tx = rng.uniform(-self.jitter, self.jitter)
         ty = rng.uniform(-self.jitter, self.jitter)
 
-        if is_positive:
-            H = build_homography(P, tilt, azimuth, roll, log2s, tx, ty)
-            warped = cv2.warpPerspective(canonical, H, (P, P), flags=cv2.INTER_LINEAR)
-            corners = corner_offsets(H, P)
-            warped, coverage = occlude(warped, rng)
-        else:
-            # Negative: an unrelated patch (optionally also warped). Geometry labels masked.
-            warped = sample_patch()
-            big_H = build_homography(P, rng.uniform(40, 80), azimuth, roll,
-                                     rng.uniform(-2.5, 2.5), tx, ty)
-            warped = cv2.warpPerspective(warped, big_H, (P, P), flags=cv2.INTER_LINEAR)
-            corners = np.zeros(8, np.float32)
-            coverage = 0.0
+        H = build_homography(P, tilt, azimuth, roll, log2s, tx, ty)
+        source = canonical if is_positive else load(rng.choice(alike) if alike else None)
+        warped = cv2.warpPerspective(source, H, (P, P), flags=cv2.INTER_LINEAR)
+        footprint = cv2.warpPerspective(np.ones((P, P), np.uint8), H, (P, P), flags=cv2.INTER_NEAREST) > 0
+        warped = np.where(footprint, warped, any_image())  # surrounding wall, not black
+        warped, visible = occlude(warped, footprint, any_image(), rng)
+        corners = corner_offsets(H, P) if is_positive else np.zeros(8, np.float32)
+        coverage = visible if is_positive else 0.0
 
         canonical = photometric(canonical, rng)
         warped = photometric(warped, rng)
