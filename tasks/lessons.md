@@ -55,3 +55,5 @@
 - 2026-12-31: When a centrally registered workflow source changes, update the target tracker digest only after the central manifest/profile is updated. For PyTorch CPU smoke jobs, verify the exact pinned wheel still exists on the CPU index for the configured Python version.
 
 - 2026-12-31: Release trackers must not run on arbitrary `main` pushes or every path except the version file. Use positive app/build path filters so a smoke-workflow or documentation update cannot publish a new Android release.
+
+- 2026-12-31: Keep the documented CPU smoke dependency pin aligned with both the registered workflow source and the effective central CI profile; the profile's `pre_command` can override the source YAML.
