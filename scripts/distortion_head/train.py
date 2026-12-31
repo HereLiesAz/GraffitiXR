@@ -55,30 +55,22 @@ def step_loss(out, batch, w, device):
 @torch.no_grad()
 def evaluate(backbone, head, loader, grid, device, max_batches=20):
     head.eval()
-    corner_px, tilt_e, scale_e, n_pos = 0.0, 0.0, 0.0, 0
+    cov_e, n_pos = 0.0, 0
     probs, labels = [], []
-    P = loader.dataset.P
     for i, b in enumerate(loader):
         if i >= max_batches:
             break
-        cur, fp = b["cur"].to(device), b["fp"].to(device)
-        out = head(backbone.features_at(cur, grid), backbone.features_at(fp, grid))
+        out = head(backbone.features_at(b["cur"].to(device), grid), backbone.features_at(b["fp"].to(device), grid))
         m = b["matchable"].bool()
         probs.append(torch.sigmoid(out["matchability"]).cpu())
         labels.append(b["matchable"])
-        if m.any():
-            ce = (out["corners"][m].cpu() - b["corners"][m]).abs().mean().item() * P
-            pe = (out["pose"][m].cpu() - b["pose"][m]).abs()
-            corner_px += ce * m.sum().item()
-            tilt_e += pe[:, 0].sum().item()
-            scale_e += pe[:, 1].sum().item()
-            n_pos += m.sum().item()
-    probs, labels = torch.cat(probs), torch.cat(labels)
-    auc = roc_auc(probs, labels)
+        cov_e += (out["coverage"][m].cpu().clamp(0, 1) - b["coverage"][m]).abs().sum().item()
+        n_pos += int(m.sum())
     head.train()
-    n = max(n_pos, 1)
-    return {"corner_px": corner_px / n, "tilt_mae": tilt_e / n,
-            "log2scale_mae": scale_e / n, "match_auc": auc}
+    auc = roc_auc(torch.cat(probs), torch.cat(labels))
+    coverage = cov_e / max(n_pos, 1)
+    # Lower is better: the best head is the one that tells the target apart and reads its coverage.
+    return {"match_auc": auc, "coverage_mae": coverage, "score": (1.0 - auc) + coverage}
 
 
 def roc_auc(scores: torch.Tensor, labels: torch.Tensor) -> float:
@@ -123,7 +115,7 @@ def main():
                           drop_last=True)
     val_dl = DataLoader(val_ds, args.batch, shuffle=False, num_workers=args.workers)
 
-    w = {"corners": 1.0, "pose": 1.0, "coverage": 0.5, "match": 0.5}
+    w = {"corners": 0.0, "pose": 0.0, "coverage": 5.0, "match": 1.0}  # only matchability and coverage are learned
     out_dir = pathlib.Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     best = float("inf")
@@ -151,12 +143,12 @@ def main():
         print(f"[val] ep{ep} " + " ".join(f"{k}={v:.3f}" for k, v in metrics.items()))
 
         torch.save(head.state_dict(), out_dir / "head_last.pth")
-        if metrics["corner_px"] < best:
-            best = metrics["corner_px"]
+        if metrics["score"] < best:
+            best = metrics["score"]
             torch.save(head.state_dict(), out_dir / "head_best.pth")
-            print(f"  [✓] new best corner_px={best:.2f} → head_best.pth")
+            print(f"  [✓] new best score={best:.3f} → head_best.pth")
 
-    print(f"[done] best corner_px={best:.2f}. Export with export_onnx.py")
+    print(f"[done] best score={best:.3f}. Export with export_onnx.py")
 
 
 if __name__ == "__main__":

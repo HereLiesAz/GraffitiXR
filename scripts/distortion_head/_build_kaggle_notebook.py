@@ -226,14 +226,25 @@ def photometric(img, rng):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def occlude(patch, rng):
+def occlude(patch, footprint, texture, rng):
+    # Strokes and washes, flat or textured. Returns (patch, coverage): the fraction of the
+    # target's footprint still showing through.
     P = patch.shape[0]
-    mask = np.ones((P, P), np.float32)
-    for _ in range(rng.randint(0, 3)):
-        w = rng.randint(P // 8, P // 2); h = rng.randint(P // 8, P // 2)
-        x = rng.randint(0, P - w); y = rng.randint(0, P - h)
-        patch[y:y + h, x:x + w] = 0; mask[y:y + h, x:x + w] = 0.0
-    return patch, float(mask.mean())
+    out = patch.astype(np.float32)
+    seen = np.ones((P, P), np.float32)
+    for _ in range(rng.randint(0, 4)):
+        alpha = np.zeros((P, P), np.float32)
+        opacity = rng.uniform(0.6, 1.0)
+        points = np.array([[rng.randint(0, P), rng.randint(0, P)] for _ in range(rng.randint(3, 7))], np.int32)
+        if rng.random() < 0.5:
+            cv2.polylines(alpha, [points], False, opacity, rng.randint(P // 24, P // 6))
+        else:
+            cv2.fillConvexPoly(alpha, cv2.convexHull(points), opacity)
+        paint = texture.astype(np.float32) if rng.random() < 0.5 else np.full((P, P), rng.uniform(0, 255), np.float32)
+        out += alpha * (paint - out)
+        seen *= 1.0 - alpha
+    visible = float(seen[footprint].mean()) if footprint.any() else 0.0
+    return out.astype(np.uint8), visible
 
 
 class SyntheticHomographyDataset(Dataset):
@@ -249,6 +260,10 @@ class SyntheticHomographyDataset(Dataset):
                                 if p.suffix.lower() in _IMG_EXTS)
         if not self.paths:
             print("[data] no corpus — procedural-texture fallback.")
+
+        self.by_dir = {}
+        for p in self.paths:
+            self.by_dir.setdefault(p.parent, []).append(p)
 
     def __len__(self):
         return self.length
@@ -278,26 +293,34 @@ class SyntheticHomographyDataset(Dataset):
         np.random.seed((self.base_seed * 1_000_003 + idx) % (2**32))
         P = self.P
 
-        def sample():
-            return self._load_gray(rng.choice(self.paths), rng) if self.paths else self._procedural(rng)
+        def load(path):
+            return self._load_gray(path, rng) if path else self._procedural(rng)
 
-        canonical = sample()
+        def any_image():
+            return load(rng.choice(self.paths) if self.paths else None)
+
+        path = rng.choice(self.paths) if self.paths else None
+        canonical = load(path)
+        # A wrong answer is another picture of the same kind (a DTD category is one folder), warped
+        # and painted like a right one, so neither the texture nor the warp gives it away.
+        alike = [p for p in self.by_dir.get(path.parent, []) if p != path] if path else []
+
         is_pos = rng.random() > self.neg_prob
-        tilt = rng.uniform(0, self.max_tilt); azimuth = rng.uniform(0, 360)
-        roll = rng.uniform(-self.max_roll, self.max_roll); log2s = rng.uniform(-self.max_log2_scale, self.max_log2_scale)
-        tx = rng.uniform(-self.jitter, self.jitter); ty = rng.uniform(-self.jitter, self.jitter)
+        tilt = rng.uniform(0, self.max_tilt)
+        azimuth = rng.uniform(0, 360)
+        roll = rng.uniform(-self.max_roll, self.max_roll)
+        log2s = rng.uniform(-self.max_log2_scale, self.max_log2_scale)
+        tx = rng.uniform(-self.jitter, self.jitter)
+        ty = rng.uniform(-self.jitter, self.jitter)
 
-        if is_pos:
-            H = build_homography(P, tilt, azimuth, roll, log2s, tx, ty)
-            warped = cv2.warpPerspective(canonical, H, (P, P), flags=cv2.INTER_LINEAR)
-            corners = corner_offsets(H, P)
-            warped, coverage = occlude(warped, rng)
-        else:
-            warped = sample()
-            big = build_homography(P, rng.uniform(40, 80), azimuth, roll,
-                                   rng.uniform(-2.5, 2.5), tx, ty)
-            warped = cv2.warpPerspective(warped, big, (P, P), flags=cv2.INTER_LINEAR)
-            corners = np.zeros(8, np.float32); coverage = 0.0
+        H = build_homography(P, tilt, azimuth, roll, log2s, tx, ty)
+        source = canonical if is_pos else load(rng.choice(alike) if alike else None)
+        warped = cv2.warpPerspective(source, H, (P, P), flags=cv2.INTER_LINEAR)
+        footprint = cv2.warpPerspective(np.ones((P, P), np.uint8), H, (P, P), flags=cv2.INTER_NEAREST) > 0
+        warped = np.where(footprint, warped, any_image())  # surrounding wall, not black
+        warped, visible = occlude(warped, footprint, any_image(), rng)
+        corners = corner_offsets(H, P) if is_pos else np.zeros(8, np.float32)
+        coverage = visible if is_pos else 0.0
 
         canonical = photometric(canonical, rng); warped = photometric(warped, rng)
         tt = lambda g: torch.from_numpy(g.astype(np.float32) / 255.0).unsqueeze(0)
@@ -411,23 +434,22 @@ def roc_auc(scores, labels):
 @torch.no_grad()
 def evaluate(head, loader, grid, max_batches=20):
     head.eval()
-    cpx = tm = sm = npos = 0.0; probs = []; labs = []
-    P = loader.dataset.P
+    cov_e, n_pos = 0.0, 0
+    probs, labels = [], []
     for i, b in enumerate(loader):
         if i >= max_batches:
             break
-        out = head(_sp.features_at(b["cur"].to(DEVICE), grid),
-                   _sp.features_at(b["fp"].to(DEVICE), grid))
+        out = head(_sp.features_at(b["cur"].to(DEVICE), grid), _sp.features_at(b["fp"].to(DEVICE), grid))
         m = b["matchable"].bool()
-        probs.append(torch.sigmoid(out["matchability"]).cpu()); labs.append(b["matchable"])
-        if m.any():
-            cpx += (out["corners"][m].cpu() - b["corners"][m]).abs().mean().item() * P * m.sum().item()
-            pe = (out["pose"][m].cpu() - b["pose"][m]).abs()
-            tm += pe[:, 0].sum().item(); sm += pe[:, 1].sum().item(); npos += m.sum().item()
+        probs.append(torch.sigmoid(out["matchability"]).cpu())
+        labels.append(b["matchable"])
+        cov_e += (out["coverage"][m].cpu().clamp(0, 1) - b["coverage"][m]).abs().sum().item()
+        n_pos += int(m.sum())
     head.train()
-    n = max(npos, 1)
-    return {"corner_px": cpx / n, "tilt_mae": tm / n, "log2scale_mae": sm / n,
-            "match_auc": roc_auc(torch.cat(probs), torch.cat(labs))}
+    auc = roc_auc(torch.cat(probs), torch.cat(labels))
+    coverage = cov_e / max(n_pos, 1)
+    # Lower is better: the best head is the one that tells the target apart and reads its coverage.
+    return {"match_auc": auc, "coverage_mae": coverage, "score": (1.0 - auc) + coverage}
 
 
 def train():
@@ -442,7 +464,7 @@ def train():
                     CONFIG["val_len"], CONFIG["neg_prob"], CONFIG["max_tilt"],
                     CONFIG["max_log2_scale"], CONFIG["jitter_frac"], seed=999),
                     CONFIG["batch"], shuffle=False, num_workers=CONFIG["workers"])
-    w = {"corners": 1.0, "pose": 1.0, "coverage": 0.5, "match": 0.5}
+    w = {"corners": 0.0, "pose": 0.0, "coverage": 5.0, "match": 1.0}  # only matchability and coverage are learned
     best = float("inf")
     for ep in range(CONFIG["epochs"]):
         head.train()
@@ -458,11 +480,11 @@ def train():
         mtr = evaluate(head, va, CONFIG["grid"])
         print(f"[val] ep{ep} " + " ".join(f"{k}={v:.3f}" for k, v in mtr.items()))
         torch.save(head.state_dict(), out_dir / "head_last.pth")
-        if mtr["corner_px"] < best:
-            best = mtr["corner_px"]
+        if mtr["score"] < best:
+            best = mtr["score"]
             torch.save(head.state_dict(), out_dir / "head_best.pth")
-            print(f"  [*] new best corner_px={best:.2f} -> head_best.pth")
-    print(f"[done] best corner_px={best:.2f}")
+            print(f"  [*] new best score={best:.3f} -> head_best.pth")
+    print(f"[done] best score={best:.3f}")
     return head
 
 
