@@ -107,10 +107,8 @@ internal fun StageChrome(
     onRoute: (String) -> Unit,
     toolsOpen: Boolean,
     onToolsOpen: (Boolean) -> Unit,
-    trayOpen: Boolean,
-    trayNonce: Int,
     touching: Boolean,
-    onTrayDismiss: () -> Unit,
+    adjustmentsLocked: Boolean,
     trayValues: PaintTrayValues,
     trayHandlers: PaintTrayHandlers,
     /** Names what the tray is adjusting when it is one imported stencil sheet, not the whole design. */
@@ -198,17 +196,9 @@ internal fun StageChrome(
         } }
         return
     }
-    // The tray is shown by any touch and hides once left alone: no finger on the screen or the tray, and
-    // no value changing, for IDLE_HIDE_MS.
-    var trayPressed by remember { mutableStateOf(false) }
-    // Overlay has no stage, but it has AR's adjustment tools: the same tray, always up with a picture.
-    val showTray = (stage == Stage.PAINT && trayOpen) || (stage == Stage.PICTURE && hasPicture) || (overlayTools && hasPicture)
-    LaunchedEffect(stage, trayOpen, trayNonce, touching, trayPressed, trayValues) {
-        if (stage == Stage.PAINT && trayOpen && !touching && !trayPressed) {
-            delay(TRAY_IDLE_HIDE_MS)
-            onTrayDismiss()
-        }
-    }
+    // Keep adjustments available in every image mode until its existing lock is engaged.
+    // A transform gesture temporarily clears the tray; onGestureEnd restores it.
+    val showTray = hasPicture && !touching && !adjustmentsLocked && !frozen
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val layout = stageChromeLayout(configuration.screenWidthDp, configuration.screenHeightDp)
     GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
@@ -264,15 +254,6 @@ internal fun StageChrome(
                             Modifier.zIndex(10f).padding(horizontal = 8.dp)
                                 .background(BrandColors.Panel)
                                 .border(1.5.dp, BrandColors.Accent)
-                                .pointerInput(Unit) {
-                                    // Watch, never consume: the fields underneath still get the touch.
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val e = awaitPointerEvent(PointerEventPass.Initial)
-                                            trayPressed = e.changes.any { it.pressed }
-                                        }
-                                    }
-                                }
                         ) {
                             if (trayTarget != null) {
                                 Text(
@@ -579,6 +560,11 @@ internal fun StageChromeHost(
     val ar = com.hereliesaz.graffitixr.common.model.EditorMode.AR
     val hasPicture = editorUiState.design != null
     val locked = editorUiState.modeAdjustments[ar]?.isTransformLocked == true
+    val adjustmentsLocked = if (mode == com.hereliesaz.graffitixr.common.model.EditorMode.DESIGN) {
+        editorUiState.design?.isImageLocked == true
+    } else {
+        editorUiState.modeAdjustments[mode]?.isTransformLocked == true
+    }
     val rules = com.hereliesaz.graffitixr.common.model.StageRules
     val stage = rules.stageFor(mode, hasPicture, locked)
     val design = editorUiState.design
@@ -769,10 +755,8 @@ internal fun StageChromeHost(
         onRoute = onRoute,
         toolsOpen = toolsOpen,
         onToolsOpen = onToolsOpen,
-        trayOpen = editorUiState.paintTrayRequested,
-        trayNonce = editorUiState.paintTrayNonce,
-        touching = editorUiState.paintTouching,
-        onTrayDismiss = { editorViewModel.onPaintTrayConsumed() },
+        touching = editorUiState.gestureInProgress || editorUiState.paintTouching,
+        adjustmentsLocked = adjustmentsLocked,
         trayValues = PaintTrayValues(
             opacity = adj.opacity,
             brightness = adj.brightness,
@@ -825,7 +809,10 @@ internal fun StageChromeHost(
             editorUiState.transformStash != null ||
                 (stage == Stage.PLACE && editorUiState.modeAdjustments[ar]?.isPlaced() == true)
             ),
-        onFreeze = onFreeze.takeIf { stage == Stage.PAINT && editorUiState.freezeOffered },
+        onFreeze = onFreeze.takeIf {
+            (stage == Stage.PAINT || mode == com.hereliesaz.graffitixr.common.model.EditorMode.TRACE) &&
+                editorUiState.freezeOffered
+        },
         onSteps = ({
             if (editorUiState.stepPlan?.on == true) editorViewModel.closeSteps() else editorViewModel.openSteps()
         }).takeIf { com.hereliesaz.graffitixr.common.model.stepsApply(mode, hasPicture, locked) },
