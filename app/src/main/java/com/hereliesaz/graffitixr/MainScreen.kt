@@ -882,6 +882,17 @@ fun MainScreen(
         // Isolate/Outline falling back to the unchanged input (see EditorUiState.
         // effectFailureMessage's doc) used to leave the rail's "done" highlight lit with no other
         // sign the effect didn't apply.
+        // The second Doodle search's model, offered the first time it is needed.
+        val da3Download by arViewModel.da3Download.collectAsState()
+        LineModelPrompt(
+            state = da3Download,
+            megabytes = arViewModel.da3Megabytes,
+            onAccept = arViewModel::onDa3Accepted,
+            onDecline = arViewModel::onDa3Declined,
+            onFailureShown = arViewModel::onDa3FailureShown,
+            title = com.hereliesaz.graffitixr.design.R.string.da3_title,
+            help = com.hereliesaz.graffitixr.design.help.HelpTopic.DA3_MODEL,
+        )
         LineModelPrompt(
             state = uiState.lineModel,
             megabytes = uiState.lineModelMegabytes,

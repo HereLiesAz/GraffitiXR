@@ -78,7 +78,7 @@ class ArSessionTest {
         every { settingsRepository.arCoreDepthEnabled } returns flowOf(true)
         every { projectRepository.currentProject } returns MutableStateFlow(null)
         every { context.filesDir } returns File("/tmp")
-        viewModel = ArViewModel(slamManager, projectRepository, settingsRepository, projectManager, collaborationManager, wearableManager, context, testDispatchers)
+        viewModel = ArViewModel(slamManager, projectRepository, settingsRepository, projectManager, collaborationManager, wearableManager, context, testDispatchers, io.mockk.mockk(relaxed = true))
     }
 
     @After

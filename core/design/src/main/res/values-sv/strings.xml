@@ -1084,6 +1084,8 @@
     <string name="line_model_failed">Nedladdningen misslyckades.</string>
     <string name="line_model_credit">Linjer: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Laddar ner modellerna för linjeteckning.</string>
+    <string name="da3_title">Hitta väggen</string>
+    <string name="tip_da3_model">Laddar ner modellen för att hitta väggen.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Alla linjer</string>
     <string name="steps_colour">Färg</string>

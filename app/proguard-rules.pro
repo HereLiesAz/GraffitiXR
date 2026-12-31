@@ -34,7 +34,7 @@
 }
 
 # --- ONNX Runtime / LiteRT (SphereSLAM :models) ---
-# No app rules needed: since SphereSLAM 0.24.3 the :models AAR ships consumer R8 rules that keep
+# No app rules needed (Da3Model's use of ONNX Runtime included): since SphereSLAM 0.24.3 the :models AAR ships consumer R8 rules that keep
 # `ai.onnxruntime.**` whole (ORT's JNI FindClass of OrtException, which R8 used to strip, turning a
 # catchable load failure into a fatal JniAbort) and `org.tensorflow.lite.**` (LiteRT's reflective
 # interpreter/GPU-delegate lookup for MiDaS depth). The app's former copy of the ORT rule was removed

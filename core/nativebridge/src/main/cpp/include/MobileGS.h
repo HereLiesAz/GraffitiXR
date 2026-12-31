@@ -544,6 +544,11 @@ public:
      */
     void setDesignPlacement(const float* fpFromDesign16, float halfW, float halfH);
 
+    /**
+     * Try [frame] again with a guess at where the camera is ([camFromFp], column-major, OpenCV axes), from
+     * Depth Anything 3. [view] is the tracking view matrix of that same frame. A lock from it teaches nothing.
+     */
+    void submitRelocPrior(const cv::Mat& frame, const float* camFromFp, const float* view);
     void scheduleRelocCheck(const cv::Mat& colorFrame);
     /**
      * Cheap pre-check for the three conditions under which scheduleRelocCheck() drops the frame:
@@ -977,7 +982,8 @@ private:
      * EVALUATION.md 3.1 — one relocalization attempt over one frame, callable either from the
      * background worker or inline from the caller in eval sync mode.
      */
-    void runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude = nullptr);
+    void runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude = nullptr,
+                      const float* posePrior = nullptr);
     // The edges-only counterpart of the feature pass (see setEdgesWorldFromFrame). True when it handled the
     // attempt (the caller returns); false when there is nothing for it to do (no outline, or neither input).
     bool runEdgesOnlyPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude);
@@ -1563,6 +1569,9 @@ private:
     cv::Mat mDistortionPendingCanonical;
     // VIO view snapshot captured alongside the reloc frame, so the rectifying warp matches that frame.
     float mRelocViewMatrix[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+    // Guarded by mRelocMutex: a camera-from-doodle guess that came with the queued frame.
+    float mRelocPrior[16] = {};
+    bool mRelocHasPrior = false;
     // Sensor attitude snapshotted with the reloc frame (mRelocMutex), and the latest one (mMutex).
     float mRelocAttitude[9] = {1,0,0, 0,1,0, 0,0,1};
     bool mRelocHasAttitude = false;

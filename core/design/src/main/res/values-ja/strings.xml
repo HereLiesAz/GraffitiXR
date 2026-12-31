@@ -1085,6 +1085,8 @@
     <string name="line_model_failed">ダウンロードに失敗しました。</string>
     <string name="line_model_credit">線画: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">線画モデルをダウンロードします。</string>
+    <string name="da3_title">壁を探す</string>
+    <string name="tip_da3_model">壁を探すモデルをダウンロードします。</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">すべての線</string>
     <string name="steps_colour">カラー</string>

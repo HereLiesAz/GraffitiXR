@@ -1084,6 +1084,8 @@
     <string name="line_model_failed">下載失敗。</string>
     <string name="line_model_credit">線稿：Informative Drawings，© 2022 Caroline Chan，MIT</string>
     <string name="tip_line_model">下載線稿模型。</string>
+    <string name="da3_title">尋找牆面</string>
+    <string name="tip_da3_model">下載用於尋找牆面的模型。</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">全部線條</string>
     <string name="steps_colour">彩色</string>

@@ -794,6 +794,8 @@
     <string name="line_model_failed">Hindi na-download.</string>
     <string name="line_model_credit">Mga linya: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Dina-download ang mga modelo ng guhit.</string>
+    <string name="da3_title">Hanapin ang pader</string>
+    <string name="tip_da3_model">Ida-download ang modelong panghanap ng pader.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Lahat ng linya</string>
     <string name="steps_colour">Kulay</string>

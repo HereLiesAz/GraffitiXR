@@ -180,8 +180,15 @@ class ArViewModel @Inject constructor(
     private val collaborationManager: com.hereliesaz.graffitixr.core.collaboration.CollaborationManager,
     private val wearableManager: WearableManager,
     @param:ApplicationContext private val appContext: Context,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val da3: com.hereliesaz.graffitixr.feature.ar.anchor.Da3RelocFallback,
 ) : ViewModel() {
+
+    val da3Download get() = da3.download
+    val da3Megabytes get() = da3.downloadMegabytes
+    fun onDa3Accepted() = da3.accept(viewModelScope)
+    fun onDa3Declined() = da3.decline()
+    fun onDa3FailureShown() = da3.failureShown()
 
     private val _uiState = MutableStateFlow(ArUiState())
     val uiState: StateFlow<ArUiState> = _uiState.asStateFlow()
@@ -5869,6 +5876,10 @@ class ArViewModel @Inject constructor(
         // Read every tick (~15 Hz) rather than only on a successful lock — the whole point is to show
         // the FAILING states, which by definition never reach a success path.
         val relocDiag = slamManager.getRelocDiagnostics()
+        da3.onTick(
+            android.os.SystemClock.elapsedRealtime(), isInArMode && isTracking, relocDiag.reject,
+            projectRepository.currentProject.value, renderer, viewModelScope,
+        )
         // The design was registered against a Doodle of another descriptor type (re-captured with
         // another detector, or SuperPoint became (un)available): nothing it corroborates can grow
         // the Doodle or become a paint mark. Register it again for the current Doodle.

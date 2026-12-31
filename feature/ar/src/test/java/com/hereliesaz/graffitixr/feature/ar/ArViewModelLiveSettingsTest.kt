@@ -115,6 +115,7 @@ class ArViewModelLiveSettingsTest {
         return ArViewModel(
             slamManager, projectRepository, settingsRepository, projectManager,
             collaborationManager, wearableManager, context, testDispatchers,
+            io.mockk.mockk(relaxed = true),
         ).also { viewModel = it }
     }
 

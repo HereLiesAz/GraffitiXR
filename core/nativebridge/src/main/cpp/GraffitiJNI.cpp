@@ -1613,6 +1613,29 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetCaptureImage(
     }
 }
 
+// A frame to search again with a pose guess (see MobileGS::submitRelocPrior). Converts like the camera feed: RGB.
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSubmitRelocPrior(
+        JNIEnv* env, jobject thiz, jobject bitmap, jfloatArray priorArray, jfloatArray viewArray) {
+    if (!bitmap || !priorArray || !viewArray || env->GetArrayLength(priorArray) < 16 ||
+        env->GetArrayLength(viewArray) < 16) return;
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine) return;
+    cv::Mat rgba;
+    bitmapToMat(env, bitmap, rgba);
+    if (rgba.empty()) return;
+    float prior[16], view[16];
+    env->GetFloatArrayRegion(priorArray, 0, 16, prior);
+    env->GetFloatArrayRegion(viewArray, 0, 16, view);
+    try {
+        cv::Mat rgb;
+        cv::cvtColor(rgba, rgb, cv::COLOR_RGBA2RGB);
+        gSlamEngine->submitRelocPrior(rgb, prior, view);
+    } catch (const std::exception& e) {
+        LOGE("nativeSubmitRelocPrior: exception: %s", e.what());
+    }
+}
+
 // Link: the guest phone's camera frame. The pose is solved and verified natively against this device's wall.
 JNIEXPORT jboolean JNICALL
 Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeObserveGuestFrame(

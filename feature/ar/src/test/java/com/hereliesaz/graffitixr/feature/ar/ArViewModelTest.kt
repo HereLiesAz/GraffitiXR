@@ -116,7 +116,7 @@ class ArViewModelTest {
         every { settingsRepository.arCoreDepthEnabled } returns flowOf(true)
         every { projectRepository.currentProject } returns MutableStateFlow(null)
         every { context.filesDir } returns File("/tmp")
-        viewModel = ArViewModel(slamManager, projectRepository, settingsRepository, projectManager, collaborationManager, wearableManager, context, testDispatchers)
+        viewModel = ArViewModel(slamManager, projectRepository, settingsRepository, projectManager, collaborationManager, wearableManager, context, testDispatchers, io.mockk.mockk(relaxed = true))
     }
 
     @After
@@ -746,6 +746,7 @@ class ArViewModelTest {
         val vm = ArViewModel(
             slamManager, projectRepository, settingsRepository, projectManager,
             collaborationManager, wearableManager, context, testDispatchers,
+            io.mockk.mockk(relaxed = true),
         )
         testDispatcher.scheduler.advanceUntilIdle()
         assertFalse(vm.uiState.value.ambientScanEnabled)
@@ -913,6 +914,7 @@ class ArViewModelTest {
         return ArViewModel(
             slamManager, projectRepository, settingsRepository, projectManager,
             collaborationManager, wearableManager, context, testDispatchers,
+            io.mockk.mockk(relaxed = true),
         )
     }
 

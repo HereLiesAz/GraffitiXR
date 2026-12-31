@@ -684,3 +684,12 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Document why `head_best.pth` is not guaranteed for a tiny single-class validation sample; full training still uses best-checkpoint selection.
 - [x] Update the target tracker to re-dispatch the central smoke after the registered source switched to the guaranteed `head_last.pth` checkpoint.
 - [ ] Verify the central smoke run uploads the ONNX artifact and passes OpenCV DNN parity after this tracker update merges.
+
+# DA3 second search (2026-12-31)
+
+- [x] Pinned download (`PinnedFile`, `Da3Model`), ONNX Runtime back in release builds, telemetry off
+- [x] Pose guess (`Da3Prior`), trigger (`Da3RelocFallback`), guided native pass
+- [x] Tests written for the schedule, scaling and preprocessing
+- [ ] Not compiled or run. On the phone: DA3 run time and memory; camera convention of the export
+      (`ARDIAG da3` / `ARDIAG pnp` log lines); whether it finds a repainted wall
+- [ ] Follow-up: audit ARCore anchors and trackables in use against what ARCore offers

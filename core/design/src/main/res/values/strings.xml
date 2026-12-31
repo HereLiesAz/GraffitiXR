@@ -1102,6 +1102,8 @@
     <string name="line_model_failed">Download failed.</string>
     <string name="line_model_credit">Lines: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Downloads the line drawing models.</string>
+    <string name="da3_title">Find the wall</string>
+    <string name="tip_da3_model">Downloads the wall-finding model.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">All lines</string>
     <string name="steps_colour">Colour</string>

@@ -586,6 +586,13 @@ class SlamManager @Inject constructor(
     fun setCaptureImage(bitmap: Bitmap, intrinsics: FloatArray) = nativeSetCaptureImage(bitmap, intrinsics)
 
     /**
+     * Search [frame] (ARGB_8888, turned as the camera feed is) for the Doodle again, near where [camFromDoodle]
+     * (column-major, OpenCV axes) puts it. [view] is that frame's tracking view matrix. Asynchronous.
+     */
+    fun submitRelocPrior(frame: Bitmap, camFromDoodle: FloatArray, view: FloatArray) =
+        nativeSubmitRelocPrior(frame, camFromDoodle, view)
+
+    /**
      * Link host: a camera frame from the guest phone (ARGB_8888, upright) with its fx,fy,cx,cy. Verified
      * against this device's wall natively; see MobileGS::observeGuestFrame. Slow: call off the main thread.
      */
@@ -1265,6 +1272,7 @@ class SlamManager @Inject constructor(
     )
     private external fun nativeClearPaintMarks()
     private external fun nativeGetPaintMarkCount(): Int
+    private external fun nativeSubmitRelocPrior(frame: Bitmap, camFromDoodle: FloatArray, view: FloatArray)
     private external fun nativeSetCaptureImage(bitmap: Bitmap, intrinsics: FloatArray)
     private external fun nativeObserveGuestFrame(bitmap: Bitmap, intrinsics: FloatArray): Boolean
     private external fun nativeGetImageTargetRevision(): Int

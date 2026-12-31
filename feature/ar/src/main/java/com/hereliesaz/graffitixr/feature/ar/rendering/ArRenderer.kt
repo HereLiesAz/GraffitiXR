@@ -1490,6 +1490,9 @@ class ArRenderer(
     // five 16-float arrays a frame purely to be filled and dropped — allocation churn on the GL
     // thread, which is the one thread whose pauses the artist sees as the overlay stuttering
     // against the wall. Owned by onDrawFrame; not safe to read from another thread.
+    /** Set to get the next tracked camera frame, upright, with its view matrix. Called once, on the GL thread. */
+    @Volatile var relocFrameRequest: ((Bitmap, FloatArray) -> Unit)? = null
+
     private val viewMatrixScratch = FloatArray(16)
     // Rotation-only dead reckoning while ARCore is lost: the view and attitude at the last TRACKED frame, and scratch.
     private val deadReckonRefView = FloatArray(16)
@@ -3958,6 +3961,25 @@ class ArRenderer(
                             )
                         },
                 )
+
+                // One upright RGBA copy of this frame and its view, for whoever asked (the DA3 search).
+                relocFrameRequest?.takeIf { isTracking }?.let { request ->
+                    relocFrameRequest = null
+                    try {
+                        frame.acquireCameraImage().use { image ->
+                            val raw = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
+                            YuvConverter.yuvToRgbaBitmap(image, raw)
+                            val turn = (sensorOrientation - displayRotation * 90 + 360) % 360
+                            val upright = if (turn == 0) raw else Bitmap.createBitmap(
+                                raw, 0, 0, raw.width, raw.height,
+                                android.graphics.Matrix().apply { postRotate(turn.toFloat()) }, true,
+                            )
+                            request(upright, FloatArray(16).also { frame.camera.getViewMatrix(it, 0) })
+                        }
+                    } catch (e: com.google.ar.core.exceptions.NotYetAvailableException) {
+                        relocFrameRequest = request
+                    }
+                }
 
                 try {
                     frame.acquireCameraImage().use { image ->
