@@ -56,10 +56,6 @@ internal fun enumerateRailItemIdRegistrations(mode: EditorMode): List<String> {
     if (mode == EditorMode.MOCKUP) {
         ids += listOf("mockup.wall", "wall.photo", "wall.file", "wall.clear", "mode.mockup.lock")
     }
-    if (mode == EditorMode.TRACE) {
-        ids += listOf("mode.trace.freeze")
-    }
-
     // Design menu (the top-level workspace entry, plus its per-design controls: the adjust/colour
     // panels and invert)
     ids += listOf(
@@ -124,7 +120,6 @@ internal val RAIL_ITEM_HOST_ID: Map<String, String> = mapOf(
     "wall.file" to "mockup.wall",
     "wall.clear" to "mockup.wall",
     "mode.mockup.lock" to "mode.mockup",
-    "mode.trace.freeze" to "mode.trace",
     "proj.new" to "host.project",
     "proj.save" to "host.project",
     "proj.export" to "host.project",

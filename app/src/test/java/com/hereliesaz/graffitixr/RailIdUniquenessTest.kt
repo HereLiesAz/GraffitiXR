@@ -2,6 +2,7 @@ package com.hereliesaz.graffitixr
 
 import com.hereliesaz.graffitixr.common.model.EditorMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
@@ -34,6 +35,7 @@ class RailIdUniquenessTest {
         )
         for (mode in EditorMode.entries) {
             val registrations = enumerateRailItemIdRegistrations(mode)
+            assertFalse("Trace Freeze must be reachable through the bottom lock icon, not Tools", registrations.contains("mode.trace.freeze"))
             assertEquals(
                 "mode $mode is missing always-on rail entries",
                 emptySet<String>(),
