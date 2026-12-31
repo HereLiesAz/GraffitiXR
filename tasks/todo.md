@@ -649,4 +649,5 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 - [x] Point the central smoke source digest at the workflow that exports `head_last.pth` for the one-batch validation/export smoke.
 - [x] Document why `head_best.pth` is not guaranteed for a tiny single-class validation sample; full training still uses best-checkpoint selection.
-- [ ] Verify the central smoke run uploads the ONNX artifact and passes OpenCV DNN parity after this README push.
+- [x] Update the target tracker to re-dispatch the central smoke after the registered source switched to the guaranteed `head_last.pth` checkpoint.
+- [ ] Verify the central smoke run uploads the ONNX artifact and passes OpenCV DNN parity after this tracker update merges.
