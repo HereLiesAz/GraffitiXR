@@ -637,6 +637,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Retarget the smoke tracker from deleted `distortion/pruna-backbone` to maintained `main`; matching central registry/profile update is in [workflows PR #418](https://github.com/HereLiesAz/workflows/pull/418).
 - [x] Merge the main-branch tracker after central PR #418; the routed smoke reached `Prepare` but failed because the PyTorch CPU index no longer serves `torch==2.8.0`.
 - [x] Refresh the tracker digest to the new registered source in [workflows PR #420](https://github.com/HereLiesAz/workflows/pull/420).
-- [ ] Merge this tracker update after central PR #420; verify the CPU smoke and ONNX artifact upload.
+- [x] Merge the smoke/release-trigger tracker update PR #2268 after central PR #420.
+- [x] Rerun #52930715281 reached `Prepare`; the source snapshot used `torch==2.9.1+cpu`, but the effective semantic profile still overrode it with `torch==2.8.0`.
+- [x] Document the current CI CPU wheel pin in `scripts/distortion_head/README.md`.
+- [ ] After central PR #422 fixes the effective profile command, trigger the smoke again and verify the ONNX artifact upload.
 
 - [x] Restrict Play/APK release tracker push filters to app and Gradle source paths so smoke-workflow tracker changes do not trigger another app release.
