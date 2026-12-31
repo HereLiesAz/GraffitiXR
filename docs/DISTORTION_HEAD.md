@@ -1,10 +1,10 @@
 # Distortion Head — viewpoint/partial-aware relocalization
 
-**Status:** not shipped. The previous trained model was removed because its frozen backbone was Magic Leap's
-non-commercial SuperPoint ([`MODELS.md`](MODELS.md)). The training scaffold now uses the exact MIT rpautrat
-SuperPoint v6 source and checkpoint shipped as `superpoint.onnx`; no replacement head has yet been trained or
-validated.
-The rest of this document describes the head as designed.
+**Status:** runtime inference is wired; the candidate Colab export is validated for OpenCV DNN compatibility
+but its binary is not yet committed to the app assets. The previous model was removed because its frozen
+backbone was Magic Leap's non-commercial SuperPoint ([`MODELS.md`](MODELS.md)). The replacement export embeds
+the exact MIT rpautrat SuperPoint v6 backbone used by `superpoint.onnx`. The current trained checkpoint only
+learns matchability and coverage; corner and pose outputs remain unused.
 
 ---
 
