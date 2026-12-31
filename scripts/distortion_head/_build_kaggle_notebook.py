@@ -238,7 +238,7 @@ def occlude(patch, rng):
 
 class SyntheticHomographyDataset(Dataset):
     def __init__(self, image_dir, patch=256, length=20000, neg_prob=0.25,
-                 max_tilt=70.0, max_log2_scale=2.0, max_roll=30.0, jitter_frac=0.08, seed=0):
+                 max_tilt=70.0, max_log2_scale=2.0, jitter_frac=0.08, seed=0, max_roll=30.0):
         self.P = patch; self.length = length; self.neg_prob = neg_prob
         self.max_tilt = max_tilt; self.max_log2_scale = max_log2_scale
         self.max_roll = max_roll  # the two views are levelled by gravity before the head sees them

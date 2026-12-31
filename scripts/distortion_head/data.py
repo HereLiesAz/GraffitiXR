@@ -119,7 +119,7 @@ def occlude(patch: np.ndarray, rng: random.Random) -> tuple[np.ndarray, float]:
 class SyntheticHomographyDataset(Dataset):
     def __init__(self, image_dir: str | None, patch: int = 256, length: int = 20000,
                  neg_prob: float = 0.25, max_tilt: float = 70.0,
-                 max_log2_scale: float = 2.0, max_roll=30.0, jitter_frac: float = 0.08, seed: int = 0):
+                 max_log2_scale: float = 2.0, jitter_frac: float = 0.08, seed: int = 0, max_roll=30.0):
         self.P = patch
         self.length = length
         self.neg_prob = neg_prob
