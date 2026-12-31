@@ -1847,7 +1847,13 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // 256x256 images. Centre the live crop on the geometric correspondences and size it to their
     // footprint plus surrounding wall. The current checkpoint only trained matchability/coverage;
     // keep those as independent diagnostics until real-wall validation justifies changing PnP.
-    if (mDistortionHead.isLoaded() && !wallPatch.empty() && imgPts.size() >= 8 && !grayRaw.empty()) {
+    const long long distortionNow = steadyMs();
+    long long previousDistortionRun = mLastDistortionInferenceMs.load(std::memory_order_relaxed);
+    const bool distortionDue = distortionNow - previousDistortionRun >= 500 &&
+        mLastDistortionInferenceMs.compare_exchange_strong(previousDistortionRun, distortionNow,
+                                                            std::memory_order_relaxed);
+    if (distortionDue && mDistortionHead.isLoaded() && !wallPatch.empty() &&
+        imgPts.size() >= 8 && !grayRaw.empty()) {
         const cv::Rect2f footprint = cv::boundingRect(imgPts);
         const cv::Point2f centre(footprint.x + footprint.width * 0.5f,
                                  footprint.y + footprint.height * 0.5f);
