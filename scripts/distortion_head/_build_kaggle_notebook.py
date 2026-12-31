@@ -366,7 +366,7 @@ class ExportWrapper(nn.Module):
         out = self.head(self.backbone.features_at(image_cur, self.grid),
                         self.backbone.features_at(image_fp, self.grid))
         match = torch.sigmoid(out["matchability"]).unsqueeze(-1)
-        cov = torch.sigmoid(out["coverage"]).unsqueeze(-1)
+        cov = out["coverage"].clamp(0.0, 1.0).unsqueeze(-1)
         return torch.cat([out["corners"], out["pose"], match, cov], dim=-1)
 
 
