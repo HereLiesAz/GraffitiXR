@@ -3743,10 +3743,8 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-            // Trace ▸ Freeze — the only Trace control. (Lock was removed: a frozen lightbox is
-            // already immovable, so a separate transform-lock was redundant here.) Entering Freeze
-            // also closes any open adjustment panel; the rail folds itself away via the
-            // isTouchLocked effect below, and brightness/keep-awake/immersive bars follow suit.
+            // Trace keeps one mode entry. Its existing Freeze action is the lock icon in the
+            // bottom chrome, matching the other modes without adding a second Tools entry.
             azRailHostItem(
                 id = "mode.trace",
                 help = HelpTopic.TRACE,
@@ -3754,19 +3752,6 @@ class MainActivity : AppCompatActivity() {
                 route = EditorMode.TRACE.name,
                 disabled = showLibrary,
             )
-            if (editorUiState.editorMode == EditorMode.TRACE && editorUiState.freezeOffered) {
-                azRailSubItem(
-                    id = "mode.trace.freeze",
-                    hostId = railHostOf("mode.trace.freeze"),
-                    help = HelpTopic.FREEZE,
-                    text = strings.editor.freeze,
-                    disabled = showLibrary,
-                    onClick = {
-                    val freezing = !isTouchLocked
-                    mainViewModel.setTouchLocked(freezing)
-                    if (freezing) editorViewModel.onDismissPanel()
-                })
-            }
 
             
 
@@ -3867,9 +3852,6 @@ class MainActivity : AppCompatActivity() {
             if (editorUiState.editorMode == EditorMode.MOCKUP) {
                 if (editorUiState.modeAdjustments[EditorMode.MOCKUP]?.isTransformLocked == true)
                     azHighlight("mode.mockup.lock")
-            }
-            if (editorUiState.editorMode == EditorMode.TRACE) {
-                if (isTouchLocked) azHighlight("mode.trace.freeze")
             }
             if (editorUiState.editorMode == EditorMode.AR) {
                 if (isTouchLocked) azHighlight("mode.ar.freeze")
