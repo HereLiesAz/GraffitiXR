@@ -2660,6 +2660,18 @@ class ArRenderer(
                     }
                 }
             }
+            // Return visit through ARCore's image tracking: a fully tracked picture of the Doodle is the wall.
+            if (!anchorEstablished && !pendingAnchorEstablishment && !isCapturingDoodle &&
+                !slamManager.awaitingNewDoodle && frame.camera.trackingState == TrackingState.TRACKING
+            ) {
+                slamManager.captureAnchorCam?.let { cac -> imageAnchorFix(activeSession, cac) }
+                    ?.takeIf { !wallOrientationRejects(frame, it) }
+                    ?.let {
+                        pendingRelocAnchor = it
+                        pendingAnchorEstablishment = true
+                        Timber.i("ARDIAG return-visit anchor from the IMAGE target")
+                    }
+            }
             geospatialTick(activeSession, frame)
             if (!pendingAnchorEstablishment) anchorRequestSinceMs = 0L
             val anchorRequest = if (!pendingAnchorEstablishment) null else {
