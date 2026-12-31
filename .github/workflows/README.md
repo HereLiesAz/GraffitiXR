@@ -11,7 +11,7 @@ A grey unknown badge means no recorded outcome. No logs are stored in this READM
 
 | Workflow | Execution | Outcome |
 | --- | --- | --- |
-| Distortion-head MIT backbone smoke test | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fdistortion-head-smoke.yml)](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fdistortion-head-smoke.yml&view=run) |
+| Distortion-head MIT backbone smoke test | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fdistortion-head-smoke.yml)](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fdistortion-head-smoke.yml&view=run) |
 | Deploy Jekyll with GitHub Pages dependencies preinstalled | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fjekyll-gh-pages.yml)](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fjekyll-gh-pages.yml&view=run) |
 | PrunaSuperPoint evaluation APK | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fpruna-superpoint-eval.yml)](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Fpruna-superpoint-eval.yml&view=run) |
 | Build &amp; Publish AAB (Play) | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Frelease-aab.yml)](https://workflows.hereliesaz.workers.dev/outcome/936307432?workflow=.github%2Fworkflows%2Frelease-aab.yml&view=run) |
