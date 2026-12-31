@@ -297,6 +297,13 @@ class ArRenderer(
         com.hereliesaz.graffitixr.common.gesture.CurtainEdge.LEFT
     private var outlineMaskSent = false
 
+    private val TRANSIENT_MASK_PERIOD = 10
+    private val TRANSIENT_LABELS = setOf(
+        com.google.ar.core.SemanticLabel.PERSON.ordinal,
+        com.google.ar.core.SemanticLabel.VEHICLE.ordinal,
+        com.google.ar.core.SemanticLabel.TREE.ordinal,
+    )
+
     // --- Edges-only tracking (saved surface edges, no Doodle) -------------------------------------
     // The edges are then the tracking target: native keeps the outline in the overlay base frame E itself
     // (the corners as (x, y, 0)), reads E's earth-frame record to find a fresh session's camera, and is told
@@ -791,6 +798,80 @@ class ArRenderer(
         outlineMaskSent = slamManager.setSurfaceOutline(xyz)
     }
 
+    /**
+     * Tells native which parts of the camera picture are a person, vehicle or tree standing in front of the
+     * wall, so they are not judged as paint. Labelled AND nearer than the wall: a painted portrait lies on
+     * the wall and still counts.
+     */
+    private fun publishTransientMask(
+        frame: com.google.ar.core.Frame,
+        view: FloatArray,
+        anchorMatrix: FloatArray,
+        wallReady: Boolean,
+    ) {
+        if (!wallReady || !depthApiEnabled || frameCount % TRANSIENT_MASK_PERIOD != 3) return
+        try {
+            frame.acquireSemanticImage().use { labels ->
+                frame.acquireDepthImage16Bits().use { depth ->
+                    val camera = frame.camera
+                    val k = camera.imageIntrinsics
+                    val w = k.imageDimensions[0]
+                    val h = k.imageDimensions[1]
+                    val cols = TransientMask.COLS
+                    val rows = TransientMask.ROWS
+                    val at = FloatArray(cols * rows * 2)
+                    for (i in 0 until cols * rows) {
+                        at[2 * i] = (i % cols + 0.5f) / cols
+                        at[2 * i + 1] = (i / cols + 0.5f) / rows
+                    }
+                    val tex = FloatArray(at.size)
+                    frame.transformCoordinates2d(
+                        com.google.ar.core.Coordinates2d.IMAGE_NORMALIZED, at,
+                        com.google.ar.core.Coordinates2d.TEXTURE_NORMALIZED, tex,
+                    )
+                    // The wall in camera space: through the anchor, its +Y the normal when that is known to
+                    // be the wall's, else square to the camera.
+                    val p = FloatArray(4)
+                    android.opengl.Matrix.multiplyMV(p, 0, view, 0, floatArrayOf(anchorMatrix[12], anchorMatrix[13], anchorMatrix[14], 1f), 0)
+                    val n = floatArrayOf(0f, 0f, 1f, 0f)
+                    if (anchorNormalIsWall) {
+                        android.opengl.Matrix.multiplyMV(n, 0, view, 0, floatArrayOf(anchorMatrix[4], anchorMatrix[5], anchorMatrix[6], 0f), 0)
+                    }
+                    val labelPlane = labels.planes[0]
+                    val depthPlane = depth.planes[0]
+                    val depthBytes = depthPlane.buffer.order(java.nio.ByteOrder.nativeOrder())
+                    val mask = ByteArray(cols * rows)
+                    for (i in mask.indices) {
+                        val u = tex[2 * i]
+                        val v = tex[2 * i + 1]
+                        if (u !in 0f..1f || v !in 0f..1f) continue
+                        val lx = (u * labels.width).toInt().coerceAtMost(labels.width - 1)
+                        val ly = (v * labels.height).toInt().coerceAtMost(labels.height - 1)
+                        val label = labelPlane.buffer.get(ly * labelPlane.rowStride + lx * labelPlane.pixelStride)
+                        if (label.toInt() !in TRANSIENT_LABELS) continue
+                        val dx = (u * depth.width).toInt().coerceAtMost(depth.width - 1)
+                        val dy = (v * depth.height).toInt().coerceAtMost(depth.height - 1)
+                        val meters = (depthBytes.getShort(dy * depthPlane.rowStride + dx * depthPlane.pixelStride)
+                            .toInt() and 0xFFFF) / 1000f
+                        val wall = TransientMask.wallDepth(
+                            p, n,
+                            (at[2 * i] * w - k.principalPoint[0]) / k.focalLength[0],
+                            (at[2 * i + 1] * h - k.principalPoint[1]) / k.focalLength[1],
+                        )
+                        if (TransientMask.inFront(meters, wall)) mask[i] = 1
+                    }
+                    val turn = (sensorOrientation - displayRotationHelper.getRotation() * 90 + 360) % 360
+                    val (turned, width) = TransientMask.turned(mask, cols, rows, turn)
+                    slamManager.setTransientMask(turned, width)
+                }
+            }
+        } catch (e: com.google.ar.core.exceptions.NotYetAvailableException) {
+            // Early frames: nothing to mask yet.
+        } catch (e: IllegalStateException) {
+            // Semantics off for this session.
+        }
+    }
+
     /** GL thread, after [overlayBaseScratch] is final for this frame. */
     private fun publishOutlineScreen(view: FloatArray, proj: FloatArray, wallReady: Boolean) {
         val pts = outlinePoints
@@ -839,6 +920,11 @@ class ArRenderer(
     }
 
     private val backgroundRenderer = BackgroundRenderer()
+
+    /** Set with the session's image stabilization mode. */
+    var imageStabilized: Boolean
+        get() = backgroundRenderer.stabilized
+        set(value) { backgroundRenderer.stabilized = value }
     private val displayRotationHelper = DisplayRotationHelper(context)
     private val overlayRenderer = OverlayRenderer(context)
     // The CV preview: a second quad with the design's own placement, textured with everything the passes
@@ -4366,6 +4452,7 @@ class ArRenderer(
             drainWallPointQueue(viewMatrix, projMatrix, wallReady = wallReady)
             publishOutlineScreen(viewMatrix, projMatrix, wallReady)
             applyOutlineMask(anchorMatrix, wallReady)
+            publishTransientMask(frame, viewMatrix, anchorMatrix, wallReady)
             isTrackingNow = isTracking
             System.arraycopy(anchorMatrix, 0, anchorMatrixForEdges, 0, 16)
             serveEdgesOnly(viewMatrix)

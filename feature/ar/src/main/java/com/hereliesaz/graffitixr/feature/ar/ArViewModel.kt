@@ -3362,6 +3362,18 @@ class ArViewModel @Inject constructor(
             if (!s.isSupported(config)) config.cloudAnchorMode = Config.CloudAnchorMode.DISABLED
             // Places a design before any surface is mapped (ArRenderer, when the centre hit test finds nothing).
             config.instantPlacementMode = Config.InstantPlacementMode.LOCAL_Y_UP
+            // Steadier camera view and artwork; ARCore adjusts the projection to match. Not with the shared
+            // camera, which ARCore does not document alongside it.
+            val eis = !useShared && s.isImageStabilizationModeSupported(Config.ImageStabilizationMode.EIS)
+            config.imageStabilizationMode =
+                if (eis) Config.ImageStabilizationMode.EIS else Config.ImageStabilizationMode.OFF
+            renderer?.imageStabilized = eis
+            // Who is in front of the wall (ArRenderer.publishTransientMask). ARCore's model is for outdoors.
+            config.semanticMode = if (s.isSemanticModeSupported(Config.SemanticMode.ENABLED)) {
+                Config.SemanticMode.ENABLED
+            } else {
+                Config.SemanticMode.DISABLED
+            }
             
             // ARCore's Depth API (DepthMode.AUTOMATIC) is monocular/ML depth — built for single-camera
             // phones with no depth sensor — and it is what feeds plane finding and stabilizes the sparse

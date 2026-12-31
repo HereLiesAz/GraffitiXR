@@ -115,6 +115,8 @@ public:
     // clears it; the map is not restored (it relearns). Returns false, and clears nothing, for fewer
     // than 3 vertices, a non-finite value, or a degenerate (zero-area) shape. Thread-safe.
     bool setSurfaceOutline(const float* xyz, int n);
+    // Something in front of the wall (non-zero), row-major, [width] to a row, over the whole upright frame.
+    void setTransientMask(const uint8_t* mask, int size, int width);
     bool hasSurfaceOutline() const { std::lock_guard<std::mutex> lock(mMutex); return !mOutline2D.empty(); }
     // Edges-only tracking (a project with a surface outline and NO wall doodle). Native then treats the
     // OUTLINE'S OWN FRAME E (the overlay base frame the corners were drawn in; hand the corners to
@@ -1400,6 +1402,10 @@ private:
 
     // Surface outline (see setSurfaceOutline). mOutline2D empty = none. Plane basis: origin, u, v, normal.
     std::vector<cv::Point2f> mOutline2D;
+    // setTransientMask, and when it arrived; a stale one is ignored. Guarded by mMutex.
+    std::vector<uint8_t> mTransientMask;
+    int mTransientWidth = 0;
+    std::chrono::steady_clock::time_point mTransientAt{};
     // Edges-only: the renderer's overlay base frame in the world (column-major), when it has one, and when it
     // arrived. Guarded by mMutex. See setEdgesWorldFromFrame.
     float mEdgesWorldFromFrame[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};

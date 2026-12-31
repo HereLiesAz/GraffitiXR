@@ -727,6 +727,14 @@ class SlamManager @Inject constructor(
     fun setSurfaceOutline(xyz: FloatArray): Boolean = nativeSetSurfaceOutline(xyz.takeIf { it.isNotEmpty() })
 
     /**
+     * Which parts of the upright camera picture are something in front of the wall (non-zero), row-major,
+     * [width] to a row, stretched over the whole frame. The paint grid skips them; it lapses after a second.
+     */
+    fun setTransientMask(mask: ByteArray, width: Int) = nativeSetTransientMask(mask, width)
+
+    private external fun nativeSetTransientMask(mask: ByteArray, width: Int)
+
+    /**
      * Edges-only tracking (a project with a surface outline and no Doodle): the overlay base frame `E` in
      * the world, column-major 4x4, while the renderer trusts its anchor; null when it does not. Native then
      * derives this frame's camera pose from it for the paint grid instead of hunting for the outline.

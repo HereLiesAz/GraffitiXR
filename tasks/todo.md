@@ -700,3 +700,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Instant placement when the centre hit test finds nothing
 - [ ] Not compiled or run. Outdoors: does Earth authorize (API key / OAuth client), restore error in metres
 - [ ] Check: Augmented Images fed by the painted work as it progresses; Cloud Anchors for Doodle projects
+
+# Stabilization and scene semantics (2026-12-31)
+
+- [x] EIS where supported (not with the shared camera)
+- [x] Person/vehicle/tree in front of the wall skipped by the paint grid and stroke follower
+- [ ] Not compiled or run. On a phone: EIS picture and tap placement; semantic image aligns in landscape

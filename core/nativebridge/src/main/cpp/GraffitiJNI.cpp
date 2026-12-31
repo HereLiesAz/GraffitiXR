@@ -1282,6 +1282,18 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetSurfaceOutline(
     return gSlamEngine->setSurfaceOutline(buf.data(), (int)(len / 3)) ? JNI_TRUE : JNI_FALSE;
 }
 
+// See MobileGS::setTransientMask.
+JNIEXPORT void JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeSetTransientMask(JNIEnv* env, jobject, jbyteArray mask,
+                                                                             jint width) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    if (!gSlamEngine || !mask) return;
+    const jsize len = env->GetArrayLength(mask);
+    std::vector<uint8_t> buf((size_t)len);
+    if (len > 0) env->GetByteArrayRegion(mask, 0, len, reinterpret_cast<jbyte*>(buf.data()));
+    gSlamEngine->setTransientMask(buf.data(), (int)len, width);
+}
+
 // Edges-only tracking: the overlay base frame in the world (column-major 4x4) while the renderer trusts it;
 // null or short clears it. See MobileGS::setEdgesWorldFromFrame.
 JNIEXPORT void JNICALL
