@@ -317,6 +317,11 @@ class MainActivity : AppCompatActivity() {
     var showSaveDialog by mutableStateOf(false)
     private var isSavingProject by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
+
+    // The permissions guide (PermissionFlow.kt): the steps still to show, and where it is.
+    private var permissionSteps by mutableStateOf<List<PermissionStep>>(emptyList())
+    private var permissionStepAt by mutableStateOf(0)
+    private var cameraBlocked by mutableStateOf(false)
     /** Tools ▸ AR ▸ Sunlight: full brightness while working the wall. Kept across launches. */
     private var sunlight by mutableStateOf(false)
     // Bumped by the frozen lock icon: asks the unfreeze hint to show.
@@ -402,14 +407,41 @@ class MainActivity : AppCompatActivity() {
 
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { p ->
         hasCameraPermission = p[Manifest.permission.CAMERA] ?: isGranted(Manifest.permission.CAMERA)
+        if (permissionSteps.getOrNull(permissionStepAt) == PermissionStep.CAMERA) {
+            if (hasCameraPermission) {
+                nextPermissionStep()
+            } else {
+                cameraBlocked = !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+            }
+        }
     }
 
-    // Location is asked for separately, only when a capture is about to be geotagged (target
-    // capture in AR), never bundled into the camera request. The AR session's tracker deferred its
-    // start for lack of permission; a grant here starts it (LocationTracker.onPermissionsChanged).
+    private fun startPermissionFlow() {
+        permissionSteps = PermissionFlowPolicy.pending(
+            cameraGranted = isGranted(Manifest.permission.CAMERA),
+            locationGranted = isGranted(Manifest.permission.ACCESS_FINE_LOCATION),
+            googleUnasked = CloudAnchorConsent.of(applicationContext).state.value == CloudAnchorConsent.State.UNASKED,
+        )
+        permissionStepAt = 0
+        cameraBlocked = false
+        if (permissionSteps.isEmpty()) PermissionFlowStore(this).done = true
+    }
+
+    private fun nextPermissionStep() {
+        permissionStepAt++
+        if (permissionStepAt >= permissionSteps.size) {
+            permissionSteps = emptyList()
+            permissionStepAt = 0
+            PermissionFlowStore(this).done = true
+        }
+    }
+
+    // Location is its own step of the permissions guide, never bundled into the camera request. The AR
+    // session's tracker deferred its start for lack of permission; a grant starts it.
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             com.hereliesaz.graffitixr.common.LocationTracker.onPermissionsChanged()
+            if (permissionSteps.getOrNull(permissionStepAt) == PermissionStep.LOCATION) nextPermissionStep()
         }
 
     // Gallery export on API 26-28: a MediaStore insert into the shared Pictures collection needs
@@ -965,38 +997,61 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                var permissionRequestedAtLeastOnce by remember { mutableStateOf(hasCameraPermission) }
-
+                // The permissions guide, once per install; Settings reopens it.
                 LaunchedEffect(Unit) {
-                    if (!hasCameraPermission) {
-                        permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                    }
-                    permissionRequestedAtLeastOnce = true
+                    if (!PermissionFlowStore(this@MainActivity).done) startPermissionFlow()
+                }
+                val permissionStep = permissionSteps.getOrNull(permissionStepAt)
+                // Back from the system settings page with the camera allowed.
+                LaunchedEffect(hasCameraPermission, permissionStep) {
+                    if (permissionStep == PermissionStep.CAMERA && hasCameraPermission) nextPermissionStep()
+                }
+                val permissionRequestedAtLeastOnce = permissionStep == null
+                if (permissionStep != null) {
+                    PermissionStepDialog(
+                        step = permissionStep,
+                        number = permissionStepAt + 1,
+                        count = permissionSteps.size,
+                        blocked = permissionStep == PermissionStep.CAMERA && cameraBlocked,
+                        onAllow = {
+                            when (permissionStep) {
+                                PermissionStep.CAMERA -> if (cameraBlocked) {
+                                    startActivity(
+                                        Intent(
+                                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            android.net.Uri.fromParts("package", packageName, null),
+                                        ),
+                                    )
+                                } else {
+                                    permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                                }
+                                // Both: on API 31+ a FINE request without COARSE is ignored outright.
+                                PermissionStep.LOCATION -> locationPermissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                                    ),
+                                )
+                                PermissionStep.GOOGLE -> {
+                                    CloudAnchorConsent.of(applicationContext).set(true)
+                                    nextPermissionStep()
+                                }
+                            }
+                        },
+                        onSkip = {
+                            if (permissionStep == PermissionStep.GOOGLE) {
+                                CloudAnchorConsent.of(applicationContext).set(false)
+                            }
+                            nextPermissionStep()
+                        },
+                    )
                 }
 
                 // Geotagging: a target capture records where it was taken (CaptureEnvironment.location)
-                // when location is granted. Ask at that moment — once per launch, so a refusal isn't
-                // re-asked on every capture — rather than at startup or for unrelated camera use.
-                var locationAskedThisLaunch by rememberSaveable { mutableStateOf(false) }
+                // when location is granted.
                 LaunchedEffect(mainUiState.isCapturingDoodle, editorUiState.editorMode) {
-                    // One fix for this capture (waits for the grant below if there is none yet).
                     if (mainUiState.isCapturingDoodle && editorUiState.editorMode == EditorMode.AR) {
                         arViewModel.requestCaptureLocationFix()
-                    }
-                    if (mainUiState.isCapturingDoodle &&
-                        editorUiState.editorMode == EditorMode.AR &&
-                        !locationAskedThisLaunch &&
-                        !(isGranted(Manifest.permission.ACCESS_FINE_LOCATION) &&
-                            isGranted(Manifest.permission.ACCESS_COARSE_LOCATION))
-                    ) {
-                        locationAskedThisLaunch = true
-                        // Both: on API 31+ a FINE request without COARSE is ignored outright.
-                        locationPermissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION,
-                            ),
-                        )
                     }
                 }
 
@@ -1557,7 +1612,7 @@ class MainActivity : AppCompatActivity() {
                         // boolean chains here prevents a future overlay from forgetting one.
                         val anyModalActive = showLibrary || showSettings || isExporting ||
                             mainUiState.isCapturingDoodle || showSaveDialog || pendingCrashReport != null ||
-                            dashboardUiState.showNewProjectDialog
+                            dashboardUiState.showNewProjectDialog || permissionSteps.isNotEmpty()
 
                         // The wall's close-ups are being learned ("Learning the wall up close: 17 of 49"). Per
                         // AzNavRail's host layout (its upstream documentation, "Layout Layers"),
@@ -2573,6 +2628,10 @@ class MainActivity : AppCompatActivity() {
                                     currentVersion = BuildConfig.VERSION_NAME,
                                     cloudAnchorsAllowed = cloudAnchors == CloudAnchorConsent.State.ALLOWED,
                                     onCloudAnchorsChanged = { cloudAnchorConsent.set(it) },
+                                    onShowPermissionGuide = {
+                                        showSettings = false
+                                        startPermissionFlow()
+                                    },
                                     releasesPageError = dashboardUiState.releasesPageError,
                                     currentLanguage = language,
                                     onLanguageChanged = { settingsViewModel.setLanguage(it) },

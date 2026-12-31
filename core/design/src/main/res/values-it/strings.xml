@@ -1106,4 +1106,15 @@
     <string name="steps_show_whole">Mostra tutta l’immagine</string>
     <string name="steps_resume">Torna a dipingere</string>
     <string name="tip_step_skip">Lascia le linee e inizia a dipingere.</string>
+    <string name="perm_camera_title">Fotocamera</string>
+    <string name="perm_camera_body">La fotocamera mostra la parete e vi posiziona il disegno. Senza, funzionano solo gli strumenti di progettazione.</string>
+    <string name="perm_camera_blocked">Android non chiede più. Consenti la fotocamera in Autorizzazioni, nelle impostazioni dell’app.</string>
+    <string name="perm_location_title">Posizione (facoltativa)</string>
+    <string name="perm_location_body">Registra dove hai segnato una parete e, all’aperto, aiuta a ritrovarla.</string>
+    <string name="perm_arcore_notice">Questa applicazione usa Google Play Services per AR (ARCore), fornito da Google e disciplinato dalle Norme sulla privacy di Google.</string>
+    <string name="perm_open_settings">Apri impostazioni</string>
+    <string name="perm_skip">Non ora</string>
+    <string name="perm_step">Passo %1$d di %2$d</string>
+    <string name="settings_permissions_guide">Guida alle autorizzazioni</string>
+    <string name="tip_permissions">Cosa chiede l’app, e perché.</string>
 </resources>

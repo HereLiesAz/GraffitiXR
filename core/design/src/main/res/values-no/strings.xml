@@ -1106,4 +1106,15 @@
     <string name="steps_show_whole">Vis hele bildet</string>
     <string name="steps_resume">Tilbake til maling</string>
     <string name="tip_step_skip">Forlater strekene og begynner å male.</string>
+    <string name="perm_camera_title">Kamera</string>
+    <string name="perm_camera_body">Kameraet viser veggen og plasserer motivet på den. Uten det virker bare designverktøyene.</string>
+    <string name="perm_camera_blocked">Android spør ikke lenger. Tillat kamera under Tillatelser i appinnstillingene.</string>
+    <string name="perm_location_title">Posisjon (valgfritt)</string>
+    <string name="perm_location_body">Registrerer hvor du merket en vegg, og hjelper utendørs med å finne den igjen.</string>
+    <string name="perm_arcore_notice">Denne appen bruker Google Play-tjenester for AR (ARCore), som leveres av Google og omfattes av Googles personvernregler.</string>
+    <string name="perm_open_settings">Åpne innstillinger</string>
+    <string name="perm_skip">Ikke nå</string>
+    <string name="perm_step">Steg %1$d av %2$d</string>
+    <string name="settings_permissions_guide">Veiledning for tillatelser</string>
+    <string name="tip_permissions">Hva appen ber om, og hvorfor.</string>
 </resources>

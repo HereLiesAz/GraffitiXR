@@ -842,4 +842,15 @@
     <string name="steps_show_whole">Voir l’image entière</string>
     <string name="steps_resume">Reprendre la peinture</string>
     <string name="tip_step_skip">Quitte les traits et commence à peindre.</string>
+    <string name="perm_camera_title">Appareil photo</string>
+    <string name="perm_camera_body">L’appareil photo montre votre mur et y place le motif. Sans lui, seuls les outils de dessin fonctionnent.</string>
+    <string name="perm_camera_blocked">Android ne demande plus. Autorisez l’appareil photo dans Autorisations, dans les réglages de l’application.</string>
+    <string name="perm_location_title">Position (facultatif)</string>
+    <string name="perm_location_body">Enregistre où vous avez marqué un mur et, en extérieur, aide à le retrouver.</string>
+    <string name="perm_arcore_notice">Cette application utilise les Services Google Play pour la RA (ARCore), fournis par Google et régis par les Règles de confidentialité de Google.</string>
+    <string name="perm_open_settings">Ouvrir les réglages</string>
+    <string name="perm_skip">Pas maintenant</string>
+    <string name="perm_step">Étape %1$d sur %2$d</string>
+    <string name="settings_permissions_guide">Guide des autorisations</string>
+    <string name="tip_permissions">Ce que l’application demande, et pourquoi.</string>
 </resources>

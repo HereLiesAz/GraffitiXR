@@ -1106,4 +1106,15 @@
     <string name="steps_show_whole">Ganzes Bild zeigen</string>
     <string name="steps_resume">Weiter malen</string>
     <string name="tip_step_skip">Verlässt die Linien und beginnt zu malen.</string>
+    <string name="perm_camera_title">Kamera</string>
+    <string name="perm_camera_body">Die Kamera zeigt deine Wand und setzt das Motiv darauf. Ohne sie funktionieren nur die Entwurfswerkzeuge.</string>
+    <string name="perm_camera_blocked">Android fragt nicht mehr. Erlaube die Kamera in den App-Einstellungen unter Berechtigungen.</string>
+    <string name="perm_location_title">Standort (optional)</string>
+    <string name="perm_location_body">Speichert, wo du eine Wand markiert hast, und hilft draußen, sie wiederzufinden.</string>
+    <string name="perm_arcore_notice">Diese App nutzt Google Play-Dienste für AR (ARCore), die von Google bereitgestellt werden und der Datenschutzerklärung von Google unterliegen.</string>
+    <string name="perm_open_settings">Einstellungen öffnen</string>
+    <string name="perm_skip">Nicht jetzt</string>
+    <string name="perm_step">Schritt %1$d von %2$d</string>
+    <string name="settings_permissions_guide">Berechtigungen erklärt</string>
+    <string name="tip_permissions">Was die App anfragt und warum.</string>
 </resources>

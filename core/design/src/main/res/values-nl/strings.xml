@@ -1111,4 +1111,15 @@
     <string name="steps_show_whole">Toon het hele plaatje</string>
     <string name="steps_resume">Terug naar verven</string>
     <string name="tip_step_skip">Verlaat de lijnen en begint met verven.</string>
+    <string name="perm_camera_title">Camera</string>
+    <string name="perm_camera_body">De camera toont je muur en zet het ontwerp erop. Zonder camera werken alleen de ontwerpgereedschappen.</string>
+    <string name="perm_camera_blocked">Android vraagt het niet meer. Sta Camera toe onder Rechten in de app-instellingen.</string>
+    <string name="perm_location_title">Locatie (optioneel)</string>
+    <string name="perm_location_body">Legt vast waar je een muur hebt gemarkeerd en helpt hem buiten terug te vinden.</string>
+    <string name="perm_arcore_notice">Deze app gebruikt Google Play-services voor AR (ARCore), geleverd door Google en onderworpen aan het privacybeleid van Google.</string>
+    <string name="perm_open_settings">Instellingen openen</string>
+    <string name="perm_skip">Niet nu</string>
+    <string name="perm_step">Stap %1$d van %2$d</string>
+    <string name="settings_permissions_guide">Uitleg over rechten</string>
+    <string name="tip_permissions">Wat de app vraagt, en waarom.</string>
 </resources>

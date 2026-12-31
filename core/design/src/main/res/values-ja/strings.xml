@@ -1111,4 +1111,15 @@
     <string name="steps_show_whole">全体を表示</string>
     <string name="steps_resume">塗りに戻る</string>
     <string name="tip_step_skip">線を終えて塗り始めます。</string>
+    <string name="perm_camera_title">カメラ</string>
+    <string name="perm_camera_body">カメラで壁を映し、その上に作品を配置します。許可しない場合はデザイン機能のみ使えます。</string>
+    <string name="perm_camera_blocked">Androidはもう確認を表示しません。アプリの設定の「権限」でカメラを許可してください。</string>
+    <string name="perm_location_title">位置情報（任意）</string>
+    <string name="perm_location_body">壁にマーキングした場所を記録し、屋外では再び見つける助けになります。</string>
+    <string name="perm_arcore_notice">このアプリはGoogleが提供するAR向けGoogle Play開発者サービス（ARCore）を使用しており、Googleプライバシーポリシーが適用されます。</string>
+    <string name="perm_open_settings">設定を開く</string>
+    <string name="perm_skip">後で</string>
+    <string name="perm_step">ステップ %1$d/%2$d</string>
+    <string name="settings_permissions_guide">権限ガイド</string>
+    <string name="tip_permissions">アプリが求める権限とその理由。</string>
 </resources>

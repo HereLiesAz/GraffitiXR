@@ -23,7 +23,7 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
     <!-- Location: optional geotag on an AR target capture's record (CaptureEnvironment.location).
-         Requested only when a target capture starts (MainActivity), never at launch. Both are
+         Also outdoor wall finding (ARCore Geospatial). Asked in the permissions guide (PermissionFlow.kt). Both are
          declared because API 31+ ignores a FINE request made without COARSE. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

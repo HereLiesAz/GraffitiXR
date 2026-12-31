@@ -1111,4 +1111,15 @@
     <string name="steps_show_whole">Teljes kép mutatása</string>
     <string name="steps_resume">Vissza a festéshez</string>
     <string name="tip_step_skip">Elhagyja a vonalakat, és indul a festés.</string>
+    <string name="perm_camera_title">Kamera</string>
+    <string name="perm_camera_body">A kamera mutatja a falat, és ráhelyezi a mintát. Nélküle csak a tervezőeszközök működnek.</string>
+    <string name="perm_camera_blocked">Az Android már nem kérdez rá. Engedélyezd a kamerát az alkalmazás beállításaiban, az Engedélyek alatt.</string>
+    <string name="perm_location_title">Helyadatok (nem kötelező)</string>
+    <string name="perm_location_body">Rögzíti, hol jelöltél meg egy falat, és a szabadban segít újra megtalálni.</string>
+    <string name="perm_arcore_notice">Ez az alkalmazás a Google Play-szolgáltatások AR-hez (ARCore) szolgáltatást használja, amelyet a Google nyújt, és a Google adatvédelmi irányelvei vonatkoznak rá.</string>
+    <string name="perm_open_settings">Beállítások megnyitása</string>
+    <string name="perm_skip">Most nem</string>
+    <string name="perm_step">%1$d. lépés / %2$d</string>
+    <string name="settings_permissions_guide">Engedélyek útmutatója</string>
+    <string name="tip_permissions">Mit kér az alkalmazás, és miért.</string>
 </resources>

@@ -1110,4 +1110,15 @@
     <string name="steps_show_whole">顯示成幅圖</string>
     <string name="steps_resume">返去上色</string>
     <string name="tip_step_skip">跳過線稿，開始上色。</string>
+    <string name="perm_camera_title">相機</string>
+    <string name="perm_camera_body">相機用於顯示牆面並把圖稿放在上面。沒有相機只能使用設計工具。</string>
+    <string name="perm_camera_blocked">Android 不再詢問。請在應用程式設定的「權限」中允許使用相機。</string>
+    <string name="perm_location_title">位置（選用）</string>
+    <string name="perm_location_body">記錄你在哪裡標記了牆面，並在戶外協助再次找到它。</string>
+    <string name="perm_arcore_notice">本應用程式使用由 Google 提供的 AR 專用 Google Play 服務 (ARCore)，受《Google 私隱權政策》約束。</string>
+    <string name="perm_open_settings">開啟設定</string>
+    <string name="perm_skip">暫時不要</string>
+    <string name="perm_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="settings_permissions_guide">權限說明</string>
+    <string name="tip_permissions">應用程式要求哪些權限，以及原因。</string>
 </resources>
