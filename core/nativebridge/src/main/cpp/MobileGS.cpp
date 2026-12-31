@@ -339,6 +339,51 @@ MobileGS::~MobileGS() {
     destroy();
 }
 
+bool MobileGS::loadDistortionHead(const std::vector<uchar>& onnxBytes) {
+    if (!mDistortionHead.load(onnxBytes)) return false;
+    std::lock_guard<std::mutex> lock(mDistortionMutex);
+    if (!mDistortionThread.joinable()) {
+        mDistortionRunning = true;
+        mDistortionThread = std::thread(&MobileGS::distortionThreadFunc, this);
+    }
+    return true;
+}
+
+void MobileGS::submitDistortionInference(cv::Mat livePatch, cv::Mat canonicalPatch) {
+    if (!mDistortionHead.isLoaded() || livePatch.empty() || canonicalPatch.empty()) return;
+    {
+        std::lock_guard<std::mutex> lock(mDistortionMutex);
+        if (!mDistortionRunning) return;
+        // A slow inference never builds a backlog of stale camera frames. Keep only the newest pair.
+        mDistortionPendingLive = std::move(livePatch);
+        mDistortionPendingCanonical = std::move(canonicalPatch);
+        mDistortionRequested = true;
+    }
+    mDistortionCv.notify_one();
+}
+
+void MobileGS::distortionThreadFunc() {
+    for (;;) {
+        cv::Mat live, canonical;
+        {
+            std::unique_lock<std::mutex> lock(mDistortionMutex);
+            mDistortionCv.wait(lock, [this] { return mDistortionRequested || !mDistortionRunning; });
+            if (!mDistortionRunning) return;
+            live = std::move(mDistortionPendingLive);
+            canonical = std::move(mDistortionPendingCanonical);
+            mDistortionRequested = false;
+        }
+        std::array<float, 13> prediction{};
+        if (mDistortionHead.run(live, canonical, prediction) &&
+            std::isfinite(prediction[11]) && std::isfinite(prediction[12])) {
+            mLastDistortionMatchability.store(std::clamp(prediction[11], 0.0f, 1.0f),
+                                              std::memory_order_relaxed);
+            mLastDistortionCoverage.store(std::clamp(prediction[12], 0.0f, 1.0f),
+                                          std::memory_order_relaxed);
+        }
+    }
+}
+
 void MobileGS::initialize(int /*width*/, int /*height*/) {
     // width/height are unused: they used to seed mScreenWidth/mScreenHeight, which nothing in this
     // engine ever read (see setViewportSize's definition). Left in the signature so the JNI call
@@ -1113,6 +1158,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     std::vector<int> mapObs;
     std::vector<uint8_t> wallCovered;   // 1 = a mark under the design whose cell is painted over
     cv::Mat paintDescs; std::vector<cv::Point3f> paintPts;
+    cv::Mat wallPatch;
     // The sensor turn's inputs: the wall's normal (East-North-Up) and this frame's attitude.
     bool hasWallNormal = false;
     cv::Vec3d wallNormal;
@@ -1127,6 +1173,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     {
         std::lock_guard<std::mutex> lock(mMutex);
         wallDescs = mWallDescriptors.clone();
+        wallPatch = mWallPatch.clone();
         wallKps3d = mWallKeypoints3D;
         wallRegions = mWallRegions;
         memcpy(fpIntrinsics, mDoodleIntrinsics, 4 * sizeof(float));
@@ -1248,6 +1295,8 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     mLastRelocTurnDeg.store(-1, std::memory_order_relaxed);
     mLastRelocTurnCorr.store(0, std::memory_order_relaxed);
     mLastRelocMatches.store(0, std::memory_order_relaxed);
+    mLastDistortionMatchability.store(-1.0f, std::memory_order_relaxed);
+    mLastDistortionCoverage.store(-1.0f, std::memory_order_relaxed);
     mLastRelocInliers.store(0, std::memory_order_relaxed);
     // ...and the two downstream outcome codes. They are written by tryUpdateDoodle, which the
     // early-outs below never reach, so without this a doodle-cleared or reloc-disabled tick
@@ -1310,6 +1359,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     }
     cv::Mat gray;
     cv::cvtColor(workFrame, gray, cv::COLOR_RGB2GRAY);
+    cv::Mat grayRaw = gray.clone(); // the learned head was trained on raw gray, not CLAHE
     normalizeForFeatures(gray); // illumination-normalize to match the (also-normalized) doodle
 
     // The camera of THIS frame. The PnP below solves with it, so every projection into this image
@@ -1836,6 +1886,31 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // localize: PnP needs only a handful of correspondences. The inlier RATIO (published below) is
     // the quality gate PoseFusion actually trusts, so being permissive here is safe.
     mLastRelocMatches.store((int)imgPts.size(), std::memory_order_relaxed);
+
+    // Run the learned two-view head on the matched target region. Its inputs are raw grayscale:
+    // the training/export graph includes the frozen MIT SuperPoint backbone and expects [0,1]
+    // 256x256 images. Centre the live crop on the geometric correspondences and size it to their
+    // footprint plus surrounding wall. The current checkpoint only trained matchability/coverage;
+    // keep those as independent diagnostics until real-wall validation justifies changing PnP.
+    const long long distortionNow = steadyMs();
+    long long previousDistortionRun = mLastDistortionInferenceMs.load(std::memory_order_relaxed);
+    const bool distortionDue = distortionNow - previousDistortionRun >= 2000 &&
+        mLastDistortionInferenceMs.compare_exchange_strong(previousDistortionRun, distortionNow,
+                                                            std::memory_order_relaxed);
+    if (distortionDue && mDistortionHead.isLoaded() && !wallPatch.empty() &&
+        imgPts.size() >= 8 && !grayRaw.empty()) {
+        const cv::Rect2f footprint = cv::boundingRect(imgPts);
+        const cv::Point2f centre(footprint.x + footprint.width * 0.5f,
+                                 footprint.y + footprint.height * 0.5f);
+        const int maxSide = std::min(grayRaw.cols, grayRaw.rows);
+        const int cropSide = std::clamp((int)std::ceil(std::max(footprint.width, footprint.height) * 1.4f),
+                                        std::min(128, maxSide), maxSide);
+        if (cropSide >= 32) {
+            cv::Mat livePatch;
+            cv::getRectSubPix(grayRaw, cv::Size(cropSide, cropSide), centre, livePatch);
+            submitDistortionInference(std::move(livePatch), wallPatch);
+        }
+    }
     mLastRelocInliers.store(0, std::memory_order_relaxed);
     // corrFromBackbone is parallel to imgPts by construction, and the inlier attribution below
     // subscripts it with indices into imgPts. A future pass that appends to one and not the
@@ -3360,6 +3435,15 @@ void MobileGS::destroy() {
         mRelocCv.notify_all();
     }
     if (mRelocThread.joinable()) mRelocThread.join();
+    {
+        std::lock_guard<std::mutex> lock(mDistortionMutex);
+        mDistortionRunning = false;
+        mDistortionRequested = false;
+        mDistortionPendingLive.release();
+        mDistortionPendingCanonical.release();
+    }
+    mDistortionCv.notify_all();
+    if (mDistortionThread.joinable()) mDistortionThread.join();
     mFilterCancel.store(true, std::memory_order_relaxed);
     joinFilterBuild();
 }

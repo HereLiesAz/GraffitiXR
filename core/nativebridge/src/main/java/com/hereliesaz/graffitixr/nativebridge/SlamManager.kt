@@ -349,6 +349,9 @@ class SlamManager @Inject constructor(
      */
     fun getCorroborationConfidence(): Float = nativeGetCorroborationConfidence()
 
+    /** Last distortion-head output [matchability, coverage], or [-1, -1] when not measured. */
+    fun getDistortionDiagnostics(): FloatArray = nativeGetDistortionDiagnostics()
+
     /** True once a corroboration attempt has produced any measurement at all. */
     fun hasCorroborationMeasurement(): Boolean = nativeGetCorroborationConfidence() >= 0f
 
@@ -1232,6 +1235,7 @@ class SlamManager @Inject constructor(
     private external fun nativeGetAnchorTransform(): FloatArray?
     private external fun nativeGetPaintingProgress(): Float
     private external fun nativeGetCorroborationConfidence(): Float
+    private external fun nativeGetDistortionDiagnostics(): FloatArray
     private external fun nativeGetRelocDiagnostics(): IntArray?
     private external fun nativeGetCorroborationDiagnostics(): FloatArray?
     private external fun nativeSetDesignPlacement(fpFromDesign16: FloatArray?, halfW: Float, halfH: Float)

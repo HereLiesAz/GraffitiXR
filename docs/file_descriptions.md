@@ -95,9 +95,9 @@ This document lists key files in the repository and their purposes.
     `gEngineMutex` guarding the native `MobileGS` singleton's lifetime.
 *   `src/main/cpp/MobileGS.cpp` / `MobileGS.h`: The relocalization engine. Runs the background
     relocalization thread (`relocThreadFunc` / `runRelocPass`): ORB/SuperPoint detection, Lowe-ratio
-    matching against the stored wall doodle, `solvePnPRansac`, plane-guided rectification, and
-    (only if a `distortion_head.onnx` asset is present; none is shipped, see `MODELS.md`) the
-    distortion-head crop that produces corroboration confidence. No voxel/spatial-hash map — see
+    matching against the stored wall doodle, `solvePnPRansac`, plane-guided rectification, and an
+    asynchronous optional distortion-head inference worker. The trained matchability/coverage outputs
+    are diagnostics only; geometry remains authoritative. No voxel/spatial-hash map — see
     `NATIVE_ENGINE.md`.
 *   `src/main/cpp/include/GpuReloc.h` / `GpuReloc.cpp`: GLES 3.1 compute for the relocalization
     thread (a pass's image warps in one batch; SuperPoint post-processing chained into its descriptor

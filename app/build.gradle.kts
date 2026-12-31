@@ -230,18 +230,30 @@ configurations.configureEach {
     }
 }
 
-// Model files that must never ship without a separate provenance review. The removed
-// distortion_head.onnx embedded Magic Leap's non-commercial SuperPoint backbone; the training
-// scaffold now uses the MIT rpautrat backbone, but no replacement head has been validated yet.
+// The replacement distortion head embeds the MIT rpautrat SuperPoint backbone. Only the
+// exact Colab export reviewed for this integration may be bundled; a stale Magic Leap-derived
+// graph or an unreviewed replacement must fail the build.
 val checkNoForbiddenAssets = tasks.register("checkNoForbiddenAssets") {
     val assetFiles = rootProject.fileTree(rootProject.projectDir) {
         include("**/src/*/assets/**/distortion_head.onnx")
         exclude("**/build/**", ".claude/**", ".gradle/**")
     }
+    val approvedPath = rootProject.file("core/nativebridge/src/main/assets/distortion_head.onnx")
+    val approvedSize = 11_769_592L
+    val approvedSha256 = "95feba5db067328cbed1541fc5492868aba418f98a87fd8bcd68afebcbdf889f"
     inputs.files(assetFiles)
     doLast {
-        if (!assetFiles.isEmpty) {
-            throw GradleException("Non-commercial model weights must not ship: ${assetFiles.files.joinToString()}")
+        val unexpected = assetFiles.files.filter { it.canonicalFile != approvedPath.canonicalFile }
+        if (unexpected.isNotEmpty()) {
+            throw GradleException("Unapproved distortion-head assets: ${unexpected.joinToString()}")
+        }
+        if (approvedPath.exists()) {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(approvedPath.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            if (approvedPath.length() != approvedSize || digest != approvedSha256) {
+                throw GradleException("distortion_head.onnx does not match the reviewed Colab export (size/SHA-256 mismatch)")
+            }
         }
     }
 }
