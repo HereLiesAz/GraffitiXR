@@ -97,7 +97,7 @@ Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train wi
 ## Device wiring
 
 The native relocalization pass now runs the self-contained model on the matched live crop and the
-persisted canonical Doodle patch, throttled to 2 Hz. `SlamManager.getDistortionDiagnostics()` returns
+persisted canonical Doodle patch, throttled to 0.5 Hz on a dedicated worker. `SlamManager.getDistortionDiagnostics()` returns
 `[matchability, coverage]`, or `[-1, -1]` when no inference has succeeded. The current checkpoint
 does not gate PnP or overwrite cumulative painting progress: its matchability AUC is 0.6721 and
 coverage MAE is 0.1833, and corners/pose were not trained.
