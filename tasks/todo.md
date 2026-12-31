@@ -706,3 +706,8 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] EIS where supported (not with the shared camera)
 - [x] Person/vehicle/tree in front of the wall skipped by the paint grid and stroke follower
 - [ ] Not compiled or run. On a phone: EIS picture and tap placement; semantic image aligns in landscape
+
+# Permissions guide (2026-12-31)
+
+- [x] Camera, location and Google consent walked through on first launch; reopened from Settings
+- [ ] Not compiled or run

@@ -820,4 +820,15 @@
     <string name="steps_show_whole">Ipakita ang buong larawan</string>
     <string name="steps_resume">Bumalik sa pagpipinta</string>
     <string name="tip_step_skip">Iiwan ang mga linya at magsisimulang magpinta.</string>
+    <string name="perm_camera_title">Camera</string>
+    <string name="perm_camera_body">Ipinapakita ng camera ang pader mo at inilalagay ang disenyo rito. Kung wala ito, mga tool sa pagdisenyo lang ang gagana.</string>
+    <string name="perm_camera_blocked">Hindi na nagtatanong ang Android. Payagan ang Camera sa Mga Pahintulot sa settings ng app.</string>
+    <string name="perm_location_title">Lokasyon (opsyonal)</string>
+    <string name="perm_location_body">Itinatala kung saan mo minarkahan ang pader at, sa labas, tumutulong na mahanap ito muli.</string>
+    <string name="perm_arcore_notice">Gumagamit ang app na ito ng Google Play Services para sa AR (ARCore), na ibinibigay ng Google at saklaw ng Patakaran sa Privacy ng Google.</string>
+    <string name="perm_open_settings">Buksan ang settings</string>
+    <string name="perm_skip">Hindi muna</string>
+    <string name="perm_step">Hakbang %1$d ng %2$d</string>
+    <string name="settings_permissions_guide">Gabay sa mga pahintulot</string>
+    <string name="tip_permissions">Ano ang hinihingi ng app, at bakit.</string>
 </resources>

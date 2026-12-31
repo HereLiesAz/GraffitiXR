@@ -1111,4 +1111,15 @@
     <string name="steps_show_whole">Показать всю картину</string>
     <string name="steps_resume">Вернуться к закраске</string>
     <string name="tip_step_skip">Пропускает линии и начинает закраску.</string>
+    <string name="perm_camera_title">Камера</string>
+    <string name="perm_camera_body">Камера показывает стену и накладывает на неё эскиз. Без неё работают только инструменты дизайна.</string>
+    <string name="perm_camera_blocked">Android больше не спрашивает. Разрешите камеру в разделе «Разрешения» настроек приложения.</string>
+    <string name="perm_location_title">Местоположение (необязательно)</string>
+    <string name="perm_location_body">Запоминает, где вы разметили стену, и на улице помогает найти её снова.</string>
+    <string name="perm_arcore_notice">Это приложение использует сервисы Google Play для AR (ARCore), которые предоставляются Google и регулируются Политикой конфиденциальности Google.</string>
+    <string name="perm_open_settings">Открыть настройки</string>
+    <string name="perm_skip">Не сейчас</string>
+    <string name="perm_step">Шаг %1$d из %2$d</string>
+    <string name="settings_permissions_guide">О разрешениях</string>
+    <string name="tip_permissions">Что запрашивает приложение и зачем.</string>
 </resources>

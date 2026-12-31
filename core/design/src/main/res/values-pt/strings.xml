@@ -1106,4 +1106,15 @@
     <string name="steps_show_whole">Ver a imagem inteira</string>
     <string name="steps_resume">Voltar à pintura</string>
     <string name="tip_step_skip">Deixa as linhas e começa a pintar.</string>
+    <string name="perm_camera_title">Câmera</string>
+    <string name="perm_camera_body">A câmera mostra sua parede e posiciona a arte nela. Sem ela, só as ferramentas de design funcionam.</string>
+    <string name="perm_camera_blocked">O Android parou de perguntar. Permita a câmera em Permissões, nas configurações do app.</string>
+    <string name="perm_location_title">Localização (opcional)</string>
+    <string name="perm_location_body">Registra onde você marcou uma parede e, ao ar livre, ajuda a encontrá-la de novo.</string>
+    <string name="perm_arcore_notice">Este aplicativo usa o Google Play Services para RA (ARCore), fornecido pelo Google e regido pela Política de Privacidade do Google.</string>
+    <string name="perm_open_settings">Abrir configurações</string>
+    <string name="perm_skip">Agora não</string>
+    <string name="perm_step">Etapa %1$d de %2$d</string>
+    <string name="settings_permissions_guide">Guia de permissões</string>
+    <string name="tip_permissions">O que o app pede, e por quê.</string>
 </resources>

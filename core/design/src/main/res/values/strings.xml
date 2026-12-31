@@ -1128,4 +1128,15 @@
     <string name="steps_show_whole">Show the whole picture</string>
     <string name="steps_resume">Back to painting</string>
     <string name="tip_step_skip">Leaves the lines and starts painting.</string>
+    <string name="perm_camera_title">Camera</string>
+    <string name="perm_camera_body">The camera shows your wall and places the art on it. Without it, only the design tools work.</string>
+    <string name="perm_camera_blocked">Android has stopped asking. Allow Camera under Permissions in the app settings.</string>
+    <string name="perm_location_title">Location (optional)</string>
+    <string name="perm_location_body">Records where you marked a wall and, outdoors, helps find it again.</string>
+    <string name="perm_arcore_notice">This application runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy.</string>
+    <string name="perm_open_settings">Open settings</string>
+    <string name="perm_skip">Not now</string>
+    <string name="perm_step">Step %1$d of %2$d</string>
+    <string name="settings_permissions_guide">Permissions guide</string>
+    <string name="tip_permissions">What the app asks for, and why.</string>
 </resources>

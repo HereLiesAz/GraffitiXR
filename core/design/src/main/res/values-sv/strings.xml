@@ -1110,4 +1110,15 @@
     <string name="steps_show_whole">Visa hela bilden</string>
     <string name="steps_resume">Tillbaka till målningen</string>
     <string name="tip_step_skip">Lämnar linjerna och börjar måla.</string>
+    <string name="perm_camera_title">Kamera</string>
+    <string name="perm_camera_body">Kameran visar din vägg och placerar motivet på den. Utan den fungerar bara designverktygen.</string>
+    <string name="perm_camera_blocked">Android frågar inte längre. Tillåt kameran under Behörigheter i appinställningarna.</string>
+    <string name="perm_location_title">Plats (valfritt)</string>
+    <string name="perm_location_body">Sparar var du markerade en vägg och hjälper utomhus till att hitta den igen.</string>
+    <string name="perm_arcore_notice">Den här appen använder Google Play-tjänster för AR (ARCore), som tillhandahålls av Google och omfattas av Googles integritetspolicy.</string>
+    <string name="perm_open_settings">Öppna inställningar</string>
+    <string name="perm_skip">Inte nu</string>
+    <string name="perm_step">Steg %1$d av %2$d</string>
+    <string name="settings_permissions_guide">Guide till behörigheter</string>
+    <string name="tip_permissions">Vad appen ber om, och varför.</string>
 </resources>

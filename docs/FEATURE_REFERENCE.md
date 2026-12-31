@@ -467,6 +467,10 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 as painted so far) with their physical width. A fully tracked one anchors a return visit and corrects a
 standing anchor. ARCore needs the picture to fill about a quarter of the frame to first detect it.
 
+**Permissions guide.** On first launch, one step each for what is still unanswered: camera, location
+(optional), Google's ARCore processing. Each says why and offers Allow or Not now; a camera refusal Android
+will no longer prompt for leads to system settings. Settings reopens it.
+
 **Steadier view (ARCore EIS).** On phones that support it, the camera picture and artwork are
 electronically stabilised. Off with the shared camera.
 

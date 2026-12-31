@@ -1106,4 +1106,15 @@
     <string name="steps_show_whole">Ver la imagen completa</string>
     <string name="steps_resume">Seguir pintando</string>
     <string name="tip_step_skip">Deja las líneas y empieza a pintar.</string>
+    <string name="perm_camera_title">Cámara</string>
+    <string name="perm_camera_body">La cámara muestra tu pared y coloca el diseño sobre ella. Sin ella solo funcionan las herramientas de diseño.</string>
+    <string name="perm_camera_blocked">Android ya no pregunta. Permite la cámara en Permisos, en los ajustes de la app.</string>
+    <string name="perm_location_title">Ubicación (opcional)</string>
+    <string name="perm_location_body">Guarda dónde marcaste una pared y, al aire libre, ayuda a encontrarla de nuevo.</string>
+    <string name="perm_arcore_notice">Esta aplicación usa Servicios de Google Play para RA (ARCore), proporcionado por Google y regido por la Política de Privacidad de Google.</string>
+    <string name="perm_open_settings">Abrir ajustes</string>
+    <string name="perm_skip">Ahora no</string>
+    <string name="perm_step">Paso %1$d de %2$d</string>
+    <string name="settings_permissions_guide">Guía de permisos</string>
+    <string name="tip_permissions">Qué pide la app y por qué.</string>
 </resources>

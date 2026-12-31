@@ -106,6 +106,7 @@ fun SettingsScreen(
     // ARCore Cloud Anchors send visual data of the wall to Google, so only on the artist's say-so.
     cloudAnchorsAllowed: Boolean,
     onCloudAnchorsChanged: (Boolean) -> Unit,
+    onShowPermissionGuide: () -> Unit = {},
     // A clean-wall photo exists for this project: Change detection is shown only then (it is unusable without one).
     hasCleanWall: Boolean = false,
     showDiagOverlay: Boolean,
@@ -499,6 +500,16 @@ fun SettingsScreen(
                             // posts no notifications, so the row could only ever read "not granted".
                             PermissionItem(name = strings.settings.cameraAccess, isGranted = cameraPermission, onClick = openAppSettings, strings = strings)
                             SettingNote(androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_help_camera_access))
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(com.hereliesaz.graffitixr.design.R.string.settings_permissions_guide),
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .helped(HelpTopic.PERMISSIONS)
+                                    .clickable(role = Role.Button, onClick = onShowPermissionGuide)
+                                    .padding(vertical = 12.dp),
+                            )
                         }
 
                         item {
