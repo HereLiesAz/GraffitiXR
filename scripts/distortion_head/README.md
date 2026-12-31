@@ -80,6 +80,5 @@ fail CI (the smoke workflow does this).
 
 ## Device wiring (live)
 
-No model is shipped. `core/nativebridge/src/main/cpp/MobileGS.cpp` loads `distortion_head.onnx` if present
-and uses its `matchability` (`dist[11]`) as corroboration confidence; coverage is not used as progress. See
-`runRelocPass` and `docs/DISTORTION_HEAD.md`.
+No model is shipped. The app loads `distortion_head.onnx` if present but never runs it, so no output is
+used yet. See `docs/DISTORTION_HEAD.md`.

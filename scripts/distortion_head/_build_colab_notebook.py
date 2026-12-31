@@ -37,7 +37,7 @@ INTRO = """
 Trains on synthetic warps of the Describable Textures Dataset, checks the ONNX export against
 PyTorch in ONNX Runtime and OpenCV DNN, and leaves `head_best.pth`, `distortion_head.onnx` and
 `metrics.json` in `MyDrive/graffitixr_distortion/`. If Colab disconnects, **Run all** again: it
-resumes after the last finished epoch. Delete `resume.pth` there to start over.
+resumes after the last finished epoch. Delete `resume_corr.pth` there to start over.
 
 The numbers are measured on synthetic warps only. They do not show how it behaves on a phone.
 """
@@ -69,7 +69,7 @@ edit('CACHE = pathlib.Path("/kaggle/working/rpautrat_superpoint")', 'CACHE = pat
 # Resume after a disconnect.
 edit('''    best = float("inf")
     for ep in range(CONFIG["epochs"]):''', '''    best, start = float("inf"), 0
-    resume = out_dir / "resume.pth"
+    resume = out_dir / "resume_corr.pth"
     if resume.exists():
         s = torch.load(resume, map_location=DEVICE)
         head.load_state_dict(s["head"]); opt.load_state_dict(s["opt"])
@@ -79,7 +79,7 @@ edit('''    best = float("inf")
 edit('''            print(f"  [*] new best corner_px={best:.2f} -> head_best.pth")
 ''', '''            print(f"  [*] new best corner_px={best:.2f} -> head_best.pth")
         torch.save({"head": head.state_dict(), "opt": opt.state_dict(), "best": best, "epoch": ep},
-                   out_dir / "resume.pth")
+                   out_dir / "resume_corr.pth")
 ''')
 
 # The backbone modules are shared with the training copy on the GPU; export wants everything on the CPU.

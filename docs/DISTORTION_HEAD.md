@@ -96,21 +96,25 @@ SuperPoint already produces a dense, L2-normalized descriptor map `desc [1,256,H
 SuperPoint stays **frozen**; only the head trains. The existing keypoint/descriptor/PnP path is
 byte-identical — the head is purely additive.
 
-### v1 architecture (HomographyNet-style on SuperPoint features)
+### v2 architecture (correlation of SuperPoint features)
 
-Operating on a coarse-localized, roughly-aligned pair keeps this trainable (the head refines a warp
-between two near-aligned views rather than localizing from scratch):
+v1 stacked the two maps and convolved them, which only compares neighbouring cells: its corner and
+tilt errors stayed at what a constant guess scores. v2 compares every cell with every cell.
 
 ```
-stack([desc_cur, desc_fp])            # [B, 512, 32, 32]
- → conv 512→256, relu, maxpool        # 16×16
+desc_fp, desc_cur → average-pool to 16×16, L2-normalize
+ → all-pairs dot product              # [B, 256 fingerprint cells, 16, 16 current cells]
+ → relu, L2-normalize over channels
  → conv 256→256, relu, maxpool        #  8×8
  → conv 256→128, relu, maxpool        #  4×4
  → flatten (2048) → fc 512, relu, dropout
  → heads: corners(8) | pose(3) | matchability(1) | coverage(1)
 ```
 
-Plain conv/relu/maxpool/gemm only → exports cleanly to opset-12 ONNX for **OpenCV DNN**. <2 MB,
+Whoever wires the head into the app must first level both views by gravity: it is trained on at most
+±30° of roll, because SuperPoint descriptors do not survive large rotations.
+
+Plain conv/relu/pool/matmul only → exports cleanly to opset-12 ONNX for **OpenCV DNN**. <2 MB,
 a few ms inference (the 200 ms reloc cadence is a generous budget).
 
 > If we later want H-warp **rectification** inside the graph (`grid_sample`), that requires moving
@@ -131,7 +135,7 @@ Self-supervised **homographic adaptation**; the head only ever sees frozen Super
   is frozen and the runtime target is unseen at training time anyway. (Pipeline includes a
   procedural-texture fallback so it runs end-to-end with no corpus, for smoke tests.)
 - **Per sample:** take a canonical patch; synthesize a warped view via a plane-induced homography
-  with **tilt ≤ 70°, scale 0.25–4×, full in-plane rotation**, plus translation jitter (mimics
+  with **tilt ≤ 70°, scale 0.25–4×, roll ≤ ±30°**, plus translation jitter (mimics
   imperfect coarse localization), photometric aug (low-light, contrast, noise), and **random
   occlusion masks** (paint-over / occlusion → drives `coverage`).
 - **Labels (free, from the synthetic `H`):**
@@ -148,21 +152,16 @@ Self-supervised **homographic adaptation**; the head only ever sees frozen Super
 
 Insert between SuperPoint detection (`MobileGS.cpp:299`) and PnP (`:306+`):
 
-1. `head(desc_cur, desc_fp)` → `corners, pose, matchability, coverage`. **Shipped**, though not in
-   this exact shape: `MobileGS::runRelocPass` crops the live frame around the coarse match centroid
-   and runs it against the wall's canonical patch.
-2. **matchability low → `continue`** (kills wasted-PnP on non-matches). **Not implemented** — a low
-   `matchability` currently only suppresses the progress/confidence publish (`decayCorroboration()`),
-   it never short-circuits PnP.
+None of this is wired: `MobileGS` loads the model if present and never runs it.
+
+1. `head(desc_cur, desc_fp)` → `corners, pose, matchability, coverage`, on a crop of the live frame
+   around the coarse match centroid against the wall's canonical patch, both levelled by gravity.
+2. **matchability low → `continue`** (kills wasted PnP on non-matches).
 3. **Use the warp to guide, never to decide:** rectify current keypoints toward the canonical frame
-   so descriptor matching survives the tilt, and seed PnP (`SOLVEPNP_IPPE` with the planar
-   correspondences, or `useExtrinsicGuess=true` from the `corners`-derived pose). Geometry stays the
-   source of truth — a regressed `H` never writes the pose directly; PnP inliers verify it. **Not
-   implemented** — `corners`/`H` (`dist[0..7]`) are decoded and never read again.
-4. **`pose` → adaptive thresholds** (replace fixed `0.75` / `12` / `8px`). **Not implemented** —
-   `kRelocLoweRatio` is still the fixed `0.75`.
-5. **`coverage` → `mPaintingProgress`.** **Shipped**, alongside `matchability` →
-   `mCorroborationConfidence`, gated at `matchability > 0.5f`. See `docs/TELEOLOGICAL_SLAM.md`.
+   so descriptor matching survives the tilt, and seed PnP. Geometry stays the source of truth: a
+   regressed `H` never writes the pose directly; PnP inliers verify it.
+4. **`pose` → adaptive thresholds.**
+5. **`coverage` → `mPaintingProgress`.** See `docs/TELEOLOGICAL_SLAM.md`.
 
 ### Why this is load-bearing, not decoration
 
