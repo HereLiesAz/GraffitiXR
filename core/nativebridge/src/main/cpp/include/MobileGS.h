@@ -696,6 +696,11 @@ public:
      * confirmed is looked for in view and is no longer there.
      */
     float getPaintingProgress() const { return mPaintingProgress.load(std::memory_order_relaxed); }
+    // Last successful distortion-head inference: [matchability, coverage], or -1 when not measured.
+    std::array<float, 2> getDistortionDiagnostics() const {
+        return {mLastDistortionMatchability.load(std::memory_order_relaxed),
+                mLastDistortionCoverage.load(std::memory_order_relaxed)};
+    }
 
     /**
      * Link: a camera frame from the guest phone (RGB or RGBA, display-upright) with its intrinsics
@@ -1542,6 +1547,10 @@ private:
     std::atomic<long long> mEvalRngSeed{-1};
     long mLastGrowSeq = 0;
     cv::Mat mWallPatch; // raw 256x256 gray canonical patch for the distortion head (desc_fp source)
+    // Last successful model output. Diagnostic only: the current checkpoint's AUC is not strong
+    // enough to gate PnP or replace the geometric corroboration/progress measurements.
+    std::atomic<float> mLastDistortionMatchability{-1.0f};
+    std::atomic<float> mLastDistortionCoverage{-1.0f};
     // VIO view snapshot captured alongside the reloc frame, so the rectifying warp matches that frame.
     float mRelocViewMatrix[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     // Sensor attitude snapshotted with the reloc frame (mRelocMutex), and the latest one (mMutex).
