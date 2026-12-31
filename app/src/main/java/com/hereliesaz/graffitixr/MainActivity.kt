@@ -2844,6 +2844,7 @@ class MainActivity : AppCompatActivity() {
                         onRoute = { r -> navController.replaceWith(r) },
                         doodleAvailable = doodleAvailable,
                         doodleCapturing = mainUiState.isWaitingForTap,
+                        markingDoodle = mainUiState.isCapturingDoodle || mainUiState.isConfirmingDoodle,
                         onCaptureHintShown = { chromeCaptureHint = it },
                         onChromeHeight = { chromeHeight = it },
                         onPromptShown = { chromePrompt = it },
