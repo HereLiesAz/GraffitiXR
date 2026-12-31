@@ -643,3 +643,10 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [ ] After central PR #422 fixes the effective profile command, trigger the smoke again and verify the ONNX artifact upload.
 
 - [x] Restrict Play/APK release tracker push filters to app and Gradle source paths so smoke-workflow tracker changes do not trigger another app release.
+
+
+## Distortion-head CPU smoke checkpoint (2026-12-31)
+
+- [x] Point the central smoke source digest at the workflow that exports `head_last.pth` for the one-batch validation/export smoke.
+- [x] Document why `head_best.pth` is not guaranteed for a tiny single-class validation sample; full training still uses best-checkpoint selection.
+- [ ] Verify the central smoke run uploads the ONNX artifact and passes OpenCV DNN parity after this README push.

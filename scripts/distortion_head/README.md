@@ -98,3 +98,8 @@ Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train wi
 
 No model is shipped. The app loads `distortion_head.onnx` if present but never runs it, so no output is
 used yet. See `docs/DISTORTION_HEAD.md`.
+
+
+## CI smoke checkpoint
+
+The centrally managed CPU smoke runs a one-step training pass with a deliberately tiny synthetic validation set. That set may contain only one matchability class, so ROC AUC can be undefined and `head_best.pth` is not guaranteed to be written. CI therefore exports `head_last.pth`, which the trainer saves unconditionally after each epoch, to exercise ONNX export and OpenCV DNN parity. Full training continues to select and export `head_best.pth` when its validation score is defined.

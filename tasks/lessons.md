@@ -57,3 +57,5 @@
 - 2026-12-31: Release trackers must not run on arbitrary `main` pushes or every path except the version file. Use positive app/build path filters so a smoke-workflow or documentation update cannot publish a new Android release.
 
 - 2026-12-31: Keep the documented CPU smoke dependency pin aligned with both the registered workflow source and the effective central CI profile; the profile's `pre_command` can override the source YAML.
+
+- 2026-12-31: The one-batch CPU smoke can have an undefined ROC AUC when its tiny validation set contains one class. Use the trainer's guaranteed `head_last.pth` for CI export; reserve `head_best.pth` for full training with a valid validation metric.
