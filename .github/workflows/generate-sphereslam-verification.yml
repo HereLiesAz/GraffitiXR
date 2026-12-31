@@ -1,8 +1,7 @@
 name: Generate SphereSLAM verification metadata
 on:
-  push:
-    branches:
-      - fix/sphereslam-0.29.1-verification
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
