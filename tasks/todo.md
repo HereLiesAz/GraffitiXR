@@ -15,6 +15,14 @@ moderate synthetic validation to change geometric relocalization decisions.
 - [ ] Verify inference latency and diagnostics on a physical Android device.
 - [ ] Results review after the artifact is bundled and device verification is complete.
 
+## Results review (2026-12-31)
+
+- Runtime path is implemented on the branch: the relocalizer submits a crop and canonical patch to a dedicated worker; native diagnostics are available to Kotlin.
+- The worker is shut down and joined during engine destruction. Pending frames are replaced instead of queued.
+- The candidate ONNX runs under desktop OpenCV DNN, but the measured CPU median is ~301 ms; this is why inference is asynchronous and limited to 0.5 Hz.
+- Draft PR #2273 is open. GitHub static-analysis checks are queued; Android compilation and device behavior remain unverified.
+- This is not yet a packaged model: the binary is absent from the branch and must be added at the pinned path before the app can load it. Do not mark the feature shipped until that is done and a device run passes.
+
 ## Validation evidence
 - Candidate export: 11,769,592 bytes; SHA-256 `95feba5db067328cbed1541fc5492868aba418f98a87fd8bcd68afebcbdf889f`.
 - OpenCV DNN CPU load/forward: passed; output shape `(1,13)`, fp32, finite.
