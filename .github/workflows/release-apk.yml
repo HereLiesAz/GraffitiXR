@@ -1,12 +1,26 @@
 # central-source-path: .github/workflows/release-apk.yml
-# central-source-sha256: e08a634fe8fb99a0752804e8cb65714b4f33a05b2ebc8c54e85c9a25848fa601
+# central-source-sha256: 65705d89ce197bd3182605ff1126a62cf538b2ae3f074f4299018b5f4885b376
 # This file intentionally contains no repository secrets.
 # central-run-tracker: HereLiesAz/workflows
 name: Compile and Release APK
 on:
   push:
     branches: [main]
-    paths-ignore: [version.properties]
+    paths:
+      - "app/**"
+      - "core/**"
+      - "feature/**"
+      - "config/**"
+      - "collab/**"
+      - "gradle/**"
+      - ".github/scripts/**"
+      - "**/*.gradle"
+      - "**/*.gradle.kts"
+      - "gradle.properties"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradlew"
+      - "gradlew.bat"
   workflow_dispatch:
 permissions: {}
 jobs:
