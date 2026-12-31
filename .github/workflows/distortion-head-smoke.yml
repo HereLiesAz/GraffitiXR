@@ -1,6 +1,7 @@
 # central-source-path: .github/workflows/distortion-head-smoke.yml
 # central-source-sha256: 58b4b785238c8ebd8beb91dd79b8b9d3990634aa08e08c53f1b57e84d684e0d2
 # This file intentionally contains no repository secrets.
+# Re-dispatch after the central semantic profile was aligned with head_last.pth.
 # central-run-tracker: HereLiesAz/workflows
 name: Distortion-head MIT backbone smoke test
 on:
