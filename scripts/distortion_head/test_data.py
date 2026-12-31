@@ -32,3 +32,11 @@ def test_tilt_foreshortens_the_patch():
 def test_roll_stays_within_what_gravity_levelling_leaves():
     data = SyntheticHomographyDataset(None, length=50)
     assert max(abs(float(data[i]["pose"][2])) for i in range(50)) <= 30.0
+
+
+def test_positional_arguments_still_reach_jitter_and_seed():
+    # The notebooks pass these by position: a parameter added before them once turned
+    # jitter_frac=0.08 into a roll range of 0.08 degrees.
+    data = SyntheticHomographyDataset(None, 256, 10, 0.25, 70.0, 2.0, 0.08, seed=1)
+    assert data.max_roll == 30.0
+    assert data.jitter == 0.08 * 256
