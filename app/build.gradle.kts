@@ -1,4 +1,5 @@
 // FILE: app/build.gradle.kts
+import java.security.MessageDigest
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -239,7 +240,7 @@ val checkNoForbiddenAssets = tasks.register("checkNoForbiddenAssets") {
             throw GradleException("Unapproved distortion-head assets: ${unexpected.joinToString()}")
         }
         if (approvedPath.exists()) {
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            val digest = MessageDigest.getInstance("SHA-256")
                 .digest(approvedPath.readBytes())
                 .joinToString("") { "%02x".format(it) }
             if (approvedPath.length() != approvedSize || digest != approvedSha256) {
