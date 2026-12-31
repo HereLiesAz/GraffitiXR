@@ -17,4 +17,4 @@ jobs:
   hand-off:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Distortion-head MIT backbone smoke test runs centrally in HereLiesAz/workflows."
+      - run: echo "This workflow runs centrally in HereLiesAz/workflows."
