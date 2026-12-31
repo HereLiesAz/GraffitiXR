@@ -635,4 +635,6 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 ## Distortion-head smoke trigger maintenance (2026-12-31)
 
 - [x] Retarget the smoke tracker from deleted `distortion/pruna-backbone` to maintained `main`; matching central registry/profile update is in [workflows PR #418](https://github.com/HereLiesAz/workflows/pull/418).
-- [ ] Merge the tracker update after central PR #418; verify the routed CPU smoke and uploaded ONNX artifact.
+- [x] Merge the main-branch tracker after central PR #418; the routed smoke reached `Prepare` but failed because the PyTorch CPU index no longer serves `torch==2.8.0`.
+- [x] Refresh the tracker digest to the new registered source in [workflows PR #420](https://github.com/HereLiesAz/workflows/pull/420).
+- [ ] Merge this tracker update after central PR #420; verify the CPU smoke and ONNX artifact upload.
