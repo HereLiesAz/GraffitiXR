@@ -2,6 +2,12 @@
 package com.hereliesaz.graffitixr.design.convey
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,10 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,11 +40,6 @@ import com.hereliesaz.graffitixr.design.theme.HudScrim
 class StepBarActions(
     val onSelect: (Int) -> Unit,
     val onBack: () -> Unit,
-    val onTones: (Int) -> Unit,
-    val onCoverUnder: (Boolean) -> Unit,
-    val onLines: (Boolean) -> Unit,
-    val onColours: (Boolean) -> Unit,
-    val onKeepDoodle: (Boolean) -> Unit,
 )
 
 /** The paint to buy: one amount per coat in paint order, the total, and the coverage they assume. */
@@ -50,10 +47,9 @@ class StepPaint(val amounts: List<String>, val total: String, val assumes: Strin
 
 /**
  * The lines that come before the coats. [showing]: one is on the wall ([line] of [count], pass [pass] of
- * [passes]; [line] == [count] is the whole drawing, to check). [on] is the switch.
+ * [passes]; [line] == [count] is the whole drawing, to check).
  */
 class StepBarLines(
-    val on: Boolean,
     val showing: Boolean,
     val line: Int,
     val count: Int,
@@ -63,147 +59,121 @@ class StepBarLines(
 )
 
 /**
- * Learning: a numbered swatch per coat in its own tone or colour, then one for the whole picture, and
- * under them Back, the step count, the number of coats, Colour, Cover under, Keep Doodle and the paint
- * list. What has nothing to do on the current step is hidden.
+ * Learning, for someone who has never painted: one sentence saying what to do, a dot per coat in its own
+ * tone or colour to show how far along they are (tap one to go there), and one button that shows the whole
+ * picture or goes back to painting. Nothing is confirmed: the camera moves on from a covered coat.
  *
- * [current] runs from 0 to `swatches.size`, the last being the whole picture. [tones] is the number asked
- * for, or null when the coats are imported sheets. [colours] is null when the picture has none to offer,
- * and [paint] while the size on the wall is not known. There is nothing to confirm: the camera moves on from a
- * covered coat, and the numbers are the way on where it cannot tell. While [lines] is showing no coat is
- * chosen, and the count is of lines.
+ * [current] runs from 0 to `swatches.size`, the last being the whole picture. [colours] words the sentence.
+ * While [lines] is showing, the sentence is about the line, with Back and the way on to painting.
+ * The choices made once, before starting, are in [StepStart].
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StepBar(
     swatches: List<Long>,
     current: Int,
     done: Set<Int>,
-    tones: Int?,
-    toneRange: IntRange,
-    coverUnder: Boolean,
+    colours: Boolean,
     actions: StepBarActions,
     modifier: Modifier = Modifier,
     lines: StepBarLines? = null,
-    colours: Boolean? = null,
-    keepDoodle: Boolean = false,
-    paint: StepPaint? = null,
 ) {
-    var paintOpen by rememberSaveable { mutableStateOf(false) }
-    // The list takes the place of the chips, so the top stack grows no taller than it must.
-    val listing = paintOpen && paint != null && !inLinesNow(lines)
     val coats = swatches.size
     val inLines = lines?.showing == true
     val whole = !inLines && current >= coats
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            swatches.forEachIndexed { index, argb ->
-                val name = stringResource(R.string.steps_count, index + 1, coats)
-                Swatch(
-                    // A painted coat shows a tick in place of its number; its place in the row still says which.
-                    text = if (index in done) "✓" else "${index + 1}",
-                    description = if (index in done) "$name, ${stringResource(R.string.done_button)}" else name,
-                    chosen = !inLines && current == index,
-                    fill = swatchColor(argb),
-                    ink = swatchNumberColor(argb),
-                    help = HelpTopic.STEP_PICK,
-                    onClick = { actions.onSelect(index) },
-                )
+            val argb = swatches.getOrNull(current)
+            // The paint to pick up, big enough to hold a can against.
+            if (!inLines && argb != null) {
+                Box(Modifier.size(48.dp).background(swatchColor(argb), CircleShape).border(2.dp, Color.White, CircleShape))
             }
-            val all = stringResource(R.string.stencil_layer_all)
-            val chips = GxrConvey.chipColors
-            Swatch(
-                text = all,
-                description = all,
-                chosen = whole,
-                fill = if (whole) chips.selected else chips.unselected,
-                ink = if (whole) chips.onSelected else chips.onUnselected,
-                help = HelpTopic.STEP_WHOLE,
-                onClick = { actions.onSelect(coats) },
-            )
+            val sentence = when {
+                inLines -> stringResource(R.string.steps_trace)
+                whole -> stringResource(R.string.steps_here_whole)
+                colours -> stringResource(R.string.steps_paint_colour)
+                else -> stringResource(R.string.steps_paint_shade)
+            }
+            Label(sentence, Modifier.weight(1f, fill = false), MaterialTheme.typography.titleMedium)
         }
-        if (listing && paint != null) {
-            PaintList(swatches, paint) { paintOpen = false }
-        } else FlowRow(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val back = if (inLines) lines?.canBack == true else current > 0 || lines?.canBack == true
-            if (back) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
-            if (lines != null && inLines) {
-                val text = when {
+        if (lines != null && inLines) {
+            Label(
+                when {
                     lines.line >= lines.count -> stringResource(R.string.steps_lines_all)
                     lines.passes > 1 -> stringResource(R.string.steps_line_pass, lines.line + 1, lines.count, lines.pass)
                     else -> stringResource(R.string.steps_line, lines.line + 1, lines.count)
                 }
-                Label(text, Modifier.align(Alignment.CenterVertically))
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (lines.canBack) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
+                Chip(stringResource(R.string.steps_skip_lines), HelpTopic.STEP_SKIP) { actions.onSelect(0) }
             }
-            if (lines != null) {
-                Chip(stringResource(R.string.steps_lines), HelpTopic.STEP_LINES, selected = lines.on, role = Role.Switch) {
-                    actions.onLines(!lines.on)
+        } else {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                swatches.forEachIndexed { index, argb ->
+                    val name = stringResource(R.string.steps_count, index + 1, coats)
+                    Swatch(
+                        text = if (index in done) "✓" else "",
+                        description = if (index in done) "$name, ${stringResource(R.string.done_button)}" else name,
+                        chosen = current == index,
+                        fill = swatchColor(argb),
+                        ink = swatchNumberColor(argb),
+                        help = HelpTopic.STEP_PICK,
+                        onClick = { actions.onSelect(index) },
+                    )
                 }
             }
-            // The whole picture is not a coat; its chip above says where the artist is.
-            if (!whole && !inLines) {
-                Label(stringResource(R.string.steps_count, current + 1, coats), Modifier.align(Alignment.CenterVertically))
-            }
-            if (!whole && !inLines && !keepDoodle) {
-                Chip(
-                    stringResource(R.string.steps_cover),
-                    HelpTopic.STEP_COVER,
-                    selected = coverUnder,
-                    role = Role.Switch,
-                ) { actions.onCoverUnder(!coverUnder) }
-            }
-            if (colours != null && !inLines) {
-                Chip(stringResource(R.string.steps_colour), HelpTopic.STEP_COLOUR, selected = colours, role = Role.Switch) {
-                    actions.onColours(!colours)
-                }
-            }
-            // One coat has no order to choose.
-            if (!inLines && (coats > 1 || keepDoodle)) {
-                Chip(stringResource(R.string.steps_keep), HelpTopic.STEP_KEEP, selected = keepDoodle, role = Role.Switch) {
-                    actions.onKeepDoodle(!keepDoodle)
-                }
-            }
-            if (paint != null && !inLines) {
-                Chip(stringResource(R.string.steps_paint), HelpTopic.STEP_PAINT) { paintOpen = true }
-            }
-            if (tones != null && !inLines) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (tones > toneRange.first) {
-                        Chip("−", HelpTopic.STEP_FEWER, description = stringResource(R.string.steps_fewer)) {
-                            actions.onTones(tones - 1)
-                        }
-                    }
-                    val label = if (colours == true) R.string.steps_colours else R.string.steps_tones
-                    Label(stringResource(label, tones))
-                    if (tones < toneRange.last) {
-                        Chip("+", HelpTopic.STEP_MORE, description = stringResource(R.string.steps_more)) {
-                            actions.onTones(tones + 1)
-                        }
-                    }
-                }
+            val unpainted = (0 until coats).firstOrNull { it !in done }
+            if (!whole) {
+                Chip(stringResource(R.string.steps_show_whole), HelpTopic.STEP_WHOLE) { actions.onSelect(coats) }
+            } else if (unpainted != null) {
+                Chip(stringResource(R.string.steps_resume), HelpTopic.STEP_PICK) { actions.onSelect(unpainted) }
             }
         }
     }
 }
 
-private fun inLinesNow(lines: StepBarLines?) = lines?.showing == true
+/**
+ * What Learning asks once, before the first coat: lines first or not, colour or shades, and how much paint.
+ * A choice is null when this picture or screen does not offer it, and [paint] while the size is not known.
+ */
+@Composable
+fun StepStart(
+    lines: Boolean?,
+    onLines: (Boolean) -> Unit,
+    colours: Boolean?,
+    onColours: (Boolean) -> Unit,
+    swatches: List<Long>,
+    paint: StepPaint?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (lines != null) {
+            Chip(stringResource(R.string.steps_lines_first), HelpTopic.STEP_LINES, selected = lines, role = Role.Switch) {
+                onLines(!lines)
+            }
+        }
+        if (colours != null) {
+            Chip(stringResource(R.string.steps_colour), HelpTopic.STEP_COLOUR, selected = colours, role = Role.Switch) {
+                onColours(!colours)
+            }
+        }
+        if (paint != null) PaintList(swatches, paint)
+    }
+}
 
 /** Scrolls within a quarter of the screen, so it stays clear of the bottom chrome. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PaintList(swatches: List<Long>, paint: StepPaint, onClose: () -> Unit) {
+private fun PaintList(swatches: List<Long>, paint: StepPaint) {
     Column(
         modifier = Modifier
             .padding(horizontal = 16.dp)
@@ -212,7 +182,7 @@ private fun PaintList(swatches: List<Long>, paint: StepPaint, onClose: () -> Uni
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Chip(stringResource(R.string.steps_paint), HelpTopic.STEP_PAINT, selected = true, onClick = onClose)
+        Label(stringResource(R.string.steps_paint))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -234,11 +204,15 @@ private fun PaintList(swatches: List<Long>, paint: StepPaint, onClose: () -> Uni
 }
 
 @Composable
-private fun Label(text: String, modifier: Modifier = Modifier) {
+private fun Label(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+) {
     Text(
         text = text,
-        color = androidx.compose.ui.graphics.Color.White,
-        style = MaterialTheme.typography.labelLarge,
+        color = Color.White,
+        style = style,
         modifier = modifier.background(HudScrim, HudPillShape).padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }

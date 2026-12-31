@@ -201,7 +201,6 @@ private fun stepBarLines(state: EditorUiState, plan: StepPlan): com.hereliesaz.g
     val showing = state.linesDue && art != null
     val pass = art?.strokes?.getOrNull(plan.line)?.pass
     return com.hereliesaz.graffitixr.design.convey.StepBarLines(
-        on = plan.lines,
         showing = showing,
         line = if (showing) plan.line else 0,
         count = art?.strokes?.size ?: 0,
@@ -2134,29 +2133,11 @@ class MainActivity : AppCompatActivity() {
                                     swatches = editorUiState.stepSwatches,
                                     current = stepPlan.current,
                                     done = stepPlan.done,
-                                    tones = stepPlan.tones.takeIf { stepPlan.source == StepSource.TONES },
-                                    toneRange = StepPlan.MIN_TONES..StepPlan.MAX_TONES,
-                                    coverUnder = stepPlan.coverUnder,
+                                    colours = stepPlan.colours || stepPlan.source != StepSource.TONES,
                                     lines = stepBarLines(editorUiState, stepPlan),
-                                    colours = stepPlan.colours.takeIf {
-                                        stepPlan.source == StepSource.TONES && (editorUiState.stepColourful || it)
-                                    },
-                                    keepDoodle = stepPlan.keepDoodle,
-                                    paint = stepBarPaint(
-                                        editorUiState,
-                                        designSizeMeters?.first?.takeIf {
-                                            inAr && arUiState.isAnchorEstablished
-                                        },
-                                        arUiState.isImperialUnits,
-                                    ),
                                     actions = com.hereliesaz.graffitixr.design.convey.StepBarActions(
-                                        onLines = { editorViewModel.onStepLines(it) },
                                         onSelect = { editorViewModel.onStepSelected(it) },
                                         onBack = { editorViewModel.onStepBack() },
-                                        onTones = { editorViewModel.onStepTones(it) },
-                                        onCoverUnder = { editorViewModel.onStepCoverUnder(it) },
-                                        onColours = { editorViewModel.onStepColours(it) },
-                                        onKeepDoodle = { editorViewModel.onStepKeepDoodle(it) },
                                     ),
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
@@ -2968,9 +2949,34 @@ class MainActivity : AppCompatActivity() {
                             confirmHelp = HelpTopic.STEP_START,
                             dismissLabel = strings.common.cancel,
                         ) {
-                            com.hereliesaz.graffitixr.design.components.GxrDialogText(
-                                stringResource(DesignR.string.steps_warning)
-                            )
+                            val plan = editorUiState.stepPlan
+                            if (plan != null) {
+                                androidx.compose.foundation.layout.Column(
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                                ) {
+                                    if (plan.paintsUnder) {
+                                        com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                                            stringResource(DesignR.string.steps_warning)
+                                        )
+                                    }
+                                    com.hereliesaz.graffitixr.design.convey.StepStart(
+                                        lines = plan.lines.takeIf { editorUiState.linesApply },
+                                        onLines = { editorViewModel.onStepLines(it) },
+                                        colours = plan.colours.takeIf {
+                                            plan.source == StepSource.TONES && (editorUiState.stepColourful || it)
+                                        },
+                                        onColours = { editorViewModel.onStepColours(it) },
+                                        swatches = editorUiState.stepSwatches,
+                                        paint = stepBarPaint(
+                                            editorUiState,
+                                            designSizeMeters?.first?.takeIf {
+                                                editorUiState.editorMode == EditorMode.AR && arUiState.isAnchorEstablished
+                                            },
+                                            arUiState.isImperialUnits,
+                                        ),
+                                    )
+                                }
+                            }
                         }
                     }
                     val practice = practiceRead

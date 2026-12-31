@@ -99,7 +99,7 @@ class StepPlanTest {
     }
 
     @Test
-    fun `no highlight from another picture, outside painting or before the base coat warning`() {
+    fun `no highlight from another picture, outside painting or before the starting questions`() {
         assertNull(showing().copy(design = design.copy(bitmap = mockk())).stepLayer)
         assertNull(showing(EditorMode.MOCKUP).stepLayer)
         assertNull(showing(plan = StepPlan(on = false, current = 1)).stepLayer)
@@ -107,7 +107,9 @@ class StepPlanTest {
         assertTrue(fresh.stepWarningDue)
         assertNull(fresh.stepLayer)
         assertSame(highlight, fresh.copy(stepWarningSeen = true).stepLayer)
-        assertFalse(showing(plan = StepPlan(on = true, coverUnder = false)).stepWarningDue)
+        // Asked whatever the plan, but only while nothing is painted.
+        assertTrue(showing(plan = StepPlan(on = true, coverUnder = false)).stepWarningDue)
+        assertFalse(showing(plan = StepPlan(on = true, current = 1)).stepWarningDue)
     }
 
     @Test

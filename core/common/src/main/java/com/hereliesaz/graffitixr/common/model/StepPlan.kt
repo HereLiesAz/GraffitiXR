@@ -170,11 +170,14 @@ val EditorUiState.stepsShowing: Boolean
  */
 val EditorUiState.freezeOffered: Boolean get() = !stepsShowing
 
-/** The base-coat warning is due: step 1 with Cover under paints nearly the whole Doodle at once. */
+/**
+ * The starting questions are due, before anything is painted: lines first, colour or shades, the paint list,
+ * and, with Cover under, the warning that coat 1 paints nearly the whole Doodle at once.
+ */
 val EditorUiState.stepWarningDue: Boolean
-    get() = stepsShowing && !stepWarningSeen && !linesDue && !stepLinesPending &&
+    get() = stepsShowing && !stepWarningSeen && !stepLinesPending &&
         lineModel != LineModelState.ASK && lineModel != LineModelState.DOWNLOADING &&
-        stepPlan?.let { it.paintsUnder && it.untouched } == true
+        stepPlan?.untouched == true
 
 /** This screen is one where strokes can be followed: anchored painting, or a hand phone told so. */
 val EditorUiState.linesApply: Boolean
