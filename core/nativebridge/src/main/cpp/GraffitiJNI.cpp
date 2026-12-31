@@ -2003,6 +2003,17 @@ Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetCorroborationCo
     return -1.0f;
 }
 
+// Last successful distortion-head inference: [matchability, coverage], or [-1, -1] when not measured.
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_com_hereliesaz_graffitixr_nativebridge_SlamManager_nativeGetDistortionDiagnostics(JNIEnv* env, jobject) {
+    std::shared_lock<std::shared_mutex> engineLock(gEngineMutex);
+    const std::array<float, 2> values = gSlamEngine
+        ? gSlamEngine->getDistortionDiagnostics() : std::array<float, 2>{-1.0f, -1.0f};
+    jfloatArray result = env->NewFloatArray(2);
+    if (result) env->SetFloatArrayRegion(result, 0, 2, values.data());
+    return result;
+}
+
 // Relocalization diagnostics: why the last attempt did not publish, and the counts it reached.
 // Packed into one int[] so the UI reads a consistent snapshot instead of nine racing getters.
 // [0] = RelocReject code, [1] = correspondences, [2] = RANSAC inliers, [3] = features detected,

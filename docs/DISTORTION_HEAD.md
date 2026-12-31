@@ -1,10 +1,10 @@
 # Distortion Head — viewpoint/partial-aware relocalization
 
-**Status:** not shipped. The previous trained model was removed because its frozen backbone was Magic Leap's
-non-commercial SuperPoint ([`MODELS.md`](MODELS.md)). The training scaffold now uses the exact MIT rpautrat
-SuperPoint v6 source and checkpoint shipped as `superpoint.onnx`; no replacement head has yet been trained or
-validated.
-The rest of this document describes the head as designed.
+**Status:** runtime inference is wired; the candidate Colab export is validated for OpenCV DNN compatibility
+but its binary is not yet committed to the app assets. The previous model was removed because its frozen
+backbone was Magic Leap's non-commercial SuperPoint ([`MODELS.md`](MODELS.md)). The replacement export embeds
+the exact MIT rpautrat SuperPoint v6 backbone used by `superpoint.onnx`. The current trained checkpoint only
+learns matchability and coverage; corner and pose outputs remain unused.
 
 ---
 
@@ -152,20 +152,20 @@ Self-supervised **homographic adaptation**; the head only ever sees frozen Super
 
 ---
 
-## 5. Integration into `relocThreadFunc` (later stage — not in this scaffold)
+## 5. Runtime integration
 
-Insert between SuperPoint detection (`MobileGS.cpp:299`) and PnP (`:306+`):
+`MobileGS::runRelocPass` snapshots the canonical raw-gray patch with the Doodle, then after descriptor
+matching crops the live raw-gray frame around the matched correspondence footprint (with surrounding
+wall context). It submits the pair to a dedicated inference worker at most once every two seconds.
+The worker keeps only the newest pending frame, so slow inference cannot build a queue or stall PnP.
+The last successful `matchability` and `coverage` values are exposed through
+`SlamManager.getDistortionDiagnostics()`.
 
-None of this is wired: `MobileGS` loads the model if present and never runs it.
-
-1. `head(desc_cur, desc_fp)` → `corners, pose, matchability, coverage`, on a crop of the live frame
-   around the coarse match centroid against the wall's canonical patch, both levelled by gravity.
-2. **matchability low → `continue`** (kills wasted PnP on non-matches).
-3. **Use the warp to guide, never to decide:** rectify current keypoints toward the canonical frame
-   so descriptor matching survives the tilt, and seed PnP. Geometry stays the source of truth: a
-   regressed `H` never writes the pose directly; PnP inliers verify it.
-4. **`pose` → adaptive thresholds.**
-5. **`coverage` → `mPaintingProgress`.** See `docs/TELEOLOGICAL_SLAM.md`.
+The current checkpoint's matchability AUC (0.6721) is not strong enough to reject matches or gate PnP.
+Coverage is an instantaneous visible fraction, not the app's cumulative painting-progress measure.
+Therefore neither output replaces geometric verification, `mCorroborationConfidence`, or cumulative
+`mPaintingProgress`. The untrained corner and pose outputs are deliberately ignored. This keeps the
+model live and measurable without allowing a weak synthetic-domain predictor to move the overlay.
 
 ### Why this is load-bearing, not decoration
 

@@ -606,7 +606,7 @@ public:
     DoodleData generateDoodle(const cv::Mat& image, const cv::Mat& mask, const uint8_t* depthData, int depthW, int depthH, int depthStride, const float* intrinsics, const float* viewMat);
 
     bool loadSuperPoint(const std::vector<uchar>& onnxBytes);
-    bool loadDistortionHead(const std::vector<uchar>& onnxBytes) { return mDistortionHead.load(onnxBytes); }
+    bool loadDistortionHead(const std::vector<uchar>& onnxBytes);
     // Canonical doodle patch (the marks) the distortion head compares the live crop against.
     // Stored as a raw 256x256 gray (NO CLAHE — the head's frozen SuperPoint was trained on raw gray).
     void setWallPatch(const cv::Mat& img);
@@ -696,6 +696,11 @@ public:
      * confirmed is looked for in view and is no longer there.
      */
     float getPaintingProgress() const { return mPaintingProgress.load(std::memory_order_relaxed); }
+    // Last successful distortion-head inference: [matchability, coverage], or -1 when not measured.
+    std::array<float, 2> getDistortionDiagnostics() const {
+        return {mLastDistortionMatchability.load(std::memory_order_relaxed),
+                mLastDistortionCoverage.load(std::memory_order_relaxed)};
+    }
 
     /**
      * Link: a camera frame from the guest phone (RGB or RGBA, display-upright) with its intrinsics
@@ -966,6 +971,8 @@ private:
     static bool rayOnPlane(const glm::mat4& camFromFp, const glm::mat4& fpFromPlane, const cv::Point2f& px,
                            float fx, float fy, float cx, float cy, glm::vec3& out);
     void relocThreadFunc();
+    void distortionThreadFunc();
+    void submitDistortionInference(cv::Mat livePatch, cv::Mat canonicalPatch);
     /**
      * EVALUATION.md 3.1 — one relocalization attempt over one frame, callable either from the
      * background worker or inline from the caller in eval sync mode.
@@ -1542,6 +1549,18 @@ private:
     std::atomic<long long> mEvalRngSeed{-1};
     long mLastGrowSeq = 0;
     cv::Mat mWallPatch; // raw 256x256 gray canonical patch for the distortion head (desc_fp source)
+    // Last successful model output. Diagnostic only: the current checkpoint's AUC is not strong
+    // enough to gate PnP or replace the geometric corroboration/progress measurements.
+    std::atomic<float> mLastDistortionMatchability{-1.0f};
+    std::atomic<float> mLastDistortionCoverage{-1.0f};
+    std::atomic<long long> mLastDistortionInferenceMs{0};
+    std::mutex mDistortionMutex;
+    std::condition_variable mDistortionCv;
+    std::thread mDistortionThread;
+    bool mDistortionRunning = false; // guarded by mDistortionMutex
+    bool mDistortionRequested = false; // guarded by mDistortionMutex
+    cv::Mat mDistortionPendingLive;
+    cv::Mat mDistortionPendingCanonical;
     // VIO view snapshot captured alongside the reloc frame, so the rectifying warp matches that frame.
     float mRelocViewMatrix[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     // Sensor attitude snapshotted with the reloc frame (mRelocMutex), and the latest one (mMutex).

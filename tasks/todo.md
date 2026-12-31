@@ -1,3 +1,36 @@
+# Distortion-head runtime integration (2026-12-31)
+
+## Scope
+Wire the user-trained, MIT-backbone distortion head into GraffitiXR without allowing its currently
+moderate synthetic validation to change geometric relocalization decisions.
+
+- [x] Verify the supplied ONNX export loads in OpenCV DNN and returns finite fp32 `[1,13]` output.
+- [x] Pin the supplied export's size and SHA-256 in the build's asset provenance guard.
+- [x] Feed matched live-frame crops and the persisted canonical Doodle patch to native inference.
+- [x] Run inference on a dedicated worker, cap submissions at 0.5 Hz, and replace stale queued frames.
+- [x] Expose the trained matchability and coverage outputs through the native/Kotlin bridge.
+- [x] Keep untrained corners/pose unused; do not gate PnP or replace cumulative painting progress.
+- [ ] Add the exact ONNX binary to `core/nativebridge/src/main/assets/distortion_head.onnx` (not present in the GitHub branch yet).
+- [ ] Confirm Android CI compiles the native worker/JNI changes.
+- [ ] Verify inference latency and diagnostics on a physical Android device.
+- [ ] Results review after the artifact is bundled and device verification is complete.
+
+## Results review (2026-12-31)
+
+- Runtime path is implemented on the branch: the relocalizer submits a crop and canonical patch to a dedicated worker; native diagnostics are available to Kotlin.
+- The worker is shut down and joined during engine destruction. Pending frames are replaced instead of queued.
+- The candidate ONNX runs under desktop OpenCV DNN, but the measured CPU median is ~301 ms; this is why inference is asynchronous and limited to 0.5 Hz.
+- Draft PR #2273 is open. GitHub static-analysis checks are queued; Android compilation and device behavior remain unverified.
+- This is not yet a packaged model: the binary is absent from the branch and must be added at the pinned path before the app can load it. Do not mark the feature shipped until that is done and a device run passes.
+
+## Validation evidence
+- Candidate export: 11,769,592 bytes; SHA-256 `95feba5db067328cbed1541fc5492868aba418f98a87fd8bcd68afebcbdf889f`.
+- OpenCV DNN CPU load/forward: passed; output shape `(1,13)`, fp32, finite.
+- Candidate metrics: matchability AUC 0.6721; coverage MAE 0.1833.
+- Desktop CPU forward benchmark: median ~301 ms across five runs. Inference is asynchronous and capped at one submission every two seconds so it cannot block relocalization.
+
+---
+
 # Android startup VerifyError: R8 register allocation (2026-12-30)
 
 ## Evidence
