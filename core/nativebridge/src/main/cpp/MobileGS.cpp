@@ -3429,6 +3429,12 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
 void MobileGS::setTrackingPoseValid(bool valid) { mHasTrackingPose.store(valid, std::memory_order_relaxed); }
 
 void MobileGS::destroy() {
+    mRelocRunning = false;
+    {
+        std::lock_guard<std::mutex> lock(mRelocMutex);
+        mRelocCv.notify_all();
+    }
+    if (mRelocThread.joinable()) mRelocThread.join();
     {
         std::lock_guard<std::mutex> lock(mDistortionMutex);
         mDistortionRunning = false;
@@ -3438,12 +3444,6 @@ void MobileGS::destroy() {
     }
     mDistortionCv.notify_all();
     if (mDistortionThread.joinable()) mDistortionThread.join();
-    mRelocRunning = false;
-    {
-        std::lock_guard<std::mutex> lock(mRelocMutex);
-        mRelocCv.notify_all();
-    }
-    if (mRelocThread.joinable()) mRelocThread.join();
     mFilterCancel.store(true, std::memory_order_relaxed);
     joinFilterBuild();
 }
