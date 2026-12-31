@@ -629,4 +629,4 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Resolve the app runtime graph with Gradle `--write-verification-metadata sha256` on JDK 21; dependency verification remained enabled.
 - [x] Record all six SphereSLAM 0.29.1 modules and their AAR/module SHA-256 values in `gradle/verification-metadata.xml`.
 - [x] Confirm the six 0.29.1 AAR hashes match the corresponding 0.29.0 binaries; the version-specific Gradle module metadata hashes differ.
-- [ ] Verify the normal Android release and PR checks with the committed metadata.
+- [x] Verify `:app:checkDebugAarMetadata` and `:app:testDebugUnitTest` on GitHub Actions with the committed metadata; both passed on JDK 21.
