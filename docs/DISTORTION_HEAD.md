@@ -72,7 +72,7 @@ One forward pass of the head, two views in, four things out:
 | `corners` | 8 | 4-corner offsets of `H` (normalized by patch size; order TL,TR,BR,BL as x,y) — **the distortion** | guided matching + IPPE/PnP seed |
 | `pose` | 3 | `[tilt°, log2(scale), roll°]` decoded — interpretable distortion | distance/FOV-adaptive thresholds |
 | `matchability` | 1 | "is this the target, at this overlap?" (sigmoid) | cheap pre-reject + PnP-inlier fusion confidence |
-| `coverage` | 1 | fraction of the target visible within its estimated footprint (sigmoid) | **`mPaintingProgress`** (teleological) |
+| `coverage` | 1 | fraction of the target visible within its estimated footprint (clamped to 0–1) | **`mPaintingProgress`** (teleological) |
 
 Native-facing export packs these into one tensor `distortion[13]`:
 `[0:8]=corners, [8:11]=pose, [11]=matchability(prob), [12]=coverage`.
