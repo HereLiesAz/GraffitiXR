@@ -46,3 +46,6 @@
 - 2026-12-30: Project-specific model export/evaluation builds belong in target-local CI, not a one-off central workflow. Include the pinned `HereLiesAz/workflows/.github/actions/ci-report` composite action and grant `id-token: write`; this registers the workflow as `local`/`ci: true` without central secrets or a bespoke capability. Keep training in the owner's chosen training environment; GitHub CI should export/package/evaluate artifacts only.
 
 - 2026-12-30: For DEX VerifyErrors, inspect the exact shipped AAB and matching mapping artifact, not just the source stack trace. Check the DEX method's register count and the actual failing instruction; a method over 256 registers can expose R8's 8-bit register-allocation/rematerialization bugs. The mapping header's R8 version is authoritative. Compare the method bytecode across adjacent releases before blaming source changes.
+
+
+- 2026-12-31: When dependency verification metadata is missing, resolve the exact target configuration with Gradle `--write-verification-metadata sha256` on the required JDK, inspect every generated component/artifact, and commit only the missing entries. Never bypass verification or invent checksums. Compare same-version lineage where available and keep verification enabled in the final build.

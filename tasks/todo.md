@@ -622,3 +622,11 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [ ] Option: own 4-point minimal solver in the hypothesis kernel (beside OpenCV's AP3P, not replacing it).
 - [ ] Option: one matching-to-scoring chain (needs correspondence assembly ported to a shader; float instead of double projection).
 - [ ] Option: SphereSLAM takes an injectable knn matcher so its BFMatcher calls can use the same GPU code.
+
+
+## SphereSLAM 0.29.1 dependency verification (2026-12-31)
+
+- [x] Resolve the app runtime graph with Gradle `--write-verification-metadata sha256` on JDK 21; dependency verification remained enabled.
+- [x] Record all six SphereSLAM 0.29.1 modules and their AAR/module SHA-256 values in `gradle/verification-metadata.xml`.
+- [x] Confirm the six 0.29.1 AAR hashes match the corresponding 0.29.0 binaries; the version-specific Gradle module metadata hashes differ.
+- [x] Verify `:app:checkDebugAarMetadata` and `:app:testDebugUnitTest` on GitHub Actions with the committed metadata; both passed on JDK 21.
