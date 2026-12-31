@@ -19,6 +19,8 @@ internal fun LineModelPrompt(
     onAccept: () -> Unit,
     onDecline: () -> Unit,
     onFailureShown: () -> Unit,
+    title: Int = DesignR.string.line_model_title,
+    help: HelpTopic = HelpTopic.LINE_MODEL,
 ) {
     LaunchedEffect(state) {
         if (state == LineModelState.DOWNLOADING) {
@@ -30,8 +32,8 @@ internal fun LineModelPrompt(
     }
     if (state != LineModelState.ASK) return
     GxrDialog(
-        confirmHelp = HelpTopic.LINE_MODEL,
-        title = stringResource(DesignR.string.line_model_title),
+        confirmHelp = help,
+        title = stringResource(title),
         confirmLabel = stringResource(DesignR.string.line_model_download),
         onConfirm = onAccept,
         dismissLabel = stringResource(DesignR.string.line_model_not_now),

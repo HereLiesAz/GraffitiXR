@@ -1080,6 +1080,8 @@
     <string name="line_model_failed">Download fehlgeschlagen.</string>
     <string name="line_model_credit">Linien: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Lädt die Modelle für Strichzeichnungen.</string>
+    <string name="da3_title">Wand finden</string>
+    <string name="tip_da3_model">Lädt das Modell zur Wandsuche herunter.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Alle Linien</string>
     <string name="steps_colour">Farbe</string>

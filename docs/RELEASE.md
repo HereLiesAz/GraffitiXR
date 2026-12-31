@@ -245,8 +245,8 @@ GraffitiXR:
 Keep the Data safety declaration in sync whenever an SDK or permission changes. After adding or bumping a
 dependency, check the merged release manifest
 (`app/build/intermediates/merged_manifests/release/`) for new providers, services and permissions: an
-AAR can start code at launch (ONNX Runtime's telemetry initializer did; release builds now exclude ONNX
-Runtime, and `checkNoForbiddenAssets` keeps non-commercial model weights out).
+AAR can start code at launch (ONNX Runtime's telemetry initializer does; the manifest removes that provider
+and `Da3Model` turns telemetry off; `checkNoForbiddenAssets` keeps non-commercial model weights out).
 
 ## 7. What gates a release
 

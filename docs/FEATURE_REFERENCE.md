@@ -463,6 +463,12 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 
 ## 6. Relocalization & Teleological SLAM (ARCore/MobileGS path)
 
+**Second search (Depth Anything 3).** After 5 s of unbroken relocalization failure while ARCore is tracking,
+`Da3RelocFallback` runs DA3 Small on the capture photo and one live frame, scales the camera movement by the
+Doodle's metric points (`Da3Prior`), and `SlamManager.submitRelocPrior` searches that frame again near the
+guessed pose. It needs 12 inliers, teaches nothing, and runs at most every 20 s. The model (~105 MB) is
+downloaded on consent the first time it is needed.
+
 This section describes relocalization/corroboration around the wall target. On ARCore-capable
 devices, MobileGS remains the durable doodle/return-visit path and optional PoseFusion fallback,
 while a physically metric rectified KPM page can provide a timestamp-aligned correction through

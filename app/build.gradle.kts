@@ -221,15 +221,6 @@ tasks.withType<KotlinCompile>().configureEach {
     }
 }
 
-// Release builds do not ship ONNX Runtime: nothing they run uses it (features run on OpenCV DNN, depth on
-// LiteRT; SphereSLAM :models' ORT wrappers are unused and R8 drops them), and its official build sends
-// telemetry to Microsoft by default.
-configurations.configureEach {
-    if (name == "releaseRuntimeClasspath" || name == "releaseCompileClasspath") {
-        exclude(group = "com.microsoft.onnxruntime")
-    }
-}
-
 // The replacement distortion head embeds the MIT rpautrat SuperPoint backbone. Only the
 // exact Colab export reviewed for this integration may be bundled; a stale Magic Leap-derived
 // graph or an unreviewed replacement must fail the build.

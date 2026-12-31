@@ -118,6 +118,7 @@ class ArViewModelArCoreLifecycleTest {
         ArViewModel(
             slamManager, projectRepository, settingsRepository, projectManager,
             collaborationManager, wearableManager, appContext, testDispatchers,
+            io.mockk.mockk(relaxed = true),
         ).also {
             viewModel = it
             testDispatcher.scheduler.advanceUntilIdle()

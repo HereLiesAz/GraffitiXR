@@ -1080,6 +1080,8 @@
     <string name="line_model_failed">Nedlastingen mislyktes.</string>
     <string name="line_model_credit">Streker: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Laster ned modellene for strektegning.</string>
+    <string name="da3_title">Finn veggen</string>
+    <string name="tip_da3_model">Laster ned modellen for å finne veggen.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Alle linjer</string>
     <string name="steps_colour">Farge</string>

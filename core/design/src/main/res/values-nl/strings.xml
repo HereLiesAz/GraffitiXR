@@ -1085,6 +1085,8 @@
     <string name="line_model_failed">Downloaden mislukt.</string>
     <string name="line_model_credit">Lijnen: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Downloadt de modellen voor lijntekeningen.</string>
+    <string name="da3_title">Muur terugvinden</string>
+    <string name="tip_da3_model">Downloadt het model om de muur te vinden.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Alle lijnen</string>
     <string name="steps_colour">Kleur</string>

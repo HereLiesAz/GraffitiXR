@@ -115,6 +115,7 @@ class ArSessionRecoveryTest {
     private fun newViewModel(): ArViewModel = ArViewModel(
         slamManager, projectRepository, settingsRepository, mockk(relaxed = true),
         collaborationManager, mockk<WearableManager>(relaxed = true), context, testDispatchers,
+        io.mockk.mockk(relaxed = true),
     ).also { viewModel = it }
 
     private fun newRenderer(): ArRenderer = ArRenderer(

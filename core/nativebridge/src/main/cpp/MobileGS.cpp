@@ -42,6 +42,10 @@ std::vector<int> repeatedPointRows(const std::vector<cv::Point3f>& pts) {
     if (!repeats) first.clear();
     return first;
 }
+// The guided pass after a pose prior: how far (as a fraction of the frame's diagonal) a keypoint may sit
+// from where the prior puts its point, and how many inliers the result needs.
+constexpr float kPriorRadiusFraction = 0.1f;
+constexpr size_t kPriorMinInliers = 12;
 // Enough neighbours to reach past every row of one point (the capture's and six tilted views).
 constexpr int kRepeatedPointNeighbours = 8;
 inline int pointRow(const std::vector<int>& first, int row) { return first.empty() ? row : first[(size_t)row]; }
@@ -1134,7 +1138,8 @@ float MobileGS::outlineStandoffM() const {
     return m;
 }
 
-void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude) {
+void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const float* relocAttitude,
+                            const float* posePrior) {
     cv::Mat wallDescs;
     std::vector<cv::Point3f> wallKps3d;
     // Phase 2: parallel to wallKps3d, or empty for a legacy doodle (= all backbone).
@@ -1912,6 +1917,45 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         }
     }
     mLastRelocInliers.store(0, std::memory_order_relaxed);
+    // A pose prior (DA3, see submitRelocPrior): the global matches are set aside, and each stored row is
+    // matched only against keypoints near where the prior puts it. Everything below judges the result.
+    if (posePrior != nullptr) {
+        objPts.clear(); imgPts.clear(); corrFromBackbone.clear(); corrRow.clear();
+        const glm::mat4 camFromFp = glm::make_mat4(posePrior);
+        const float radius = kPriorRadiusFraction * std::hypot((float)gray.cols, (float)gray.rows);
+        if (!baseDescs.empty() && baseDescs.type() == wallDescs.type() && baseDescs.cols == wallDescs.cols) {
+            const int norm = baseDescs.depth() == CV_8U ? cv::NORM_HAMMING : cv::NORM_L2;
+            std::vector<uint8_t> pointSeen(wallKps3d.size(), 0), keyUsed(baseKps.size(), 0);
+            for (int r = 0; r < wallDescs.rows && (size_t)r < wallKps3d.size(); ++r) {
+                const int row = pointRow(pointRows, r);
+                if (pointSeen[row] || (!wallCovered.empty() && wallCovered[row])) continue;
+                const cv::Point3f& P = wallKps3d[row];
+                const glm::vec4 pc = camFromFp * glm::vec4(P.x, P.y, P.z, 1.0f);
+                if (!(pc.z > 1e-3f)) continue;
+                const float u = (float)(liveK[0] * pc.x / pc.z + liveK[2]);
+                const float v = (float)(liveK[1] * pc.y / pc.z + liveK[3]);
+                double best = 1e30, second = 1e30;
+                int bestKey = -1;
+                for (int k = 0; k < (int)baseKps.size(); ++k) {
+                    if (keyUsed[k] || std::hypot(baseKps[k].pt.x - u, baseKps[k].pt.y - v) > radius) continue;
+                    const double d = cv::norm(wallDescs.row(r), baseDescs.row(k), norm);
+                    if (d < best) { second = best; best = d; bestKey = k; }
+                    else if (d < second) second = d;
+                }
+                // With a single candidate there is no second to beat, so it proves nothing.
+                if (bestKey < 0 || second >= 1e30 || !(best < relocLoweRatioFor(baseDescs) * second)) continue;
+                pointSeen[row] = 1;
+                keyUsed[bestKey] = 1;
+                imgPts.push_back(baseKps[bestKey].pt);
+                objPts.push_back(P);
+                corrRow.push_back(row);
+                corrFromBackbone.push_back(
+                    (wallRegions.size() != wallKps3d.size() || wallRegions[row] == kRegionOutside) ? 1 : 0);
+            }
+        }
+        mLastRelocMatches.store((int)imgPts.size(), std::memory_order_relaxed);
+    }
+
     // corrFromBackbone is parallel to imgPts by construction, and the inlier attribution below
     // subscripts it with indices into imgPts. A future pass that appends to one and not the
     // other would make that read out of bounds, so a length disagreement publishes "not
@@ -2035,10 +2079,12 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                 }
                 mLastRelocBackboneInliers.store(backboneInliers, std::memory_order_relaxed);
             }
-            if (inliers.size() < 6) {
+            // A guided match flatters its own inlier ratio, so it has to bring more of them.
+            const size_t minInliers = posePrior != nullptr ? kPriorMinInliers : 6;
+            if (inliers.size() < minInliers) {
                 mLastRelocReject.store(kRelocFewInliers, std::memory_order_relaxed);
             }
-            if (inliers.size() >= 6) {
+            if (inliers.size() >= minInliers) {
                 // Whether a candidate pose can be a view of the outlined wall. Always kWallOk without one.
                 auto wallVerdictOf = [&](const cv::Mat& rv, const cv::Mat& tv) {
                     if (!wallKnown) return kWallOk;
@@ -2167,7 +2213,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                         mPnpInlierCount.store((int)inliers.size(), std::memory_order_relaxed);
                         mPnpMatchCount.store((int)imgPts.size(), std::memory_order_relaxed);
                         mPnpInlierSpread = mLastRelocInlierSpread.load(std::memory_order_relaxed);
-                        trustedLock = !pixelsDisagree &&
+                        trustedLock = posePrior == nullptr && !pixelsDisagree &&
                             growTrusted((int)inliers.size(), (int)imgPts.size(), mPnpInlierSpread);
                         mPnpTrusted = trustedLock;
                         const long seqNow = mPnpResultSeq.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -2281,7 +2327,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
                     // Phase 3 passive build: grow the feature map from this locked frame (default OFF).
                     // A lock too weak on its own may still grow the map when it lands where a trusted
                     // standing pose already had the camera.
-                    const bool mayTeach = !pixelsDisagree && (trustedLock ||
+                    const bool mayTeach = posePrior == nullptr && !pixelsDisagree && (trustedLock ||
                         (priorFresh && priorTrusted && !sensorPrior &&
                          posesAgree(pnpMat, glm::make_mat4(mapPriorPose))));
                     if (mayTeach && mMapBuildEnabled.load(std::memory_order_relaxed)) {
@@ -2340,6 +2386,21 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     gRelocPerf.reject.store(mLastRelocReject.load(std::memory_order_relaxed), std::memory_order_relaxed);
 }
 
+void MobileGS::submitRelocPrior(const cv::Mat& frame, const float* camFromFp, const float* view) {
+    if (frame.empty() || !mRelocEnabled || mEvalSyncReloc.load(std::memory_order_relaxed)) return;
+    {
+        std::lock_guard<std::mutex> lock(mRelocMutex);
+        frame.copyTo(mRelocColorFrame);
+        memcpy(mRelocViewMatrix, view, 16 * sizeof(float));
+        // The sensors' attitude belongs to now, not to this frame, which is seconds old.
+        mRelocHasAttitude = false;
+        memcpy(mRelocPrior, camFromFp, 16 * sizeof(float));
+        mRelocHasPrior = true;
+        mRelocRequested = true;
+    }
+    mRelocCv.notify_all();
+}
+
 void MobileGS::relocThreadFunc() {
     setpriority(PRIO_PROCESS, 0, 10); // Standard background priority
     JniThreadAttacher attacher;
@@ -2350,6 +2411,8 @@ void MobileGS::relocThreadFunc() {
         float relocView[16];
         float relocAttitude[9];
         bool relocHasAttitude = false;
+        float relocPrior[16];
+        bool relocHasPrior = false;
         {
             std::unique_lock<std::mutex> lock(mRelocMutex);
             mRelocCv.wait(lock, [this] { return mRelocRequested || !mRelocRunning; });
@@ -2358,6 +2421,9 @@ void MobileGS::relocThreadFunc() {
             memcpy(relocView, mRelocViewMatrix, 16 * sizeof(float));
             memcpy(relocAttitude, mRelocAttitude, 9 * sizeof(float));
             relocHasAttitude = mRelocHasAttitude;
+            relocHasPrior = mRelocHasPrior;
+            memcpy(relocPrior, mRelocPrior, 16 * sizeof(float));
+            mRelocHasPrior = false;
             mRelocRequested = false;
         }
 
@@ -2367,7 +2433,8 @@ void MobileGS::relocThreadFunc() {
         // eval affordance set before a run starts, not a live toggle.)
         const auto passStart = std::chrono::steady_clock::now();
         try {
-            runRelocPass(frame, relocView, relocHasAttitude ? relocAttitude : nullptr);
+            runRelocPass(frame, relocView, relocHasAttitude ? relocAttitude : nullptr,
+                         relocHasPrior ? relocPrior : nullptr);
         } catch (const std::exception& e) {
             // An exception leaving a std::thread terminates the process; losing one attempt does not.
             mLastRelocReject.store(kRelocPnpFailed, std::memory_order_relaxed);

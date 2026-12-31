@@ -81,8 +81,8 @@
             android:value="optional" />
 
         <!-- ONNX Runtime's AAR declares this provider, which starts Microsoft's telemetry client at every
-             launch. Release builds do not ship ONNX Runtime at all (app/build.gradle.kts); this keeps it
-             out of debug builds too, which carry it for the developer SuperPoint bench. -->
+             launch. The app uses the runtime (Depth Anything 3) but not this: the provider is removed and
+             Da3Model also calls setTelemetry(false). -->
         <provider
             android:name="ai.onnxruntime.TelemetryInitializer"
             android:authorities="${applicationId}.onnxruntime_telemetry_initializer"

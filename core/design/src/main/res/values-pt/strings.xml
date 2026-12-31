@@ -1080,6 +1080,8 @@
     <string name="line_model_failed">Falha no download.</string>
     <string name="line_model_credit">Linhas: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Baixa os modelos de desenho de linhas.</string>
+    <string name="da3_title">Encontrar a parede</string>
+    <string name="tip_da3_model">Baixa o modelo para encontrar a parede.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Todas as linhas</string>
     <string name="steps_colour">Cor</string>

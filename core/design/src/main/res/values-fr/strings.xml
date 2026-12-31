@@ -816,6 +816,8 @@
     <string name="line_model_failed">Échec du téléchargement.</string>
     <string name="line_model_credit">Traits : Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Télécharge les modèles de dessin au trait.</string>
+    <string name="da3_title">Retrouver le mur</string>
+    <string name="tip_da3_model">Télécharge le modèle pour retrouver le mur.</string>
     <string name="steps_line">%1$d / %2$d</string>
     <string name="steps_lines_all">Tous les traits</string>
     <string name="steps_colour">Couleur</string>

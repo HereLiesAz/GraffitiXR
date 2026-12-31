@@ -113,6 +113,7 @@ enum class HelpTopic(
     SET_WIDTH(R.string.tip_set_width),
     CLOUD_CONSENT(R.string.tip_consent),
     LINE_MODEL(R.string.tip_line_model),
+    DA3_MODEL(R.string.tip_da3_model),
     WEB_LINK(R.string.tip_link),
     CHOOSE(R.string.tip_choose),
     SET_VALUE(R.string.tip_set_value, blocksDrag = true),
