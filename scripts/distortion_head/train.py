@@ -29,7 +29,7 @@ from data import SyntheticHomographyDataset
 from model import DistortionHead
 from superpoint_backbone import FrozenSuperPoint
 
-POSE_NORM = torch.tensor([90.0, 2.0, 180.0])  # tilt_deg, log2_scale, roll_deg
+POSE_NORM = torch.tensor([90.0, 2.0, 30.0])  # tilt_deg, log2_scale, roll_deg
 
 
 def masked_smooth_l1(pred, tgt, mask):

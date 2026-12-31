@@ -238,9 +238,10 @@ def occlude(patch, rng):
 
 class SyntheticHomographyDataset(Dataset):
     def __init__(self, image_dir, patch=256, length=20000, neg_prob=0.25,
-                 max_tilt=70.0, max_log2_scale=2.0, jitter_frac=0.08, seed=0):
+                 max_tilt=70.0, max_log2_scale=2.0, max_roll=30.0, jitter_frac=0.08, seed=0):
         self.P = patch; self.length = length; self.neg_prob = neg_prob
         self.max_tilt = max_tilt; self.max_log2_scale = max_log2_scale
+        self.max_roll = max_roll  # the two views are levelled by gravity before the head sees them
         self.jitter = jitter_frac * patch; self.base_seed = seed
         self.paths = []
         if image_dir:
@@ -283,7 +284,7 @@ class SyntheticHomographyDataset(Dataset):
         canonical = sample()
         is_pos = rng.random() > self.neg_prob
         tilt = rng.uniform(0, self.max_tilt); azimuth = rng.uniform(0, 360)
-        roll = rng.uniform(-180, 180); log2s = rng.uniform(-self.max_log2_scale, self.max_log2_scale)
+        roll = rng.uniform(-self.max_roll, self.max_roll); log2s = rng.uniform(-self.max_log2_scale, self.max_log2_scale)
         tx = rng.uniform(-self.jitter, self.jitter); ty = rng.uniform(-self.jitter, self.jitter)
 
         if is_pos:
@@ -314,31 +315,39 @@ print({k: tuple(v.shape) for k, v in _probe.items()})
 """)
 
 # --------------------------------------------------------------------------- #
-md("## 5 · Distortion head\nHomographyNet-style head on stacked desc maps. Plain conv/relu/maxpool/gemm → opset-12 ONNX (OpenCV-DNN / ONNX-Runtime compatible).")
+md("## 5 · Distortion head\nHead on the correlation of the two desc maps. Plain conv/relu/maxpool/gemm → opset-12 ONNX (OpenCV-DNN / ONNX-Runtime compatible).")
 code(r"""
 class DistortionHead(nn.Module):
     DESC_DIM = 256
+    CORR = 16  # side of the grid the two views are compared on
 
     def __init__(self, grid=32, drop=0.2):
         super().__init__()
-        c = self.DESC_DIM
+        n = self.CORR * self.CORR
+        self.pool = grid // self.CORR
         self.features = nn.Sequential(
-            nn.Conv2d(2 * c, 256, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),
-            nn.Conv2d(256, 256, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),
-            nn.Conv2d(256, 128, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),
+            nn.Conv2d(n, 256, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),    # 8
+            nn.Conv2d(256, 128, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),  # 4
         )
-        reduced = grid // 8
         self.trunk = nn.Sequential(
-            nn.Flatten(), nn.Linear(128 * reduced * reduced, 512),
-            nn.ReLU(inplace=True), nn.Dropout(drop),
+            nn.Flatten(), nn.Linear(128 * 4 * 4, 512), nn.ReLU(inplace=True), nn.Dropout(drop),
         )
         self.corners = nn.Linear(512, 8)
         self.pose = nn.Linear(512, 3)
         self.matchability = nn.Linear(512, 1)
         self.coverage = nn.Linear(512, 1)
 
+    def correlate(self, desc_cur, desc_fp):
+        # Every cell of one view against every cell of the other: channels index the fingerprint
+        # cell, the spatial axes the current-frame cell. Stacking the maps and convolving only ever
+        # compared neighbouring cells, so the head learned nothing about where points had moved.
+        n = self.CORR * self.CORR
+        a, b = (F.normalize(F.avg_pool2d(d, self.pool), p=2, dim=1) for d in (desc_fp, desc_cur))
+        corr = torch.matmul(a.flatten(2).transpose(1, 2), b.flatten(2))
+        return F.normalize(F.relu(corr.reshape(-1, n, self.CORR, self.CORR)), p=2, dim=1)
+
     def forward(self, desc_cur, desc_fp):
-        z = self.trunk(self.features(torch.cat([desc_cur, desc_fp], dim=1)))
+        z = self.trunk(self.features(self.correlate(desc_cur, desc_fp)))
         return {
             "corners": self.corners(z),
             "pose": self.pose(z),
@@ -368,7 +377,7 @@ print("head params:", sum(p.numel() for p in _head_probe.parameters()))
 # --------------------------------------------------------------------------- #
 md("## 6 · Train\nMasked multi-task loss (corners/pose/coverage on positives; matchability on all). Validates each epoch: corner error (px), tilt/log2-scale MAE, matchability AUC.")
 code(r"""
-POSE_NORM = torch.tensor([90.0, 2.0, 180.0])
+POSE_NORM = torch.tensor([90.0, 2.0, 30.0])
 
 
 def masked_smooth_l1(pred, tgt, mask):

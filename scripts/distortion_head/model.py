@@ -2,7 +2,7 @@
 """
 model.py — the DistortionHead.
 
-A small HomographyNet-style head over stacked, frozen SuperPoint descriptor maps. Plain
+A small head over the correlation of two frozen SuperPoint descriptor maps. Plain
 conv/relu/maxpool/gemm only, so it exports cleanly to opset-12 ONNX for OpenCV DNN.
 
 Two views in (each a [B,256,G,G] desc map, default G=32), four things out:
@@ -11,32 +11,40 @@ Two views in (each a [B,256,G,G] desc map, default G=32), four things out:
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 
 class DistortionHead(nn.Module):
     DESC_DIM = 256
+    CORR = 16  # side of the grid the two views are compared on
 
     def __init__(self, grid: int = 32, drop: float = 0.2):
         super().__init__()
-        c = self.DESC_DIM
+        n = self.CORR * self.CORR
+        self.pool = grid // self.CORR
         self.features = nn.Sequential(
-            nn.Conv2d(2 * c, 256, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),  # 16
-            nn.Conv2d(256, 256, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),     # 8
-            nn.Conv2d(256, 128, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),     # 4
+            nn.Conv2d(n, 256, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),    # 8
+            nn.Conv2d(256, 128, 3, padding=1), nn.ReLU(inplace=True), nn.MaxPool2d(2),  # 4
         )
-        reduced = grid // 8
-        flat = 128 * reduced * reduced
         self.trunk = nn.Sequential(
-            nn.Flatten(), nn.Linear(flat, 512), nn.ReLU(inplace=True), nn.Dropout(drop),
+            nn.Flatten(), nn.Linear(128 * 4 * 4, 512), nn.ReLU(inplace=True), nn.Dropout(drop),
         )
         self.corners = nn.Linear(512, 8)
         self.pose = nn.Linear(512, 3)         # [tilt_deg, log2_scale, roll_deg] (raw units)
         self.matchability = nn.Linear(512, 1)  # raw logit
         self.coverage = nn.Linear(512, 1)      # raw logit
 
+    def correlate(self, desc_cur, desc_fp):
+        # Every cell of one view against every cell of the other: channels index the fingerprint
+        # cell, the spatial axes the current-frame cell. Stacking the maps and convolving only ever
+        # compared neighbouring cells, so the head learned nothing about where points had moved.
+        n = self.CORR * self.CORR
+        a, b = (F.normalize(F.avg_pool2d(d, self.pool), p=2, dim=1) for d in (desc_fp, desc_cur))
+        corr = torch.matmul(a.flatten(2).transpose(1, 2), b.flatten(2))
+        return F.normalize(F.relu(corr.reshape(-1, n, self.CORR, self.CORR)), p=2, dim=1)
+
     def forward(self, desc_cur: torch.Tensor, desc_fp: torch.Tensor) -> dict:
-        x = torch.cat([desc_cur, desc_fp], dim=1)
-        z = self.trunk(self.features(x))
+        z = self.trunk(self.features(self.correlate(desc_cur, desc_fp)))
         return {
             "corners": self.corners(z),
             "pose": self.pose(z),

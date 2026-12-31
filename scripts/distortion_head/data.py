@@ -119,12 +119,13 @@ def occlude(patch: np.ndarray, rng: random.Random) -> tuple[np.ndarray, float]:
 class SyntheticHomographyDataset(Dataset):
     def __init__(self, image_dir: str | None, patch: int = 256, length: int = 20000,
                  neg_prob: float = 0.25, max_tilt: float = 70.0,
-                 max_log2_scale: float = 2.0, jitter_frac: float = 0.08, seed: int = 0):
+                 max_log2_scale: float = 2.0, max_roll=30.0, jitter_frac: float = 0.08, seed: int = 0):
         self.P = patch
         self.length = length
         self.neg_prob = neg_prob
         self.max_tilt = max_tilt
         self.max_log2_scale = max_log2_scale
+        self.max_roll = max_roll  # the two views are levelled by gravity before the head sees them
         self.jitter = jitter_frac * patch
         self.base_seed = seed
 
@@ -176,7 +177,7 @@ class SyntheticHomographyDataset(Dataset):
         is_positive = rng.random() > self.neg_prob
         tilt = rng.uniform(0, self.max_tilt)
         azimuth = rng.uniform(0, 360)
-        roll = rng.uniform(-180, 180)
+        roll = rng.uniform(-self.max_roll, self.max_roll)
         log2s = rng.uniform(-self.max_log2_scale, self.max_log2_scale)
         tx = rng.uniform(-self.jitter, self.jitter)
         ty = rng.uniform(-self.jitter, self.jitter)

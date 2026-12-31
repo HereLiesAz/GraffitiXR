@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from data import build_homography, corner_offsets
+from data import SyntheticHomographyDataset, build_homography, corner_offsets
 
 P = 256
 
@@ -27,3 +27,8 @@ def test_tilt_foreshortens_the_patch():
     offsets = corner_offsets(build_homography(P, 60.0, 0.0, 0.0, 0.0, 0.0, 0.0), P).reshape(4, 2)
     height = P * (1 + offsets[3, 1] - offsets[0, 1])
     assert height < P * math.cos(math.radians(60.0)) * 1.3
+
+
+def test_roll_stays_within_what_gravity_levelling_leaves():
+    data = SyntheticHomographyDataset(None, length=50)
+    assert max(abs(float(data[i]["pose"][2])) for i in range(50)) <= 30.0
