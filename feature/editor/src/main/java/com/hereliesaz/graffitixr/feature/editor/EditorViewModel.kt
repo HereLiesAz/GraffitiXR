@@ -2138,11 +2138,12 @@ class EditorViewModel @Inject constructor(
         if (_uiState.value.selectedStencilSheet != null) onSelectStencilSheet(null)
         _uiState.update {
             val plan = (it.stepPlan ?: StepPlan()).forPicture(stepPictureKey(design), StepLink.sourceOf(design))
-            it.copy(stepPlan = plan.copy(on = true), stepWarningSeen = false)
+            // The sketch always comes first, whatever an older project had switched off.
+            it.copy(stepPlan = plan.copy(on = true, lines = true), stepWarningSeen = false)
         }
         // Lines come first, and are drawn by the models: ask for them here as for the Lines view.
         val state = _uiState.value
-        if (state.editorMode == EditorMode.AR && state.stepPlan?.let { it.lines && !it.linesOver && it.untouched } == true) {
+        if (state.stepPlan?.let { !it.linesOver && it.untouched } == true) {
             offerLineModel()
         }
         saveProject()
@@ -2304,7 +2305,11 @@ class EditorViewModel @Inject constructor(
         if (reading == null || !state.linesShowing || state.stepPeer != null) return
         val covered = lineWatch.read(reading)
         lineDrawn.value = lineWatch.drawn
-        if (covered) changeSteps { plan.lineCovered(art.strokes.size) }
+        // The last stroke drawn is the sketch done: painting begins.
+        if (covered) changeSteps {
+            val next = plan.lineCovered(art.strokes.size)
+            if (next.line >= art.strokes.size) next.copy(linesOver = true) else next
+        }
     }
 
     fun onStepTones(count: Int) = changeSteps { it.withTones(count) }

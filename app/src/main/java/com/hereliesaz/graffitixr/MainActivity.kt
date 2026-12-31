@@ -199,13 +199,10 @@ private fun stepBarLines(state: EditorUiState, plan: StepPlan): com.hereliesaz.g
     val backToLines = state.linesApply && art != null && plan.current == 0 && plan.linesOver && plan.untouched
     if (!offered && !state.linesDue) return null
     val showing = state.linesDue && art != null
-    val pass = art?.strokes?.getOrNull(plan.line)?.pass
     return com.hereliesaz.graffitixr.design.convey.StepBarLines(
         showing = showing,
         line = if (showing) plan.line else 0,
         count = art?.strokes?.size ?: 0,
-        pass = pass?.plus(1) ?: 0,
-        passes = art?.passes ?: 0,
         canBack = if (showing) plan.lineTrail.isNotEmpty() else backToLines,
     )
 }
@@ -1579,6 +1576,8 @@ class MainActivity : AppCompatActivity() {
                             !mainUiState.isTouchLocked && !mainUiState.isCapturingDoodle
                         // Learning owns the top row while it shows: the sheets are its coats.
                         val showStepBar = editorUiState.stepsShowing && editorUiState.stepSwatches.isNotEmpty() &&
+                            // Nothing of the painting shows while the sketch is being prepared.
+                            !editorUiState.stepLinesPending &&
                             topBarAllowed
                         val showLayerBar = layerSheets.isNotEmpty() && !editorUiState.stepsShowing && topBarAllowed
                         // Below the top HUD, and never under the "?".
@@ -2960,8 +2959,6 @@ class MainActivity : AppCompatActivity() {
                                         )
                                     }
                                     com.hereliesaz.graffitixr.design.convey.StepStart(
-                                        lines = plan.lines.takeIf { editorUiState.linesApply },
-                                        onLines = { editorViewModel.onStepLines(it) },
                                         colours = plan.colours.takeIf {
                                             plan.source == StepSource.TONES && (editorUiState.stepColourful || it)
                                         },

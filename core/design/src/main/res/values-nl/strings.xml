@@ -1071,7 +1071,7 @@
     <string name="steps_failed">Kon deze afbeelding niet in lagen verdelen.</string>
     <string name="steps_covered">Laag %1$d gedekt.</string>
     <string name="steps_differs">De telefoons hebben andere afbeeldingen. Geen laag.</string>
-    <string name="hint_steps">Verf het groene. De camera gaat verder, of tik op een stip.</string>
+    <string name="hint_steps">Trek de groene lijn over.</string>
     <string name="tip_steps">Verft de afbeelding laag voor laag.</string>
     <string name="tip_step_pick">Toont dit deel.</string>
     <string name="tip_step_whole">Toont de hele afbeelding.</string>
@@ -1085,11 +1085,8 @@
     <string name="line_model_failed">Downloaden mislukt.</string>
     <string name="line_model_credit">Lijnen: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Downloadt de modellen voor lijntekeningen.</string>
-    <string name="steps_lines">Lijnen</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Ronde %3$d</string>
     <string name="steps_lines_all">Alle lijnen</string>
-    <string name="tip_step_lines">Teken één lijn per keer. Tik op een andere om die te tekenen.</string>
     <string name="steps_colour">Kleur</string>
     <string name="steps_paint">Verflijst</string>
     <string name="steps_paint_total">Totaal: %1$s</string>
@@ -1111,6 +1108,5 @@
     <string name="steps_here_whole">Het hele plaatje</string>
     <string name="steps_show_whole">Toon het hele plaatje</string>
     <string name="steps_resume">Terug naar verven</string>
-    <string name="steps_lines_first">Eerst de lijnen</string>
     <string name="tip_step_skip">Verlaat de lijnen en begint met verven.</string>
 </resources>

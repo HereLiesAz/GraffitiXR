@@ -171,17 +171,17 @@ val EditorUiState.stepsShowing: Boolean
 val EditorUiState.freezeOffered: Boolean get() = !stepsShowing
 
 /**
- * The starting questions are due, before anything is painted: lines first, colour or shades, the paint list,
+ * The starting questions are due, once the sketch is done and before anything is painted: colour or shades, the paint list,
  * and, with Cover under, the warning that coat 1 paints nearly the whole Doodle at once.
  */
 val EditorUiState.stepWarningDue: Boolean
-    get() = stepsShowing && !stepWarningSeen && !stepLinesPending &&
+    get() = stepsShowing && !stepWarningSeen && !linesDue && !stepLinesPending &&
         lineModel != LineModelState.ASK && lineModel != LineModelState.DOWNLOADING &&
         stepPlan?.untouched == true
 
-/** This screen is one where strokes can be followed: anchored painting, or a hand phone told so. */
+/** Learning starts with the sketch on every screen it works on; a hand phone shows it when told there is one. */
 val EditorUiState.linesApply: Boolean
-    get() = stepsShowing && (stepPeer?.linesAvailable ?: (editorMode == EditorMode.AR))
+    get() = stepsShowing && (stepPeer?.linesAvailable ?: true)
 
 /** Learning is on the lines: a stroke at a time, before any coat. */
 val EditorUiState.linesDue: Boolean

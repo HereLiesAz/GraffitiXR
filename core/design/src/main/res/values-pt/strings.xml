@@ -1066,7 +1066,7 @@
     <string name="steps_failed">Não foi possível dividir esta imagem em camadas.</string>
     <string name="steps_covered">Camada %1$d coberta.</string>
     <string name="steps_differs">As imagens dos telefones diferem. Sem camada.</string>
-    <string name="hint_steps">Pinte o verde. A câmera avança, ou toque num ponto.</string>
+    <string name="hint_steps">Siga a linha verde.</string>
     <string name="tip_steps">Pinta a imagem uma camada de cada vez.</string>
     <string name="tip_step_pick">Mostra esta parte.</string>
     <string name="tip_step_whole">Mostra a imagem inteira.</string>
@@ -1080,11 +1080,8 @@
     <string name="line_model_failed">Falha no download.</string>
     <string name="line_model_credit">Linhas: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Baixa os modelos de desenho de linhas.</string>
-    <string name="steps_lines">Linhas</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Passagem %3$d</string>
     <string name="steps_lines_all">Todas as linhas</string>
-    <string name="tip_step_lines">Desenhe uma linha de cada vez. Toque em outra para desenhá-la.</string>
     <string name="steps_colour">Cor</string>
     <string name="steps_paint">Lista de tinta</string>
     <string name="steps_paint_total">Total: %1$s</string>
@@ -1106,6 +1103,5 @@
     <string name="steps_here_whole">A imagem inteira</string>
     <string name="steps_show_whole">Ver a imagem inteira</string>
     <string name="steps_resume">Voltar à pintura</string>
-    <string name="steps_lines_first">Linhas primeiro</string>
     <string name="tip_step_skip">Deixa as linhas e começa a pintar.</string>
 </resources>

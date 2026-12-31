@@ -1070,7 +1070,7 @@
     <string name="steps_failed">无法把这张图分层。</string>
     <string name="steps_covered">第 %1$d 层已盖好。</string>
     <string name="steps_differs">两部手机的图片不同，不显示图层。</string>
-    <string name="hint_steps">涂绿色部分。相机会自动前进，也可点圆点。</string>
+    <string name="hint_steps">沿着绿色的线描。</string>
     <string name="tip_steps">一层一层画这张图。</string>
     <string name="tip_step_pick">显示这一部分。</string>
     <string name="tip_step_whole">显示整张图。</string>
@@ -1084,11 +1084,8 @@
     <string name="line_model_failed">下载失败。</string>
     <string name="line_model_credit">线稿：Informative Drawings，© 2022 Caroline Chan，MIT</string>
     <string name="tip_line_model">下载线稿模型。</string>
-    <string name="steps_lines">线条</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · 第%3$d遍</string>
     <string name="steps_lines_all">全部线条</string>
-    <string name="tip_step_lines">一次画一条线。点其他线即可改画那条。</string>
     <string name="steps_colour">彩色</string>
     <string name="steps_paint">颜料清单</string>
     <string name="steps_paint_total">合计：%1$s</string>
@@ -1110,6 +1107,5 @@
     <string name="steps_here_whole">整幅图</string>
     <string name="steps_show_whole">显示整幅图</string>
     <string name="steps_resume">回到上色</string>
-    <string name="steps_lines_first">先画线稿</string>
     <string name="tip_step_skip">跳过线稿，开始上色。</string>
 </resources>

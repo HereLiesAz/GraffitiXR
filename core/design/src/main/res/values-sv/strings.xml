@@ -1070,7 +1070,7 @@
     <string name="steps_failed">Kunde inte dela upp bilden i lager.</string>
     <string name="steps_covered">Lager %1$d täckt.</string>
     <string name="steps_differs">Telefonernas bilder skiljer sig. Inget lager visas.</string>
-    <string name="hint_steps">Måla det gröna. Kameran går vidare, eller tryck på en punkt.</string>
+    <string name="hint_steps">Följ den gröna linjen.</string>
     <string name="tip_steps">Målar bilden ett lager i taget.</string>
     <string name="tip_step_pick">Visar den här delen.</string>
     <string name="tip_step_whole">Visar hela bilden.</string>
@@ -1084,11 +1084,8 @@
     <string name="line_model_failed">Nedladdningen misslyckades.</string>
     <string name="line_model_credit">Linjer: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Laddar ner modellerna för linjeteckning.</string>
-    <string name="steps_lines">Linjer</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Omgång %3$d</string>
     <string name="steps_lines_all">Alla linjer</string>
-    <string name="tip_step_lines">Rita en linje i taget. Tryck på en annan för att rita den.</string>
     <string name="steps_colour">Färg</string>
     <string name="steps_paint">Färglista</string>
     <string name="steps_paint_total">Totalt: %1$s</string>
@@ -1110,6 +1107,5 @@
     <string name="steps_here_whole">Hela bilden</string>
     <string name="steps_show_whole">Visa hela bilden</string>
     <string name="steps_resume">Tillbaka till målningen</string>
-    <string name="steps_lines_first">Linjer först</string>
     <string name="tip_step_skip">Lämnar linjerna och börjar måla.</string>
 </resources>

@@ -780,7 +780,7 @@
     <string name="steps_failed">Hindi mahati sa mga patong ang larawang ito.</string>
     <string name="steps_covered">Natakpan na ang patong %1$d.</string>
     <string name="steps_differs">Magkaiba ang larawan ng mga telepono. Walang patong.</string>
-    <string name="hint_steps">Pinturahan ang berde. Lilipat ang camera, o i-tap ang tuldok.</string>
+    <string name="hint_steps">Sundan ang berdeng linya.</string>
     <string name="tip_steps">Pinipintahan ang larawan nang paisa-isang patong.</string>
     <string name="tip_step_pick">Ipinapakita ang bahaging ito.</string>
     <string name="tip_step_whole">Ipinapakita ang buong larawan.</string>
@@ -794,11 +794,8 @@
     <string name="line_model_failed">Hindi na-download.</string>
     <string name="line_model_credit">Mga linya: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Dina-download ang mga modelo ng guhit.</string>
-    <string name="steps_lines">Mga linya</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Pasada %3$d</string>
     <string name="steps_lines_all">Lahat ng linya</string>
-    <string name="tip_step_lines">Gumuhit ng isang linya sa bawat beses. I-tap ang iba para iyon ang iguhit.</string>
     <string name="steps_colour">Kulay</string>
     <string name="steps_paint">Listahan ng pintura</string>
     <string name="steps_paint_total">Kabuuan: %1$s</string>
@@ -820,6 +817,5 @@
     <string name="steps_here_whole">Ang buong larawan</string>
     <string name="steps_show_whole">Ipakita ang buong larawan</string>
     <string name="steps_resume">Bumalik sa pagpipinta</string>
-    <string name="steps_lines_first">Mga linya muna</string>
     <string name="tip_step_skip">Iiwan ang mga linya at magsisimulang magpinta.</string>
 </resources>

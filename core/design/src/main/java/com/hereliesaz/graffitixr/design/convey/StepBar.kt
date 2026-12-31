@@ -46,15 +46,13 @@ class StepBarActions(
 class StepPaint(val amounts: List<String>, val total: String, val assumes: String)
 
 /**
- * The lines that come before the coats. [showing]: one is on the wall ([line] of [count], pass [pass] of
- * [passes]; [line] == [count] is the whole drawing, to check).
+ * The sketch that comes before painting. [showing]: a line of it is on the wall ([line] of [count];
+ * [line] == [count] is the whole drawing, to check).
  */
 class StepBarLines(
     val showing: Boolean,
     val line: Int,
     val count: Int,
-    val pass: Int,
-    val passes: Int,
     val canBack: Boolean,
 )
 
@@ -104,11 +102,8 @@ fun StepBar(
         }
         if (lines != null && inLines) {
             Label(
-                when {
-                    lines.line >= lines.count -> stringResource(R.string.steps_lines_all)
-                    lines.passes > 1 -> stringResource(R.string.steps_line_pass, lines.line + 1, lines.count, lines.pass)
-                    else -> stringResource(R.string.steps_line, lines.line + 1, lines.count)
-                }
+                if (lines.line >= lines.count) stringResource(R.string.steps_lines_all)
+                else stringResource(R.string.steps_line, lines.line + 1, lines.count)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (lines.canBack) Chip(stringResource(R.string.steps_back), HelpTopic.STEP_BACK) { actions.onBack() }
@@ -143,24 +138,17 @@ fun StepBar(
 }
 
 /**
- * What Learning asks once, before the first coat: lines first or not, colour or shades, and how much paint.
+ * What Learning asks once, when the sketch is done and painting begins: colour or shades, and how much paint.
  * A choice is null when this picture or screen does not offer it, and [paint] while the size is not known.
  */
 @Composable
 fun StepStart(
-    lines: Boolean?,
-    onLines: (Boolean) -> Unit,
     colours: Boolean?,
     onColours: (Boolean) -> Unit,
     swatches: List<Long>,
     paint: StepPaint?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (lines != null) {
-            Chip(stringResource(R.string.steps_lines_first), HelpTopic.STEP_LINES, selected = lines, role = Role.Switch) {
-                onLines(!lines)
-            }
-        }
         if (colours != null) {
             Chip(stringResource(R.string.steps_colour), HelpTopic.STEP_COLOUR, selected = colours, role = Role.Switch) {
                 onColours(!colours)
