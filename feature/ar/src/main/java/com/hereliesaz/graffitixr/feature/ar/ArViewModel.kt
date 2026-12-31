@@ -5518,7 +5518,8 @@ class ArViewModel @Inject constructor(
                 sessionMutex.withLock {
                     val s = session ?: return@withLock
                     val r = renderer ?: return@withLock
-                    if (isDestroying || !r.fusionEnabled || !_uiState.value.isAnchorEstablished) return@withLock
+                    // Also before anything is anchored: a tracked picture is how a return visit can find the wall.
+                    if (isDestroying || !r.fusionEnabled) return@withLock
                     try {
                         feeder.tick(s, r, android.os.SystemClock.elapsedRealtime())
                     } catch (e: Exception) {

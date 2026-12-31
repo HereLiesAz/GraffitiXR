@@ -463,6 +463,10 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 
 ## 6. Relocalization & Teleological SLAM (ARCore/MobileGS path)
 
+**Image tracking.** ARCore Augmented Images holds up to two pictures of the Doodle's wall (as captured, and
+as painted so far) with their physical width. A fully tracked one anchors a return visit and corrects a
+standing anchor. ARCore needs the picture to fill about a quarter of the frame to first detect it.
+
 **Outdoors (ARCore Geospatial).** With the artist's Google consent (the Cloud Anchors prompt), precise
 location and a Street View grade fix, each Doodle lock records where the wall stands on Earth
 (`anchor/GeoAnchor`). A later visit puts the design there before the Doodle is found, and the Doodle then
