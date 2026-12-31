@@ -630,3 +630,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Record all six SphereSLAM 0.29.1 modules and their AAR/module SHA-256 values in `gradle/verification-metadata.xml`.
 - [x] Confirm the six 0.29.1 AAR hashes match the corresponding 0.29.0 binaries; the version-specific Gradle module metadata hashes differ.
 - [x] Verify `:app:checkDebugAarMetadata` and `:app:testDebugUnitTest` on GitHub Actions with the committed metadata; both passed on JDK 21.
+
+
+## Distortion-head smoke trigger maintenance (2026-12-31)
+
+- [x] Retarget the smoke tracker from deleted `distortion/pruna-backbone` to maintained `main`; matching central registry/profile update is in [workflows PR #418](https://github.com/HereLiesAz/workflows/pull/418).
+- [ ] Merge the tracker update after central PR #418; verify the routed CPU smoke and uploaded ONNX artifact.
