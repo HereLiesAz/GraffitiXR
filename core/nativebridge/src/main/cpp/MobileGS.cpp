@@ -339,6 +339,51 @@ MobileGS::~MobileGS() {
     destroy();
 }
 
+bool MobileGS::loadDistortionHead(const std::vector<uchar>& onnxBytes) {
+    if (!mDistortionHead.load(onnxBytes)) return false;
+    std::lock_guard<std::mutex> lock(mDistortionMutex);
+    if (!mDistortionThread.joinable()) {
+        mDistortionRunning = true;
+        mDistortionThread = std::thread(&MobileGS::distortionThreadFunc, this);
+    }
+    return true;
+}
+
+void MobileGS::submitDistortionInference(cv::Mat livePatch, cv::Mat canonicalPatch) {
+    if (!mDistortionHead.isLoaded() || livePatch.empty() || canonicalPatch.empty()) return;
+    {
+        std::lock_guard<std::mutex> lock(mDistortionMutex);
+        if (!mDistortionRunning) return;
+        // A slow inference never builds a backlog of stale camera frames. Keep only the newest pair.
+        mDistortionPendingLive = std::move(livePatch);
+        mDistortionPendingCanonical = std::move(canonicalPatch);
+        mDistortionRequested = true;
+    }
+    mDistortionCv.notify_one();
+}
+
+void MobileGS::distortionThreadFunc() {
+    for (;;) {
+        cv::Mat live, canonical;
+        {
+            std::unique_lock<std::mutex> lock(mDistortionMutex);
+            mDistortionCv.wait(lock, [this] { return mDistortionRequested || !mDistortionRunning; });
+            if (!mDistortionRunning) return;
+            live = std::move(mDistortionPendingLive);
+            canonical = std::move(mDistortionPendingCanonical);
+            mDistortionRequested = false;
+        }
+        std::array<float, 13> prediction{};
+        if (mDistortionHead.run(live, canonical, prediction) &&
+            std::isfinite(prediction[11]) && std::isfinite(prediction[12])) {
+            mLastDistortionMatchability.store(std::clamp(prediction[11], 0.0f, 1.0f),
+                                              std::memory_order_relaxed);
+            mLastDistortionCoverage.store(std::clamp(prediction[12], 0.0f, 1.0f),
+                                          std::memory_order_relaxed);
+        }
+    }
+}
+
 void MobileGS::initialize(int /*width*/, int /*height*/) {
     // width/height are unused: they used to seed mScreenWidth/mScreenHeight, which nothing in this
     // engine ever read (see setViewportSize's definition). Left in the signature so the JNI call
@@ -1849,7 +1894,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
     // keep those as independent diagnostics until real-wall validation justifies changing PnP.
     const long long distortionNow = steadyMs();
     long long previousDistortionRun = mLastDistortionInferenceMs.load(std::memory_order_relaxed);
-    const bool distortionDue = distortionNow - previousDistortionRun >= 500 &&
+    const bool distortionDue = distortionNow - previousDistortionRun >= 2000 &&
         mLastDistortionInferenceMs.compare_exchange_strong(previousDistortionRun, distortionNow,
                                                             std::memory_order_relaxed);
     if (distortionDue && mDistortionHead.isLoaded() && !wallPatch.empty() &&
@@ -1863,14 +1908,7 @@ void MobileGS::runRelocPass(const cv::Mat& frame, const float* relocView, const 
         if (cropSide >= 32) {
             cv::Mat livePatch;
             cv::getRectSubPix(grayRaw, cv::Size(cropSide, cropSide), centre, livePatch);
-            std::array<float, 13> prediction{};
-            if (mDistortionHead.run(livePatch, wallPatch, prediction) &&
-                std::isfinite(prediction[11]) && std::isfinite(prediction[12])) {
-                mLastDistortionMatchability.store(std::clamp(prediction[11], 0.0f, 1.0f),
-                                                  std::memory_order_relaxed);
-                mLastDistortionCoverage.store(std::clamp(prediction[12], 0.0f, 1.0f),
-                                              std::memory_order_relaxed);
-            }
+            submitDistortionInference(std::move(livePatch), wallPatch);
         }
     }
     mLastRelocInliers.store(0, std::memory_order_relaxed);
@@ -3391,6 +3429,15 @@ void MobileGS::tryUpdateDoodle(const cv::Mat& grayClean,
 void MobileGS::setTrackingPoseValid(bool valid) { mHasTrackingPose.store(valid, std::memory_order_relaxed); }
 
 void MobileGS::destroy() {
+    {
+        std::lock_guard<std::mutex> lock(mDistortionMutex);
+        mDistortionRunning = false;
+        mDistortionRequested = false;
+        mDistortionPendingLive.release();
+        mDistortionPendingCanonical.release();
+    }
+    mDistortionCv.notify_all();
+    if (mDistortionThread.joinable()) mDistortionThread.join();
     mRelocRunning = false;
     {
         std::lock_guard<std::mutex> lock(mRelocMutex);
