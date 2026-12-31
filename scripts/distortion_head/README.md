@@ -94,10 +94,19 @@ Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train wi
 Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train with `train_colab.ipynb`
 (`train_kaggle.ipynb` is older and has not been given this change).
 
-## Device wiring (live)
+## Device wiring
 
-No model is shipped. The app loads `distortion_head.onnx` if present but never runs it, so no output is
-used yet. See `docs/DISTORTION_HEAD.md`.
+The native relocalization pass now runs the self-contained model on the matched live crop and the
+persisted canonical Doodle patch, throttled to 2 Hz. `SlamManager.getDistortionDiagnostics()` returns
+`[matchability, coverage]`, or `[-1, -1]` when no inference has succeeded. The current checkpoint
+does not gate PnP or overwrite cumulative painting progress: its matchability AUC is 0.6721 and
+coverage MAE is 0.1833, and corners/pose were not trained.
+
+The candidate Colab export is 11,769,592 bytes with SHA-256
+`95feba5db067328cbed1541fc5492868aba418f98a87fd8bcd68afebcbdf889f`. It has been loaded and run
+with OpenCV DNN CPU; the build pins that exact size and digest when the asset is present. The ONNX
+binary itself still needs to be placed at `core/nativebridge/src/main/assets/distortion_head.onnx`
+before it can be packaged. See `docs/DISTORTION_HEAD.md` and `docs/MODELS.md`.
 
 
 ## CI smoke checkpoint
