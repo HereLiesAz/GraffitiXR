@@ -3978,6 +3978,8 @@ class ArRenderer(
                         }
                     } catch (e: com.google.ar.core.exceptions.NotYetAvailableException) {
                         relocFrameRequest = request
+                    } catch (e: Exception) {
+                        Timber.e(e, "ARDIAG da3: no frame")
                     }
                 }
 
