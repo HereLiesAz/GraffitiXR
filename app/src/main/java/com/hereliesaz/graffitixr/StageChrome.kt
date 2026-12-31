@@ -198,7 +198,7 @@ internal fun StageChrome(
     }
     // Keep adjustments available in every image mode until its existing lock is engaged.
     // A transform gesture temporarily clears the tray; onGestureEnd restores it.
-    val showTray = hasPicture && !touching && !adjustmentsLocked && !frozen
+    val showTray = shouldShowAdjustmentTray(hasPicture, touching, adjustmentsLocked, frozen)
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val layout = stageChromeLayout(configuration.screenWidthDp, configuration.screenHeightDp)
     GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
@@ -440,6 +440,17 @@ internal fun StageChrome(
         }
     } }
 }
+
+/**
+ * Adjustment controls stay visible while an image is unlocked, except during an active transform.
+ * Touchscreen Freeze and per-mode transform locks both suppress the same tray presentation.
+ */
+internal fun shouldShowAdjustmentTray(
+    hasPicture: Boolean,
+    touching: Boolean,
+    adjustmentsLocked: Boolean,
+    frozen: Boolean,
+): Boolean = hasPicture && !touching && !adjustmentsLocked && !frozen
 
 /** How the bottom stack is arranged for the window it has. */
 internal data class StageChromeLayout(val compact: Boolean, val trayOneRow: Boolean, val scrolls: Boolean)
