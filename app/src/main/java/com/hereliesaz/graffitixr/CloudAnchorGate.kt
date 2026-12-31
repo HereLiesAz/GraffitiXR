@@ -33,10 +33,11 @@ internal object CloudAnchorPolicy {
 internal class CloudAnchorGate(
     private val renderer: ArRenderer,
     private val consent: CloudAnchorConsent,
+    private val locationGranted: () -> Boolean,
 ) : GLSurfaceView.Renderer by renderer {
     private val _edgesMarked = MutableStateFlow(false)
 
-    /** True once the renderer holds marked edges in a session that can do Cloud Anchors. */
+    /** True once the renderer holds marked edges or a Doodle in a session that can do Cloud Anchors. */
     val edgesMarked: StateFlow<Boolean> = _edgesMarked.asStateFlow()
 
     private var checkedSession: Session? = null
@@ -61,6 +62,7 @@ internal class CloudAnchorGate(
             // Forget the stand-in (or the anchor in flight) and start over with what may now be used.
             renderer.edgeCloudResetRequested = true
         }
+        if (supported && renderer.hasDoodleAnchor) _edgesMarked.value = true
         renderer.withLockedSession(Long.MAX_VALUE) { apply(it, allowed) }
         renderer.onDrawFrame(gl)
     }
@@ -76,8 +78,19 @@ internal class CloudAnchorGate(
                 checkedSession = session
             }
             val wanted = if (allowed && supported) Config.CloudAnchorMode.ENABLED else Config.CloudAnchorMode.DISABLED
-            if (config.cloudAnchorMode != wanted) {
+            // Geospatial and Streetscape Geometry send Google the same kind of data, under the same consent,
+            // and ARCore refuses them without the precise-location permission.
+            val geo = if (allowed && locationGranted() &&
+                session.isGeospatialModeSupported(Config.GeospatialMode.ENABLED)
+            ) Config.GeospatialMode.ENABLED else Config.GeospatialMode.DISABLED
+            if (config.cloudAnchorMode != wanted || config.geospatialMode != geo) {
                 config.cloudAnchorMode = wanted
+                config.geospatialMode = geo
+                config.streetscapeGeometryMode = if (geo == Config.GeospatialMode.ENABLED) {
+                    Config.StreetscapeGeometryMode.ENABLED
+                } else {
+                    Config.StreetscapeGeometryMode.DISABLED
+                }
                 session.configure(config)
             }
         }

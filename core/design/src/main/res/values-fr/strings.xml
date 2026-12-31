@@ -587,7 +587,7 @@
     <string name="lib_save_damaged_failed">Impossible d\'enregistrer les fichiers</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Mémoriser ce mur avec l\'aide de Google ?</string>
-    <string name="cloud_anchors_disclosure">Replace les bords de votre mur à votre prochaine visite. Pour permettre cette session, Google traitera les données des capteurs (par ex. appareil photo et position).</string>
+    <string name="cloud_anchors_disclosure">Retrouve votre mur à votre prochaine visite. Pour permettre cette session, Google traitera les données des capteurs (par ex. appareil photo et position).</string>
     <string name="cloud_anchors_allow">Autoriser</string>
     <string name="cloud_anchors_deny">Refuser</string>
     <string name="cloud_anchors_learn_more">En savoir plus</string>

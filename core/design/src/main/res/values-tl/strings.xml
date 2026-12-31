@@ -565,7 +565,7 @@
     <string name="lib_save_damaged_failed">Hindi ma-save ang mga file</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Tandaan ang pader na ito sa tulong ng Google?</string>
-    <string name="cloud_anchors_disclosure">Ibinabalik ang mga gilid ng pader mo sa susunod mong pagbisita. Para mapagana ang session na ito, ipoproseso ng Google ang data ng sensor (hal. camera at lokasyon).</string>
+    <string name="cloud_anchors_disclosure">Hinahanap muli ang pader mo sa susunod mong pagbisita. Para mapagana ang session na ito, ipoproseso ng Google ang data ng sensor (hal. camera at lokasyon).</string>
     <string name="cloud_anchors_allow">Payagan</string>
     <string name="cloud_anchors_deny">Huwag payagan</string>
     <string name="cloud_anchors_learn_more">Matuto pa</string>

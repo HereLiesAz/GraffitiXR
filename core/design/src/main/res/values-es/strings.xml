@@ -851,7 +851,7 @@
     <string name="lib_save_damaged_failed">No se pudieron guardar los archivos</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">¿Recordar esta pared con ayuda de Google?</string>
-    <string name="cloud_anchors_disclosure">Vuelve a colocar los bordes de tu pared en tu próxima visita. Para hacer posible esta sesión, Google procesará datos de sensores (p. ej., cámara y ubicación).</string>
+    <string name="cloud_anchors_disclosure">Vuelve a encontrar tu pared en tu próxima visita. Para hacer posible esta sesión, Google procesará datos de sensores (p. ej., cámara y ubicación).</string>
     <string name="cloud_anchors_allow">Permitir</string>
     <string name="cloud_anchors_deny">No permitir</string>
     <string name="cloud_anchors_learn_more">Más información</string>

@@ -856,7 +856,7 @@
     <string name="lib_save_damaged_failed">ファイルを保存できませんでした</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Googleの機能でこの壁を記憶しますか？</string>
-    <string name="cloud_anchors_disclosure">次に訪れたとき、壁の輪郭を元の位置に戻します。このセッションを実現するため、Googleはセンサーデータ（カメラや位置情報など）を処理します。</string>
+    <string name="cloud_anchors_disclosure">次に訪れたとき、壁をもう一度見つけます。このセッションを実現するため、Googleはセンサーデータ（カメラや位置情報など）を処理します。</string>
     <string name="cloud_anchors_allow">許可する</string>
     <string name="cloud_anchors_deny">許可しない</string>
     <string name="cloud_anchors_learn_more">詳細</string>

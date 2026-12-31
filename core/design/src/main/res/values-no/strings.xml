@@ -851,7 +851,7 @@
     <string name="lib_save_damaged_failed">Kunne ikke lagre filene</string>
     <string name="cloud_anchors_label">Cloud Anchors</string>
     <string name="cloud_anchors_title">Huske denne veggen med hjelp fra Google?</string>
-    <string name="cloud_anchors_disclosure">Setter veggkantene tilbake på plass ved neste besøk. For å muliggjøre denne økten behandler Google sensordata (f.eks. kamera og posisjon).</string>
+    <string name="cloud_anchors_disclosure">Finner veggen din igjen ved neste besøk. For å muliggjøre denne økten behandler Google sensordata (f.eks. kamera og posisjon).</string>
     <string name="cloud_anchors_allow">Tillat</string>
     <string name="cloud_anchors_deny">Ikke tillat</string>
     <string name="cloud_anchors_learn_more">Les mer</string>

@@ -205,7 +205,8 @@ class ArRenderer(
         for (h in hits) {
             val t = h.trackable
             if (t is com.google.ar.core.Plane && t.isPoseInPolygon(h.hitPose)) { chosen = h; break }
-            if (chosen == null && (t is com.google.ar.core.DepthPoint || t is com.google.ar.core.Point)) chosen = h
+            if (chosen == null && (t is com.google.ar.core.DepthPoint || t is com.google.ar.core.Point ||
+                    t is com.google.ar.core.StreetscapeGeometry)) chosen = h
         }
         if (chosen == null) chosen = hits.firstOrNull()
         val hit = chosen ?: return null
@@ -1490,6 +1491,82 @@ class ArRenderer(
     // five 16-float arrays a frame purely to be filled and dropped — allocation churn on the GL
     // thread, which is the one thread whose pauses the artist sees as the overlay stuttering
     // against the wall. Owned by onDrawFrame; not safe to read from another thread.
+    /** The open project's saved place on Earth, and where to keep a new one. Set by the ViewModel. */
+    var geoProjectProvider: (() -> com.hereliesaz.graffitixr.feature.ar.anchor.GeoProject?)? = null
+    var onGeoAnchor: ((projectId: String, record: List<Double>) -> Unit)? = null
+
+    /** There is a Doodle to keep a place for; CloudAnchorGate asks for consent once there is. */
+    val hasDoodleAnchor: Boolean get() = slamManager.captureAnchorCam != null
+
+    // GL thread only.
+    private var geoTickMs = 0L
+    private var geoKey: String? = null
+    private var geoRestored = false
+    private var geoSavedError = Double.MAX_VALUE
+    private var geoSeenSeq = 0f
+
+    /**
+     * Once a second, outdoors with a Street View grade fix (ARCore Geospatial): a Doodle lock records where
+     * the wall stands on Earth, and a later visit puts the design there before the Doodle is found, which
+     * then corrects it.
+     */
+    private fun geospatialTick(session: Session, frame: com.google.ar.core.Frame) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - geoTickMs < 1_000L) return
+        geoTickMs = now
+        val earth = session.earth?.takeIf { it.trackingState == TrackingState.TRACKING } ?: return
+        if (frame.camera.trackingState != TrackingState.TRACKING || slamManager.awaitingNewDoodle) return
+        val project = geoProjectProvider?.invoke() ?: return
+        val cac = slamManager.captureAnchorCam ?: return
+        val camera = earth.cameraGeospatialPose
+        if (!com.hereliesaz.graffitixr.feature.ar.anchor.GeoAnchor.accurate(camera.horizontalAccuracy, camera.orientationYawAccuracy)) return
+        val key = "${project.id}/${project.doodleKey}"
+        if (key != geoKey) {
+            geoKey = key
+            geoRestored = false
+            geoSavedError = Double.MAX_VALUE
+        }
+
+        val r = slamManager.getRelocResultInto(relocBuf)
+        val strong = r[18] > 0f && r[18] != geoSeenSeq && r[17] > 0f &&
+            r[16] / r[17] >= com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.COLD_SNAP_INLIER_RATIO &&
+            r[16] >= com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.COLD_SNAP_MIN_INLIERS
+        if (strong) {
+            geoSeenSeq = r[18]
+            geoRestored = true // the Doodle is found: nothing left to restore
+            // Metres plus a tenth of the yaw degrees: keep only a clearly better fix than the last one saved.
+            val error = camera.horizontalAccuracy + camera.orientationYawAccuracy / 10.0
+            if (error < geoSavedError * 0.8) {
+                val view = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.solveViewOf(r) ?: return
+                val wall = com.hereliesaz.graffitixr.feature.ar.anchor.PoseFusion.composeCorrected(view, r.copyOf(16), cac)
+                val q = com.hereliesaz.sphereslam.math.RigidMath.matrixToQuaternion(wall)
+                val place = earth.getGeospatialPose(
+                    com.google.ar.core.Pose(
+                        floatArrayOf(wall[12], wall[13], wall[14]), floatArrayOf(q[0], q[1], q[2], q[3]),
+                    ),
+                )
+                geoSavedError = error
+                onGeoAnchor?.invoke(
+                    project.id,
+                    com.hereliesaz.graffitixr.feature.ar.anchor.GeoAnchor(
+                        place.latitude, place.longitude, place.altitude, place.eastUpSouthQuaternion,
+                        project.doodleKey,
+                    ).toList(),
+                )
+            }
+            return
+        }
+
+        if (geoRestored || anchorEstablished || pendingAnchorEstablishment || isCapturingDoodle) return
+        val saved = com.hereliesaz.graffitixr.feature.ar.anchor.GeoAnchor.of(project.record, project.doodleKey) ?: return
+        val q = saved.quaternion
+        val pose = earth.getPose(saved.latitude, saved.longitude, saved.altitude, q[0], q[1], q[2], q[3])
+        pendingRelocAnchor = FloatArray(16).also { pose.toMatrix(it, 0) }
+        pendingAnchorEstablishment = true
+        geoRestored = true
+        Timber.i("ARDIAG return-visit anchor from GEOSPATIAL (within ${camera.horizontalAccuracy} m)")
+    }
+
     /** Set to get the next tracked camera frame, upright, with its view matrix. Called once, on the GL thread. */
     @Volatile var relocFrameRequest: ((Bitmap, FloatArray) -> Unit)? = null
 
@@ -2583,6 +2660,7 @@ class ArRenderer(
                     }
                 }
             }
+            geospatialTick(activeSession, frame)
             if (!pendingAnchorEstablishment) anchorRequestSinceMs = 0L
             val anchorRequest = if (!pendingAnchorEstablishment) null else {
                 val nowMs = android.os.SystemClock.elapsedRealtime()
@@ -2640,6 +2718,7 @@ class ArRenderer(
                         when {
                             t is com.google.ar.core.Plane && t.isPoseInPolygon(h.hitPose) -> AnchorHitKind.PLANE_IN_POLYGON
                             t is com.google.ar.core.DepthPoint || t is com.google.ar.core.Point -> AnchorHitKind.DEPTH_OR_POINT
+                            t is com.google.ar.core.StreetscapeGeometry -> AnchorHitKind.BUILDING
                             else -> AnchorHitKind.OTHER
                         }
                     }
@@ -2752,9 +2831,38 @@ class ArRenderer(
                             } else {
                                 nrmX = -dx; nrmY = -dy; nrmZ = -dz // toward the camera
                                 anchorNormalIsWall = false
+                                if (chosen.trackable is com.google.ar.core.StreetscapeGeometry) {
+                                    // A building face: take its +Y only when it looks like a wall's normal
+                                    // (level, and facing us). ARCore does not document the axis for these.
+                                    val axis = FloatArray(3)
+                                    pose.getTransformedAxis(1, 1f, axis, 0)
+                                    val facing = -(axis[0] * dx + axis[1] * dy + axis[2] * dz) / dist.toFloat()
+                                    if (kotlin.math.abs(axis[1]) < 0.3f && facing > 0.5f) {
+                                        nrmX = axis[0]; nrmY = axis[1]; nrmZ = axis[2]
+                                        anchorNormalIsWall = true
+                                    }
+                                }
                             }
                             haveNormal = true
                         }
+                    }
+                    // No surface under the centre: ARCore's instant placement, at the distance the Doodle was
+                    // captured from, and attached so it moves to the true depth once ARCore has it. Never for a
+                    // capture, whose anchor the Doodle is measured against.
+                    if (anchor == null && !slamManager.awaitingNewDoodle) {
+                        val distance = slamManager.captureAnchorCam?.get(14)?.takeIf { it in 0.3f..10f }
+                            ?: fallbackDistance
+                        frame.hitTestInstantPlacement(hitX * surfaceWidth, hitY * surfaceHeight, distance)
+                            .firstOrNull()?.let { h ->
+                                anchorPathTag = "instant"
+                                anchor = h.createAnchor().also { it.pose.toMatrix(anchorModelMatrix, 0) }
+                                anchorNormalIsWall = false
+                                relocWallUnconfirmed = false
+                                nrmX = camPosX - anchorModelMatrix[12]
+                                nrmY = camPosY - anchorModelMatrix[13]
+                                nrmZ = camPosZ - anchorModelMatrix[14]
+                                haveNormal = true
+                            }
                     }
                     if (anchor == null) {
                         anchorPathTag = "fallback"
