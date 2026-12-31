@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/GraffitiXR",
+  "repository_id": "936307432",
+  "workflow_path": ".github/workflows/distortion-head-smoke.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "52928949384",
+  "attempt": "1",
+  "created_at": "2026-12-31T08:09:47Z",
+  "conclusion": "failure",
+  "target_sha": "f10c327285d022d7c9529c46412fd1a9ea19574d",
+  "target_ref": "main",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 45753,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 45753,
+        "sha": "05a859829a3c9fa8a8628b2823e43cf1fdf07558"
+      }
+    ]
+  }
+}
