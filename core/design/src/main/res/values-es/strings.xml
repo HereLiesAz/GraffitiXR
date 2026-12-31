@@ -1066,7 +1066,7 @@
     <string name="steps_failed">No se pudo dividir esta imagen en capas.</string>
     <string name="steps_covered">Capa %1$d cubierta.</string>
     <string name="steps_differs">Las imágenes de los móviles difieren. No hay capa.</string>
-    <string name="hint_steps">Pinta lo verde. La cámara avanza, o toca un punto.</string>
+    <string name="hint_steps">Sigue la línea verde.</string>
     <string name="tip_steps">Pinta la imagen capa a capa.</string>
     <string name="tip_step_pick">Muestra esta parte.</string>
     <string name="tip_step_whole">Muestra la imagen entera.</string>
@@ -1080,11 +1080,8 @@
     <string name="line_model_failed">La descarga falló.</string>
     <string name="line_model_credit">Líneas: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Descarga los modelos de dibujo de líneas.</string>
-    <string name="steps_lines">Líneas</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Pasada %3$d</string>
     <string name="steps_lines_all">Todas las líneas</string>
-    <string name="tip_step_lines">Dibuja una línea cada vez. Toca otra para dibujarla en su lugar.</string>
     <string name="steps_colour">Color</string>
     <string name="steps_paint">Lista de pintura</string>
     <string name="steps_paint_total">Total: %1$s</string>
@@ -1106,6 +1103,5 @@
     <string name="steps_here_whole">La imagen completa</string>
     <string name="steps_show_whole">Ver la imagen completa</string>
     <string name="steps_resume">Seguir pintando</string>
-    <string name="steps_lines_first">Primero las líneas</string>
     <string name="tip_step_skip">Deja las líneas y empieza a pintar.</string>
 </resources>

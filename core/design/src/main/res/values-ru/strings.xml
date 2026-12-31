@@ -1071,7 +1071,7 @@
     <string name="steps_failed">Не удалось разделить картинку на слои.</string>
     <string name="steps_covered">Слой %1$d закрашен.</string>
     <string name="steps_differs">Картинки на телефонах различаются. Слой не показан.</string>
-    <string name="hint_steps">Закрасьте зелёное. Камера перейдёт дальше, или нажмите точку.</string>
+    <string name="hint_steps">Обведите зелёную линию.</string>
     <string name="tip_steps">Красит картинку по одному слою.</string>
     <string name="tip_step_pick">Показывает эту часть.</string>
     <string name="tip_step_whole">Показывает всю картинку.</string>
@@ -1085,11 +1085,8 @@
     <string name="line_model_failed">Не удалось скачать.</string>
     <string name="line_model_credit">Линии: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Скачивает модели контурного рисунка.</string>
-    <string name="steps_lines">Линии</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Проход %3$d</string>
     <string name="steps_lines_all">Все линии</string>
-    <string name="tip_step_lines">Рисуйте по одной линии. Коснитесь другой, чтобы рисовать её.</string>
     <string name="steps_colour">Цвет</string>
     <string name="steps_paint">Список красок</string>
     <string name="steps_paint_total">Всего: %1$s</string>
@@ -1111,6 +1108,5 @@
     <string name="steps_here_whole">Вся картина</string>
     <string name="steps_show_whole">Показать всю картину</string>
     <string name="steps_resume">Вернуться к закраске</string>
-    <string name="steps_lines_first">Сначала линии</string>
     <string name="tip_step_skip">Пропускает линии и начинает закраску.</string>
 </resources>

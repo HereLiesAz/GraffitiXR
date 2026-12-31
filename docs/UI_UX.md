@@ -31,7 +31,7 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 
 | When | Says |
 |---|---|
-| First time Learning shows | "Paint the green. The camera moves on, or tap a dot." |
+| First time Learning shows | "Trace the green line." |
 | First time in Place with a picture | drag, pinch, twist; Paint locks it |
 | First time in Paint | drag to fade; drag from an edge hides part, the eye restores; Freeze before painting |
 | Then, with a Doodle | "Don't cover doodles all at once, and do it on camera." |
@@ -47,7 +47,7 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 - **Coats.** Imported `.fux` sheets (the visible ones) in their paint order; otherwise 2–8 grey tones cut from the picture (4 to start), dark to light for a mostly dark picture and light to dark for a mostly light one. No colour extraction.
 - **On the wall.** The current coat alone, in flat neon green (hot pink marks controls, cyan marks AR guides). It sits where the picture sits, with the picture's placement, transform and opacity, the mode's tone fields, the curtain and the grid. It replaces the picture on screen only; tracking and progress keep reading the untouched design.
 - **Top of the screen** (in place of the sheet bar), for someone who has never painted: the current coat's colour as a large swatch beside one sentence ("Paint this colour" or "Paint this shade"), a dot per coat (ticked once painted; tap one to go there), and **Show the whole picture**, which becomes **Back to painting**. No layer wording and no settings. Hidden while frozen or capturing; the highlight stays.
-- **Asked once, before starting** (a popup over an unpainted plan, once per run): **Lines first**, **Colour**, and the paint list. **Start** begins; Cancel leaves Learning. **Cover under** stays on and the number of shades stays at its default; neither has a control.
+- **Asked once, when painting begins** (a popup after the sketch, over an unpainted plan, once per run): **Colour** and the paint list. **Start** begins; Cancel leaves Learning. **Cover under** stays on and the number of shades stays at its default; neither has a control.
 - **Colour** (asked before starting; only for a picture with colour, never for sheets): coats are colours instead of tones.
 - **Paint list** (only in anchored AR, where the size on the wall is known): shown with the starting questions. An amount per coat with its colour code, the total, and the assumption: one layer, 10 m² per litre or 400 sq ft per US gallon, following the units setting.
 - **Time-lapse marker:** while recording, each new coat holds one picture for a second with its swatch and number.
@@ -64,11 +64,11 @@ Terse. Each instruction shows once (a `completedTutorials` key, so Reset tutoria
 Before the coats, on the anchored screen (Paint in AR), the drawing goes onto the wall one stroke at a time.
 
 - **Two passes.** The construction, then the additions. The count is "12 / 80 · Pass 1".
-- **On the wall.** The current stroke glows; what the camera has seen drawn of it turns white; finished strokes are dim; the rest of the pass is faint. Every visible line is the sketch's own pixels.
+- **On the wall.** One colour. What is left of the current stroke glows; what the camera has seen drawn of it, and finished strokes, are dimmed; the rest of the pass is faint. Every visible line is the sketch's own pixels.
 - **Advance.** By itself, when the camera has seen the stroke mostly drawn. No Done button.
 - **By hand.** Tap a line on the wall to draw that one instead; tapping the next one in order ticks the one left. **Back** undoes.
-- **End.** After the last stroke the whole drawing shows once, to check what strokes miss. The bar says "Trace the glowing line"; **Go to painting** goes on to the coats.
-- **Skip.** **Go to painting** goes to the coats, and **Lines first** on the starting popup leaves lines out. With no model, lines off or Overlay/Trace, Learning starts at the coats.
+- **End.** The sketch always comes first. The bar says "Trace the glowing line" and a line count, nothing of coats or colours. After the last stroke painting begins by itself; **Go to painting** goes there early.
+- **Where.** Every screen Learning works on. Only anchored AR moves on by itself; in Overlay and Trace, tap the line to draw next. With no line model, Learning starts at the coats.
 - **Link.** The camera phone sends its strokes as geometry (`Op.StepLines`); the hand phone shows the same stroke with its own picture's pixels, and can tap or go back. Without the model it shows no strokes, only what Learning shows otherwise.
 
 ## 1c. Lines: a drawing, not a filter

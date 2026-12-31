@@ -802,7 +802,7 @@
     <string name="steps_failed">Impossible de séparer cette image en couches.</string>
     <string name="steps_covered">Couche %1$d couverte.</string>
     <string name="steps_differs">Les images des téléphones diffèrent. Aucune couche.</string>
-    <string name="hint_steps">Peignez le vert. La caméra avance, ou touchez un point.</string>
+    <string name="hint_steps">Suivez la ligne verte.</string>
     <string name="tip_steps">Peint l’image couche par couche.</string>
     <string name="tip_step_pick">Montre cette partie.</string>
     <string name="tip_step_whole">Affiche l’image entière.</string>
@@ -816,11 +816,8 @@
     <string name="line_model_failed">Échec du téléchargement.</string>
     <string name="line_model_credit">Traits : Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Télécharge les modèles de dessin au trait.</string>
-    <string name="steps_lines">Traits</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Passe %3$d</string>
     <string name="steps_lines_all">Tous les traits</string>
-    <string name="tip_step_lines">Dessine un trait à la fois. Touche-en un autre pour le dessiner.</string>
     <string name="steps_colour">Couleur</string>
     <string name="steps_paint">Liste de peinture</string>
     <string name="steps_paint_total">Total : %1$s</string>
@@ -842,6 +839,5 @@
     <string name="steps_here_whole">L’image entière</string>
     <string name="steps_show_whole">Voir l’image entière</string>
     <string name="steps_resume">Reprendre la peinture</string>
-    <string name="steps_lines_first">Les traits d’abord</string>
     <string name="tip_step_skip">Quitte les traits et commence à peindre.</string>
 </resources>

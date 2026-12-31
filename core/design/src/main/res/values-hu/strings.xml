@@ -1071,7 +1071,7 @@
     <string name="steps_failed">Ezt a képet nem sikerült rétegekre bontani.</string>
     <string name="steps_covered">%1$d. réteg lefedve.</string>
     <string name="steps_differs">A két telefon képe eltér. Nincs réteg.</string>
-    <string name="hint_steps">Fesd le a zöldet. A kamera továbblép, vagy koppints egy pontra.</string>
+    <string name="hint_steps">Kövesd a zöld vonalat.</string>
     <string name="tip_steps">Rétegenként festi meg a képet.</string>
     <string name="tip_step_pick">Ezt a részt mutatja.</string>
     <string name="tip_step_whole">Az egész képet mutatja.</string>
@@ -1085,11 +1085,8 @@
     <string name="line_model_failed">A letöltés nem sikerült.</string>
     <string name="line_model_credit">Vonalak: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Letölti a vonalrajz modelljeit.</string>
-    <string name="steps_lines">Vonalak</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · %3$d. kör</string>
     <string name="steps_lines_all">Minden vonal</string>
-    <string name="tip_step_lines">Egyszerre egy vonalat rajzolj. Koppints egy másikra, hogy azt rajzold.</string>
     <string name="steps_colour">Színes</string>
     <string name="steps_paint">Festéklista</string>
     <string name="steps_paint_total">Összesen: %1$s</string>
@@ -1111,6 +1108,5 @@
     <string name="steps_here_whole">A teljes kép</string>
     <string name="steps_show_whole">Teljes kép mutatása</string>
     <string name="steps_resume">Vissza a festéshez</string>
-    <string name="steps_lines_first">Először a vonalak</string>
     <string name="tip_step_skip">Elhagyja a vonalakat, és indul a festés.</string>
 </resources>

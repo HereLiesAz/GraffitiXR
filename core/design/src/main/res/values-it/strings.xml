@@ -1066,7 +1066,7 @@
     <string name="steps_failed">Impossibile dividere questa immagine in mani.</string>
     <string name="steps_covered">Mano %1$d coperta.</string>
     <string name="steps_differs">Le immagini dei telefoni differiscono. Nessuna mano.</string>
-    <string name="hint_steps">Dipingi il verde. La fotocamera avanza, o tocca un punto.</string>
+    <string name="hint_steps">Segui la linea verde.</string>
     <string name="tip_steps">Dipinge l’immagine uno strato alla volta.</string>
     <string name="tip_step_pick">Mostra questa parte.</string>
     <string name="tip_step_whole">Mostra l’immagine intera.</string>
@@ -1080,11 +1080,8 @@
     <string name="line_model_failed">Download non riuscito.</string>
     <string name="line_model_credit">Linee: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Scarica i modelli per il disegno a linee.</string>
-    <string name="steps_lines">Linee</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Passata %3$d</string>
     <string name="steps_lines_all">Tutte le linee</string>
-    <string name="tip_step_lines">Disegna una linea alla volta. Toccane un’altra per disegnare quella.</string>
     <string name="steps_colour">Colore</string>
     <string name="steps_paint">Elenco vernici</string>
     <string name="steps_paint_total">Totale: %1$s</string>
@@ -1106,6 +1103,5 @@
     <string name="steps_here_whole">L’immagine intera</string>
     <string name="steps_show_whole">Mostra tutta l’immagine</string>
     <string name="steps_resume">Torna a dipingere</string>
-    <string name="steps_lines_first">Prima le linee</string>
     <string name="tip_step_skip">Lascia le linee e inizia a dipingere.</string>
 </resources>

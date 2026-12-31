@@ -1066,7 +1066,7 @@
     <string name="steps_failed">Kunne ikke dele bildet inn i strøk.</string>
     <string name="steps_covered">Strøk %1$d dekket.</string>
     <string name="steps_differs">Telefonene har ulike bilder. Intet strøk vises.</string>
-    <string name="hint_steps">Mal det grønne. Kameraet går videre, eller trykk på en prikk.</string>
+    <string name="hint_steps">Følg den grønne streken.</string>
     <string name="tip_steps">Maler bildet ett lag om gangen.</string>
     <string name="tip_step_pick">Viser denne delen.</string>
     <string name="tip_step_whole">Viser hele bildet.</string>
@@ -1080,11 +1080,8 @@
     <string name="line_model_failed">Nedlastingen mislyktes.</string>
     <string name="line_model_credit">Streker: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Laster ned modellene for strektegning.</string>
-    <string name="steps_lines">Linjer</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Runde %3$d</string>
     <string name="steps_lines_all">Alle linjer</string>
-    <string name="tip_step_lines">Tegn én linje om gangen. Trykk på en annen for å tegne den.</string>
     <string name="steps_colour">Farge</string>
     <string name="steps_paint">Malingsliste</string>
     <string name="steps_paint_total">Totalt: %1$s</string>
@@ -1106,6 +1103,5 @@
     <string name="steps_here_whole">Hele bildet</string>
     <string name="steps_show_whole">Vis hele bildet</string>
     <string name="steps_resume">Tilbake til maling</string>
-    <string name="steps_lines_first">Streker først</string>
     <string name="tip_step_skip">Forlater strekene og begynner å male.</string>
 </resources>

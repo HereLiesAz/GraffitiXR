@@ -1066,7 +1066,7 @@
     <string name="steps_failed">Dieses Bild ließ sich nicht in Schichten teilen.</string>
     <string name="steps_covered">Schicht %1$d gedeckt.</string>
     <string name="steps_differs">Die Bilder der Handys sind verschieden. Keine Schicht.</string>
-    <string name="hint_steps">Male das Grüne. Die Kamera schaltet weiter, oder tippe einen Punkt an.</string>
+    <string name="hint_steps">Zieh die grüne Linie nach.</string>
     <string name="tip_steps">Malt das Bild Schicht für Schicht.</string>
     <string name="tip_step_pick">Zeigt diesen Teil.</string>
     <string name="tip_step_whole">Zeigt das ganze Bild.</string>
@@ -1080,11 +1080,8 @@
     <string name="line_model_failed">Download fehlgeschlagen.</string>
     <string name="line_model_credit">Linien: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Lädt die Modelle für Strichzeichnungen.</string>
-    <string name="steps_lines">Linien</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Durchgang %3$d</string>
     <string name="steps_lines_all">Alle Linien</string>
-    <string name="tip_step_lines">Zeichne eine Linie nach der anderen. Tippe eine andere an, um sie zu zeichnen.</string>
     <string name="steps_colour">Farbe</string>
     <string name="steps_paint">Farbliste</string>
     <string name="steps_paint_total">Gesamt: %1$s</string>
@@ -1106,6 +1103,5 @@
     <string name="steps_here_whole">Das ganze Bild</string>
     <string name="steps_show_whole">Ganzes Bild zeigen</string>
     <string name="steps_resume">Weiter malen</string>
-    <string name="steps_lines_first">Erst die Linien</string>
     <string name="tip_step_skip">Verlässt die Linien und beginnt zu malen.</string>
 </resources>

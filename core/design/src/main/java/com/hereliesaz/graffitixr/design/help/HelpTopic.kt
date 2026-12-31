@@ -153,6 +153,5 @@ enum class HelpTopic(
     STEP_BACK(R.string.tip_step_back),
     STEP_SKIP(R.string.tip_step_skip),
     STEP_START(R.string.tip_step_start),
-    STEP_LINES(R.string.tip_step_lines),
     STEP_COLOUR(R.string.tip_step_colour),
 }

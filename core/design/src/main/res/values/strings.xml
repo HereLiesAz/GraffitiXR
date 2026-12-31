@@ -1088,7 +1088,7 @@
     <string name="steps_failed">Couldn\'t split this picture into coats.</string>
     <string name="steps_covered">Coat %1$d covered.</string>
     <string name="steps_differs">The phones\' pictures differ. No coat shown.</string>
-    <string name="hint_steps">Paint the green. The camera moves on, or tap a dot.</string>
+    <string name="hint_steps">Trace the green line.</string>
     <string name="tip_steps">Paints the picture one coat at a time.</string>
     <string name="tip_step_pick">Shows this part.</string>
     <string name="tip_step_whole">Shows the whole picture.</string>
@@ -1102,11 +1102,8 @@
     <string name="line_model_failed">Download failed.</string>
     <string name="line_model_credit">Lines: Informative Drawings, © 2022 Caroline Chan, MIT</string>
     <string name="tip_line_model">Downloads the line drawing models.</string>
-    <string name="steps_lines">Lines</string>
     <string name="steps_line">%1$d / %2$d</string>
-    <string name="steps_line_pass">%1$d / %2$d · Pass %3$d</string>
     <string name="steps_lines_all">All lines</string>
-    <string name="tip_step_lines">Draw one line at a time. Tap another to draw it instead.</string>
     <string name="steps_colour">Colour</string>
     <string name="steps_paint">Paint list</string>
     <string name="steps_paint_total">Total: %1$s</string>
@@ -1128,6 +1125,5 @@
     <string name="steps_here_whole">The whole picture</string>
     <string name="steps_show_whole">Show the whole picture</string>
     <string name="steps_resume">Back to painting</string>
-    <string name="steps_lines_first">Lines first</string>
     <string name="tip_step_skip">Leaves the lines and starts painting.</string>
 </resources>

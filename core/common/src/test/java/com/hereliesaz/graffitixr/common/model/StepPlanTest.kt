@@ -125,6 +125,14 @@ class StepPlanTest {
     }
 
     @Test
+    fun `the sketch is offered on every screen Learning works on`() {
+        assertTrue(showing().linesApply)
+        assertTrue(showing(EditorMode.OVERLAY).linesApply)
+        assertTrue(showing(EditorMode.TRACE).linesApply)
+        assertFalse(showing(EditorMode.MOCKUP).linesApply)
+    }
+
+    @Test
     fun `freeze is not offered while Learning shows, and is again after`() {
         assertFalse(showing().freezeOffered)
         assertFalse(showing(EditorMode.TRACE).freezeOffered)
