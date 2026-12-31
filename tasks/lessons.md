@@ -51,3 +51,5 @@
 - 2026-12-31: When dependency verification metadata is missing, resolve the exact target configuration with Gradle `--write-verification-metadata sha256` on the required JDK, inspect every generated component/artifact, and commit only the missing entries. Never bypass verification or invent checksums. Compare same-version lineage where available and keep verification enabled in the final build.
 
 - 2026-12-31: Keep workflow branch filters aligned with maintained branches. If a feature branch is deleted, retarget the smoke to a maintained branch or manual dispatch and update the central registry digest/profile alias with the target tracker header.
+
+- 2026-12-31: When a centrally registered workflow source changes, update the target tracker digest only after the central manifest/profile is updated. For PyTorch CPU smoke jobs, verify the exact pinned wheel still exists on the CPU index for the configured Python version.
