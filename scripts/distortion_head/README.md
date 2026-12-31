@@ -78,6 +78,12 @@ images and reads `distortion[13]`. The exporter reloads it in OpenCV DNN and com
 output against PyTorch; pass `--require-opencv` to make a missing or mismatched OpenCV runtime
 fail CI (the smoke workflow does this).
 
+### CI CPU dependency pin
+
+The centrally dispatched one-batch smoke uses `torch==2.9.1+cpu` from the PyTorch CPU wheel
+index on Python 3.11. Keep the central workflow source and its registered CI profile aligned;
+the previous `2.8.0` CPU wheel is no longer served by that index.
+
 ## What is learned
 
 Only `matchability` and `coverage`; `corners` and `pose` are untrained. Train with `train_colab.ipynb`
