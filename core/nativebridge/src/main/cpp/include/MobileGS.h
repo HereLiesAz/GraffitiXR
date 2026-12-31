@@ -1551,6 +1551,7 @@ private:
     // enough to gate PnP or replace the geometric corroboration/progress measurements.
     std::atomic<float> mLastDistortionMatchability{-1.0f};
     std::atomic<float> mLastDistortionCoverage{-1.0f};
+    std::atomic<long long> mLastDistortionInferenceMs{0};
     // VIO view snapshot captured alongside the reloc frame, so the rectifying warp matches that frame.
     float mRelocViewMatrix[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     // Sensor attitude snapshotted with the reloc frame (mRelocMutex), and the latest one (mMutex).
