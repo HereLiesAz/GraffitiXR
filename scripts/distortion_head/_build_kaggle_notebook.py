@@ -195,10 +195,14 @@ def _rot_xyz(yaw, pitch, roll):
 def build_homography(P, tilt_deg, azimuth_deg, roll_deg, log2_scale, tx, ty):
     f = float(P); c = P / 2.0
     K = np.array([[f, 0, c], [0, f, c], [0, 0, 1]], np.float64)
-    Kinv = np.linalg.inv(K)
     az = math.radians(azimuth_deg); t = math.radians(tilt_deg)
     R = _rot_xyz(t * math.sin(az), t * math.cos(az), math.radians(roll_deg))
-    H_rot = K @ R @ Kinv
+    # A flat wall patch, centred f ahead of the camera and turned about its own centre, so every
+    # corner stays in front of the lens (half-diagonal 0.71 P < f). Turning the camera instead
+    # (K R K^-1) threw corners behind it and made the corner targets unbounded.
+    plane = np.column_stack((R[:, 0], R[:, 1], (0.0, 0.0, f)))
+    from_centre = np.array([[1, 0, -c], [0, 1, -c], [0, 0, 1]], np.float64)
+    H_rot = K @ plane @ from_centre
     s = 2.0 ** log2_scale
     T_neg = np.array([[1, 0, -c], [0, 1, -c], [0, 0, 1]], np.float64)
     S = np.array([[s, 0, 0], [0, s, 0], [0, 0, 1]], np.float64)

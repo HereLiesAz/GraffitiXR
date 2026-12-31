@@ -1,0 +1,29 @@
+"""Regression tests for the synthetic warps. Run with: python -m pytest test_data.py"""
+import itertools
+import math
+
+import numpy as np
+
+from data import build_homography, corner_offsets
+
+P = 256
+
+
+def test_every_corner_stays_in_front_and_bounded():
+    corners = np.array([[0, 0, 1], [P, 0, 1], [P, P, 1], [0, P, 1]], np.float64).T
+    for tilt, azimuth, roll, scale in itertools.product(
+            (0, 45, 70, 80), range(0, 360, 15), (-180, -45, 0, 90), (-2.5, 0, 2.5)):
+        H = build_homography(P, tilt, azimuth, roll, scale, 0.0, 0.0)
+        assert (H @ corners)[2].min() * np.sign((H @ np.array([P / 2, P / 2, 1.0]))[2]) > 0
+        assert np.abs(corner_offsets(H, P)).max() < 2.5 * 2 ** max(scale, 0) + 1
+
+
+def test_no_warp_is_identity():
+    H = build_homography(P, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    assert np.allclose(H, np.eye(3), atol=1e-9)
+
+
+def test_tilt_foreshortens_the_patch():
+    offsets = corner_offsets(build_homography(P, 60.0, 0.0, 0.0, 0.0, 0.0, 0.0), P).reshape(4, 2)
+    height = P * (1 + offsets[3, 1] - offsets[0, 1])
+    assert height < P * math.cos(math.radians(60.0)) * 1.3
