@@ -1,3 +1,35 @@
+# Android startup VerifyError: R8 register allocation (2026-12-30)
+
+## Evidence
+
+- Last successful Google Play AAB publication: central run [52868059313](https://github.com/HereLiesAz/workflows/actions/runs/52868059313), app version `1.61.3.54`, source commit `6432671d73f665b90177cd3f583110290e0470eb`.
+- Its mapping artifact is `GraffitiXR-1.61.3.54-mapping` (artifact `18290467855`). R8 identifies itself as `9.5.29`; AGP is `9.5.3`.
+- Mapping resolves the crashing method to `MainActivity.onCreate$lambda$2$0$1` in `MainActivity.kt`, the large Compose content lambda beginning at line 623 (mapping line 1578).
+- The shipped DEX method has 271 registers. At DEX code-unit offset `0x13`, it executes `and-int/lit8 v7, v14, 0x3`; earlier, `v14` was loaded from `androidx.compose.ui.Alignment.Companion.a`, whose type maps to `androidx.compose.ui.BiasAlignment`. The verifier's Reference-versus-Integer complaint is therefore a real register-type collision in generated DEX, not an ordinary Kotlin exception.
+- The method's DEX instructions are byte-for-byte identical in the 1.61.2.53 and 1.61.3.54 Play AABs. The app source diff between those two release commits does not touch `MainActivity.kt`. Do not attribute this to a recent MainActivity source edit.
+- R8's register allocator has a later fix for stale rematerializability/argument unsplitting that can push 8-bit-constrained registers out of range (R8 commit `05a38dbc`, Nov 5). The published R8 9.5.29 predates that change. Upgrade only R8 to 9.5.39 first; do not rewrite MainActivity or change Kotlin/AGP at the same time.
+
+## Plan
+
+- [x] Recover the published AAB and matching mapping artifact.
+- [x] Retrace `MainActivity.J` and inspect the failing DEX instruction/register type.
+- [x] Compare the exact method bytecode across the two latest successful Play AABs.
+- [x] Confirm the R8 version embedded in the published mapping.
+- [x] Override only R8 to 9.5.39 in `settings.gradle.kts`.
+- [ ] Confirm GitHub CI resolves R8 9.5.39 and completes the minified release bundle.
+- [ ] Inspect the new mapping and DEX: confirm the bad `and-int/lit8` no longer consumes a BiasAlignment reference as an integer.
+- [ ] Install the newly published build on the affected physical device and confirm startup. No emulator work.
+- [ ] Results review: record build/run IDs, new R8 version, DEX verification evidence, and device result.
+
+## Scope guard
+
+- Work from current `main`; do not start Branch 5.
+- Do not edit `MainActivity.kt` unless the R8-updated DEX proves a remaining source-level defect.
+- Do not disable minification or add broad keep rules as a substitute for fixing the register allocator output.
+- Do not change AGP, Kotlin, Compose, or unrelated dependencies in this correction.
+
+---
+
 # Doodle: tilted views, and close-ups safe from out-of-date saves (2026-12-30)
 
 - [x] Tilted views (`TiltedViews`): the capture photo warped as seen at ±30° and ±45° yaw and ±30° pitch, detected
