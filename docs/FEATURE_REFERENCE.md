@@ -470,9 +470,12 @@ standing anchor. ARCore needs the picture to fill about a quarter of the frame t
 **Size on the wall.** The width pill opens Height and Width sliders. The picture, a stencil included, keeps
 its proportions, so either slider sets both.
 
-**Portrait.** The app is locked to portrait. Held sideways, controls, popups, messages, Settings and the
-library turn in place. The keyboard and drop-down menus stay upright to the screen. Android 16 ignores the
-lock on large screens, where the window turns instead.
+**Portrait.** The app is locked to portrait. Held sideways:
+- Warnings, badges, cards, diagnostic panels, messages and the help card are laid out for landscape, so
+  they take new places.
+- A button turns in place only if it is as wide as it is tall; every other button stays as it is.
+- Popups, Settings and the library turn whole. Tray fields turn in place.
+The keyboard and drop-down menus stay upright to the screen. Android 16 ignores the lock on large screens.
 
 **Permissions guide.** On first launch, one step each for what is still unanswered: camera, location
 (optional), Google's ARCore processing. Each says why and offers Allow or Not now; a camera refusal Android

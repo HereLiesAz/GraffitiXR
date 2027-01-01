@@ -1600,9 +1600,11 @@ class MainActivity : AppCompatActivity() {
                                 },
                             )
                             if (!hasCameraPermission) {
-                                CameraPermissionDeniedBanner(
-                                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp, start = HELP_TOGGLE_CLEARANCE, end = HELP_TOGGLE_CLEARANCE),
-                                )
+                                com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                    CameraPermissionDeniedBanner(
+                                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp, start = HELP_TOGGLE_CLEARANCE, end = HELP_TOGGLE_CLEARANCE),
+                                    )
+                                }
                             }
                             return@onscreen
                         }
@@ -1671,15 +1673,17 @@ class MainActivity : AppCompatActivity() {
                             !showFirstRunPhotoExplainer &&
                             arUnavailableExplainerPending
                         ) {
-                            Box(Modifier.fillMaxSize().padding(bottom = aboveChrome)) { com.hereliesaz.graffitixr.onboarding.ArUnavailableOverlay(
-                                lines = stringArrayResource(DesignR.array.onboarding_ar_unavailable).toList(),
-                                advanceLabel = strings.common.next,
-                                dismissLabel = strings.common.done,
-                                onDismiss = {
-                                    arUnavailableExplainerDismissed = true
-                                    mainViewModel.markTutorialCompletePersistent(AR_UNAVAILABLE_EXPLAINER_KEY)
-                                },
-                            ) }
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                Box(Modifier.fillMaxSize().padding(bottom = aboveChrome)) { com.hereliesaz.graffitixr.onboarding.ArUnavailableOverlay(
+                                    lines = stringArrayResource(DesignR.array.onboarding_ar_unavailable).toList(),
+                                    advanceLabel = strings.common.next,
+                                    dismissLabel = strings.common.done,
+                                    onDismiss = {
+                                        arUnavailableExplainerDismissed = true
+                                        mainViewModel.markTutorialCompletePersistent(AR_UNAVAILABLE_EXPLAINER_KEY)
+                                    },
+                                ) }
+                            }
                         }
 
                         // First-run photo explainer: shown once, before the OS photo picker ever
@@ -1714,12 +1718,14 @@ class MainActivity : AppCompatActivity() {
                             !showSettings &&
                             editorUiState.editorMode == EditorMode.AR
                         ) {
-                            com.hereliesaz.graffitixr.onboarding.FirstRunOnboardingOverlay(
-                                isArReady = arUiState.isArReady,
-                                planeDetected = arUiState.planeDetected,
-                                title = stringResource(DesignR.string.first_run_detect_title),
-                                movementHint = arUiState.scanHint ?: stringResource(DesignR.string.first_run_detect_movement_hint),
-                            )
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                com.hereliesaz.graffitixr.onboarding.FirstRunOnboardingOverlay(
+                                    isArReady = arUiState.isArReady,
+                                    planeDetected = arUiState.planeDetected,
+                                    title = stringResource(DesignR.string.first_run_detect_title),
+                                    movementHint = arUiState.scanHint ?: stringResource(DesignR.string.first_run_detect_movement_hint),
+                                )
+                            }
                         }
 
                         var fullSize by remember { mutableStateOf(IntSize.Zero) }
@@ -1892,9 +1898,11 @@ class MainActivity : AppCompatActivity() {
                                 && !arUiState.isSphereSlamAvailable
                                 && !showLibrary && !showSettings
                             ) {
-                                ArCoreUnavailableOverlay(
-                                    modifier = Modifier.align(Alignment.Center)
-                                )
+                                com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                    ArCoreUnavailableOverlay(
+                                        modifier = Modifier.align(Alignment.Center)
+                                    )
+                                }
                             }
 
                             // Confirming a target unmounts DoodleCreationUi right away, and the
@@ -1985,144 +1993,153 @@ class MainActivity : AppCompatActivity() {
                             // The stack's own height, so the outline's readout chip (a full-screen overlay
                             // with its own crosshair canvas) can start below it.
                             val hudDensity = LocalDensity.current
-                            Column(
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .fillMaxWidth()
-                                    .onSizeChanged { hudStackHeight = with(hudDensity) { it.height.toDp() } }
-                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp + layerBarHeight),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                if (hudVisible) TimelapseIndicator(timelapse)
-
-                                // Without the camera AR and Overlay are a blank screen: say why, and offer Settings.
-                                if ((editorUiState.editorMode == EditorMode.AR || editorUiState.editorMode == EditorMode.OVERLAY) &&
-                                    permissionRequestedAtLeastOnce && !arUiState.hasCameraPermission && hudVisible
+                            // Held sideways this stack is laid out along the screen's long side, clear of what is
+                            // placed by screen position, so nothing else makes room for it then.
+                            val uiTurn = com.hereliesaz.graffitixr.design.components.LocalUiTurn.current
+                            var hudOwnHeight by remember { mutableStateOf(0.dp) }
+                            androidx.compose.runtime.SideEffect {
+                                hudStackHeight = if (uiTurn == 0) hudOwnHeight else 0.dp
+                            }
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth()
+                                        .onSizeChanged { hudOwnHeight = with(hudDensity) { it.height.toDp() } }
+                                        .padding(start = 16.dp, end = 16.dp, top = 16.dp + if (uiTurn == 0) layerBarHeight else 0.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    CameraPermissionDeniedBanner(modifier = Modifier.padding(horizontal = 32.dp))
-                                }
+                                    if (hudVisible) TimelapseIndicator(timelapse)
 
-                                SyncingBadge(
-                                    isSyncing = coopState is CoopSessionState.Connected
-                                            || coopState is CoopSessionState.Reconnecting,
-                                    strings = strings
-                                )
-
-                                // 1. Distance (start) and relocalization badge (end), one row.
-                                if (showDistance || showRelocBadge) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(end = HELP_TOGGLE_CLEARANCE),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    // Without the camera AR and Overlay are a blank screen: say why, and offer Settings.
+                                    if ((editorUiState.editorMode == EditorMode.AR || editorUiState.editorMode == EditorMode.OVERLAY) &&
+                                        permissionRequestedAtLeastOnce && !arUiState.hasCameraPermission && hudVisible
                                     ) {
-                                        if (showDistance) {
-                                            DistanceBadge(
-                                                distanceMeters = distanceM,
-                                                imperial = arUiState.isImperialUnits,
-                                            )
-                                        }
-                                        Spacer(Modifier.weight(1f))
-                                        if (showRelocBadge) {
-                                            RelocStatusBadge(
-                                                isAnchorEstablished = arUiState.isAnchorEstablished,
-                                                paintingProgress = arUiState.paintingProgress,
-                                                locked = relocLocked,
-                                                strings = strings
-                                            )
+                                        CameraPermissionDeniedBanner(modifier = Modifier.padding(horizontal = 32.dp))
+                                    }
+
+                                    SyncingBadge(
+                                        isSyncing = coopState is CoopSessionState.Connected
+                                                || coopState is CoopSessionState.Reconnecting,
+                                        strings = strings
+                                    )
+
+                                    // 1. Distance (start) and relocalization badge (end), one row.
+                                    if (showDistance || showRelocBadge) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(end = HELP_TOGGLE_CLEARANCE),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (showDistance) {
+                                                DistanceBadge(
+                                                    distanceMeters = distanceM,
+                                                    imperial = arUiState.isImperialUnits,
+                                                )
+                                            }
+                                            Spacer(Modifier.weight(1f))
+                                            if (showRelocBadge) {
+                                                RelocStatusBadge(
+                                                    isAnchorEstablished = arUiState.isAnchorEstablished,
+                                                    paintingProgress = arUiState.paintingProgress,
+                                                    locked = relocLocked,
+                                                    strings = strings
+                                                )
+                                            }
                                         }
                                     }
-                                }
 
-                                // 2. Close-up build progress: wraps instead of overprinting.
-                                closeUpProgress?.let { step ->
-                                    if (hudVisible) {
-                                        Column(
+                                    // 2. Close-up build progress: wraps instead of overprinting.
+                                    closeUpProgress?.let { step ->
+                                        if (hudVisible) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .padding(horizontal = 40.dp)
+                                                    .widthIn(max = 420.dp)
+                                                    .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                            ) {
+                                                Text(
+                                                    text = strings.ar.doodleCloseUpsProgress(step.stage, step.stages, step.done, step.total),
+                                                    color = Color.White,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                )
+                                                Spacer(Modifier.height(4.dp))
+                                                com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = step.fraction)
+                                            }
+                                        }
+                                    }
+
+                                    // 3. Low-light pill (read-only, so the top band: docs/UI_UX.md "Thumb Range Only").
+                                    if (inAr && hudVisible && lowLight) {
+                                        Row(
                                             modifier = Modifier
                                                 .padding(horizontal = 40.dp)
                                                 .widthIn(max = 420.dp)
                                                 .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-                                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
+                                            Text(
+                                                // The flashlight is already on: do not tell them to turn it on.
+                                                if (arUiState.isFlashlightOn) stringResource(DesignR.string.scan_hint_too_dark_lit)
+                                                else strings.ar.scanHintTooDark,
+                                                style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                        }
+                                    }
+
+                                    // Battery, heat or a crawling frame rate: one pill, only while there is something to say.
+                                    val warnings = deviceWarnings(
+                                        arUiState.batteryLowPercent, arUiState.deviceHot, arUiState.frameRateLow, inAr,
+                                    )
+                                    if (hudVisible && warnings.isNotEmpty()) {
+                                        Column(
+                                            modifier = Modifier
+                                                .padding(horizontal = 40.dp)
+                                                .widthIn(max = 420.dp)
+                                                .helped(HelpTopic.DEVICE_WARNING)
+                                                .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                         ) {
-                                            Text(
-                                                text = strings.ar.doodleCloseUpsProgress(step.stage, step.stages, step.done, step.total),
-                                                color = Color.White,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                            )
-                                            Spacer(Modifier.height(4.dp))
-                                            com.hereliesaz.graffitixr.design.components.GxrYieldBar(progress = step.fraction)
+                                            warnings.forEach { warning ->
+                                                Text(
+                                                    text = when (warning) {
+                                                        DeviceWarning.BATTERY -> stringResource(
+                                                            DesignR.string.warn_battery_low, arUiState.batteryLowPercent ?: 0,
+                                                        )
+                                                        DeviceWarning.HOT -> stringResource(DesignR.string.warn_phone_hot)
+                                                        DeviceWarning.SLOW -> stringResource(DesignR.string.warn_slow)
+                                                    },
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = Color.White,
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                )
+                                            }
                                         }
                                     }
-                                }
 
-                                // 3. Low-light pill (read-only, so the top band: docs/UI_UX.md "Thumb Range Only").
-                                if (inAr && hudVisible && lowLight) {
-                                    Row(
-                                        modifier = Modifier
-                                            .padding(horizontal = 40.dp)
-                                            .widthIn(max = 420.dp)
-                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Box(Modifier.size(8.dp).background(com.hereliesaz.graffitixr.design.theme.StatusWarn, CircleShape))
-                                        Text(
-                                            // The flashlight is already on: do not tell them to turn it on.
-                                            if (arUiState.isFlashlightOn) stringResource(DesignR.string.scan_hint_too_dark_lit)
-                                            else strings.ar.scanHintTooDark,
-                                            style = MaterialTheme.typography.labelLarge, color = Color.White)
+                                    // 4. The CV view's legend: one row per way of looking, in the colour its dots
+                                    // have on the design, with how many of its targets the wall has answered.
+                                    if (showCvLegend) {
+                                        CvPreviewLegend(
+                                            title = strings.nav.cvLegendTitle,
+                                            rows = arUiState.cvPassLegend,
+                                            modifier = Modifier.align(Alignment.End).padding(end = HELP_TOGGLE_CLEARANCE)
+                                        )
                                     }
-                                }
 
-                                // Battery, heat or a crawling frame rate: one pill, only while there is something to say.
-                                val warnings = deviceWarnings(
-                                    arUiState.batteryLowPercent, arUiState.deviceHot, arUiState.frameRateLow, inAr,
-                                )
-                                if (hudVisible && warnings.isNotEmpty()) {
-                                    Column(
-                                        modifier = Modifier
-                                            .padding(horizontal = 40.dp)
-                                            .widthIn(max = 420.dp)
-                                            .helped(HelpTopic.DEVICE_WARNING)
-                                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        warnings.forEach { warning ->
-                                            Text(
-                                                text = when (warning) {
-                                                    DeviceWarning.BATTERY -> stringResource(
-                                                        DesignR.string.warn_battery_low, arUiState.batteryLowPercent ?: 0,
-                                                    )
-                                                    DeviceWarning.HOT -> stringResource(DesignR.string.warn_phone_hot)
-                                                    DeviceWarning.SLOW -> stringResource(DesignR.string.warn_slow)
-                                                },
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = Color.White,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                            )
-                                        }
+                                    // 5. Diagnostic stats panel (opt-in), last so it never covers the rest.
+                                    if (showDiag) {
+                                        DiagnosticOverlay(
+                                            uiState = arUiState,
+                                            modifier = Modifier.align(Alignment.Start)
+                                        )
                                     }
-                                }
-
-                                // 4. The CV view's legend: one row per way of looking, in the colour its dots
-                                // have on the design, with how many of its targets the wall has answered.
-                                if (showCvLegend) {
-                                    CvPreviewLegend(
-                                        title = strings.nav.cvLegendTitle,
-                                        rows = arUiState.cvPassLegend,
-                                        modifier = Modifier.align(Alignment.End).padding(end = HELP_TOGGLE_CLEARANCE)
-                                    )
-                                }
-
-                                // 5. Diagnostic stats panel (opt-in), last so it never covers the rest.
-                                if (showDiag) {
-                                    DiagnosticOverlay(
-                                        uiState = arUiState,
-                                        modifier = Modifier.align(Alignment.Start)
-                                    )
                                 }
                             }
 
@@ -2207,17 +2224,21 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             if (showDiag) {
-                                DiagPopup(
-                                    diagLog = arUiState.diagLog,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(start = 16.dp, end = 16.dp, bottom = aboveChrome + 8.dp),
-                                    strings = strings
-                                )
+                                com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                    DiagPopup(
+                                        diagLog = arUiState.diagLog,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp + if (uiTurn == 0) aboveChrome else 0.dp),
+                                        strings = strings
+                                    )
+                                }
                             }
 
                             if (editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings) {
-                                AnchorLockFlash(isAnchorEstablished = arUiState.isAnchorEstablished, strings = strings)
+                                com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                    AnchorLockFlash(isAnchorEstablished = arUiState.isAnchorEstablished, strings = strings)
+                                }
                             }
 
                             // Screenshots follow the overlay's opt-in, and only it. The numeric
@@ -2265,51 +2286,53 @@ class MainActivity : AppCompatActivity() {
                             // is it missing" is the question an artist in the field needs answered,
                             // and it was only reachable through logcat on a debug build.
                             // The developer panels: one column below the top HUD, never over each other.
-                            Column(Modifier.padding(top = maxOf(HELP_TOGGLE_HEIGHT, hudStackHeight))) {
-                                if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
-                                    !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
-                                    RelocDiagnosticsOverlay(
-                                        diagnostics = arUiState.relocDiagnostics,
-                                        corroboration = arUiState.corroborationDiagnostics,
-                                        fusion = arUiState.fusionDiagnostics,
-                                        // `wallDoodlePoints`, NOT `evalLiveMetrics.wallCount`.
-                                        //
-                                        // evalLiveMetrics is only written while a dev eval log is
-                                        // running (`if (evalLogging)` in setTrackingState); in every
-                                        // release build it keeps its default, so this row displayed a
-                                        // hardcoded 0 forever. It read "FP PTS 0" beside "BACKBONE
-                                        // 1500 PTS · 1042 CORR · 1015 IN" on a locked device — and it
-                                        // is what made me tell the artist their target had never been
-                                        // created when the doodle was right there.
-                                        doodlePoints = arUiState.wallDoodlePoints,
-                                        paintingProgress = arUiState.paintingProgress,
-                                        featureProgress = arUiState.featureProgress,
-                                        sphereSlamStatus = arUiState.sphereSlamRuntimeStatus,
-                                        hybridKpm = arUiState.hybridKpmDiagnostics,
-                                        captureCount = diagnosticCaptures,
-                                        onShareReport = { shareDiagnosticBundle() },
-                                        fusionEnabled = evalFusionOn,
-                                        onToggleFusion = { arViewModel.evalSetFusionEnabled(it) },
-                                        selfGrowEnabled = evalSelfGrowOn,
-                                        onToggleSelfGrow = { arViewModel.evalSetSelfGrowEnabled(it) },
-                                        featureMapEnabled = evalFeatureMapOn,
-                                        onToggleFeatureMap = { arViewModel.evalSetFeatureMapEnabled(it) },
-                                        autoFocusEnabled = evalAutoFocusOn,
-                                        onToggleAutoFocus = { arViewModel.evalSetAutoFocusEnabled(it) },
-                                    )
-                                }
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                Column(Modifier.padding(top = maxOf(HELP_TOGGLE_HEIGHT, hudOwnHeight))) {
+                                    if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
+                                        !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
+                                        RelocDiagnosticsOverlay(
+                                            diagnostics = arUiState.relocDiagnostics,
+                                            corroboration = arUiState.corroborationDiagnostics,
+                                            fusion = arUiState.fusionDiagnostics,
+                                            // `wallDoodlePoints`, NOT `evalLiveMetrics.wallCount`.
+                                            //
+                                            // evalLiveMetrics is only written while a dev eval log is
+                                            // running (`if (evalLogging)` in setTrackingState); in every
+                                            // release build it keeps its default, so this row displayed a
+                                            // hardcoded 0 forever. It read "FP PTS 0" beside "BACKBONE
+                                            // 1500 PTS · 1042 CORR · 1015 IN" on a locked device — and it
+                                            // is what made me tell the artist their target had never been
+                                            // created when the doodle was right there.
+                                            doodlePoints = arUiState.wallDoodlePoints,
+                                            paintingProgress = arUiState.paintingProgress,
+                                            featureProgress = arUiState.featureProgress,
+                                            sphereSlamStatus = arUiState.sphereSlamRuntimeStatus,
+                                            hybridKpm = arUiState.hybridKpmDiagnostics,
+                                            captureCount = diagnosticCaptures,
+                                            onShareReport = { shareDiagnosticBundle() },
+                                            fusionEnabled = evalFusionOn,
+                                            onToggleFusion = { arViewModel.evalSetFusionEnabled(it) },
+                                            selfGrowEnabled = evalSelfGrowOn,
+                                            onToggleSelfGrow = { arViewModel.evalSetSelfGrowEnabled(it) },
+                                            featureMapEnabled = evalFeatureMapOn,
+                                            onToggleFeatureMap = { arViewModel.evalSetFeatureMapEnabled(it) },
+                                            autoFocusEnabled = evalAutoFocusOn,
+                                            onToggleAutoFocus = { arViewModel.evalSetAutoFocusEnabled(it) },
+                                        )
+                                    }
 
-                                // Dev/eval overlay: debug builds only, and off unless the user opts in
-                                // via the Diagnostic Overlay setting (hidden by default).
-                                if (EVAL_OVERLAY_ENABLED && editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
-                                    EvalOverlay(
-                                        metrics = arUiState.evalLiveMetrics,
-                                        onStartRecord = { arViewModel.evalStartRecording() },
-                                        onStopRecord = { arViewModel.evalStopRecording() },
-                                        onStartLog = { arViewModel.evalStartLog() },
-                                        onStopLog = { arViewModel.evalStopLog() },
-                                        onInduceLoss = { arViewModel.evalInduceLoss() },
-                                    )
+                                    // Dev/eval overlay: debug builds only, and off unless the user opts in
+                                    // via the Diagnostic Overlay setting (hidden by default).
+                                    if (EVAL_OVERLAY_ENABLED && editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
+                                        EvalOverlay(
+                                            metrics = arUiState.evalLiveMetrics,
+                                            onStartRecord = { arViewModel.evalStartRecording() },
+                                            onStopRecord = { arViewModel.evalStopRecording() },
+                                            onStartLog = { arViewModel.evalStartLog() },
+                                            onStopLog = { arViewModel.evalStopLog() },
+                                            onInduceLoss = { arViewModel.evalInduceLoss() },
+                                        )
+                                    }
                                 }
                             }
 
@@ -2370,21 +2393,23 @@ class MainActivity : AppCompatActivity() {
                             // rather than stack on top of it. Stays true in state and re-renders
                             // once the higher-priority modal dismisses.
                             if (arUiState.showCoopNotFoundDialog && !anyModalActive) {
-                                CoopNotFoundDialog(
-                                    onDismiss = { arViewModel.dismissCoopNotFoundDialog() },
-                                    onHost = { arViewModel.startHosting() },
-                                    onSearch = {
-                                        arViewModel.dismissCoopNotFoundDialog()
-                                        qrScannerLauncher.launch(ScanOptions().apply {
-                                            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                            setPrompt("Scan host QR code")
-                                            setBeepEnabled(false)
-                                            setOrientationLocked(false)
-                                        })
-                                    },
-                                    canHost = arUiState.isAnchorEstablished && arUiState.splatCount > 0,
-                                    strings = strings
-                                )
+                                com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                    CoopNotFoundDialog(
+                                        onDismiss = { arViewModel.dismissCoopNotFoundDialog() },
+                                        onHost = { arViewModel.startHosting() },
+                                        onSearch = {
+                                            arViewModel.dismissCoopNotFoundDialog()
+                                            qrScannerLauncher.launch(ScanOptions().apply {
+                                                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                                setPrompt("Scan host QR code")
+                                                setBeepEnabled(false)
+                                                setOrientationLocked(false)
+                                            })
+                                        },
+                                        canHost = arUiState.isAnchorEstablished && arUiState.splatCount > 0,
+                                        strings = strings
+                                    )
+                                }
                             }
 
                             // No separate "just tap the screen" hint here: DoodleCreationUi's own card is the one
@@ -2740,103 +2765,107 @@ class MainActivity : AppCompatActivity() {
                             val glassesState by arViewModel.glassesSessionState.collectAsState()
                             // ---- Bottom: ONE stack, on top of the stage chrome (docs/UI_UX.md "Bottom is one stack") ----
                             // A running capture has its own controls there, so the stack stands aside for it.
-                            if (!arUiState.outline.active && !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap) Column(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, bottom = aboveChrome + 8.dp),
-                                horizontalAlignment = if (editorUiState.isRightHanded) Alignment.Start else Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (basePostTargetVisible && !hasTarget) {
-                                    DoodleIncompleteOverlay(
-                                        onRecapture = {
-                                            // Same effect as the rail's Doodle item.
-                                            arViewModel.clearCaptureForRetry()
-                                            arViewModel.cancelOutline()
-                                            // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
-                                            arViewModel.prepareCloseRangeBackend()
-                                            mainViewModel.startDoodleCapture()
-                                        },
-                                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                                    )
-                                }
-                                var askRecapture by remember { mutableStateOf(false) }
-                                val recapture: () -> Unit = {
-                                    // Same effect as the rail's Target item.
-                                    arViewModel.clearCaptureForRetry()
-                                    arViewModel.cancelOutline()
-                                    // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
-                                    arViewModel.prepareCloseRangeBackend()
-                                    mainViewModel.startDoodleCapture()
-                                }
-                                val seenTutorials by mainViewModel.completedTutorials.collectAsState()
-                                if (askRecapture) {
-                                    val answered = {
-                                        askRecapture = false
-                                        mainViewModel.markTutorialCompletePersistent(RECAPTURE_KEY)
-                                    }
-                                    com.hereliesaz.graffitixr.design.components.GxrPopup(
-                                        title = strings.ar.relocRecapture,
-                                        confirmLabel = strings.ar.relocRecapture,
-                                        onConfirm = { answered(); recapture() },
-                                        onDismiss = answered,
-                                        dismissLabel = strings.common.cancel,
-                                        confirmHelp = HelpTopic.RECAPTURE,
-                                    ) {
-                                        com.hereliesaz.graffitixr.design.components.GxrDialogText(
-                                            stringResource(DesignR.string.hint_recapture)
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                if (!arUiState.outline.active && !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap) Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp + if (uiTurn == 0) aboveChrome else 0.dp),
+                                    horizontalAlignment = if (editorUiState.isRightHanded) Alignment.Start else Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (basePostTargetVisible && !hasTarget) {
+                                        DoodleIncompleteOverlay(
+                                            onRecapture = {
+                                                // Same effect as the rail's Doodle item.
+                                                arViewModel.clearCaptureForRetry()
+                                                arViewModel.cancelOutline()
+                                                // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
+                                                arViewModel.prepareCloseRangeBackend()
+                                                mainViewModel.startDoodleCapture()
+                                            },
+                                            modifier = Modifier.align(Alignment.CenterHorizontally)
                                         )
                                     }
-                                }
-                                if (showDoodleSearch) {
-                                    // A saved target exists but is not matched: say so, point the
-                                    // artist the way the saved compass attitude says, and after a
-                                    // while offer to recapture. Sensors run only while this is shown.
-                                    SavedDoodleSearchStatus(
-                                        savedQuaternion = mainUiState.savedDoodleQuaternion,
-                                        savedMagneticAccuracy = mainUiState.savedDoodleMagneticAccuracy,
-                                        doodleSearchKey = mainUiState.loadedProjectId,
-                                        canRecapture = !mainUiState.isConfirmingDoodle &&
-                                            !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap,
-                                        onRecapture = {
-                                            if (RECAPTURE_KEY in seenTutorials) recapture() else askRecapture = true
-                                        },
-                                        strings = strings
-                                    )
-                                }
-                                if (arUiState.coopRole == CoopRole.GUEST &&
-                                    (coopState is CoopSessionState.Connected || coopState is CoopSessionState.Reconnecting)) {
-                                    CoopSpectatorBanner(
-                                        peerName = (coopState as? CoopSessionState.Connected)?.peerName ?: "host",
-                                        isReconnecting = coopState is CoopSessionState.Reconnecting,
-                                        contributing = arUiState.linkContributing.takeIf { arUiState.linkContributeEnabled },
-                                        onLeave = { arViewModel.leaveSession() },
-                                    )
-                                }
-                                when (val s = glassesState) {
-                                    is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.Active ->
-                                        com.hereliesaz.graffitixr.ui.glasses.GlassesStatusBanner(
-                                            isFallback = false,
-                                            fallbackReason = null,
-                                            onReconnect = {},
-                                            onLeave = { arViewModel.endGlassesSession() },
+                                    var askRecapture by remember { mutableStateOf(false) }
+                                    val recapture: () -> Unit = {
+                                        // Same effect as the rail's Target item.
+                                        arViewModel.clearCaptureForRetry()
+                                        arViewModel.cancelOutline()
+                                        // Close up or over a tabletop, an ARCore phone switches to the standalone tracker first.
+                                        arViewModel.prepareCloseRangeBackend()
+                                        mainViewModel.startDoodleCapture()
+                                    }
+                                    val seenTutorials by mainViewModel.completedTutorials.collectAsState()
+                                    if (askRecapture) {
+                                        val answered = {
+                                            askRecapture = false
+                                            mainViewModel.markTutorialCompletePersistent(RECAPTURE_KEY)
+                                        }
+                                        com.hereliesaz.graffitixr.design.components.GxrPopup(
+                                            title = strings.ar.relocRecapture,
+                                            confirmLabel = strings.ar.relocRecapture,
+                                            onConfirm = { answered(); recapture() },
+                                            onDismiss = answered,
+                                            dismissLabel = strings.common.cancel,
+                                            confirmHelp = HelpTopic.RECAPTURE,
+                                        ) {
+                                            com.hereliesaz.graffitixr.design.components.GxrDialogText(
+                                                stringResource(DesignR.string.hint_recapture)
+                                            )
+                                        }
+                                    }
+                                    if (showDoodleSearch) {
+                                        // A saved target exists but is not matched: say so, point the
+                                        // artist the way the saved compass attitude says, and after a
+                                        // while offer to recapture. Sensors run only while this is shown.
+                                        SavedDoodleSearchStatus(
+                                            savedQuaternion = mainUiState.savedDoodleQuaternion,
+                                            savedMagneticAccuracy = mainUiState.savedDoodleMagneticAccuracy,
+                                            doodleSearchKey = mainUiState.loadedProjectId,
+                                            canRecapture = !mainUiState.isConfirmingDoodle &&
+                                                !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap,
+                                            onRecapture = {
+                                                if (RECAPTURE_KEY in seenTutorials) recapture() else askRecapture = true
+                                            },
+                                            strings = strings
                                         )
-                                    is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.Fallback ->
-                                        com.hereliesaz.graffitixr.ui.glasses.GlassesStatusBanner(
-                                            isFallback = true,
-                                            fallbackReason = s.reason,
-                                            onReconnect = { arViewModel.startGlassesSession() },
-                                            onLeave = { arViewModel.endGlassesSession() },
+                                    }
+                                    if (arUiState.coopRole == CoopRole.GUEST &&
+                                        (coopState is CoopSessionState.Connected || coopState is CoopSessionState.Reconnecting)) {
+                                        CoopSpectatorBanner(
+                                            peerName = (coopState as? CoopSessionState.Connected)?.peerName ?: "host",
+                                            isReconnecting = coopState is CoopSessionState.Reconnecting,
+                                            contributing = arUiState.linkContributing.takeIf { arUiState.linkContributeEnabled },
+                                            onLeave = { arViewModel.leaveSession() },
                                         )
-                                    else -> Unit
+                                    }
+                                    when (val s = glassesState) {
+                                        is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.Active ->
+                                            com.hereliesaz.graffitixr.ui.glasses.GlassesStatusBanner(
+                                                isFallback = false,
+                                                fallbackReason = null,
+                                                onReconnect = {},
+                                                onLeave = { arViewModel.endGlassesSession() },
+                                            )
+                                        is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.Fallback ->
+                                            com.hereliesaz.graffitixr.ui.glasses.GlassesStatusBanner(
+                                                isFallback = true,
+                                                fallbackReason = s.reason,
+                                                onReconnect = { arViewModel.startGlassesSession() },
+                                                onLeave = { arViewModel.endGlassesSession() },
+                                            )
+                                        else -> Unit
+                                    }
                                 }
                             }
                             when (val s = glassesState) {
                                 is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.PairingPrompt -> {
-                                    com.hereliesaz.graffitixr.ui.glasses.GlassesPairingOverlay(
-                                        onCancel = { arViewModel.endGlassesSession() },
-                                    )
+                                    com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                                        com.hereliesaz.graffitixr.ui.glasses.GlassesPairingOverlay(
+                                            onCancel = { arViewModel.endGlassesSession() },
+                                        )
+                                    }
                                 }
                                 is com.hereliesaz.graffitixr.feature.ar.GlassesSessionState.CalibrationPrompt -> {
                                     com.hereliesaz.graffitixr.ui.glasses.CalibrationOverlay(
@@ -3229,7 +3258,9 @@ class MainActivity : AppCompatActivity() {
                 if (!mainUiState.isTouchLocked) {
                     Box(Modifier.fillMaxSize().statusBarsPadding()) {
                         HelpToggle(help, Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp))
-                        HelpCard(help, Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp))
+                        com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                            HelpCard(help, Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp))
+                        }
                     }
                 }
                 LaunchedEffect(mainUiState.isTouchLocked) { if (mainUiState.isTouchLocked && help.on) help.toggle() }
