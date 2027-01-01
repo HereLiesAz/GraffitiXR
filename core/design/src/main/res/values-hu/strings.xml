@@ -946,6 +946,7 @@
     <string name="timelapse_empty">Nem rögzült képkocka</string>
     <string name="coach_turn">Fordulj lassan teljesen körbe, közben nézz fel és le.</string>
     <string name="coach_build">Söpörj oldalra, majd kerüld meg lassan.</string>
+    <string name="coach_sway">Billegesd lassan a tetejét jobbra-balra, kicsit előre-hátra is.</string>
     <string name="coach_closer">Menj közelebb.</string>
     <string name="coach_rise">Emeld és engedd a telefont.</string>
     <string name="coach_aim">Irányítsd vissza a Firkára.</string>

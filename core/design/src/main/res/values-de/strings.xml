@@ -941,6 +941,7 @@
     <string name="timelapse_empty">Keine Bilder aufgenommen</string>
     <string name="coach_turn">Dreh dich langsam ganz herum und schau dabei hoch und runter.</string>
     <string name="coach_build">Schwenke seitwärts, dann langsam kreisen.</string>
+    <string name="coach_sway">Neig die Oberkante langsam hin und her, leicht vor und zurück.</string>
     <string name="coach_closer">Geh näher heran.</string>
     <string name="coach_rise">Heb und senk das Handy.</string>
     <string name="coach_aim">Richte es wieder auf deine Kritzelei.</string>

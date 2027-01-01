@@ -2230,6 +2230,7 @@ class MainActivity : AppCompatActivity() {
                                     splatCount = arUiState.splatCount,
                                     guest = arUiState.coopRole == CoopRole.GUEST,
                                     reconnecting = coopState is CoopSessionState.Reconnecting,
+                                    mono = !arUiState.isHardwareStereoActive,
                                 )?.let { motion ->
                                     // Centred in what the HUD and the chrome leave; smaller where that is short.
                                     BoxWithConstraints(

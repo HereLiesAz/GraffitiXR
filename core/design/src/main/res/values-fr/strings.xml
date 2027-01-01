@@ -677,6 +677,7 @@
     <string name="timelapse_empty">Aucune image enregistrée</string>
     <string name="coach_turn">Faites un tour complet, lentement, en regardant en haut et en bas.</string>
     <string name="coach_build">Balayez de côté, puis tournez lentement autour.</string>
+    <string name="coach_sway">Balancez lentement le haut d’un côté à l’autre, en avançant un peu.</string>
     <string name="coach_closer">Rapprochez-vous.</string>
     <string name="coach_rise">Levez et baissez le téléphone.</string>
     <string name="coach_aim">Visez à nouveau votre Gribouillis.</string>

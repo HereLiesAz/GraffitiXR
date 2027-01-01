@@ -941,6 +941,7 @@
     <string name="timelapse_empty">Nessun fotogramma registrato</string>
     <string name="coach_turn">Gira lentamente su te stesso, guardando in alto e in basso.</string>
     <string name="coach_build">Muovi da un lato all’altro, poi gira attorno.</string>
+    <string name="coach_sway">Dondola lentamente la parte alta, avvicinando e allontanando un po’.</string>
     <string name="coach_closer">Avvicinati.</string>
     <string name="coach_rise">Alza e abbassa il telefono.</string>
     <string name="coach_aim">Inquadra di nuovo il tuo Scarabocchio.</string>
