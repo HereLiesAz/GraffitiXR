@@ -1360,14 +1360,36 @@ private fun onTapLine(
     at: androidx.compose.ui.geometry.Offset,
     view: IntSize,
 ) {
+    val point = linePixel(viewModel, at, view) ?: return
+    viewModel.onLineTapped(point.first, point.second)
+}
+
+/** A contact on the locked Trace screen: the lines follow it. */
+internal fun onTraceContact(
+    viewModel: EditorViewModel,
+    id: Long,
+    at: androidx.compose.ui.geometry.Offset,
+    view: IntSize,
+    down: Boolean,
+) {
+    val point = linePixel(viewModel, at, view) ?: return
+    viewModel.onTraceTouch(id, point.first, point.second, down)
+}
+
+/** The picture pixel under screen point [at], while Learning shows its lines. */
+private fun linePixel(
+    viewModel: EditorViewModel,
+    at: androidx.compose.ui.geometry.Offset,
+    view: IntSize,
+): Pair<Float, Float>? {
     val state = viewModel.uiState.value
-    if (!state.linesShowing || view.width <= 0 || view.height <= 0) return
-    val art = state.stepLineArt ?: return
-    val design = state.design ?: return
-    val point = if (state.editorMode == EditorMode.AR) {
+    if (!state.linesShowing || view.width <= 0 || view.height <= 0) return null
+    val art = state.stepLineArt ?: return null
+    val design = state.design ?: return null
+    return if (state.editorMode == EditorMode.AR) {
         val (u, v) = com.hereliesaz.graffitixr.feature.ar.rendering.ScreenQuad.textureAt(
             2f * at.x / view.width - 1f, 1f - 2f * at.y / view.height,
-        ) ?: return
+        ) ?: return null
         LineHit.fromTexture(u, v, art.width, art.height, design.rotationZ)
     } else {
         val mode = state.modeAdjustments[state.editorMode] ?: com.hereliesaz.graffitixr.common.model.ModeAdjustment()
@@ -1375,9 +1397,8 @@ private fun onTapLine(
             at.x, at.y, view.width.toFloat(), view.height.toFloat(), art.width, art.height,
             LineHit.FlatTransform(design.offset.x, design.offset.y, design.scale, design.rotationZ),
             LineHit.FlatTransform(mode.offsetX, mode.offsetY, mode.scale, mode.rotation),
-        ) ?: return
+        ) ?: return null
     }
-    viewModel.onLineTapped(point.first, point.second)
 }
 
 /**

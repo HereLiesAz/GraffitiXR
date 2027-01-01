@@ -1879,6 +1879,7 @@ class MainActivity : AppCompatActivity() {
                                     },
                                     onOpacityStart = { editorViewModel.onAdjustmentStart() },
                                     onOpacityEnd = { editorViewModel.onAdjustmentEnd() },
+                                    onContact = { id, at, view, down -> onTraceContact(editorViewModel, id, at, view, down) },
                                     onTouchDown = {
                                     val now = android.os.SystemClock.uptimeMillis()
                                     touchTimes = (touchTimes + now).filter { now - it <= 1500 }
@@ -3034,7 +3035,7 @@ class MainActivity : AppCompatActivity() {
                     LaunchedEffect(coatMarker, timelapseMode != null) {
                         if (coatMarker != null && timelapseMode != null) timelapse.mark(coatMarker)
                     }
-                    // Freeze and Learning are never on together, however either was reached.
+                    // Outside Trace, Freeze and Learning are never on together, however either was reached.
                     LaunchedEffect(editorUiState.freezeOffered, mainUiState.isTouchLocked) {
                         if (!editorUiState.freezeOffered && mainUiState.isTouchLocked) {
                             mainViewModel.setTouchLocked(false)

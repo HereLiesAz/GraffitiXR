@@ -133,9 +133,10 @@ class StepPlanTest {
     }
 
     @Test
-    fun `freeze is not offered while Learning shows, and is again after`() {
+    fun `freeze is not offered while Learning shows, except in Trace, and is again after`() {
         assertFalse(showing().freezeOffered)
-        assertFalse(showing(EditorMode.TRACE).freezeOffered)
+        assertFalse(showing(EditorMode.OVERLAY).freezeOffered)
+        assertTrue(showing(EditorMode.TRACE).freezeOffered)
         assertTrue(showing(plan = StepPlan(on = false)).freezeOffered)
         assertTrue(showing(EditorMode.MOCKUP).freezeOffered)
     }

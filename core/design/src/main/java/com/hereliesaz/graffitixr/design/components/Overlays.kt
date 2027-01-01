@@ -1,5 +1,7 @@
 package com.hereliesaz.graffitixr.design.components
 
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,8 +56,11 @@ fun TouchLockOverlay(
     onOpacity: (Float) -> Unit = {},
     onOpacityStart: () -> Unit = {},
     onOpacityEnd: () -> Unit = {},
+    /** With [gestures] off, each contact as it is read: its id, place, the overlay's size, and whether it is still down. */
+    onContact: (Long, Offset, IntSize, Boolean) -> Unit = { _, _, _, _ -> },
 ) {
     if (!isLocked) return
+    val currentContact by rememberUpdatedState(onContact)
     val currentGestures by rememberUpdatedState(gestures)
     val currentTouchDown by rememberUpdatedState(onTouchDown)
     val currentGetCurtain by rememberUpdatedState(curtain)
@@ -77,10 +82,14 @@ fun TouchLockOverlay(
                     currentTouchDown()
                     if (!currentGestures) {
                         // Swallow the whole touch: it neither draws the curtain nor changes opacity.
+                        currentContact(down.id.value, down.position, size, true)
                         do {
                             val ev = awaitPointerEvent(PointerEventPass.Main)
                             if (ev.changes.any { it.changedToDown() }) currentTouchDown()
-                            ev.changes.forEach { it.consume() }
+                            ev.changes.forEach {
+                                currentContact(it.id.value, it.position, size, it.pressed)
+                                it.consume()
+                            }
                         } while (ev.changes.any { it.pressed })
                         return@awaitEachGesture
                     }

@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hereliesaz.graffitixr.common.DispatcherProvider
 import com.hereliesaz.graffitixr.common.coop.OpEmitter
+import com.hereliesaz.graffitixr.common.util.TouchFollower
 import com.hereliesaz.graffitixr.common.util.StepHint
 import com.hereliesaz.graffitixr.common.util.LineArt
 import com.hereliesaz.graffitixr.common.util.LineHit
@@ -2282,7 +2283,7 @@ class EditorViewModel @Inject constructor(
             return
         }
         val probes = if (key.follow) lineWatch.watch(art, plan, key.rotation) else lineWatch.stop()
-        val drawn = lineWatch.drawn
+        val drawn = if (key.follow) lineWatch.drawn else touchDrawn(art, plan.line)
         val layer = withContext(dispatchers.default) {
             try {
                 renderLines(bitmap.width, bitmap.height, sketch, art, plan, drawn)
@@ -2311,6 +2312,36 @@ class EditorViewModel @Inject constructor(
             if (next.line >= art.strokes.size) next.copy(linesOver = true) else next
         }
     }
+
+    /**
+     * A contact the locked Trace screen read, at picture pixel ([x], [y]); [down] false as it lifts. A line
+     * the touches have gone over is ticked and the next shown (see [TouchFollower]).
+     */
+    fun onTraceTouch(id: Long, x: Float, y: Float, down: Boolean) {
+        val state = _uiState.value
+        val art = state.stepLineArt ?: return
+        val plan = state.stepPlan ?: return
+        if (state.editorMode != EditorMode.TRACE || !state.linesShowing) return
+        val stroke = art.strokes.getOrNull(plan.line) ?: return
+        val key = listOf(art, plan.line)
+        if (key != touchKey) {
+            touchKey = key
+            touchFollower = TouchFollower(stroke, art.width, art.height)
+        }
+        val follower = touchFollower ?: return
+        if (follower.touch(id, x, y)) lineDrawn.value = follower.drawn
+        if (down || !follower.lift(id)) return
+        touchKey = null
+        touchFollower = null
+        lineDrawn.value = emptyList()
+        changeSteps {
+            val next = plan.lineCovered(art.strokes.size)
+            if (next.line >= art.strokes.size) next.copy(linesOver = true) else next
+        }
+    }
+
+    private fun touchDrawn(art: LineArt, line: Int): List<Boolean> =
+        touchFollower?.takeIf { touchKey == listOf(art, line) }?.drawn.orEmpty()
 
     fun onStepTones(count: Int) = changeSteps { it.withTones(count) }
 
@@ -2352,6 +2383,8 @@ class EditorViewModel @Inject constructor(
     private val stepWatch = StepHint.Watch()
     private var stepCells: Pair<List<Any>, BooleanArray?>? = null
     private val lineWatch = LineWatch()
+    private var touchKey: List<Any>? = null
+    private var touchFollower: TouchFollower? = null
     private val lineDrawn = MutableStateFlow<List<Boolean>>(emptyList())
     private val lineModelRevision = MutableStateFlow(0)
     private var lineSketch: Bitmap? = null
@@ -2453,7 +2486,9 @@ class EditorViewModel @Inject constructor(
         val state = _uiState.value
         val design = state.design ?: return
         val locked = state.modeAdjustments[EditorMode.AR]?.isTransformLocked == true
-        if (stepsApply(state.editorMode, true, locked) && StepLink.matches(op, design)) setFrozen(false)
+        if (state.editorMode != EditorMode.TRACE &&
+            stepsApply(state.editorMode, true, locked) && StepLink.matches(op, design)
+        ) setFrozen(false)
     }
 
     private fun sheetPaint(sheet: StencilSheetSource): Paint {
