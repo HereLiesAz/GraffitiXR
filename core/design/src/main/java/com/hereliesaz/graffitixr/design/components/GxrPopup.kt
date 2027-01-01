@@ -47,6 +47,7 @@ fun GxrPopup(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = true)) {
         // A dialog is its own window: bring convey's system and the app's palette into it.
         GxrConveyTheme {
+            TurnedWhole {
             Column(
                 modifier
                     .fillMaxWidth()
@@ -75,6 +76,7 @@ fun GxrPopup(
                         GxrButton(text = confirmLabel, onClick = onConfirm, help = confirmHelp, kind = GxrButtonKind.Primary)
                     }
                 }
+            }
             }
         }
     }

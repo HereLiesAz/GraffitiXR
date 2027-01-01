@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr
 
+import com.hereliesaz.graffitixr.design.components.turned
 import com.hereliesaz.graffitixr.design.help.LocalHelp
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
@@ -228,6 +229,7 @@ internal fun StageChrome(
                             color = Color.White,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier
+                                .turned()
                                 .padding(horizontal = 24.dp)
                                 .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
                                 .padding(horizontal = 14.dp, vertical = 6.dp),

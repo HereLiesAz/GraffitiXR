@@ -49,7 +49,7 @@ fun GxrChip(
                 ProvideTextStyle(MaterialTheme.typography.labelLarge, label)
             }
         },
-        modifier = modifier.helped(help),
+        modifier = modifier.turned().helped(help),
         selected = selected,
         onClick = onClick,
         selectedColor = colors.selected,

@@ -648,6 +648,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             GraffitiXRTheme {
                 val help = remember { HelpState() }
+                com.hereliesaz.graffitixr.design.components.ProvideUiTurn {
                 CompositionLocalProvider(LocalHelp provides help) {
                 // Measured: the chrome grows with its rows, and fixed offsets put the shutter and Cancel under it.
                 var chromeHeight by remember { mutableStateOf(0.dp) }
@@ -1736,6 +1737,7 @@ class MainActivity : AppCompatActivity() {
                                 composable(LIBRARY_ROUTE) {
                                     val dashboardState by dashboardViewModel.uiState.collectAsState()
                                     LaunchedEffect(Unit) { dashboardViewModel.loadAvailableProjects() }
+                                    com.hereliesaz.graffitixr.design.components.TurnedWhole {
                                     ProjectLibraryScreen(
                                         projects = dashboardState.availableProjects,
                                         onLoadProject = { project ->
@@ -1781,6 +1783,7 @@ class MainActivity : AppCompatActivity() {
                                         onDismissImportError = { dashboardViewModel.dismissImportError() },
                                         onOpenSettings = { showSettings = true }
                                     )
+                                    }
                                 }
                                 composable(EditorMode.AR.name) {
                                     EditorOverlay(editorViewModel, mainUiState, strings, underHud)
@@ -2624,6 +2627,7 @@ class MainActivity : AppCompatActivity() {
                                 val dashboardUiState by dashboardViewModel.uiState.collectAsState()
                                 val cloudAnchorConsent = remember { CloudAnchorConsent.of(applicationContext) }
                                 val cloudAnchors by cloudAnchorConsent.state.collectAsState()
+                                com.hereliesaz.graffitixr.design.components.TurnedWhole {
                                 SettingsScreen(
                                     currentVersion = BuildConfig.VERSION_NAME,
                                     cloudAnchorsAllowed = cloudAnchors == CloudAnchorConsent.State.ALLOWED,
@@ -2702,6 +2706,7 @@ class MainActivity : AppCompatActivity() {
                                     onClose = { showSettings = false },
                                     strings = strings
                                 )
+                                }
                                 }
                             }
 
@@ -3125,11 +3130,11 @@ class MainActivity : AppCompatActivity() {
                     // Any other state shows them normally.
                     // Freeze also holds the orientation it was frozen in: a phone taped to a wall or
                     // laid on paper must not rotate the tracing out from under the artist. Unlock
-                    // hands rotation back to the manifest's default.
+                    // goes back to the app's portrait.
                     requestedOrientation = if (mainUiState.isTouchLocked) {
                         android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
                     } else {
-                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     }
                     val insets = WindowInsetsControllerCompat(window, window.decorView)
                     if (mainUiState.isTouchLocked) {
@@ -3228,6 +3233,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 LaunchedEffect(mainUiState.isTouchLocked) { if (mainUiState.isTouchLocked && help.on) help.toggle() }
+                }
                 }
             }
         }
