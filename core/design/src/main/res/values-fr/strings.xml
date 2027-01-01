@@ -133,7 +133,7 @@
 
     <!-- Scan Hints -->
     <string name="scan_hint_recover">Déplacez l\'appareil lentement pour récupérer le suivi</string>
-    <string name="scan_hint_ambient">Pivotez lentement à 360° pour cartographier votre environnement (%1$d°)</string>
+    <string name="scan_hint_ambient">Pivotez lentement à 360°, en regardant en haut et en bas, pour cartographier votre environnement (%1$d°)</string>
     <string name="scan_hint_too_dark">Trop sombre. Allumez la lampe de poche.</string>
     <string name="scan_hint_too_dark_lit">Trop sombre.</string>
     <string name="scan_hint_build_map">Marchez à gauche et à droite pour construire la carte</string>
@@ -675,7 +675,7 @@
     <string name="timelapse_no_space">Espace insuffisant pour un accéléré</string>
     <string name="timelapse_failed">Impossible d\'enregistrer l\'accéléré</string>
     <string name="timelapse_empty">Aucune image enregistrée</string>
-    <string name="coach_turn">Faites un tour complet, lentement.</string>
+    <string name="coach_turn">Faites un tour complet, lentement, en regardant en haut et en bas.</string>
     <string name="coach_build">Balayez de côté, puis tournez lentement autour.</string>
     <string name="coach_closer">Rapprochez-vous.</string>
     <string name="coach_rise">Levez et baissez le téléphone.</string>

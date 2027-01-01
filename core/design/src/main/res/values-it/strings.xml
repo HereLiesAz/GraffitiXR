@@ -435,7 +435,7 @@
 
     <!-- Scan Hints -->
     <string name="scan_hint_recover">Muovi lentamente il dispositivo per recuperare il tracciamento</string>
-    <string name="scan_hint_ambient">Ruota lentamente di 360° per mappare i tuoi dintorni (%1$d°)</string>
+    <string name="scan_hint_ambient">Ruota lentamente di 360°, guardando in alto e in basso, per mappare i tuoi dintorni (%1$d°)</string>
     <string name="scan_hint_too_dark">Troppo buio. Accendi la torcia.</string>
     <string name="scan_hint_too_dark_lit">Troppo buio.</string>
     <string name="scan_hint_build_map">Cammina a sinistra e a destra per costruire la mappa</string>
@@ -939,7 +939,7 @@
     <string name="timelapse_no_space">Spazio insufficiente per un time-lapse</string>
     <string name="timelapse_failed">Impossibile salvare il time-lapse</string>
     <string name="timelapse_empty">Nessun fotogramma registrato</string>
-    <string name="coach_turn">Gira lentamente su te stesso.</string>
+    <string name="coach_turn">Gira lentamente su te stesso, guardando in alto e in basso.</string>
     <string name="coach_build">Muovi da un lato all’altro, poi gira attorno.</string>
     <string name="coach_closer">Avvicinati.</string>
     <string name="coach_rise">Alza e abbassa il telefono.</string>

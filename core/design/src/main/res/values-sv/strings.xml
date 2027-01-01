@@ -440,7 +440,7 @@
 
 
     <string name="scan_hint_recover">Flytta enheten långsamt för att återställa spårningen</string>
-    <string name="scan_hint_ambient">Vrid långsamt 360° för att kartlägga din omgivning (%1$d°)</string>
+    <string name="scan_hint_ambient">Vrid långsamt 360°, titta upp och ner, för att kartlägga din omgivning (%1$d°)</string>
     <string name="scan_hint_too_dark">För mörkt. Slå på ficklampan.</string>
     <string name="scan_hint_too_dark_lit">För mörkt.</string>
     <string name="scan_hint_build_map">Gå åt vänster och höger för att bygga en karta</string>
@@ -943,7 +943,7 @@
     <string name="timelapse_no_space">Inte tillräckligt med utrymme för en intervallfilm</string>
     <string name="timelapse_failed">Det gick inte att spara intervallfilmen</string>
     <string name="timelapse_empty">Inga bildrutor spelades in</string>
-    <string name="coach_turn">Snurra sakta ett helt varv.</string>
+    <string name="coach_turn">Snurra sakta ett helt varv och titta upp och ner.</string>
     <string name="coach_build">Svep i sidled, cirkla sedan sakta.</string>
     <string name="coach_closer">Gå närmare.</string>
     <string name="coach_rise">Höj och sänk telefonen.</string>

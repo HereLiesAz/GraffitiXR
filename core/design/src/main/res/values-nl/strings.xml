@@ -440,7 +440,7 @@
 
 
     <string name="scan_hint_recover">Beweeg het apparaat langzaam om de tracking te herstellen</string>
-    <string name="scan_hint_ambient">Draai langzaam 360° om uw omgeving in kaart te brengen (%1$d°)</string>
+    <string name="scan_hint_ambient">Draai langzaam 360°, kijk omhoog en omlaag, om uw omgeving in kaart te brengen (%1$d°)</string>
     <string name="scan_hint_too_dark">Te donker. Zet de zaklamp aan.</string>
     <string name="scan_hint_too_dark_lit">Te donker.</string>
     <string name="scan_hint_build_map">Loop naar links en rechts om een ​​kaart te bouwen</string>
@@ -944,7 +944,7 @@
     <string name="timelapse_no_space">Niet genoeg opslag voor een timelapse</string>
     <string name="timelapse_failed">Timelapse kon niet worden opgeslagen</string>
     <string name="timelapse_empty">Geen beelden opgenomen</string>
-    <string name="coach_turn">Draai langzaam helemaal rond.</string>
+    <string name="coach_turn">Draai langzaam helemaal rond en kijk omhoog en omlaag.</string>
     <string name="coach_build">Zwaai heen en weer en cirkel dan langzaam.</string>
     <string name="coach_closer">Kom dichterbij.</string>
     <string name="coach_rise">Beweeg de telefoon op en neer.</string>

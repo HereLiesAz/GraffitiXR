@@ -278,7 +278,7 @@ Settings > Shared camera runs ARCore AR on its shared camera (`SharedCameraHost.
 
 ## Motion coaching in AR
 
-A white line drawing of the phone, and nothing else, moves the way the artist should (`MotionCoach.kt`): turn round (ambient scan), side-to-side arcs then a wide tilted orbit (little of the wall mapped), move closer, rise and dip, or point back (tracking lost, or the saved target not found yet). Each carries one line of instruction. In Link, a guest is shown finding the host's marks, a host's code screen turns the phone to the partner, a dropped link walks it back to the other phone, and the code scanner carries the instruction alone (it is a separate screen). It sits mid-screen, takes no touches, and hides while capturing, outlining, once the wall is anchored and found, and with the HUD hidden.
+A drawing of the phone and the path it should take moves the way the artist should (`MotionCoach.kt`): turn all the way round while looking up and down (ambient scan), side-to-side arcs then a wide tilted orbit (little of the wall mapped), move closer, rise and dip, or point back (tracking lost, or the saved target not found yet). Each carries one line of instruction. In Link, a guest is shown finding the host's marks, a host's code screen turns the phone to the partner, a dropped link walks it back to the other phone, and the code scanner carries the instruction alone (it is a separate screen). It sits mid-screen, takes no touches, and hides while capturing, outlining, once the wall is anchored and found, and with the HUD hidden.
 
 ## Link tutorial
 

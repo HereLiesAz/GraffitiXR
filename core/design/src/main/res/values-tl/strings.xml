@@ -215,7 +215,7 @@
     <string name="poster_physical_size">Pisikal na Sukat (Lapad sa mm):</string>
     <string name="poster_generate_pdf">GENERATE PDF</string>
     <string name="scan_hint_recover">Ilipat ang device nang dahan-dahan upang mabawi ang pagsubaybay</string>
-    <string name="scan_hint_ambient">Dahan-dahang i-rotate nang 360° para imapa ang iyong paligid (%1$d°)</string>
+    <string name="scan_hint_ambient">Dahan-dahang i-rotate nang 360°, tumitingin sa itaas at ibaba, para imapa ang iyong paligid (%1$d°)</string>
     <string name="scan_hint_too_dark">Masyadong madilim. Buksan ang flashlight.</string>
     <string name="scan_hint_too_dark_lit">Masyadong madilim.</string>
     <string name="scan_hint_build_map">Maglakad pakaliwa at pakanan upang bumuo ng mapa</string>
@@ -653,7 +653,7 @@
     <string name="timelapse_no_space">Kulang ang storage para sa time-lapse</string>
     <string name="timelapse_failed">Hindi na-save ang time-lapse</string>
     <string name="timelapse_empty">Walang na-record na frame</string>
-    <string name="coach_turn">Dahan-dahang umikot nang buo.</string>
+    <string name="coach_turn">Dahan-dahang umikot nang buo, tumitingin sa itaas at ibaba.</string>
     <string name="coach_build">Iwasiwas pakaliwa’t kanan, saka umikot nang dahan-dahan.</string>
     <string name="coach_closer">Lumapit pa.</string>
     <string name="coach_rise">Itaas at ibaba ang telepono.</string>
