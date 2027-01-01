@@ -2648,6 +2648,13 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
 
+                            // Not over another dialog.
+                            if (!showSettings && !showSaveDialog && !dashboardUiState.showNewProjectDialog &&
+                                pendingCrashReport == null && permissionSteps.isEmpty()
+                            ) {
+                                PromoPopup(onClaim = { lifecycleScope.launch { PromoClaim.claim(this@MainActivity) } })
+                            }
+
                             if (showSettings && !showSaveDialog && !dashboardUiState.showNewProjectDialog) {
                                 androidx.compose.ui.window.Dialog(
                                     onDismissRequest = { showSettings = false },

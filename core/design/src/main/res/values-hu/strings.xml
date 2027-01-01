@@ -1128,4 +1128,7 @@
     <string name="settings_help_promo">A vásárlásod tartalmazza. Megnyitja a Google Playt a kódoddal.</string>
     <string name="promo_none_left">Jelenleg nincs több kód. Próbáld később.</string>
     <string name="promo_failed">Nem sikerült lekérni a kódot. Próbáld később.</string>
+    <string name="promo_popup">A Stencil Artist most ingyenes az első 500 jelentkezőnek.</string>
+    <string name="promo_popup_claim">Kérem</string>
+    <string name="promo_popup_later">Most nem</string>
 </resources>
