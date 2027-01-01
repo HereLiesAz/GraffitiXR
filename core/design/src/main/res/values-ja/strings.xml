@@ -871,8 +871,10 @@
     <string name="paint_unlock_again">デザインを動かすには、もう一度「配置」をタップ</string>
     <string name="place_restore_lock">前の位置</string>
     <string name="place_width">幅 %1$s</string>
-    <string name="place_width_title">壁の上の幅（%1$s）</string>
+    <string name="place_width_title">壁上のサイズ（%1$s）</string>
     <string name="place_width_set">設定</string>
+    <string name="size_height">高さ</string>
+    <string name="size_width">幅</string>
     <string name="lib_app_description">思い描いて、配置して、描こう。</string>
     <string name="lib_no_projects_hint">「新規」をタップするか、インポートします。</string>
     <string name="settings_help_language">アプリの表示言語です。</string>
@@ -993,7 +995,7 @@
     <string name="tip_redo">元に戻した変更をやり直します。</string>
     <string name="tip_reset">画像を最初の状態に戻します。</string>
     <string name="tip_last_lock">最後に固定した位置に戻します。</string>
-    <string name="tip_width">壁上の画像の幅を入力します。</string>
+    <string name="tip_width">壁上の画像の大きさを設定します。</string>
     <string name="tip_freeze">描いている間、画面をフリーズします。</string>
     <string name="tip_open">画像を選びます。</string>
     <string name="tip_stencil">ステンシルの層か Stencil Artist を開きます。</string>
@@ -1056,12 +1058,11 @@
     <string name="tip_close">閉じます。</string>
     <string name="tip_replace">画像を新しいものに置き換えます。</string>
     <string name="tip_recapture_again">撮り直します。</string>
-    <string name="tip_set_width">画像をこの幅にします。</string>
+    <string name="tip_set_width">画像をこのサイズにします。</string>
     <string name="tip_consent">クラウドアンカーを有効にします。</string>
     <string name="tip_link">ウェブページを開きます。</string>
     <string name="tip_choose">この項目を選びます。</string>
     <string name="tip_set_value">ドラッグで調整します。</string>
-    <string name="tip_type">ここに入力します。</string>
     <string name="tip_confirm_save">保存します。</string>
     <string name="steps_button">学習</string>
     <string name="steps_count">%2$d層中%1$d層目</string>

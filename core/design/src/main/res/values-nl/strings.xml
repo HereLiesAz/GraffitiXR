@@ -871,8 +871,10 @@
     <string name="paint_unlock_again">Tik nogmaals op Plaatsen om het ontwerp te verplaatsen</string>
     <string name="place_restore_lock">Laatste plek</string>
     <string name="place_width">Breedte %1$s</string>
-    <string name="place_width_title">Breedte op de muur (%1$s)</string>
+    <string name="place_width_title">Formaat op de muur (%1$s)</string>
     <string name="place_width_set">Instellen</string>
+    <string name="size_height">Hoogte</string>
+    <string name="size_width">Breedte</string>
     <string name="lib_app_description">Bedenk het. Plaats het. Verf het.</string>
     <string name="lib_no_projects_hint">Tik op Nieuw of importeer er een.</string>
     <string name="settings_help_language">De taal waarin de app wordt getoond.</string>
@@ -993,7 +995,7 @@
     <string name="tip_redo">Herstelt wat je ongedaan maakte.</string>
     <string name="tip_reset">Zet het beeld terug naar het begin.</string>
     <string name="tip_last_lock">Terug naar de laatst vastgezette plek.</string>
-    <string name="tip_width">Typ hoe breed het beeld op de muur is.</string>
+    <string name="tip_width">Stel in hoe groot het beeld op de muur is.</string>
     <string name="tip_freeze">Bevriest het scherm tijdens het verven.</string>
     <string name="tip_open">Kies een beeld.</string>
     <string name="tip_stencil">Sjabloonvellen, of Stencil Artist.</string>
@@ -1056,12 +1058,11 @@
     <string name="tip_close">Sluit dit.</string>
     <string name="tip_replace">Vervangt je beeld.</string>
     <string name="tip_recapture_again">Legt opnieuw vast.</string>
-    <string name="tip_set_width">Zet het beeld op deze breedte.</string>
+    <string name="tip_set_width">Zet het beeld op dit formaat.</string>
     <string name="tip_consent">Zet cloudankers aan.</string>
     <string name="tip_link">Opent een webpagina.</string>
     <string name="tip_choose">Kiest deze optie.</string>
     <string name="tip_set_value">Sleep om in te stellen.</string>
-    <string name="tip_type">Typ hier.</string>
     <string name="tip_confirm_save">Bewaart het.</string>
     <string name="steps_button">Leren</string>
     <string name="steps_count">Laag %1$d van %2$d</string>

@@ -53,14 +53,11 @@ class PaintingPolicyTest {
     }
 
     @Test
-    fun `a typed width becomes a scale change`() {
-        assertEquals(2f, widthScaleFactor("3", currentMeters = 1.5f, imperial = false)!!, 1e-5f)
-        assertEquals(0.5f, widthScaleFactor(" 0,75 ", currentMeters = 1.5f, imperial = false)!!, 1e-5f)
-        assertEquals(1f, widthScaleFactor("3.28084", currentMeters = 1f, imperial = true)!!, 1e-5f)
-        for (bad in listOf("", "abc", "0", "-2", "NaN", "Infinity")) {
-            assertNull(bad, widthScaleFactor(bad, currentMeters = 1f, imperial = false))
-        }
-        assertNull(widthScaleFactor("1", currentMeters = 0f, imperial = false))
+    fun `the size sliders hold the current size and read back in metres`() {
+        assertEquals(0.1f..10f, sizeSliderRange(1.5f))
+        assertEquals(0.05f..10f, sizeSliderRange(0.05f))
+        assertEquals(0.1f..14f, sizeSliderRange(14f))
+        assertEquals(2f, fromChosenUnits(inChosenUnits(2f, imperial = true), imperial = true), 1e-5f)
     }
 
     @Test

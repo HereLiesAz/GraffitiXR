@@ -580,8 +580,10 @@
     <string name="paint_unlock_again">I-tap muli ang Ilagay para galawin ang design</string>
     <string name="place_restore_lock">Huling puwesto</string>
     <string name="place_width">Lapad %1$s</string>
-    <string name="place_width_title">Lapad sa pader (%1$s)</string>
+    <string name="place_width_title">Laki sa pader (%1$s)</string>
     <string name="place_width_set">Itakda</string>
+    <string name="size_height">Taas</string>
+    <string name="size_width">Lapad</string>
     <string name="lib_app_description">Isipin. Ilagay. Ipinta.</string>
     <string name="lib_no_projects_hint">I-tap ang Bago, o mag-import ng isa.</string>
     <string name="settings_help_language">Ang wikang ginagamit ng app.</string>
@@ -702,7 +704,7 @@
     <string name="tip_redo">Inuulit ang binawi.</string>
     <string name="tip_reset">Ibinabalik sa simula ang larawan.</string>
     <string name="tip_last_lock">Balik sa huling ni-lock na puwesto.</string>
-    <string name="tip_width">I-type ang lapad ng larawan sa pader.</string>
+    <string name="tip_width">Itakda kung gaano kalaki ang larawan sa pader.</string>
     <string name="tip_freeze">Pini-freeze ang screen habang nagpipinta.</string>
     <string name="tip_open">Pumili ng larawan.</string>
     <string name="tip_stencil">Mga sheet ng stencil, o Stencil Artist.</string>
@@ -765,12 +767,11 @@
     <string name="tip_close">Isinasara ito.</string>
     <string name="tip_replace">Papalitan ang larawan.</string>
     <string name="tip_recapture_again">Kukunan muli.</string>
-    <string name="tip_set_width">Gagawing ganito ang lapad.</string>
+    <string name="tip_set_width">Gagawing ganito ang laki.</string>
     <string name="tip_consent">Binubuksan ang cloud anchors.</string>
     <string name="tip_link">Nagbubukas ng web page.</string>
     <string name="tip_choose">Pinipili ito.</string>
     <string name="tip_set_value">I-drag para itakda.</string>
-    <string name="tip_type">Mag-type dito.</string>
     <string name="tip_confirm_save">Sine-save.</string>
     <string name="steps_button">Pag-aaral</string>
     <string name="steps_count">Patong %1$d sa %2$d</string>

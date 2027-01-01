@@ -866,8 +866,10 @@
     <string name="paint_unlock_again">Tippe noch einmal auf Platzieren, um das Design zu bewegen</string>
     <string name="place_restore_lock">Letzte Position</string>
     <string name="place_width">Breite %1$s</string>
-    <string name="place_width_title">Breite an der Wand (%1$s)</string>
+    <string name="place_width_title">Größe an der Wand (%1$s)</string>
     <string name="place_width_set">Übernehmen</string>
+    <string name="size_height">Höhe</string>
+    <string name="size_width">Breite</string>
     <string name="lib_app_description">Ausdenken. Platzieren. Malen.</string>
     <string name="lib_no_projects_hint">Tippe auf Neu oder importiere eins.</string>
     <string name="settings_help_language">Die Sprache, in der die App angezeigt wird.</string>
@@ -988,7 +990,7 @@
     <string name="tip_redo">Stellt Rückgängiges wieder her.</string>
     <string name="tip_reset">Setzt das Bild auf den Anfang zurück.</string>
     <string name="tip_last_lock">Zurück zur zuletzt fixierten Position.</string>
-    <string name="tip_width">Breite des Bildes an der Wand eingeben.</string>
+    <string name="tip_width">Stellt ein, wie groß das Bild an der Wand ist.</string>
     <string name="tip_freeze">Friert den Bildschirm beim Malen ein.</string>
     <string name="tip_open">Ein Bild wählen.</string>
     <string name="tip_stencil">Schablonenblätter oder Stencil Artist.</string>
@@ -1051,12 +1053,11 @@
     <string name="tip_close">Schließt das.</string>
     <string name="tip_replace">Ersetzt dein Bild durch das neue.</string>
     <string name="tip_recapture_again">Erfasst erneut.</string>
-    <string name="tip_set_width">Setzt das Bild auf diese Breite.</string>
+    <string name="tip_set_width">Setzt das Bild auf diese Größe.</string>
     <string name="tip_consent">Schaltet Cloud-Anker ein.</string>
     <string name="tip_link">Öffnet eine Webseite.</string>
     <string name="tip_choose">Wählt diese Option.</string>
     <string name="tip_set_value">Zum Einstellen ziehen.</string>
-    <string name="tip_type">Hier eingeben.</string>
     <string name="tip_confirm_save">Speichert.</string>
     <string name="steps_button">Lernen</string>
     <string name="steps_count">Schicht %1$d von %2$d</string>

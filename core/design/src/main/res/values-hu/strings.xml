@@ -871,8 +871,10 @@
     <string name="paint_unlock_again">Koppints újra az Elhelyezésre a dizájn mozgatásához</string>
     <string name="place_restore_lock">Előző hely</string>
     <string name="place_width">Szélesség: %1$s</string>
-    <string name="place_width_title">Szélesség a falon (%1$s)</string>
+    <string name="place_width_title">Méret a falon (%1$s)</string>
     <string name="place_width_set">Beállítás</string>
+    <string name="size_height">Magasság</string>
+    <string name="size_width">Szélesség</string>
     <string name="lib_app_description">Képzeld el. Helyezd el. Fesd le.</string>
     <string name="lib_no_projects_hint">Koppints az Újra, vagy importálj egyet.</string>
     <string name="settings_help_language">Az alkalmazás nyelve.</string>
@@ -993,7 +995,7 @@
     <string name="tip_redo">Visszaállítja a visszavontat.</string>
     <string name="tip_reset">Visszaállítja a képet a kiindulásra.</string>
     <string name="tip_last_lock">Vissza a legutóbb rögzített helyre.</string>
-    <string name="tip_width">Írd be a kép szélességét a falon.</string>
+    <string name="tip_width">Állítsd be a kép méretét a falon.</string>
     <string name="tip_freeze">Befagyasztja a képernyőt festés közben.</string>
     <string name="tip_open">Válassz képet.</string>
     <string name="tip_stencil">Sablonlapok vagy a Stencil Artist.</string>
@@ -1056,12 +1058,11 @@
     <string name="tip_close">Bezárja.</string>
     <string name="tip_replace">Lecseréli a képet az újra.</string>
     <string name="tip_recapture_again">Újra rögzít.</string>
-    <string name="tip_set_width">Erre a szélességre méretez.</string>
+    <string name="tip_set_width">Erre a méretre állítja.</string>
     <string name="tip_consent">Bekapcsolja a felhőhorgonyokat.</string>
     <string name="tip_link">Weboldalt nyit meg.</string>
     <string name="tip_choose">Ezt választja.</string>
     <string name="tip_set_value">Húzva állítható.</string>
-    <string name="tip_type">Ide írj.</string>
     <string name="tip_confirm_save">Menti.</string>
     <string name="steps_button">Tanulás</string>
     <string name="steps_count">%1$d. réteg / %2$d</string>

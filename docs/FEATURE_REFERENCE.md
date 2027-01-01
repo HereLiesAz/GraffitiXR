@@ -467,6 +467,9 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 as painted so far) with their physical width. A fully tracked one anchors a return visit and corrects a
 standing anchor. ARCore needs the picture to fill about a quarter of the frame to first detect it.
 
+**Size on the wall.** The width pill opens Height and Width sliders. The picture, a stencil included, keeps
+its proportions, so either slider sets both.
+
 **Portrait.** The app is locked to portrait. Held sideways, controls, popups, messages, Settings and the
 library turn in place. The keyboard and drop-down menus stay upright to the screen. Android 16 ignores the
 lock on large screens, where the window turns instead.

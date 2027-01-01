@@ -84,14 +84,14 @@ internal fun ModeAdjustment.samePlacement(other: ModeAdjustment): Boolean =
 
 private const val FEET_PER_METER = 3.28084f
 
-/** The scale change that makes a design [currentMeters] wide [typed] wide, or null for unusable input. */
-internal fun widthScaleFactor(typed: String, currentMeters: Float, imperial: Boolean): Float? {
-    val value = typed.trim().replace(',', '.').toFloatOrNull() ?: return null
-    val meters = if (imperial) value / FEET_PER_METER else value
-    if (!meters.isFinite() || meters <= 0f || !currentMeters.isFinite() || currentMeters <= 0f) return null
-    return (meters / currentMeters).takeIf { it.isFinite() && it > 0f }
-}
+/** The widths the size sliders offer, in metres: 0.1 to 10, stretched to hold the size the design already is. */
+internal fun sizeSliderRange(currentMeters: Float): ClosedFloatingPointRange<Float> =
+    minOf(0.1f, currentMeters)..maxOf(10f, currentMeters)
 
 /** [meters] in the chosen units, as a bare number. */
 internal fun inChosenUnits(meters: Float, imperial: Boolean): Float =
     if (imperial) meters * FEET_PER_METER else meters
+
+/** A number in the chosen units, back in metres. */
+internal fun fromChosenUnits(value: Float, imperial: Boolean): Float =
+    if (imperial) value / FEET_PER_METER else value

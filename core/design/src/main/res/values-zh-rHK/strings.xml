@@ -870,8 +870,10 @@
     <string name="paint_unlock_again">再按一次「定位」即可移動設計</string>
     <string name="place_restore_lock">上次位置</string>
     <string name="place_width">闊度 %1$s</string>
-    <string name="place_width_title">牆上闊度（%1$s）</string>
+    <string name="place_width_title">牆上尺寸（%1$s）</string>
     <string name="place_width_set">設定</string>
+    <string name="size_height">高度</string>
+    <string name="size_width">闊度</string>
     <string name="lib_app_description">構思，定位，開畫。</string>
     <string name="lib_no_projects_hint">按「新的」，或匯入一個。</string>
     <string name="settings_help_language">應用程式的顯示語言。</string>
@@ -992,7 +994,7 @@
     <string name="tip_redo">重做已復原的操作。</string>
     <string name="tip_reset">將圖片還原到初始位置。</string>
     <string name="tip_last_lock">回到上次鎖定的位置。</string>
-    <string name="tip_width">輸入圖片在牆上的寬度。</string>
+    <string name="tip_width">設定圖片在牆上的大小。</string>
     <string name="tip_freeze">繪製時凍結螢幕。</string>
     <string name="tip_open">選擇圖片。</string>
     <string name="tip_stencil">查看範本圖層或開啟 Stencil Artist。</string>
@@ -1055,12 +1057,11 @@
     <string name="tip_close">關閉。</string>
     <string name="tip_replace">用新圖片取代。</string>
     <string name="tip_recapture_again">重新擷取。</string>
-    <string name="tip_set_width">按此寬度縮放圖片。</string>
+    <string name="tip_set_width">按此尺寸縮放圖片。</string>
     <string name="tip_consent">開啟雲端錨點。</string>
     <string name="tip_link">開啟網頁。</string>
     <string name="tip_choose">選擇此項。</string>
     <string name="tip_set_value">拖曳進行設定。</string>
-    <string name="tip_type">在此輸入。</string>
     <string name="tip_confirm_save">儲存。</string>
     <string name="steps_button">學習</string>
     <string name="steps_count">第 %1$d 層，共 %2$d 層</string>

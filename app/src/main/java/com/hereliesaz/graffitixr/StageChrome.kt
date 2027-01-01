@@ -707,7 +707,7 @@ internal fun StageChromeHost(
         lastStage = stage
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCaptureHintShown(false) } }
-    // The design's width on the wall, typed as well as pinched.
+    // The design's size on the wall, set by slider as well as pinched.
     val imperial = arUiState.isImperialUnits
     val unit = stringResource(if (imperial) DesignR.string.unit_feet else DesignR.string.unit_meters)
     fun inUnits(meters: Float) = String.format(java.util.Locale.getDefault(), "%.2f", inChosenUnits(meters, imperial))
@@ -715,31 +715,44 @@ internal fun StageChromeHost(
     val widthLabel = size?.let { stringResource(DesignR.string.place_width, "${inUnits(it.first)} $unit") }
     var typingWidth by remember { mutableStateOf(false) }
     if (typingWidth && size != null) {
-        var typed by remember { mutableStateOf("") }
-        val factor = widthScaleFactor(typed, size.first, imperial)
+        // The picture keeps its proportions, so either slider sets both.
+        var width by remember { mutableStateOf(size.first) }
+        val aspect = size.second / size.first
+        val widths = sizeSliderRange(size.first)
+        val range = inChosenUnits(widths.start, imperial)..inChosenUnits(widths.endInclusive, imperial)
+        val sliderColors = com.hereliesaz.graffitixr.design.convey.GxrConvey.scrubColors()
         com.hereliesaz.graffitixr.design.components.GxrPopup(
             title = stringResource(DesignR.string.place_width_title, unit),
             confirmHelp = HelpTopic.SET_WIDTH,
             confirmLabel = stringResource(DesignR.string.place_width_set),
-            confirmEnabled = factor != null,
             onConfirm = {
-                factor?.let { editorViewModel.applyArFit(0f, 0f, 0f, it) }
+                editorViewModel.applyArFit(0f, 0f, 0f, width / size.first)
                 typingWidth = false
             },
             onDismiss = { typingWidth = false },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                com.hereliesaz.graffitixr.design.components.GxrDialogText(
-                    "${inUnits(size.first)} × ${inUnits(size.second)} $unit"
+                compose.conveyance.foundation.ConveySlider(
+                    value = inChosenUnits(width * aspect, imperial),
+                    onValueChange = { width = fromChosenUnits(it, imperial) / aspect },
+                    label = stringResource(DesignR.string.size_height),
+                    modifier = Modifier.helped(HelpTopic.SET_WIDTH).fillMaxWidth(),
+                    valueRange = range.start * aspect..range.endInclusive * aspect,
+                    step = 0.01f,
+                    valueLabel = { String.format(java.util.Locale.getDefault(), "%.2f", it) },
+                    shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+                    colors = sliderColors,
                 )
-                androidx.compose.material3.OutlinedTextField(
-                    modifier = Modifier.helped(HelpTopic.TYPE),
-                    value = typed,
-                    onValueChange = { typed = it },
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
-                    ),
+                compose.conveyance.foundation.ConveySlider(
+                    value = inChosenUnits(width, imperial),
+                    onValueChange = { width = fromChosenUnits(it, imperial) },
+                    label = stringResource(DesignR.string.size_width),
+                    modifier = Modifier.helped(HelpTopic.SET_WIDTH).fillMaxWidth(),
+                    valueRange = range,
+                    step = 0.01f,
+                    valueLabel = { String.format(java.util.Locale.getDefault(), "%.2f", it) },
+                    shape = compose.conveyance.foundation.ConveyScrubShape.Square,
+                    colors = sliderColors,
                 )
             }
         }
