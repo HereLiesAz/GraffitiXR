@@ -941,6 +941,7 @@
     <string name="timelapse_empty">Ingen bilder ble tatt</string>
     <string name="coach_turn">Snu deg sakte helt rundt, og se opp og ned.</string>
     <string name="coach_build">Sveip til siden, gå så sakte i bue.</string>
+    <string name="coach_sway">Vugg toppen sakte fra side til side, og litt frem og tilbake.</string>
     <string name="coach_closer">Gå nærmere.</string>
     <string name="coach_rise">Hev og senk telefonen.</string>
     <string name="coach_aim">Pek på Krusedullen igjen.</string>

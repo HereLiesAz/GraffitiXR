@@ -963,6 +963,7 @@
     <string name="timelapse_empty">No frames recorded</string>
     <string name="coach_turn">Turn all the way around, slowly, looking up and down.</string>
     <string name="coach_build">Sweep side to side, then circle slowly.</string>
+    <string name="coach_sway">Rock the top slowly from side to side, easing in and out.</string>
     <string name="coach_closer">Move closer.</string>
     <string name="coach_rise">Raise and lower the phone.</string>
     <string name="coach_aim">Point back at your Doodle.</string>

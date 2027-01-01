@@ -45,6 +45,8 @@ internal enum class CoachMotion(val millis: Int, @StringRes val instruction: Int
 
     /** Two side-to-side arcs, then one wide slow orbit with a tilt, which gives depth something to measure. */
     BUILD(10000, DesignR.string.coach_build),
+    /** One lens only: rock the top of the phone from the wrist, which gives depth estimation parallax. */
+    SWAY(5000, DesignR.string.coach_sway),
     CLOSER(2600, DesignR.string.coach_closer),
     RISE(3600, DesignR.string.coach_rise),
 
@@ -64,6 +66,7 @@ internal enum class CoachMotion(val millis: Int, @StringRes val instruction: Int
 /**
  * Which motion would help now, or null. [searching] is the saved target not yet found; [busy] covers
  * the moments the phone must stay put or the screen is in use (capturing, outlining, hidden HUD).
+ * [mono] is depth from a single lens.
  */
 internal fun coachMotion(
     busy: Boolean,
@@ -75,6 +78,7 @@ internal fun coachMotion(
     splatCount: Int,
     guest: Boolean = false,
     reconnecting: Boolean = false,
+    mono: Boolean = false,
 ): CoachMotion? = when {
     busy -> null
     reconnecting -> CoachMotion.APPROACH
@@ -85,12 +89,21 @@ internal fun coachMotion(
     anchored -> null
     scanPhase == ScanPhase.AMBIENT -> CoachMotion.TURN
     scanPhase != ScanPhase.WALL -> null
+    // With nothing mapped yet, one lens needs a little movement to judge depth from.
+    mono && splatCount < SWAY_UNTIL -> CoachMotion.SWAY
     // The same thresholds as the written scan hint.
     splatCount < 5000 -> CoachMotion.BUILD
     splatCount < 20000 -> CoachMotion.CLOSER
     splatCount < 40000 -> CoachMotion.RISE
     else -> null
 }
+
+/** Points mapped before a one-lens phone moves on from swaying. */
+internal const val SWAY_UNTIL = 2000
+
+/** The sway: how far the top leans each way (degrees), and how far below the phone's middle the wrist is. */
+internal const val SWAY_LEAN = 22f
+private const val WRIST = 1.4f
 
 /**
  * Where the drawn phone is: offsets in phone half-heights ([z] away from the viewer), angles in degrees.
@@ -131,6 +144,12 @@ private fun aimed(angle: Float, y: Float = 0f, roll: Float = 0f): PhonePose {
     )
 }
 
+/** A phone leaning [angle] degrees about the wrist below it; [reach] is how far up from its middle. */
+private fun swung(angle: Float, reach: Float = 0f): PhonePose {
+    val a = angle * PI.toFloat() / 180f
+    return PhonePose(x = (WRIST + reach) * sin(a), y = WRIST - (WRIST + reach) * cos(a), roll = angle)
+}
+
 /** The pose at [t] (0..1) through one loop of [motion]. */
 internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
     val wave = sin(2 * PI * t).toFloat()
@@ -159,6 +178,8 @@ internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
                 aimed(32f * s, y = -0.2f, roll = 18f * s)
             }
         }
+        // Held out: the wrist rocks it, top leading, while the arm eases it out and back.
+        CoachMotion.SWAY -> swung(SWAY_LEAN * wave).copy(z = 0.4f * sin(4 * PI * t).toFloat())
         // Away from the artist, towards the wall.
         CoachMotion.CLOSER -> aimed(0f).copy(z = -0.8f + 2f * arrive)
         CoachMotion.RISE -> aimed(0f, y = -0.8f * wave)
@@ -239,9 +260,11 @@ private fun DrawScope.drawGuide(motion: CoachMotion, tilt: Float) {
         CoachMotion.BUILD -> track(24) { aimed(64f * it - 32f) }
         CoachMotion.CLOSER, CoachMotion.AIM, CoachMotion.MATCH -> track(12) { phonePose(motion, 0.7f * it) }
         CoachMotion.RISE -> track(12) { aimed(0f, y = 1.6f * it - 0.8f) }
+        // The path of the top edge, which is what leads.
+        CoachMotion.SWAY -> track(12) { swung(SWAY_LEAN * (2f * it - 1f), reach = 1.15f) }
         CoachMotion.SHOW, CoachMotion.APPROACH -> return
     }
-    if (motion == CoachMotion.TURN) return
+    if (motion == CoachMotion.TURN || motion == CoachMotion.SWAY) return
     val spot = Point(0f, SPOT_Y, WALL_Z)
     fun at(x: Float, y: Float) = project((spot + Point(x, y, 0f)).tilted(tilt))
     edge(at(-0.3f, 0f), at(0.3f, 0f), 0.8f)

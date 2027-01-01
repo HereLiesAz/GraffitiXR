@@ -946,6 +946,7 @@
     <string name="timelapse_empty">フレームは記録されませんでした</string>
     <string name="coach_turn">上下も見ながら、ゆっくり一回りしてください。</string>
     <string name="coach_build">左右に振ってから、ゆっくり回り込みます。</string>
+    <string name="coach_sway">上端をゆっくり左右に振り、少し前後にも動かします。</string>
     <string name="coach_closer">近づいてください。</string>
     <string name="coach_rise">端末を上下に動かします。</string>
     <string name="coach_aim">らくがきにもう一度向けてください。</string>

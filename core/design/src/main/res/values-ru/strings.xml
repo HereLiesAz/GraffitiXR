@@ -946,6 +946,7 @@
     <string name="timelapse_empty">Кадры не записаны</string>
     <string name="coach_turn">Медленно повернитесь на полный круг, смотря вверх и вниз.</string>
     <string name="coach_build">Проведите из стороны в сторону, затем обойдите по дуге.</string>
+    <string name="coach_sway">Медленно качайте верх из стороны в сторону, чуть вперёд и назад.</string>
     <string name="coach_closer">Подойдите ближе.</string>
     <string name="coach_rise">Поднимайте и опускайте телефон.</string>
     <string name="coach_aim">Снова наведите на свои Каракули.</string>

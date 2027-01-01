@@ -945,6 +945,7 @@
     <string name="timelapse_empty">未录到任何画面</string>
     <string name="coach_turn">慢慢转一整圈，同时上下看。</string>
     <string name="coach_build">左右扫动，然后缓缓环绕。</string>
+    <string name="coach_sway">让手机顶部缓慢左右摆动，并略微前后移动。</string>
     <string name="coach_closer">靠近一些。</string>
     <string name="coach_rise">上下移动手机。</string>
     <string name="coach_aim">重新对准你的随手画。</string>

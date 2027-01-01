@@ -68,6 +68,23 @@ class MotionCoachTest {
     }
 
     @Test
+    fun `one lens sways first, two do not`() {
+        fun at(mono: Boolean, splats: Int) =
+            coachMotion(false, true, true, false, false, ScanPhase.WALL, splats, mono = mono)
+        assertEquals(CoachMotion.SWAY, at(true, 100))
+        assertEquals(CoachMotion.BUILD, at(true, SWAY_UNTIL))
+        assertEquals(CoachMotion.BUILD, at(false, 100))
+    }
+
+    @Test
+    fun `the top leads the sway and the arm eases in and out`() {
+        val right = phonePose(CoachMotion.SWAY, 0.25f)
+        assertEquals(SWAY_LEAN, right.roll, 0.01f)
+        assertTrue(right.x > 0f)
+        assertTrue(phonePose(CoachMotion.SWAY, 0.125f).z > 0f && phonePose(CoachMotion.SWAY, 0.375f).z < 0f)
+    }
+
+    @Test
     fun `the phone stays inside the drawing and the loops do not jump`() {
         for (m in CoachMotion.entries) {
             for (i in 0..100) {
@@ -75,7 +92,7 @@ class MotionCoachTest {
                 assertTrue("$m at $i", abs(p.x) <= 1.5f && abs(p.y) <= 1f && p.z > -3f)
             }
         }
-        for (m in listOf(CoachMotion.BUILD, CoachMotion.RISE)) {
+        for (m in listOf(CoachMotion.BUILD, CoachMotion.RISE, CoachMotion.SWAY)) {
             assertTrue(abs(phonePose(m, 0f).x - phonePose(m, 1f).x) < 0.01f)
         }
     }

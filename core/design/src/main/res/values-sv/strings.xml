@@ -945,6 +945,7 @@
     <string name="timelapse_empty">Inga bildrutor spelades in</string>
     <string name="coach_turn">Snurra sakta ett helt varv och titta upp och ner.</string>
     <string name="coach_build">Svep i sidled, cirkla sedan sakta.</string>
+    <string name="coach_sway">Vagga toppen sakta i sidled, och lite fram och tillbaka.</string>
     <string name="coach_closer">Gå närmare.</string>
     <string name="coach_rise">Höj och sänk telefonen.</string>
     <string name="coach_aim">Rikta mot din Krumelur igen.</string>

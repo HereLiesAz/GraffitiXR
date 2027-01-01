@@ -655,6 +655,7 @@
     <string name="timelapse_empty">Walang na-record na frame</string>
     <string name="coach_turn">Dahan-dahang umikot nang buo, tumitingin sa itaas at ibaba.</string>
     <string name="coach_build">Iwasiwas pakaliwa’t kanan, saka umikot nang dahan-dahan.</string>
+    <string name="coach_sway">Dahan-dahang iugoy ang itaas pakaliwa’t kanan, bahagyang paabante’t paatras.</string>
     <string name="coach_closer">Lumapit pa.</string>
     <string name="coach_rise">Itaas at ibaba ang telepono.</string>
     <string name="coach_aim">Itutok muli sa iyong Guhit-guhit.</string>

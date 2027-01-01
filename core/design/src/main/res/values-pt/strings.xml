@@ -941,6 +941,7 @@
     <string name="timelapse_empty">Nenhum quadro gravado</string>
     <string name="coach_turn">Gire devagar uma volta completa, olhando para cima e para baixo.</string>
     <string name="coach_build">Varra de um lado ao outro e depois contorne.</string>
+    <string name="coach_sway">Balance o topo devagar de um lado ao outro, indo um pouco e voltando.</string>
     <string name="coach_closer">Chegue mais perto.</string>
     <string name="coach_rise">Suba e desça o telefone.</string>
     <string name="coach_aim">Aponte de volta para seu Rabisco.</string>
