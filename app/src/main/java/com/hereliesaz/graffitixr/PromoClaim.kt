@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +17,9 @@ import com.google.android.gms.tasks.Task
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.StandardIntegrityManager.PrepareIntegrityTokenRequest
 import com.google.android.play.core.integrity.StandardIntegrityManager.StandardIntegrityTokenRequest
+import com.hereliesaz.graffitixr.design.components.GxrDialog
+import com.hereliesaz.graffitixr.design.components.GxrDialogText
+import com.hereliesaz.graffitixr.design.help.HelpTopic
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -127,12 +127,13 @@ fun PromoPopup(onClaim: () -> Unit) {
         prefs.edit().putBoolean(POPUP_SEEN, true).apply()
         due = false
     }
-    AlertDialog(
-        onDismissRequest = ::close,
-        text = { Text(stringResource(DesignR.string.promo_popup)) },
-        confirmButton = {
-            TextButton(onClick = { close(); onClaim() }) { Text(stringResource(DesignR.string.promo_popup_claim)) }
-        },
-        dismissButton = { TextButton(onClick = ::close) { Text(stringResource(DesignR.string.promo_popup_later)) } },
-    )
+    // The app's own dialog, so its buttons carry help like every other control.
+    GxrDialog(
+        title = "Stencil Artist",
+        confirmLabel = stringResource(DesignR.string.promo_popup_claim),
+        onConfirm = { close(); onClaim() },
+        onDismiss = ::close,
+        confirmHelp = HelpTopic.WEB_LINK,
+        dismissLabel = stringResource(DesignR.string.promo_popup_later),
+    ) { GxrDialogText(stringResource(DesignR.string.promo_popup)) }
 }
