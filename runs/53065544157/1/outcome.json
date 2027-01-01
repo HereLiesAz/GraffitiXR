@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/GraffitiXR",
+  "repository_id": "936307432",
+  "workflow_path": ".github/workflows/release-apk.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "53065544157",
+  "attempt": "1",
+  "created_at": "2027-01-01T00:56:07Z",
+  "conclusion": "success",
+  "target_sha": "07f6ad2f0e1ceb9a00ed070c3658830af5549127",
+  "target_ref": "main",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 161312,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 161312,
+        "sha": "23e2602eed7cec3a2d1ec25ef0f4d4e7cd5cc12c"
+      }
+    ]
+  }
+}
