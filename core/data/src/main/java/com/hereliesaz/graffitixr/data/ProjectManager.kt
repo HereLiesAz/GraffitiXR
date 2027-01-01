@@ -1109,7 +1109,7 @@ class ProjectManager @Inject constructor(
             synchronized(fileLock) {
                 val manifest = runCatching {
                     val raw = json.parseToJsonElement(File(folder, "project.json").readText()) as JsonObject
-                    val kept = raw - setOf("gpsData", "captureEnvironment", "calibrationSnapshots")
+                    val kept = raw - setOf("gpsData", "geoAnchor", "captureEnvironment", "calibrationSnapshots")
                     json.encodeToString(JsonElement.serializer(), JsonObject(kept)).toByteArray()
                 }.getOrNull()
                 val out = context.contentResolver.openOutputStream(uri) ?: return false
@@ -1551,6 +1551,8 @@ class ProjectManager @Inject constructor(
     /** [project] with no location in it, for anything that leaves the device over Link. */
     internal fun withoutLocation(project: GraffitiProject): GraffitiProject = project.copy(
         gpsData = null,
+        // The wall's latitude and longitude, from ARCore Geospatial.
+        geoAnchor = emptyList(),
         captureEnvironment = project.captureEnvironment?.copy(location = null),
         calibrationSnapshots = project.calibrationSnapshots.map { it.copy(gpsData = null) },
     )

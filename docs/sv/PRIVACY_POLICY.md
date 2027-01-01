@@ -41,7 +41,7 @@ AR-läget använder ARCore på telefoner som stöder det. ARCore bearbetar kamer
 *   prestanda- och diagnostikdata om appen, ARCore och telefonen;
 *   vilka ARCore-funktioner appen använder.
 
-Google uppger att uppgifterna används för att mäta användning och prestanda och förbättra AR, inte delas med tredje part och krypteras vid överföring. Se [vad ARCore samlar in](https://developers.google.com/ar/develop/play-safety-label) och [hur Google hanterar det](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR använder inte ARCores Geospatial-tjänst (plats).
+Google uppger att uppgifterna används för att mäta användning och prestanda och förbättra AR, inte delas med tredje part och krypteras vid överföring. Se [vad ARCore samlar in](https://developers.google.com/ar/develop/play-safety-label) och [hur Google hanterar det](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (bara om du tillåter det)
 
@@ -53,6 +53,7 @@ För att möjliggöra den här sessionen behandlar Google sensordata (t.ex. kame
 *   **Hur länge:** Google uppger att bilddata som laddas upp för att skapa ett ankare raderas inom 24 timmar. Google behåller ankaret som byggs av dem. Appen begär 1 dag.
 *   **Ankarets ID** sparas i projektet och följer med kopior du delar.
 *   **Stänga av:** Inställningar → Integritet → Cloud Anchors. Det stoppar fortsatt användning. Redan skapade ankare raderas inte, inte heller om du raderar ett projekt; appen har ingen knapp för det.
+*   **Utomhus:** om du även har tillåtit exakt plats och telefonen stöder det slår appen på ARCores Geospatial-tjänst och byggnadsgeometri. Google behandlar din exakta plats och det kameran ser för att avgöra var väggen står på jorden, och uppger att platsen kan sparas i anonymiserad form för att förbättra tjänsterna. Positionen sparas i projektet; kopior som du delar eller skickar via Link innehåller den inte. Stänger du av Cloud Anchors stängs även detta av.
 
 ## Link (två telefoner)
 

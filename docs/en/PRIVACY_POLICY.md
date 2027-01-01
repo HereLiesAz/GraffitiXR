@@ -41,7 +41,7 @@ AR mode uses ARCore on phones that support it. ARCore processes camera images an
 *   performance and diagnostic data about the app, ARCore and your phone;
 *   which ARCore functions the app uses.
 
-Google says it uses these to measure use and performance and to improve AR, does not share them with third parties, and encrypts data in transit. See [what ARCore collects](https://developers.google.com/ar/develop/play-safety-label) and [how Google handles it](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR does not use ARCore's Geospatial (location) service.
+Google says it uses these to measure use and performance and to improve AR, does not share them with third parties, and encrypts data in transit. See [what ARCore collects](https://developers.google.com/ar/develop/play-safety-label) and [how Google handles it](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (only if you allow it)
 
@@ -53,6 +53,7 @@ To power this session, Google will process sensor data (e.g., camera and locatio
 *   **How long:** Google says the visual data uploaded to make an anchor is deleted within 24 hours. Google keeps the anchor it builds from it. The app asks for 1 day.
 *   **The anchor's ID** is saved in the project, and goes with copies you share.
 *   **Turning it off:** Settings → Privacy → Cloud Anchors. This stops further use. It does not delete anchors already made, and deleting a project does not either; the app has no button for that.
+*   **Outdoors:** if you have also allowed precise location and the phone supports it, the app turns on ARCore's Geospatial service and building geometry. Google processes your precise location and what the camera sees, to work out where the wall stands on Earth, and says it may keep the location in anonymized form to improve its services. That position is saved in the project; copies you share or send over Link leave it out. Turning Cloud Anchors off turns this off too.
 
 ## Link (two phones)
 

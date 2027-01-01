@@ -401,6 +401,7 @@ class ProjectManagerTest {
         val project = com.hereliesaz.graffitixr.common.model.GraffitiProject(
             id = "located",
             gpsData = gps,
+            geoAnchor = listOf(29.95, -90.07, 2.0),
             captureEnvironment = com.hereliesaz.graffitixr.common.model.CaptureEnvironment(
                 location = com.hereliesaz.graffitixr.common.model.LocationFix(29.95, -90.07),
             ),
@@ -410,6 +411,7 @@ class ProjectManagerTest {
         )
         val shared = manager.withoutLocation(project)
         assertEquals(null, shared.gpsData)
+        assertEquals(emptyList<Double>(), shared.geoAnchor)
         assertEquals(null, shared.captureEnvironment?.location)
         assertEquals(null, shared.calibrationSnapshots.single().gpsData)
         assertEquals("located", shared.id)

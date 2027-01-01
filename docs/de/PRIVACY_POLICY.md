@@ -41,7 +41,7 @@ Der AR-Modus nutzt ARCore auf Telefonen, die es unterstützen. ARCore verarbeite
 *   Leistungs- und Diagnosedaten zur App, zu ARCore und zu deinem Telefon;
 *   welche ARCore-Funktionen die App nutzt.
 
-Laut Google dienen diese Daten dazu, Nutzung und Leistung zu messen und AR zu verbessern; sie werden nicht an Dritte weitergegeben und verschlüsselt übertragen. Siehe [was ARCore erhebt](https://developers.google.com/ar/develop/play-safety-label) und [wie Google damit umgeht](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR nutzt den Geospatial-Dienst (Standort) von ARCore nicht.
+Laut Google dienen diese Daten dazu, Nutzung und Leistung zu messen und AR zu verbessern; sie werden nicht an Dritte weitergegeben und verschlüsselt übertragen. Siehe [was ARCore erhebt](https://developers.google.com/ar/develop/play-safety-label) und [wie Google damit umgeht](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (nur wenn du es erlaubst)
 
@@ -53,6 +53,7 @@ Um diese Sitzung zu ermöglichen, verarbeitet Google Sensordaten (z. B. Kamera u
 *   **Wie lange:** Laut Google werden die beim Erstellen hochgeladenen Bilddaten innerhalb von 24 Stunden gelöscht. Den daraus gebauten Anker behält Google. Die App fragt 1 Tag an.
 *   **Die Anker-ID** wird im Projekt gespeichert und geht mit geteilten Kopien mit.
 *   **Ausschalten:** Einstellungen → Datenschutz → Cloud Anchors. Das beendet die weitere Nutzung. Bereits erstellte Anker werden dadurch nicht gelöscht, auch nicht durch Löschen eines Projekts; die App hat dafür keine Schaltfläche.
+*   **Im Freien:** Wenn du auch den genauen Standort erlaubt hast und das Telefon es unterstützt, schaltet die App den Geospatial-Dienst und die Gebäudegeometrie von ARCore ein. Google verarbeitet deinen genauen Standort und das Kamerabild, um zu bestimmen, wo die Wand auf der Erde steht, und gibt an, den Standort anonymisiert speichern zu können, um seine Dienste zu verbessern. Diese Position wird im Projekt gespeichert; geteilte oder über Link gesendete Kopien enthalten sie nicht. Wenn du Cloud Anchors ausschaltest, ist auch dies aus.
 
 ## Link (zwei Telefone)
 

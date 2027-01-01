@@ -41,7 +41,7 @@ De AR-modus gebruikt ARCore op telefoons die het ondersteunen. ARCore verwerkt c
 *   prestatie- en diagnostische gegevens over de app, ARCore en je telefoon;
 *   welke ARCore-functies de app gebruikt.
 
-Volgens Google dienen deze om gebruik en prestaties te meten en AR te verbeteren, worden ze niet met derden gedeeld en versleuteld verzonden. Zie [wat ARCore verzamelt](https://developers.google.com/ar/develop/play-safety-label) en [hoe Google ermee omgaat](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR gebruikt de Geospatial-dienst (locatie) van ARCore niet.
+Volgens Google dienen deze om gebruik en prestaties te meten en AR te verbeteren, worden ze niet met derden gedeeld en versleuteld verzonden. Zie [wat ARCore verzamelt](https://developers.google.com/ar/develop/play-safety-label) en [hoe Google ermee omgaat](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (alleen als je het toestaat)
 
@@ -53,6 +53,7 @@ Om deze sessie mogelijk te maken, verwerkt Google sensorgegevens (bijv. camera e
 *   **Hoe lang:** volgens Google worden de beeldgegevens die voor een anker zijn geüpload binnen 24 uur verwijderd. Google bewaart het anker dat ervan is gemaakt. De app vraagt 1 dag.
 *   **De ID van het anker** staat in het project en gaat mee met gedeelde kopieën.
 *   **Uitzetten:** Instellingen → Privacy → Cloud Anchors. Dat stopt verder gebruik. Al gemaakte ankers worden niet verwijderd, ook niet door een project te wissen; de app heeft daar geen knop voor.
+*   **Buiten:** als je ook precieze locatie hebt toegestaan en de telefoon het ondersteunt, zet de app de Geospatial-dienst en gebouwgeometrie van ARCore aan. Google verwerkt je precieze locatie en wat de camera ziet om te bepalen waar de muur op aarde staat, en geeft aan de locatie geanonimiseerd te kunnen bewaren om zijn diensten te verbeteren. Die positie wordt in het project opgeslagen; kopieën die je deelt of via Link verstuurt bevatten haar niet. Cloud Anchors uitzetten zet dit ook uit.
 
 ## Link (twee telefoons)
 

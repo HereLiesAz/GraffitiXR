@@ -41,7 +41,7 @@ La modalità AR usa ARCore sui telefoni compatibili. ARCore elabora le immagini 
 *   dati su prestazioni e diagnostica dell'app, di ARCore e del telefono;
 *   quali funzioni di ARCore usa l'app.
 
-Google dichiara di usarli per misurare uso e prestazioni e migliorare la AR, di non condividerli con terzi e di cifrarli in transito. Vedi [cosa raccoglie ARCore](https://developers.google.com/ar/develop/play-safety-label) e [come Google li tratta](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR non usa il servizio Geospatial (posizione) di ARCore.
+Google dichiara di usarli per misurare uso e prestazioni e migliorare la AR, di non condividerli con terzi e di cifrarli in transito. Vedi [cosa raccoglie ARCore](https://developers.google.com/ar/develop/play-safety-label) e [come Google li tratta](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (solo se lo consenti)
 
@@ -53,6 +53,7 @@ Per rendere possibile questa sessione, Google elaborerà dati dei sensori (ad es
 *   **Per quanto tempo:** Google dichiara che i dati visivi caricati per creare un'ancora sono cancellati entro 24 ore. Google conserva l'ancora che ne ricava. L'app chiede 1 giorno.
 *   **L'ID dell'ancora** è salvato nel progetto e va con le copie che condividi.
 *   **Disattivare:** Impostazioni → Privacy → Cloud Anchors. Interrompe l'uso successivo. Non cancella le ancore già create, e nemmeno eliminare un progetto; l'app non ha un pulsante per farlo.
+*   **All'aperto:** se hai consentito anche la posizione precisa e il telefono lo supporta, l'app attiva il servizio Geospatial e la geometria degli edifici di ARCore. Google elabora la tua posizione precisa e ciò che vede la fotocamera per stabilire dove si trova il muro sulla Terra, e dichiara di poter conservare la posizione in forma anonima per migliorare i propri servizi. Quella posizione viene salvata nel progetto; le copie condivise o inviate tramite Link non la includono. Disattivando i Cloud Anchors si disattiva anche questo.
 
 ## Link (due telefoni)
 
