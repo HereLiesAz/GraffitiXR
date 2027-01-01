@@ -77,10 +77,12 @@ class MotionCoachTest {
     }
 
     @Test
-    fun `the top leads the sway and the arm eases in and out`() {
+    fun `the top leads the sway and the arm moves it sideways, toward and away`() {
         val right = phonePose(CoachMotion.SWAY, 0.25f)
         assertEquals(SWAY_LEAN, right.roll, 0.01f)
-        assertTrue(right.x > 0f)
+        // Further over than the wrist alone would take it.
+        assertTrue(right.x > SWAY_ARM)
+        assertTrue(phonePose(CoachMotion.SWAY, 0.75f).x < -SWAY_ARM)
         assertTrue(phonePose(CoachMotion.SWAY, 0.125f).z > 0f && phonePose(CoachMotion.SWAY, 0.375f).z < 0f)
     }
 

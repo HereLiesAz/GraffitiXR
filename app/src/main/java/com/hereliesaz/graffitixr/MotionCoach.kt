@@ -105,6 +105,9 @@ internal const val SWAY_UNTIL = 2000
 internal const val SWAY_LEAN = 22f
 private const val WRIST = 1.4f
 
+/** How far the arm carries the whole phone each way while the wrist rocks it. */
+internal const val SWAY_ARM = 0.35f
+
 /**
  * Where the drawn phone is: offsets in phone half-heights ([z] away from the viewer), angles in degrees.
  * The screen faces the viewer and the camera faces away at zero [yaw]; [size] shrinks the drawing.
@@ -178,8 +181,11 @@ internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
                 aimed(32f * s, y = -0.2f, roll = 18f * s)
             }
         }
-        // Held out: the wrist rocks it, top leading, while the arm eases it out and back.
-        CoachMotion.SWAY -> swung(SWAY_LEAN * wave).copy(z = 0.4f * sin(4 * PI * t).toFloat())
+        // Held out: the wrist rocks it, top leading, while the arm drifts it side to side, and also
+        // toward and away from the wall, which depth needs too.
+        CoachMotion.SWAY -> swung(SWAY_LEAN * wave).let {
+            it.copy(x = it.x + SWAY_ARM * wave, z = 0.4f * sin(4 * PI * t).toFloat())
+        }
         // Away from the artist, towards the wall.
         CoachMotion.CLOSER -> aimed(0f).copy(z = -0.8f + 2f * arrive)
         CoachMotion.RISE -> aimed(0f, y = -0.8f * wave)
@@ -261,7 +267,10 @@ private fun DrawScope.drawGuide(motion: CoachMotion, tilt: Float) {
         CoachMotion.CLOSER, CoachMotion.AIM, CoachMotion.MATCH -> track(12) { phonePose(motion, 0.7f * it) }
         CoachMotion.RISE -> track(12) { aimed(0f, y = 1.6f * it - 0.8f) }
         // The path of the top edge, which is what leads.
-        CoachMotion.SWAY -> track(12) { swung(SWAY_LEAN * (2f * it - 1f), reach = 1.15f) }
+        CoachMotion.SWAY -> track(12) {
+            val side = 2f * it - 1f
+            swung(SWAY_LEAN * side, reach = 1.15f).let { p -> p.copy(x = p.x + SWAY_ARM * side) }
+        }
         CoachMotion.SHOW, CoachMotion.APPROACH -> return
     }
     if (motion == CoachMotion.TURN || motion == CoachMotion.SWAY) return
