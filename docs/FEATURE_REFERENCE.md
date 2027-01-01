@@ -250,7 +250,7 @@ resting hand or the paper itself can't trigger it by accident. Exports a transpa
 was, Link edits from the peer wait and land in order on unlock, and an image shared into the app
 waits too (its replace prompt would take touches). In AR the screen also locks by itself while the
 proximity sensor is covered (a pocket, the phone face-down) and unlocks when it is uncovered.
-Freeze is not offered while Learning shows (UI_UX.md 1b), and opening Learning unfreezes; the proximity
+Outside Trace, Freeze is not offered while Learning shows (UI_UX.md 1b), and opening Learning unfreezes; the proximity
 lock is unchanged.
 
 ---

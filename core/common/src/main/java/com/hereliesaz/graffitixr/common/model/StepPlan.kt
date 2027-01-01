@@ -166,9 +166,10 @@ val EditorUiState.stepsShowing: Boolean
 
 /**
  * Freeze is not offered while Learning shows: the artist has coats and Back to tap, and a screen already
- * frozen when it opens is unfrozen.
+ * frozen when it opens is unfrozen. Trace is the exception: a hand on paper needs the picture locked, and
+ * the locked screen follows its touches along the lines.
  */
-val EditorUiState.freezeOffered: Boolean get() = !stepsShowing
+val EditorUiState.freezeOffered: Boolean get() = !stepsShowing || editorMode == EditorMode.TRACE
 
 /**
  * The starting questions are due, once the sketch is done and before anything is painted: colour or shades, the paint list,
