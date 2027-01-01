@@ -57,8 +57,10 @@ Publishing lives in the central **HereLiesAz/workflows** repository, not here: i
 `android-play-release.yml` and `android-github-release.yml` run on each merge to `main`. They decode
 the `KEYSTORE_RAW` secret to `app/keystore.jks`, export `KEYSTORE_PASSWORD` / `KEY_ALIAS` /
 `KEY_PASSWORD` (the env vars `signingConfigs.release` reads), pass the version as Gradle properties,
-build the AAB/APK, upload `mapping.txt`, and publish: Play `internal` = `completed`, `alpha` / `beta`
-/ `production` = `draft`; then the GitHub release. Their runs, logs and artifacts are in that
+build the AAB/APK, upload `mapping.txt`, and publish: Play `internal` and `beta` (open testing) =
+`completed`, `alpha` = `draft`, `production` = a `draft` that leaves the live release alone until it
+is rolled out in Play Console (a refused `beta` or `production` track is a warning, not a failed
+release); then the GitHub release. Their runs, logs and artifacts are in that
 repository's Actions tab.
 
 ---
