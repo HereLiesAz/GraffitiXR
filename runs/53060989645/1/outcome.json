@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/GraffitiXR",
+  "repository_id": "936307432",
+  "workflow_path": ".github/workflows/release-aab.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "53060989645",
+  "attempt": "1",
+  "created_at": "2027-01-01T00:17:18Z",
+  "conclusion": "failure",
+  "target_sha": "ffc704ae1b4962bfc4d66953abde8b1c11d25f01",
+  "target_ref": "main",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 191569,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 191569,
+        "sha": "6ae72644dea81199d1472f5e7806a428feac8847"
+      }
+    ]
+  }
+}
