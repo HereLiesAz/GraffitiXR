@@ -5,4 +5,4 @@ compatibility_date = "2026-10-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "promo-codes"
-database_id = "REPLACE_WITH_ID_FROM_d1_create"
+database_id = "427cddfa-f7c4-4ab6-a083-637aef5b97cf"
