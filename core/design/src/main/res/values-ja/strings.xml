@@ -1128,4 +1128,7 @@
     <string name="settings_help_promo">ご購入に含まれています。コードを入力した状態でGoogle Playを開きます。</string>
     <string name="promo_none_left">現在コードがありません。後でもう一度お試しください。</string>
     <string name="promo_failed">コードを取得できませんでした。後でもう一度お試しください。</string>
+    <string name="promo_popup">Stencil Artist が先着500名に無料になりました。</string>
+    <string name="promo_popup_claim">入手する</string>
+    <string name="promo_popup_later">後で</string>
 </resources>

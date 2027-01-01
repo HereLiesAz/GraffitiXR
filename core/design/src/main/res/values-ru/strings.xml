@@ -1128,4 +1128,7 @@
     <string name="settings_help_promo">Входит в вашу покупку. Откроет Google Play с вашим кодом.</string>
     <string name="promo_none_left">Коды пока закончились. Попробуйте позже.</string>
     <string name="promo_failed">Не удалось получить код. Попробуйте позже.</string>
+    <string name="promo_popup">Stencil Artist теперь бесплатен для первых 500 желающих.</string>
+    <string name="promo_popup_claim">Получить</string>
+    <string name="promo_popup_later">Не сейчас</string>
 </resources>

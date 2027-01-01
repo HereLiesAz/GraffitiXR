@@ -1127,4 +1127,7 @@
     <string name="settings_help_promo">已包含於您的購買內。開啟 Google Play 並填入兌換碼。</string>
     <string name="promo_none_left">暫時沒有兌換碼，請稍後再試。</string>
     <string name="promo_failed">無法取得兌換碼，請稍後再試。</string>
+    <string name="promo_popup">Stencil Artist 而家免費送畀頭 500 位想要嘅人。</string>
+    <string name="promo_popup_claim">領取</string>
+    <string name="promo_popup_later">暫時唔使</string>
 </resources>

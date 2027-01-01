@@ -1128,4 +1128,7 @@
     <string name="settings_help_promo">Inbegrepen bij je aankoop. Opent Google Play met je code.</string>
     <string name="promo_none_left">Nu geen codes meer. Probeer het later opnieuw.</string>
     <string name="promo_failed">Je code ophalen lukte niet. Probeer het later opnieuw.</string>
+    <string name="promo_popup">Stencil Artist is nu gratis voor de eerste 500 mensen die het willen.</string>
+    <string name="promo_popup_claim">Ophalen</string>
+    <string name="promo_popup_later">Niet nu</string>
 </resources>

@@ -1127,4 +1127,7 @@
     <string name="settings_help_promo">Ingår i ditt köp. Öppnar Google Play med din kod.</string>
     <string name="promo_none_left">Inga koder kvar just nu. Försök senare.</string>
     <string name="promo_failed">Kunde inte hämta din kod. Försök senare.</string>
+    <string name="promo_popup">Stencil Artist är nu gratis för de första 500 som vill ha den.</string>
+    <string name="promo_popup_claim">Hämta</string>
+    <string name="promo_popup_later">Inte nu</string>
 </resources>

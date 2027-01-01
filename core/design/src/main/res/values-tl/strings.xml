@@ -837,4 +837,7 @@
     <string name="settings_help_promo">Kasama sa binili mo. Bubuksan ang Google Play na may code mo.</string>
     <string name="promo_none_left">Wala nang code sa ngayon. Subukan muli mamaya.</string>
     <string name="promo_failed">Hindi makuha ang code mo. Subukan muli mamaya.</string>
+    <string name="promo_popup">Libre na ang Stencil Artist para sa unang 500 na gustong kumuha.</string>
+    <string name="promo_popup_claim">Kunin</string>
+    <string name="promo_popup_later">Huwag muna</string>
 </resources>
