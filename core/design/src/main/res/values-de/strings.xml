@@ -435,7 +435,7 @@
 
     <!-- Scan Hints -->
     <string name="scan_hint_recover">Gerät langsam bewegen, um Tracking wiederherzustellen</string>
-    <string name="scan_hint_ambient">Langsam um 360° drehen, um Ihre Umgebung zu kartieren (%1$d°)</string>
+    <string name="scan_hint_ambient">Langsam um 360° drehen, dabei nach oben und unten schauen, um Ihre Umgebung zu kartieren (%1$d°)</string>
     <string name="scan_hint_too_dark">Zu dunkel. Schalten Sie die Taschenlampe ein.</string>
     <string name="scan_hint_too_dark_lit">Zu dunkel.</string>
     <string name="scan_hint_build_map">Gehen Sie nach links und rechts, um die Karte zu erstellen</string>
@@ -939,7 +939,7 @@
     <string name="timelapse_no_space">Nicht genug Speicher für einen Zeitraffer</string>
     <string name="timelapse_failed">Zeitraffer konnte nicht gespeichert werden</string>
     <string name="timelapse_empty">Keine Bilder aufgenommen</string>
-    <string name="coach_turn">Dreh dich langsam ganz herum.</string>
+    <string name="coach_turn">Dreh dich langsam ganz herum und schau dabei hoch und runter.</string>
     <string name="coach_build">Schwenke seitwärts, dann langsam kreisen.</string>
     <string name="coach_closer">Geh näher heran.</string>
     <string name="coach_rise">Heb und senk das Handy.</string>

@@ -435,7 +435,7 @@
 
     <!-- Scan Hints -->
     <string name="scan_hint_recover">Mova o dispositivo lentamente para recuperar o rastreamento</string>
-    <string name="scan_hint_ambient">Gire 360° lentamente para mapear seus arredores (%1$d°)</string>
+    <string name="scan_hint_ambient">Gire 360° lentamente, olhando para cima e para baixo, para mapear seus arredores (%1$d°)</string>
     <string name="scan_hint_too_dark">Muito escuro. Ligue a lanterna.</string>
     <string name="scan_hint_too_dark_lit">Muito escuro.</string>
     <string name="scan_hint_build_map">Ande para a esquerda e para a direita para construir o mapa</string>
@@ -939,7 +939,7 @@
     <string name="timelapse_no_space">Armazenamento insuficiente para um time-lapse</string>
     <string name="timelapse_failed">Não foi possível salvar o time-lapse</string>
     <string name="timelapse_empty">Nenhum quadro gravado</string>
-    <string name="coach_turn">Gire devagar uma volta completa.</string>
+    <string name="coach_turn">Gire devagar uma volta completa, olhando para cima e para baixo.</string>
     <string name="coach_build">Varra de um lado ao outro e depois contorne.</string>
     <string name="coach_closer">Chegue mais perto.</string>
     <string name="coach_rise">Suba e desça o telefone.</string>

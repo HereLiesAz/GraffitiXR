@@ -46,15 +46,18 @@ class MotionCoachTest {
     }
 
     @Test
-    fun `turning sweeps the phone to and fro in an arc round the artist, camera outward`() {
-        for (i in 0..8) {
-            val p = phonePose(CoachMotion.TURN, i / 8f)
+    fun `turning goes all the way round and up and down, camera outward`() {
+        val poses = (0..96).map { phonePose(CoachMotion.TURN, it / 96f) }
+        for (p in poses) {
             val yaw = Math.toRadians(p.yaw.toDouble())
-            assertEquals(TURN_RADIUS * kotlin.math.sin(yaw).toFloat(), p.x, 0.01f)
-            assertEquals(TURN_RADIUS * kotlin.math.cos(yaw).toFloat(), p.z, 0.01f)
-            assertTrue(abs(p.yaw) <= TURN_SWEEP)
+            val pitch = Math.toRadians(p.pitch.toDouble())
+            assertEquals(TURN_RADIUS * (kotlin.math.cos(pitch) * kotlin.math.sin(yaw)).toFloat(), p.x, 0.01f)
+            assertEquals(-TURN_RADIUS * kotlin.math.sin(pitch).toFloat(), p.y, 0.01f)
+            assertEquals(TURN_RADIUS * (kotlin.math.cos(pitch) * kotlin.math.cos(yaw)).toFloat(), p.z, 0.01f)
         }
-        assertEquals(phonePose(CoachMotion.TURN, 0f).x, phonePose(CoachMotion.TURN, 1f).x, 0.01f)
+        assertEquals(360f, poses.last().yaw - poses.first().yaw, 0.01f)
+        assertTrue(poses.any { it.pitch > 30f } && poses.any { it.pitch < -30f })
+        assertEquals(poses.first().y, poses.last().y, 0.01f)
     }
 
     @Test

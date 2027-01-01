@@ -440,7 +440,7 @@
 
 
     <string name="scan_hint_recover">デバイスをゆっくり動かしてトラッキングを復元</string>
-    <string name="scan_hint_ambient">ゆっくりと360°回転して周囲をマッピングします (%1$d°)</string>
+    <string name="scan_hint_ambient">上下も見ながらゆっくりと360°回転して周囲をマッピングします (%1$d°)</string>
     <string name="scan_hint_too_dark">暗すぎます。フラッシュライトをオンにしてください。</string>
     <string name="scan_hint_too_dark_lit">暗すぎます。</string>
     <string name="scan_hint_build_map">左右に歩いてマップを構築します</string>
@@ -944,7 +944,7 @@
     <string name="timelapse_no_space">タイムラプスに必要な空き容量がありません</string>
     <string name="timelapse_failed">タイムラプスを保存できませんでした</string>
     <string name="timelapse_empty">フレームは記録されませんでした</string>
-    <string name="coach_turn">ゆっくり一回りしてください。</string>
+    <string name="coach_turn">上下も見ながら、ゆっくり一回りしてください。</string>
     <string name="coach_build">左右に振ってから、ゆっくり回り込みます。</string>
     <string name="coach_closer">近づいてください。</string>
     <string name="coach_rise">端末を上下に動かします。</string>

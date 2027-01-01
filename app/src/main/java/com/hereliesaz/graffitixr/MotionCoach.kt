@@ -40,8 +40,8 @@ import kotlin.math.sin
 
 /** A way the artist should move the phone, with the one line that says so. */
 internal enum class CoachMotion(val millis: Int, @StringRes val instruction: Int) {
-    /** The ambient scan: the phone sweeps slowly to and fro in an arc round the artist. */
-    TURN(9000, DesignR.string.coach_turn),
+    /** The ambient scan: the phone circles the artist, rising and dipping, so it sweeps a whole sphere. */
+    TURN(14000, DesignR.string.coach_turn),
 
     /** Two side-to-side arcs, then one wide slow orbit with a tilt, which gives depth something to measure. */
     BUILD(10000, DesignR.string.coach_build),
@@ -113,8 +113,9 @@ internal const val SPOT_Y = -1f
 /** How far from the artist the phone is held while turning round. */
 internal const val TURN_RADIUS = 1.5f
 
-/** How far each way the turning sweep goes, in degrees. */
-internal const val TURN_SWEEP = 80f
+/** How far up and down it looks while turning, in degrees, and how many times per turn. */
+internal const val TURN_TILT = 40f
+internal const val TURN_WAVES = 3
 
 private fun degrees(radians: Float) = radians * 180f / PI.toFloat()
 
@@ -136,11 +137,16 @@ internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
     // Eased 0..1 over the first 70% of the loop, then held.
     val arrive = (t / 0.7f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
     return when (motion) {
-        // Along an arc whose centre is the artist, there and back, camera always facing out.
+        // Over a sphere whose centre is the artist: once round, up and down on the way, camera facing out.
         CoachMotion.TURN -> {
-            val yaw = TURN_SWEEP * wave
+            val yaw = 360f * t
+            val pitch = TURN_TILT * sin(2 * PI * TURN_WAVES * t).toFloat()
             val a = yaw * PI.toFloat() / 180f
-            PhonePose(x = TURN_RADIUS * sin(a), z = TURN_RADIUS * cos(a), yaw = yaw, size = 0.6f)
+            val b = pitch * PI.toFloat() / 180f
+            PhonePose(
+                x = TURN_RADIUS * cos(b) * sin(a), y = -TURN_RADIUS * sin(b), z = TURN_RADIUS * cos(b) * cos(a),
+                yaw = yaw, pitch = pitch, size = 0.6f,
+            )
         }
         CoachMotion.BUILD -> {
             val part = t * 5f
@@ -173,7 +179,7 @@ internal fun MotionCoach(motion: CoachMotion, modifier: Modifier = Modifier, fig
             animationSpec = infiniteRepeatable(tween(motion.millis, easing = LinearEasing), RepeatMode.Restart),
             label = "coach",
         )
-        // Seen from above and behind the artist; higher for the turning sweep so its arc reads as one.
+        // Seen from above and behind the artist; higher for the full turn so its circle reads as one.
         val tilt = if (motion == CoachMotion.TURN) 35f else 18f
         Column(modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Canvas(Modifier.size(figure)) {
@@ -229,8 +235,7 @@ private fun DrawScope.drawGuide(motion: CoachMotion, tilt: Float) {
         for (i in 0 until steps step 2) edge(points[i], points[i + 1], 0.35f)
     }
     when (motion) {
-        // A quarter loop either side of the middle covers the whole arc once.
-        CoachMotion.TURN -> track(32) { phonePose(motion, it / 2f - 0.25f) }
+        CoachMotion.TURN -> track(96) { phonePose(motion, it) }
         CoachMotion.BUILD -> track(24) { aimed(64f * it - 32f) }
         CoachMotion.CLOSER, CoachMotion.AIM, CoachMotion.MATCH -> track(12) { phonePose(motion, 0.7f * it) }
         CoachMotion.RISE -> track(12) { aimed(0f, y = 1.6f * it - 0.8f) }

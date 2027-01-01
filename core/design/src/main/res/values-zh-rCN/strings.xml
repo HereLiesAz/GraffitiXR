@@ -440,7 +440,7 @@
 
 
     <string name="scan_hint_recover">缓慢移动设备以恢复追踪</string>
-    <string name="scan_hint_ambient">缓慢旋转 360° 以映射您的周围环境 (%1$d°)</string>
+    <string name="scan_hint_ambient">缓慢旋转 360°，同时上下移动视角，以映射您的周围环境 (%1$d°)</string>
     <string name="scan_hint_too_dark">太暗了。请打开手电筒。</string>
     <string name="scan_hint_too_dark_lit">太暗了。</string>
     <string name="scan_hint_build_map">向左和向右走动以构建地图</string>
@@ -943,7 +943,7 @@
     <string name="timelapse_no_space">存储空间不足，无法进行延时摄影</string>
     <string name="timelapse_failed">无法保存延时摄影</string>
     <string name="timelapse_empty">未录到任何画面</string>
-    <string name="coach_turn">慢慢转一整圈。</string>
+    <string name="coach_turn">慢慢转一整圈，同时上下看。</string>
     <string name="coach_build">左右扫动，然后缓缓环绕。</string>
     <string name="coach_closer">靠近一些。</string>
     <string name="coach_rise">上下移动手机。</string>

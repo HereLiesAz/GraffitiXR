@@ -440,7 +440,7 @@
 
 
     <string name="scan_hint_recover">緩慢移動設備以恢復跟踪</string>
-    <string name="scan_hint_ambient">緩慢旋轉 360° 以繪製周圍環境的地圖 (%1$d°)</string>
+    <string name="scan_hint_ambient">緩慢旋轉 360°，同時上下移動視角，以繪製周圍環境的地圖 (%1$d°)</string>
     <string name="scan_hint_too_dark">太黑了。打開手電筒。</string>
     <string name="scan_hint_too_dark_lit">太黑了。</string>
     <string name="scan_hint_build_map">左右行走構建地圖</string>
@@ -943,7 +943,7 @@
     <string name="timelapse_no_space">儲存空間不足，無法進行縮時攝影</string>
     <string name="timelapse_failed">無法儲存縮時影片</string>
     <string name="timelapse_empty">未有錄到任何畫面</string>
-    <string name="coach_turn">慢慢轉一整圈。</string>
+    <string name="coach_turn">慢慢轉一整圈，同時上下望。</string>
     <string name="coach_build">左右掃動，然後緩緩環繞。</string>
     <string name="coach_closer">靠近一些。</string>
     <string name="coach_rise">上下移動手機。</string>

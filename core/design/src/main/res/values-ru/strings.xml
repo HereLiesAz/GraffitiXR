@@ -440,7 +440,7 @@
 
 
     <string name="scan_hint_recover">Медленно перемещайте устройство, чтобы восстановить отслеживание.</string>
-    <string name="scan_hint_ambient">Медленно поверните на 360°, чтобы составить карту вашего окружения (%1$d°).</string>
+    <string name="scan_hint_ambient">Медленно поверните на 360°, смотря вверх и вниз, чтобы составить карту вашего окружения (%1$d°).</string>
     <string name="scan_hint_too_dark">Слишком темно. </string>
     <string name="scan_hint_too_dark_lit">Слишком темно.</string>
     <string name="scan_hint_build_map">Идите влево и вправо, чтобы построить карту.</string>
@@ -944,7 +944,7 @@
     <string name="timelapse_no_space">Недостаточно места для таймлапса</string>
     <string name="timelapse_failed">Не удалось сохранить таймлапс</string>
     <string name="timelapse_empty">Кадры не записаны</string>
-    <string name="coach_turn">Медленно повернитесь на полный круг.</string>
+    <string name="coach_turn">Медленно повернитесь на полный круг, смотря вверх и вниз.</string>
     <string name="coach_build">Проведите из стороны в сторону, затем обойдите по дуге.</string>
     <string name="coach_closer">Подойдите ближе.</string>
     <string name="coach_rise">Поднимайте и опускайте телефон.</string>
