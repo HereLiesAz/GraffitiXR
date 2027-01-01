@@ -27,7 +27,7 @@ fun GxrIconButton(
     tint: Color? = null,
 ) {
     val colors = GxrConvey.chipColors
-    GxrChip(onClick = onClick, help = help, modifier = modifier, selected = selected, role = role) {
+    GxrChip(onClick = onClick, help = help, modifier = modifier, selected = selected, role = role, square = true) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,

@@ -654,8 +654,13 @@ class MainActivity : AppCompatActivity() {
                 var chromeHeight by remember { mutableStateOf(0.dp) }
                 // The top HUD stack's measured height (layer bar included): what else sits at the top starts below it.
                 var hudStackHeight by remember { mutableStateOf(0.dp) }
+                // What the overlays measure of each other, so that none is drawn over another: the bottom stack,
+                // and the help card while one is up.
+                var hudBottomHeight by remember { mutableStateOf(0.dp) }
+                var hudHelpHeight by remember { mutableStateOf(0.dp) }
+                val uiTurn = com.hereliesaz.graffitixr.design.components.LocalUiTurn.current
                 // Transient messages (formerly platform Toasts), drawn in the brand's HUD style.
-                com.hereliesaz.graffitixr.design.feedback.HudMessageHost(bottomClearance = chromeHeight)
+                com.hereliesaz.graffitixr.design.feedback.HudMessageHost(bottomClearance = chromeHeight, stackClearance = hudBottomHeight)
                 val pendingUpdate by mainViewModel.pendingUpdate.collectAsState()
                 pendingUpdate?.let { offer ->
                     com.hereliesaz.graffitixr.design.components.GxrDialog(
@@ -1644,6 +1649,11 @@ class MainActivity : AppCompatActivity() {
                             if (showLayerBar || showStepBar) with(LocalDensity.current) { layerBarHeightPx.toDp() + 8.dp } else 0.dp
 
                         androidx.compose.runtime.SideEffect { layerBarShown = showLayerBar || showStepBar }
+                        // The part of the screen its own bars leave free, which the overlay stacks share.
+                        val hudArea = Modifier.padding(
+                            top = if (uiTurn == 0) layerBarHeight else maxOf(HELP_TOGGLE_HEIGHT, layerBarHeight),
+                            bottom = aboveChrome,
+                        )
 
                         if (
                             editorUiState.editorMode == EditorMode.AR && !anyModalActive &&
@@ -1995,18 +2005,29 @@ class MainActivity : AppCompatActivity() {
                             val hudDensity = LocalDensity.current
                             // Held sideways this stack is laid out along the screen's long side, clear of what is
                             // placed by screen position, so nothing else makes room for it then.
-                            val uiTurn = com.hereliesaz.graffitixr.design.components.LocalUiTurn.current
                             var hudOwnHeight by remember { mutableStateOf(0.dp) }
                             androidx.compose.runtime.SideEffect {
-                                hudStackHeight = if (uiTurn == 0) hudOwnHeight else 0.dp
+                                hudStackHeight = if (uiTurn == 0) hudOwnHeight + layerBarHeight else 0.dp
                             }
-                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
+                            val diagnosticCaptures by arViewModel.diagnosticCaptureCount
+                                .collectAsState()
+                            val evalFusionOn by arViewModel.evalFusionEnabled.collectAsState()
+                            val evalSelfGrowOn by arViewModel.evalSelfGrowEnabled.collectAsState()
+                            val evalFeatureMapOn by arViewModel.evalFeatureMapEnabled.collectAsState()
+                            val evalAutoFocusOn by arViewModel.evalAutoFocusEnabled.collectAsState()
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer(hudArea) {
                                 Column(
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
                                         .fillMaxWidth()
+                                        // Ends where the bottom stack begins; what does not fit is scrolled to.
+                                        .padding(bottom = hudBottomHeight)
                                         .onSizeChanged { hudOwnHeight = with(hudDensity) { it.height.toDp() } }
-                                        .padding(start = 16.dp, end = 16.dp, top = 16.dp + if (uiTurn == 0) layerBarHeight else 0.dp),
+                                        .padding(
+                                            start = 16.dp, end = 16.dp,
+                                            top = maxOf(16.dp, if (hudHelpHeight > 0.dp) HELP_TOGGLE_HEIGHT + hudHelpHeight else 0.dp),
+                                        )
+                                        .scrollWhenFull(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
@@ -2140,6 +2161,53 @@ class MainActivity : AppCompatActivity() {
                                             modifier = Modifier.align(Alignment.Start)
                                         )
                                     }
+
+                                    // 6. The developer panels, in the same stack so that nothing overlaps.
+                                    if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
+                                        !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
+                                        RelocDiagnosticsOverlay(
+                                            diagnostics = arUiState.relocDiagnostics,
+                                            corroboration = arUiState.corroborationDiagnostics,
+                                            fusion = arUiState.fusionDiagnostics,
+                                            // `wallDoodlePoints`, NOT `evalLiveMetrics.wallCount`.
+                                            //
+                                            // evalLiveMetrics is only written while a dev eval log is
+                                            // running (`if (evalLogging)` in setTrackingState); in every
+                                            // release build it keeps its default, so this row displayed a
+                                            // hardcoded 0 forever. It read "FP PTS 0" beside "BACKBONE
+                                            // 1500 PTS · 1042 CORR · 1015 IN" on a locked device — and it
+                                            // is what made me tell the artist their target had never been
+                                            // created when the doodle was right there.
+                                            doodlePoints = arUiState.wallDoodlePoints,
+                                            paintingProgress = arUiState.paintingProgress,
+                                            featureProgress = arUiState.featureProgress,
+                                            sphereSlamStatus = arUiState.sphereSlamRuntimeStatus,
+                                            hybridKpm = arUiState.hybridKpmDiagnostics,
+                                            captureCount = diagnosticCaptures,
+                                            onShareReport = { shareDiagnosticBundle() },
+                                            fusionEnabled = evalFusionOn,
+                                            onToggleFusion = { arViewModel.evalSetFusionEnabled(it) },
+                                            selfGrowEnabled = evalSelfGrowOn,
+                                            onToggleSelfGrow = { arViewModel.evalSetSelfGrowEnabled(it) },
+                                            featureMapEnabled = evalFeatureMapOn,
+                                            onToggleFeatureMap = { arViewModel.evalSetFeatureMapEnabled(it) },
+                                            autoFocusEnabled = evalAutoFocusOn,
+                                            onToggleAutoFocus = { arViewModel.evalSetAutoFocusEnabled(it) },
+                                        )
+                                    }
+
+                                    // Dev/eval overlay: debug builds only, and off unless the user opts in
+                                    // via the Diagnostic Overlay setting (hidden by default).
+                                    if (EVAL_OVERLAY_ENABLED && editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
+                                        EvalOverlay(
+                                            metrics = arUiState.evalLiveMetrics,
+                                            onStartRecord = { arViewModel.evalStartRecording() },
+                                            onStopRecord = { arViewModel.evalStopRecording() },
+                                            onStartLog = { arViewModel.evalStartLog() },
+                                            onStopLog = { arViewModel.evalStopLog() },
+                                            onInduceLoss = { arViewModel.evalInduceLoss() },
+                                        )
+                                    }
                                 }
                             }
 
@@ -2165,7 +2233,10 @@ class MainActivity : AppCompatActivity() {
                                 )?.let { motion ->
                                     // Centred in what the HUD and the chrome leave; smaller where that is short.
                                     BoxWithConstraints(
-                                        Modifier.fillMaxSize().padding(top = hudStackHeight, bottom = aboveChrome),
+                                        Modifier.fillMaxSize().padding(
+                                            top = hudStackHeight,
+                                            bottom = aboveChrome + if (uiTurn == 0) hudBottomHeight else 0.dp,
+                                        ),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         MotionCoach(motion, figure = if (maxHeight < 320.dp) 96.dp else 180.dp)
@@ -2223,18 +2294,6 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
 
-                            if (showDiag) {
-                                com.hereliesaz.graffitixr.design.components.SidewaysLayer {
-                                    DiagPopup(
-                                        diagLog = arUiState.diagLog,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomStart)
-                                            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp + if (uiTurn == 0) aboveChrome else 0.dp),
-                                        strings = strings
-                                    )
-                                }
-                            }
-
                             if (editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings) {
                                 com.hereliesaz.graffitixr.design.components.SidewaysLayer {
                                     AnchorLockFlash(isAnchorEstablished = arUiState.isAnchorEstablished, strings = strings)
@@ -2248,12 +2307,6 @@ class MainActivity : AppCompatActivity() {
                             LaunchedEffect(editorUiState.showDiagOverlay) {
                                 arViewModel.setDiagnosticCaptureEnabled(editorUiState.showDiagOverlay)
                             }
-                            val diagnosticCaptures by arViewModel.diagnosticCaptureCount
-                                .collectAsState()
-                            val evalFusionOn by arViewModel.evalFusionEnabled.collectAsState()
-                            val evalSelfGrowOn by arViewModel.evalSelfGrowEnabled.collectAsState()
-                            val evalFeatureMapOn by arViewModel.evalFeatureMapEnabled.collectAsState()
-                            val evalAutoFocusOn by arViewModel.evalAutoFocusEnabled.collectAsState()
                             // Keyed on Unit: the collector must outlive every recomposition, or a
                             // request raised while the overlay is mid-recompose lands in a
                             // subscriber that no longer exists and the capture is silently lost.
@@ -2285,56 +2338,7 @@ class MainActivity : AppCompatActivity() {
                             // stays debug-only, but "is relocalization working, and if not which gate
                             // is it missing" is the question an artist in the field needs answered,
                             // and it was only reachable through logcat on a debug build.
-                            // The developer panels: one column below the top HUD, never over each other.
-                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
-                                Column(Modifier.padding(top = maxOf(HELP_TOGGLE_HEIGHT, hudOwnHeight))) {
-                                    if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
-                                        !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
-                                        RelocDiagnosticsOverlay(
-                                            diagnostics = arUiState.relocDiagnostics,
-                                            corroboration = arUiState.corroborationDiagnostics,
-                                            fusion = arUiState.fusionDiagnostics,
-                                            // `wallDoodlePoints`, NOT `evalLiveMetrics.wallCount`.
-                                            //
-                                            // evalLiveMetrics is only written while a dev eval log is
-                                            // running (`if (evalLogging)` in setTrackingState); in every
-                                            // release build it keeps its default, so this row displayed a
-                                            // hardcoded 0 forever. It read "FP PTS 0" beside "BACKBONE
-                                            // 1500 PTS · 1042 CORR · 1015 IN" on a locked device — and it
-                                            // is what made me tell the artist their target had never been
-                                            // created when the doodle was right there.
-                                            doodlePoints = arUiState.wallDoodlePoints,
-                                            paintingProgress = arUiState.paintingProgress,
-                                            featureProgress = arUiState.featureProgress,
-                                            sphereSlamStatus = arUiState.sphereSlamRuntimeStatus,
-                                            hybridKpm = arUiState.hybridKpmDiagnostics,
-                                            captureCount = diagnosticCaptures,
-                                            onShareReport = { shareDiagnosticBundle() },
-                                            fusionEnabled = evalFusionOn,
-                                            onToggleFusion = { arViewModel.evalSetFusionEnabled(it) },
-                                            selfGrowEnabled = evalSelfGrowOn,
-                                            onToggleSelfGrow = { arViewModel.evalSetSelfGrowEnabled(it) },
-                                            featureMapEnabled = evalFeatureMapOn,
-                                            onToggleFeatureMap = { arViewModel.evalSetFeatureMapEnabled(it) },
-                                            autoFocusEnabled = evalAutoFocusOn,
-                                            onToggleAutoFocus = { arViewModel.evalSetAutoFocusEnabled(it) },
-                                        )
-                                    }
 
-                                    // Dev/eval overlay: debug builds only, and off unless the user opts in
-                                    // via the Diagnostic Overlay setting (hidden by default).
-                                    if (EVAL_OVERLAY_ENABLED && editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR && !showLibrary && !showSettings && !mainUiState.isCapturingDoodle) {
-                                        EvalOverlay(
-                                            metrics = arUiState.evalLiveMetrics,
-                                            onStartRecord = { arViewModel.evalStartRecording() },
-                                            onStopRecord = { arViewModel.evalStopRecording() },
-                                            onStartLog = { arViewModel.evalStartLog() },
-                                            onStopLog = { arViewModel.evalStopLog() },
-                                            onInduceLoss = { arViewModel.evalInduceLoss() },
-                                        )
-                                    }
-                                }
-                            }
 
                             if (hudVisible) OffscreenIndicators(
                                 uiState = editorUiState,
@@ -2765,15 +2769,29 @@ class MainActivity : AppCompatActivity() {
                             val glassesState by arViewModel.glassesSessionState.collectAsState()
                             // ---- Bottom: ONE stack, on top of the stage chrome (docs/UI_UX.md "Bottom is one stack") ----
                             // A running capture has its own controls there, so the stack stands aside for it.
-                            com.hereliesaz.graffitixr.design.components.SidewaysLayer {
-                                if (!arUiState.outline.active && !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap) Column(
+                            com.hereliesaz.graffitixr.design.components.SidewaysLayer(hudArea) {
+                                val bottomDensity = LocalDensity.current
+                                val stacked = !arUiState.outline.active && !mainUiState.isCapturingDoodle && !mainUiState.isWaitingForTap
+                                if (!stacked) androidx.compose.runtime.SideEffect { hudBottomHeight = 0.dp }
+                                if (stacked) Column(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
-                                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp + if (uiTurn == 0) aboveChrome else 0.dp),
+                                        .onSizeChanged { hudBottomHeight = with(bottomDensity) { it.height.toDp() } }
+                                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                                        .scrollWhenFull(),
                                     horizontalAlignment = if (editorUiState.isRightHanded) Alignment.Start else Alignment.End,
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
+                                ) {                                    if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
+                                        !showLibrary && !showSettings && !arUiState.isAnchorEstablished
+                                    ) {
+                                        DiagPopup(
+                                            diagLog = arUiState.diagLog,
+                                            modifier = Modifier.align(Alignment.Start),
+                                            strings = strings
+                                        )
+                                    }
+
                                     if (basePostTargetVisible && !hasTarget) {
                                         DoodleIncompleteOverlay(
                                             onRecapture = {
@@ -3259,7 +3277,12 @@ class MainActivity : AppCompatActivity() {
                     Box(Modifier.fillMaxSize().statusBarsPadding()) {
                         HelpToggle(help, Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp))
                         com.hereliesaz.graffitixr.design.components.SidewaysLayer {
-                            HelpCard(help, Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp))
+                            val helpDensity = LocalDensity.current
+                            Box(
+                                Modifier.align(Alignment.TopCenter)
+                                    .padding(top = 56.dp, start = 16.dp, end = 16.dp)
+                                    .onSizeChanged { hudHelpHeight = with(helpDensity) { it.height.toDp() } },
+                            ) { HelpCard(help, Modifier) }
                         }
                     }
                 }
@@ -5315,4 +5338,11 @@ private fun imageDisplayName(context: android.content.Context, uri: android.net.
             ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
     }.getOrNull() ?: uri.lastPathSegment
     return raw?.substringAfterLast('/')?.substringBeforeLast('.')?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** Scrolls only when the content does not fit, so that otherwise drags pass through to the picture. */
+@Composable
+private fun Modifier.scrollWhenFull(): Modifier {
+    val state = rememberScrollState()
+    return verticalScroll(state, enabled = state.maxValue > 0)
 }

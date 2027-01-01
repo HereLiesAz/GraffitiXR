@@ -117,6 +117,7 @@ fun TurnedWhole(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
  * is aligned inside it takes a new place (the top is the user's top). Upright it changes nothing.
  */
 @Composable
-fun SidewaysLayer(content: @Composable BoxScope.() -> Unit) {
-    TurnedWhole(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize(), content = content) }
+fun SidewaysLayer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    // [modifier] is applied before the turn, so its padding is in screen terms: pass the screen's own bars.
+    TurnedWhole(Modifier.fillMaxSize().then(modifier)) { Box(Modifier.fillMaxSize(), content = content) }
 }
