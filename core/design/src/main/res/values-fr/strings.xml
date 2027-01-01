@@ -602,8 +602,10 @@
     <string name="paint_unlock_again">Touchez à nouveau Placer pour déplacer le design</string>
     <string name="place_restore_lock">Dernière position</string>
     <string name="place_width">Largeur %1$s</string>
-    <string name="place_width_title">Largeur sur le mur (%1$s)</string>
+    <string name="place_width_title">Taille sur le mur (%1$s)</string>
     <string name="place_width_set">Appliquer</string>
+    <string name="size_height">Hauteur</string>
+    <string name="size_width">Largeur</string>
     <string name="lib_app_description">Imaginez. Placez. Peignez.</string>
     <string name="lib_no_projects_hint">Touchez Nouveau ou importez-en un.</string>
     <string name="settings_help_language">La langue d\'affichage de l\'application.</string>
@@ -724,7 +726,7 @@
     <string name="tip_redo">Rétablit ce qui a été annulé.</string>
     <string name="tip_reset">Remet l’image au départ.</string>
     <string name="tip_last_lock">Revient à la dernière position verrouillée.</string>
-    <string name="tip_width">Saisissez la largeur de l’image sur le mur.</string>
+    <string name="tip_width">Réglez la taille de l’image sur le mur.</string>
     <string name="tip_freeze">Gèle l’écran pendant que vous peignez.</string>
     <string name="tip_open">Choisir une image.</string>
     <string name="tip_stencil">Feuilles du pochoir, ou Stencil Artist.</string>
@@ -787,12 +789,11 @@
     <string name="tip_close">Ferme ceci.</string>
     <string name="tip_replace">Remplace votre image.</string>
     <string name="tip_recapture_again">Capture à nouveau.</string>
-    <string name="tip_set_width">Met l’image à cette largeur.</string>
+    <string name="tip_set_width">Met l’image à cette taille.</string>
     <string name="tip_consent">Active les ancres cloud.</string>
     <string name="tip_link">Ouvre une page web.</string>
     <string name="tip_choose">Choisit cette option.</string>
     <string name="tip_set_value">Glissez pour régler.</string>
-    <string name="tip_type">Saisissez ici.</string>
     <string name="tip_confirm_save">Enregistre.</string>
     <string name="steps_button">Apprendre</string>
     <string name="steps_count">Couche %1$d sur %2$d</string>

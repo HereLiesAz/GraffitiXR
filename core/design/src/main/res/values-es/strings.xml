@@ -866,8 +866,10 @@
     <string name="paint_unlock_again">Toca Ubicar otra vez para mover el diseño</string>
     <string name="place_restore_lock">Última posición</string>
     <string name="place_width">Ancho %1$s</string>
-    <string name="place_width_title">Ancho en la pared (%1$s)</string>
+    <string name="place_width_title">Tamaño en la pared (%1$s)</string>
     <string name="place_width_set">Aplicar</string>
+    <string name="size_height">Alto</string>
+    <string name="size_width">Ancho</string>
     <string name="lib_app_description">Imagínalo. Colócalo. Píntalo.</string>
     <string name="lib_no_projects_hint">Toca Nuevo o importa uno.</string>
     <string name="settings_help_language">El idioma en que se muestra la app.</string>
@@ -988,7 +990,7 @@
     <string name="tip_redo">Rehace lo deshecho.</string>
     <string name="tip_reset">Devuelve la imagen al inicio.</string>
     <string name="tip_last_lock">Vuelve a la última posición fijada.</string>
-    <string name="tip_width">Escribe el ancho de la imagen en la pared.</string>
+    <string name="tip_width">Ajusta el tamaño de la imagen en la pared.</string>
     <string name="tip_freeze">Congela la pantalla mientras pintas.</string>
     <string name="tip_open">Elige una imagen.</string>
     <string name="tip_stencil">Capas de la plantilla, o Stencil Artist.</string>
@@ -1051,12 +1053,11 @@
     <string name="tip_close">Cierra esto.</string>
     <string name="tip_replace">Sustituye tu imagen por la nueva.</string>
     <string name="tip_recapture_again">Captura de nuevo.</string>
-    <string name="tip_set_width">Ajusta la imagen a este ancho.</string>
+    <string name="tip_set_width">Ajusta la imagen a este tamaño.</string>
     <string name="tip_consent">Activa los anclajes en la nube.</string>
     <string name="tip_link">Abre una página web.</string>
     <string name="tip_choose">Elige esta opción.</string>
     <string name="tip_set_value">Arrastra para ajustar.</string>
-    <string name="tip_type">Escribe aquí.</string>
     <string name="tip_confirm_save">Lo guarda.</string>
     <string name="steps_button">Aprender</string>
     <string name="steps_count">Capa %1$d de %2$d</string>

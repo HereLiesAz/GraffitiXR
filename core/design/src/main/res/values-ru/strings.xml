@@ -871,8 +871,10 @@
     <string name="paint_unlock_again">Нажмите «Размещение» ещё раз, чтобы двигать дизайн</string>
     <string name="place_restore_lock">Прежнее место</string>
     <string name="place_width">Ширина %1$s</string>
-    <string name="place_width_title">Ширина на стене (%1$s)</string>
+    <string name="place_width_title">Размер на стене (%1$s)</string>
     <string name="place_width_set">Задать</string>
+    <string name="size_height">Высота</string>
+    <string name="size_width">Ширина</string>
     <string name="lib_app_description">Придумай. Размести. Нарисуй.</string>
     <string name="lib_no_projects_hint">Нажмите «Новый» или импортируйте проект.</string>
     <string name="settings_help_language">Язык приложения.</string>
@@ -993,7 +995,7 @@
     <string name="tip_redo">Возвращает отменённое.</string>
     <string name="tip_reset">Возвращает рисунок в начало.</string>
     <string name="tip_last_lock">Возвращает на последнее закреплённое место.</string>
-    <string name="tip_width">Введите ширину рисунка на стене.</string>
+    <string name="tip_width">Задайте размер рисунка на стене.</string>
     <string name="tip_freeze">Замораживает экран во время покраски.</string>
     <string name="tip_open">Выбрать рисунок.</string>
     <string name="tip_stencil">Листы трафарета или Stencil Artist.</string>
@@ -1056,12 +1058,11 @@
     <string name="tip_close">Закрывает.</string>
     <string name="tip_replace">Заменяет рисунок новым.</string>
     <string name="tip_recapture_again">Снимает заново.</string>
-    <string name="tip_set_width">Задаёт эту ширину.</string>
+    <string name="tip_set_width">Задаёт этот размер.</string>
     <string name="tip_consent">Включает облачные привязки.</string>
     <string name="tip_link">Открывает веб-страницу.</string>
     <string name="tip_choose">Выбирает этот вариант.</string>
     <string name="tip_set_value">Проведите, чтобы настроить.</string>
-    <string name="tip_type">Введите здесь.</string>
     <string name="tip_confirm_save">Сохраняет.</string>
     <string name="steps_button">Обучение</string>
     <string name="steps_count">Слой %1$d из %2$d</string>

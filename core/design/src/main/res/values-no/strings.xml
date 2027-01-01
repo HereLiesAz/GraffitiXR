@@ -866,8 +866,10 @@
     <string name="paint_unlock_again">Trykk på Plasser igjen for å flytte designet</string>
     <string name="place_restore_lock">Forrige plass</string>
     <string name="place_width">Bredde %1$s</string>
-    <string name="place_width_title">Bredde på veggen (%1$s)</string>
+    <string name="place_width_title">Størrelse på veggen (%1$s)</string>
     <string name="place_width_set">Sett</string>
+    <string name="size_height">Høyde</string>
+    <string name="size_width">Bredde</string>
     <string name="lib_app_description">Se det for deg. Plasser det. Mal det.</string>
     <string name="lib_no_projects_hint">Trykk på Ny eller importer et.</string>
     <string name="settings_help_language">Språket appen vises på.</string>
@@ -988,7 +990,7 @@
     <string name="tip_redo">Gjør om det du angret.</string>
     <string name="tip_reset">Setter bildet tilbake til start.</string>
     <string name="tip_last_lock">Tilbake til sist låste plass.</string>
-    <string name="tip_width">Skriv bredden på veggen.</string>
+    <string name="tip_width">Angi hvor stort bildet er på veggen.</string>
     <string name="tip_freeze">Fryser skjermen mens du maler.</string>
     <string name="tip_open">Velg et bilde.</string>
     <string name="tip_stencil">Sjablonark, eller Stencil Artist.</string>
@@ -1051,12 +1053,11 @@
     <string name="tip_close">Lukker dette.</string>
     <string name="tip_replace">Erstatter bildet.</string>
     <string name="tip_recapture_again">Tar opp på nytt.</string>
-    <string name="tip_set_width">Setter bildet til denne bredden.</string>
+    <string name="tip_set_width">Setter bildet til denne størrelsen.</string>
     <string name="tip_consent">Slår på skyankere.</string>
     <string name="tip_link">Åpner en nettside.</string>
     <string name="tip_choose">Velger dette.</string>
     <string name="tip_set_value">Dra for å stille inn.</string>
-    <string name="tip_type">Skriv her.</string>
     <string name="tip_confirm_save">Lagrer.</string>
     <string name="steps_button">Læring</string>
     <string name="steps_count">Strøk %1$d av %2$d</string>

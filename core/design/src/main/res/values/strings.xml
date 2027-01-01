@@ -946,8 +946,10 @@
     <string name="paint_unlock_again">Tap Place again to move the design</string>
     <string name="place_restore_lock">Last lock</string>
     <string name="place_width">Width %1$s</string>
-    <string name="place_width_title">Width on the wall (%1$s)</string>
+    <string name="place_width_title">Size on the wall (%1$s)</string>
     <string name="place_width_set">Set</string>
+    <string name="size_height">Height</string>
+    <string name="size_width">Width</string>
     <string name="settings_shared_camera">Shared camera (experimental)</string>
     <string name="settings_help_shared_camera">Lets AR set camera exposure and flashlight brightness. Turns off the depth sensor. Toggling restarts the app.</string>
     <string name="camera_exposure">Exposure</string>
@@ -1010,7 +1012,7 @@
     <string name="tip_redo">Redoes what you undid.</string>
     <string name="tip_reset">Puts the picture back where it started.</string>
     <string name="tip_last_lock">Returns the picture to where you last locked it.</string>
-    <string name="tip_width">Type how wide the picture is on the wall.</string>
+    <string name="tip_width">Set how big the picture is on the wall.</string>
     <string name="tip_freeze">Freezes the screen while you paint.</string>
     <string name="tip_open">Choose a picture.</string>
     <string name="tip_stencil">Shows stencil sheets, or opens Stencil Artist.</string>
@@ -1073,12 +1075,11 @@
     <string name="tip_close">Closes this.</string>
     <string name="tip_replace">Replaces your picture with the new one.</string>
     <string name="tip_recapture_again">Captures again.</string>
-    <string name="tip_set_width">Resizes the picture to this width.</string>
+    <string name="tip_set_width">Resizes the picture to this size.</string>
     <string name="tip_consent">Turns on cloud anchors.</string>
     <string name="tip_link">Opens a web page.</string>
     <string name="tip_choose">Selects this option.</string>
     <string name="tip_set_value">Drag to set this.</string>
-    <string name="tip_type">Type here.</string>
     <string name="tip_confirm_save">Saves it.</string>
     <string name="steps_button">Learning</string>
     <string name="steps_count">Coat %1$d of %2$d</string>

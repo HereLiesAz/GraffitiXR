@@ -870,8 +870,10 @@
     <string name="paint_unlock_again">Tryck på Placera igen för att flytta designen</string>
     <string name="place_restore_lock">Förra läget</string>
     <string name="place_width">Bredd %1$s</string>
-    <string name="place_width_title">Bredd på väggen (%1$s)</string>
+    <string name="place_width_title">Storlek på väggen (%1$s)</string>
     <string name="place_width_set">Ange</string>
+    <string name="size_height">Höjd</string>
+    <string name="size_width">Bredd</string>
     <string name="lib_app_description">Tänk ut det. Placera det. Måla det.</string>
     <string name="lib_no_projects_hint">Tryck på Ny eller importera ett.</string>
     <string name="settings_help_language">Språket som appen visas på.</string>
@@ -992,7 +994,7 @@
     <string name="tip_redo">Gör om det du ångrade.</string>
     <string name="tip_reset">Återställer bilden till början.</string>
     <string name="tip_last_lock">Tillbaka till senast låsta läget.</string>
-    <string name="tip_width">Skriv bildens bredd på väggen.</string>
+    <string name="tip_width">Ställ in hur stor bilden är på väggen.</string>
     <string name="tip_freeze">Fryser skärmen medan du målar.</string>
     <string name="tip_open">Välj en bild.</string>
     <string name="tip_stencil">Schablonark, eller Stencil Artist.</string>
@@ -1055,12 +1057,11 @@
     <string name="tip_close">Stänger.</string>
     <string name="tip_replace">Byter ut bilden.</string>
     <string name="tip_recapture_again">Fångar igen.</string>
-    <string name="tip_set_width">Sätter bilden till denna bredd.</string>
+    <string name="tip_set_width">Sätter bilden till denna storlek.</string>
     <string name="tip_consent">Slår på molnankare.</string>
     <string name="tip_link">Öppnar en webbsida.</string>
     <string name="tip_choose">Väljer detta.</string>
     <string name="tip_set_value">Dra för att ställa in.</string>
-    <string name="tip_type">Skriv här.</string>
     <string name="tip_confirm_save">Sparar.</string>
     <string name="steps_button">Lärande</string>
     <string name="steps_count">Lager %1$d av %2$d</string>
