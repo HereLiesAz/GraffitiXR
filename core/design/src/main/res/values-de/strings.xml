@@ -1058,6 +1058,7 @@
     <string name="tip_link">Öffnet eine Webseite.</string>
     <string name="tip_choose">Wählt diese Option.</string>
     <string name="tip_set_value">Zum Einstellen ziehen.</string>
+    <string name="tip_type">Hier eingeben.</string>
     <string name="tip_confirm_save">Speichert.</string>
     <string name="steps_button">Lernen</string>
     <string name="steps_count">Schicht %1$d von %2$d</string>

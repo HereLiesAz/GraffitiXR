@@ -1063,6 +1063,7 @@
     <string name="tip_link">Weboldalt nyit meg.</string>
     <string name="tip_choose">Ezt választja.</string>
     <string name="tip_set_value">Húzva állítható.</string>
+    <string name="tip_type">Ide írj.</string>
     <string name="tip_confirm_save">Menti.</string>
     <string name="steps_button">Tanulás</string>
     <string name="steps_count">%1$d. réteg / %2$d</string>

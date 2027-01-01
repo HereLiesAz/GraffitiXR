@@ -1080,6 +1080,7 @@
     <string name="tip_link">Opens a web page.</string>
     <string name="tip_choose">Selects this option.</string>
     <string name="tip_set_value">Drag to set this.</string>
+    <string name="tip_type">Type here.</string>
     <string name="tip_confirm_save">Saves it.</string>
     <string name="steps_button">Learning</string>
     <string name="steps_count">Coat %1$d of %2$d</string>

@@ -1062,6 +1062,7 @@
     <string name="tip_link">Öppnar en webbsida.</string>
     <string name="tip_choose">Väljer detta.</string>
     <string name="tip_set_value">Dra för att ställa in.</string>
+    <string name="tip_type">Skriv här.</string>
     <string name="tip_confirm_save">Sparar.</string>
     <string name="steps_button">Lärande</string>
     <string name="steps_count">Lager %1$d av %2$d</string>

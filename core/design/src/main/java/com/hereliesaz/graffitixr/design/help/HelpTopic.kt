@@ -118,6 +118,7 @@ enum class HelpTopic(
     WEB_LINK(R.string.tip_link),
     CHOOSE(R.string.tip_choose),
     SET_VALUE(R.string.tip_set_value, blocksDrag = true),
+    TYPE(R.string.tip_type, navigates = true),
     CONFIRM_SAVE(R.string.tip_confirm_save),
     SET_LANGUAGE(R.string.settings_help_language, navigates = true),
     SET_HAND(R.string.settings_help_hand),

@@ -1062,6 +1062,7 @@
     <string name="tip_link">打开网页。</string>
     <string name="tip_choose">选择此项。</string>
     <string name="tip_set_value">拖动进行设置。</string>
+    <string name="tip_type">在此输入。</string>
     <string name="tip_confirm_save">保存。</string>
     <string name="steps_button">学习</string>
     <string name="steps_count">第 %1$d 层，共 %2$d 层</string>

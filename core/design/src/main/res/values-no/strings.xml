@@ -1058,6 +1058,7 @@
     <string name="tip_link">Åpner en nettside.</string>
     <string name="tip_choose">Velger dette.</string>
     <string name="tip_set_value">Dra for å stille inn.</string>
+    <string name="tip_type">Skriv her.</string>
     <string name="tip_confirm_save">Lagrer.</string>
     <string name="steps_button">Læring</string>
     <string name="steps_count">Strøk %1$d av %2$d</string>

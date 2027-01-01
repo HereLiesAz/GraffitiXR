@@ -794,6 +794,7 @@
     <string name="tip_link">Ouvre une page web.</string>
     <string name="tip_choose">Choisit cette option.</string>
     <string name="tip_set_value">Glissez pour régler.</string>
+    <string name="tip_type">Saisissez ici.</string>
     <string name="tip_confirm_save">Enregistre.</string>
     <string name="steps_button">Apprendre</string>
     <string name="steps_count">Couche %1$d sur %2$d</string>
