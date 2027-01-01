@@ -89,7 +89,10 @@ class AppChromeWiringSourceTest {
     fun `what is pinned to the bottom is one stack on the stage chrome`() {
         val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
             .first { it.exists() }.readText()
-        assertTrue(activity.contains("bottom = aboveChrome + 8.dp"))
+        // The stack sits in the area the chrome leaves free, with its own margin.
+        assertTrue(activity.contains("bottom = aboveChrome,"))
+        assertTrue(activity.contains("SidewaysLayer(hudArea)"))
+        assertTrue(activity.contains("padding(start = 16.dp, end = 16.dp, bottom = 8.dp)"))
         assertFalse(activity.contains("RAIL_SIDE_CONTROLS_BOTTOM"))
         assertFalse(activity.contains("padding(bottom = 140.dp)"))
         assertFalse(activity.contains("bottom = 220.dp"))
@@ -99,7 +102,7 @@ class AppChromeWiringSourceTest {
     fun `transient messages sit above the stage chrome`() {
         val activity = listOf("", "app/").map { java.io.File("${it}src/main/java/com/hereliesaz/graffitixr/MainActivity.kt") }
             .first { it.exists() }.readText()
-        assertTrue(activity.contains("HudMessageHost(bottomClearance = chromeHeight)"))
+        assertTrue(activity.contains("HudMessageHost(bottomClearance = chromeHeight, stackClearance = hudBottomHeight)"))
     }
 
     @Test
@@ -146,6 +149,8 @@ class AppChromeWiringSourceTest {
         assertTrue(overlay.contains("maxOf(32.dp, bottomClearance + 8.dp)"))
         assertTrue(overlay.contains("bottomClearance = bottomClearance,"))
         val activity = src("src/main/java/com/hereliesaz/graffitixr/MainActivity.kt")
-        assertTrue(activity.contains("padding(top = hudStackHeight, bottom = aboveChrome)"))
+        // The coach is centred between the top HUD and the chrome, and above the bottom stack when upright.
+        assertTrue(activity.contains("top = hudStackHeight,"))
+        assertTrue(activity.contains("bottom = aboveChrome + if (uiTurn == 0) hudBottomHeight else 0.dp,"))
     }
 }

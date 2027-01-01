@@ -2796,7 +2796,8 @@ class MainActivity : AppCompatActivity() {
                                         .scrollWhenFull(),
                                     horizontalAlignment = if (editorUiState.isRightHanded) Alignment.Start else Alignment.End,
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {                                    if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
+                                ) {
+                                    if (editorUiState.showDiagOverlay && editorUiState.editorMode == EditorMode.AR &&
                                         !showLibrary && !showSettings && !arUiState.isAnchorEstablished
                                     ) {
                                         DiagPopup(
