@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,8 @@ fun GxrPopup(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = true)) {
         // A dialog is its own window: bring convey's system and the app's palette into it.
         GxrConveyTheme {
+            // A window of its own: it turns by how the phone is held, even when opened from a turned layer.
+            CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
             TurnedWhole {
             Column(
                 modifier
@@ -76,6 +79,7 @@ fun GxrPopup(
                         GxrButton(text = confirmLabel, onClick = onConfirm, help = confirmHelp, kind = GxrButtonKind.Primary)
                     }
                 }
+            }
             }
             }
         }

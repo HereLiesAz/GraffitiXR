@@ -1,6 +1,7 @@
 package com.hereliesaz.graffitixr
 
-import com.hereliesaz.graffitixr.design.components.turned
+import com.hereliesaz.graffitixr.design.components.LocalUiTurn
+import com.hereliesaz.graffitixr.design.components.SidewaysLayer
 import com.hereliesaz.graffitixr.design.help.LocalHelp
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
@@ -223,13 +224,12 @@ internal fun StageChrome(
                 val hint: @Composable () -> Unit = {
                     // While a capture waits for its gesture the sentence sits right above the Edges chip, so it
                     // reads into it: "Circle your Doodle, or mark the surface's" then [Edges].
-                    if (showModeChips && captureHint != null && edgesState != null) {
+                    if (LocalUiTurn.current == 0 && showModeChips && captureHint != null && edgesState != null) {
                         Text(
                             text = captureHint,
                             color = Color.White,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier
-                                .turned()
                                 .padding(horizontal = 24.dp)
                                 .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -439,6 +439,21 @@ internal fun StageChrome(
                     }
                     wholePicture()
                     if (isRightHanded) { freeze(); flashlight() } else settings()
+                }
+            }
+            // Held sideways the hint cannot sit above its chip: it goes to the bottom of the user's view.
+            if (LocalUiTurn.current != 0 && showModeChips && captureHint != null && edgesState != null) {
+                SidewaysLayer {
+                    Text(
+                        text = captureHint,
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                            .background(com.hereliesaz.graffitixr.design.theme.HudScrim, com.hereliesaz.graffitixr.design.theme.HudPillShape)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    )
                 }
             }
         }

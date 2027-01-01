@@ -1,6 +1,6 @@
 package com.hereliesaz.graffitixr.design.convey
 
-import com.hereliesaz.graffitixr.design.components.turned
+import com.hereliesaz.graffitixr.design.components.turnedIfSquare
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.BorderStroke
@@ -90,7 +90,7 @@ internal fun Swatch(
     help: HelpTopic,
     onClick: () -> Unit,
 ) {
-    Column(Modifier.turned().helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyChip(
             label = {
                 // The chip pads 16 dp each side of this, making a 48 dp square. A word wider than the
@@ -111,6 +111,7 @@ internal fun Swatch(
                     )
                 }
             },
+            modifier = Modifier.turnedIfSquare(),
             selected = chosen,
             onClick = onClick,
             selectedColor = fill,

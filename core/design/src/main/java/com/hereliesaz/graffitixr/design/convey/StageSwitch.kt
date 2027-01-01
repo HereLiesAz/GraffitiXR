@@ -1,12 +1,11 @@
 package com.hereliesaz.graffitixr.design.convey
 
-import com.hereliesaz.graffitixr.design.components.turned
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +46,7 @@ fun StageSwitch(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = LocalControlHeight.current)
+            .height(LocalControlHeight.current)
             .background(BrandColors.Glass)
             .border(1.5.dp, BrandColors.Accent)
             .padding(StageSwitchInset),
@@ -63,13 +62,12 @@ fun StageSwitch(
             Box(
                 modifier = Modifier
                     .helped(stage.help)
-                    .heightIn(min = LocalControlHeight.current - StageSwitchInset * 2)
+                    .height(LocalControlHeight.current - StageSwitchInset * 2)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = labels.of(stage),
-                    modifier = Modifier.turned(),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (isSelected) BrandColors.Ink else BrandColors.Bone,
                 )

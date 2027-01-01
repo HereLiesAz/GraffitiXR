@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.feedback
 
+import com.hereliesaz.graffitixr.design.components.LocalUiTurn
 import com.hereliesaz.graffitixr.design.components.turned
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -108,9 +109,19 @@ fun HudMessageHost(modifier: Modifier = Modifier, bottomClearance: Dp = 0.dp) {
         }
     }
     if (current == null) return
+    val turn = LocalUiTurn.current
     Popup(
-        alignment = Alignment.BottomCenter,
-        offset = IntOffset(0, -with(LocalDensity.current) { maxOf(MIN_BOTTOM, bottomClearance + 8.dp).roundToPx() }),
+        // Held sideways, the user's bottom is one of the screen's sides.
+        alignment = when (turn) {
+            90 -> Alignment.CenterStart
+            270 -> Alignment.CenterEnd
+            else -> Alignment.BottomCenter
+        },
+        offset = if (turn == 0) {
+            IntOffset(0, -with(LocalDensity.current) { maxOf(MIN_BOTTOM, bottomClearance + 8.dp).roundToPx() })
+        } else {
+            IntOffset.Zero
+        },
         properties = PopupProperties(focusable = false),
     ) {
     AnimatedVisibility(visible = current != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier.turned()) {
