@@ -1063,6 +1063,7 @@
     <string name="tip_link">ウェブページを開きます。</string>
     <string name="tip_choose">この項目を選びます。</string>
     <string name="tip_set_value">ドラッグで調整します。</string>
+    <string name="tip_type">ここに入力します。</string>
     <string name="tip_confirm_save">保存します。</string>
     <string name="steps_button">学習</string>
     <string name="steps_count">%2$d層中%1$d層目</string>

@@ -1058,6 +1058,7 @@
     <string name="tip_link">Abre uma página.</string>
     <string name="tip_choose">Escolhe esta opção.</string>
     <string name="tip_set_value">Arraste para ajustar.</string>
+    <string name="tip_type">Digite aqui.</string>
     <string name="tip_confirm_save">Salva.</string>
     <string name="steps_button">Aprender</string>
     <string name="steps_count">Camada %1$d de %2$d</string>

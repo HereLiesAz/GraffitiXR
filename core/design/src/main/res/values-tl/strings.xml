@@ -772,6 +772,7 @@
     <string name="tip_link">Nagbubukas ng web page.</string>
     <string name="tip_choose">Pinipili ito.</string>
     <string name="tip_set_value">I-drag para itakda.</string>
+    <string name="tip_type">Mag-type dito.</string>
     <string name="tip_confirm_save">Sine-save.</string>
     <string name="steps_button">Pag-aaral</string>
     <string name="steps_count">Patong %1$d sa %2$d</string>

@@ -1063,6 +1063,7 @@
     <string name="tip_link">Открывает веб-страницу.</string>
     <string name="tip_choose">Выбирает этот вариант.</string>
     <string name="tip_set_value">Проведите, чтобы настроить.</string>
+    <string name="tip_type">Введите здесь.</string>
     <string name="tip_confirm_save">Сохраняет.</string>
     <string name="steps_button">Обучение</string>
     <string name="steps_count">Слой %1$d из %2$d</string>

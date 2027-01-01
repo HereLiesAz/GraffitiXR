@@ -1058,6 +1058,7 @@
     <string name="tip_link">Apre una pagina web.</string>
     <string name="tip_choose">Sceglie questa opzione.</string>
     <string name="tip_set_value">Trascina per regolare.</string>
+    <string name="tip_type">Scrivi qui.</string>
     <string name="tip_confirm_save">Salva.</string>
     <string name="steps_button">Impara</string>
     <string name="steps_count">Mano %1$d di %2$d</string>
