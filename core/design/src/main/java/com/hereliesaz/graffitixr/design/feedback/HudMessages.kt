@@ -97,7 +97,12 @@ object HudMessages {
  * [bottomClearance] is the height of whatever controls are up at the bottom: a message sits above them.
  */
 @Composable
-fun HudMessageHost(modifier: Modifier = Modifier, bottomClearance: Dp = 0.dp) {
+fun HudMessageHost(
+    modifier: Modifier = Modifier,
+    bottomClearance: Dp = 0.dp,
+    /** The height of the cards stacked above those controls; they move to the side with the phone. */
+    stackClearance: Dp = 0.dp,
+) {
     var current by remember { mutableStateOf<HudMessage?>(null) }
     LaunchedEffect(Unit) {
         HudMessages.messages.collect { message ->
@@ -117,10 +122,13 @@ fun HudMessageHost(modifier: Modifier = Modifier, bottomClearance: Dp = 0.dp) {
             270 -> Alignment.CenterEnd
             else -> Alignment.BottomCenter
         },
-        offset = if (turn == 0) {
-            IntOffset(0, -with(LocalDensity.current) { maxOf(MIN_BOTTOM, bottomClearance + 8.dp).roundToPx() })
-        } else {
-            IntOffset.Zero
+        offset = with(LocalDensity.current) {
+            val aside = stackClearance.roundToPx()
+            when (turn) {
+                90 -> IntOffset(aside, 0)
+                270 -> IntOffset(-aside, 0)
+                else -> IntOffset(0, -(maxOf(MIN_BOTTOM, bottomClearance + 8.dp) + stackClearance).roundToPx())
+            }
         },
         properties = PopupProperties(focusable = false),
     ) {

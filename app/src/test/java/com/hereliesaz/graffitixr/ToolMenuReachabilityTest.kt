@@ -53,17 +53,18 @@ class ToolMenuReachabilityTest {
     }
 
     @Test
-    fun `co-op host and join sit under AR, then Co-op`() {
+    fun `a mode's tools stand in the list, not in a folder for the mode`() {
         var joined = 0
         val tools = buildTools {
             azRailHostItem(id = "mode.ar", help = HelpTopic.MORE, text = "AR", route = "AR")
             azRailSubHostItem(id = "coop", help = HelpTopic.MORE, hostId = "mode.ar", text = "Co-op")
             azRailSubItem(id = "coop.join", help = HelpTopic.MORE, hostId = "coop", text = "Join") { joined++ }
+            azRailHostItem(id = "mode.overlay", help = HelpTopic.MORE, text = "Overlay", route = "OVERLAY")
+            azRailSubItem(id = "mode.overlay.gyro", help = HelpTopic.MORE, hostId = "mode.overlay", text = "Gyro") {}
         }
         val menu = toolMenu(tools, "DESIGN", {})
-        val coop = menu.items.single { it.key == "mode.ar" }.children.single()
-        assertEquals("coop", coop.key)
-        assertEquals("coop.join", coop.children.single().key)
+        // The menu opens upward, so it lists from the bottom.
+        assertEquals(listOf("coop", "mode.overlay", "mode.overlay.gyro"), menu.items.map { it.key }.asReversed())
         menu.actions.getValue("coop.join").invoke()
         assertEquals(1, joined)
     }

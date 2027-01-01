@@ -433,10 +433,10 @@ the design's two toggleable rendering effects.
 
 Stencil generation and cut-ready output belong to
 [Stencil Artist](https://github.com/HereLiesAz/stencil-artist), not GraffitiXR.
-Stencil Artist exports StencilPack v1 (versioned ZIP with a manifest, named
-full-canvas transparent PNGs, and explicit bottom-to-top paint order).
-GraffitiXR imports the archive through Android `ACTION_SEND` after the user
-opens/creates a project. Every sheet becomes a project-owned PNG in
+The Stencil entry opens Stencil Artist with the user's picture (from a Play
+install without it, its Play listing; from a GitHub build, its project page).
+Stencil Artist sends back a Graffux project (`.fux`) through Android
+`ACTION_SEND`; it opens as a new project, every sheet a project-owned PNG in
 `Layer.stencilSheets` (serialised through `OverlayLayer`).
 
 **Rail and display:** `design.stencil` opens the **Stencil layers** dialog
@@ -473,9 +473,12 @@ its proportions, so either slider sets both.
 **Portrait.** The app is locked to portrait. Held sideways:
 - Warnings, badges, cards, diagnostic panels, messages and the help card are laid out for landscape, so
   they take new places.
-- A button turns in place only if it is as wide as it is tall; every other button stays as it is.
+- A button turns in place only if it is as wide as it is tall (icon buttons and layer swatches are).
 - Popups, Settings and the library turn whole. Tray fields turn in place.
 The keyboard and drop-down menus stay upright to the screen. Android 16 ignores the lock on large screens.
+
+**No overlap.** The top stack ends where the bottom stack begins, and both stay between the screen's own
+bars, either way up. What does not fit is scrolled to. Messages sit above the bottom stack.
 
 **Permissions guide.** On first launch, one step each for what is still unanswered: camera, location
 (optional), Google's ARCore processing. Each says why and offers Allow or Not now; a camera refusal Android

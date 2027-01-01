@@ -717,3 +717,10 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] `UiTurn` turns chips, knobs, tray, stage switch, popups, messages, Settings, library
 - [x] `UiTurnTest`
 - [ ] Release build compiles it; check on a phone held sideways
+
+## Sideways layout, square buttons, Tools menu, Stencil handoff
+- [x] Icon buttons and layer swatches square
+- [x] Overlay stacks share the free area; none drawn over another
+- [x] Tools menu: one list, current mode's tools only
+- [x] Stencil Artist: StencilPack removed; Send to GraffitiXR
+- [ ] Release builds compile both; check on a phone, both ways up

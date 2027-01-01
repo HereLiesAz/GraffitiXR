@@ -97,7 +97,7 @@ internal fun Swatch(
                 // box ("All", "Lahat") draws into the padding rather than stretching the square.
                 Box(
                     Modifier
-                        .size(width = 16.dp, height = GxrConvey.ControlHeight - ConveySize.Small * 2)
+                        .size(width = 16.dp, height = 48.dp - ConveySize.Small * 2)
                         .clearAndSetSemantics { contentDescription = description },
                     contentAlignment = Alignment.Center,
                 ) {

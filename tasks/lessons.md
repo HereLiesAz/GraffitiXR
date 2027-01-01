@@ -59,3 +59,5 @@
 - 2026-12-31: Keep the documented CPU smoke dependency pin aligned with both the registered workflow source and the effective central CI profile; the profile's `pre_command` can override the source YAML.
 
 - 2026-12-31: The one-batch CPU smoke can have an undefined ROC AUC when its tiny validation set contains one class. Use the trainer's guaranteed `head_last.pth` for CI export; reserve `head_best.pth` for full training with a valid validation metric.
+
+- 2027-01-01: A named part of the UI ("the stencil size UI") can exist in more than one of the user's apps. Find it in the app being discussed and confirm before changing a sibling repository.

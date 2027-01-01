@@ -5,6 +5,7 @@ import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.graffitixr.design.convey.LocalControlHeight
@@ -32,6 +33,8 @@ fun GxrChip(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     role: Role = Role.Button,
+    /** An icon button: as wide as it is tall, so it can turn in place when the phone is held sideways. */
+    square: Boolean = false,
     label: @Composable () -> Unit,
 ) {
     val colors = GxrConvey.chipColors
@@ -40,10 +43,15 @@ fun GxrChip(
         // ConveyChip draws at its label's natural height, so the label's text style set the chip's height.
         // The label carries the one shared height instead: a fixed minimum, content centred, one text style.
         label = {
+            val side = maxOf(SquareSide, height)
             Box(
-                // Taller controls (a gloved thumb while painting) are widened too: icon buttons grow both ways.
-                Modifier.heightIn(min = height - ConveySize.Small * 2)
-                    .widthIn(min = if (height > GxrConvey.ControlHeight) height - ConveySize.Small * 2 else 0.dp),
+                if (square) {
+                    Modifier.size(width = side - SidePadding * 2, height = side - ConveySize.Small * 2)
+                } else {
+                    // Taller controls (a gloved thumb while painting) are widened too.
+                    Modifier.heightIn(min = height - ConveySize.Small * 2)
+                        .widthIn(min = if (height > GxrConvey.ControlHeight) height - ConveySize.Small * 2 else 0.dp)
+                },
                 contentAlignment = Alignment.Center,
             ) {
                 ProvideTextStyle(MaterialTheme.typography.labelLarge, label)
@@ -60,3 +68,9 @@ fun GxrChip(
         outline = BorderStroke(GxrConvey.OutlineWidth, BrandColors.Accent),
     )
 }
+
+/** What [ConveyChip] pads each side of its label. */
+private val SidePadding = 16.dp
+
+/** The smallest square a 24 dp icon fits once the chip has padded it. */
+private val SquareSide = 56.dp

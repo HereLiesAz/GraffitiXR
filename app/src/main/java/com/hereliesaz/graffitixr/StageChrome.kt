@@ -207,10 +207,14 @@ internal fun StageChrome(
     val layout = stageChromeLayout(configuration.screenWidthDp, configuration.screenHeightDp)
     GxrConveyTheme { CompositionLocalProvider(LocalControlHeight provides controlHeight) {
         Box(modifier.fillMaxSize()) {
+            var chromeHeight by remember { mutableStateOf(0.dp) }
             Column(
                 // Above the system navigation bar: the app draws edge to edge, and the stage bar sat under its buttons.
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
+                    .onSizeChanged {
+                        chromeHeight = with(density) { it.height.toDp() }
+                        onHeight(chromeHeight)
+                    }
                     .navigationBarsPadding().padding(bottom = if (layout.compact) 6.dp else 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (layout.compact) 6.dp else 12.dp),
@@ -443,7 +447,7 @@ internal fun StageChrome(
             }
             // Held sideways the hint cannot sit above its chip: it goes to the bottom of the user's view.
             if (LocalUiTurn.current != 0 && showModeChips && captureHint != null && edgesState != null) {
-                SidewaysLayer {
+                SidewaysLayer(Modifier.padding(bottom = chromeHeight)) {
                     Text(
                         text = captureHint,
                         color = Color.White,
@@ -520,8 +524,8 @@ internal fun toolMenu(
     val childrenOf = usable.filter { it.hostId != null }.groupBy { it.hostId }
     val actions = mutableMapOf<Any, () -> Unit>()
     val helps = mutableMapOf<Any, HelpTopic>()
-    fun item(e: ToolEntry): compose.conveyance.foundation.ConveyMenuItem? {
-        val kids = childrenOf[e.id].orEmpty().mapNotNull { item(it) }
+    fun item(e: ToolEntry, asLeaf: Boolean = false): compose.conveyance.foundation.ConveyMenuItem? {
+        val kids = if (asLeaf) emptyList() else childrenOf[e.id].orEmpty().mapNotNull { item(it) }
         // A mode the chrome enters itself is not offered here; any other routed host is.
         val routeOpen = e.route != null && e.route !in CHROME_OWNED_MODES
         fun leaf(key: String): compose.conveyance.foundation.ConveyMenuItem {
@@ -543,7 +547,17 @@ internal fun toolMenu(
             )
         }
     }
-    val top = usable.filter { it.hostId == null }.mapNotNull { item(it) }
+    // One list, not a folder per mode: a mode's own tools (registered only while it is open) stand in the
+    // list itself, with the mode's entry before them only where this menu is the way into it.
+    val top = usable.filter { it.hostId == null }.flatMap { e ->
+        val kids = childrenOf[e.id].orEmpty()
+        if (e.route != null && kids.isNotEmpty()) {
+            val enter = if (e.route !in CHROME_OWNED_MODES) item(e, asLeaf = true) else null
+            listOfNotNull(enter) + kids.mapNotNull { item(it) }
+        } else {
+            listOfNotNull(item(e))
+        }
+    }
     return ToolMenu(top.asReversed(), actions, helps)
 }
 
