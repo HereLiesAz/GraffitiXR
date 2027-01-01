@@ -46,6 +46,25 @@ class MotionCoachTest {
     }
 
     @Test
+    fun `turning sweeps the phone to and fro in an arc round the artist, camera outward`() {
+        for (i in 0..8) {
+            val p = phonePose(CoachMotion.TURN, i / 8f)
+            val yaw = Math.toRadians(p.yaw.toDouble())
+            assertEquals(TURN_RADIUS * kotlin.math.sin(yaw).toFloat(), p.x, 0.01f)
+            assertEquals(TURN_RADIUS * kotlin.math.cos(yaw).toFloat(), p.z, 0.01f)
+            assertTrue(abs(p.yaw) <= TURN_SWEEP)
+        }
+        assertEquals(phonePose(CoachMotion.TURN, 0f).x, phonePose(CoachMotion.TURN, 1f).x, 0.01f)
+    }
+
+    @Test
+    fun `closer means towards the wall, and rising keeps the camera on the spot`() {
+        assertTrue(phonePose(CoachMotion.CLOSER, 0.7f).z > phonePose(CoachMotion.CLOSER, 0f).z)
+        // Lower than the spot, it tips back further to stay on it.
+        assertTrue(phonePose(CoachMotion.RISE, 0.75f).pitch > phonePose(CoachMotion.RISE, 0.25f).pitch)
+    }
+
+    @Test
     fun `the phone stays inside the drawing and the loops do not jump`() {
         for (m in CoachMotion.entries) {
             for (i in 0..100) {

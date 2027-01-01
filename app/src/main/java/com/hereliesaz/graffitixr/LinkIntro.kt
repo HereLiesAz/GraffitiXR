@@ -106,7 +106,7 @@ internal fun LinkIntro(onDone: () -> Unit, modifier: Modifier = Modifier) {
                     )
                 }
                 drawPhone(PhonePose(x = -APART, yaw = 20f), 1f)
-                val hand = if (scene == LinkScene.HAND_LOCKED) PhonePose() else phonePose(CoachMotion.MATCH, t)
+                val hand = if (scene == LinkScene.HAND_LOCKED) phonePose(CoachMotion.MATCH, 1f) else phonePose(CoachMotion.MATCH, t)
                 drawPhone(hand.copy(x = hand.x * 0.4f + APART), 1f)
             }
         }

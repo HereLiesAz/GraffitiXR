@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
@@ -33,13 +34,14 @@ import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.theme.HudPillShape
 import com.hereliesaz.graffitixr.design.theme.HudScrim
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** A way the artist should move the phone, with the one line that says so. */
 internal enum class CoachMotion(val millis: Int, @StringRes val instruction: Int) {
-    /** Turn all the way round (the ambient scan). */
-    TURN(5000, DesignR.string.coach_turn),
+    /** The ambient scan: the phone sweeps slowly to and fro in an arc round the artist. */
+    TURN(9000, DesignR.string.coach_turn),
 
     /** Two side-to-side arcs, then one wide slow orbit with a tilt, which gives depth something to measure. */
     BUILD(10000, DesignR.string.coach_build),
@@ -90,7 +92,10 @@ internal fun coachMotion(
     else -> null
 }
 
-/** Where the drawn phone is: offsets in phone half-heights ([z] away from the viewer), angles in degrees. */
+/**
+ * Where the drawn phone is: offsets in phone half-heights ([z] away from the viewer), angles in degrees.
+ * The screen faces the viewer and the camera faces away at zero [yaw]; [size] shrinks the drawing.
+ */
 internal data class PhonePose(
     val x: Float = 0f,
     val y: Float = 0f,
@@ -98,7 +103,32 @@ internal data class PhonePose(
     val yaw: Float = 0f,
     val pitch: Float = 0f,
     val roll: Float = 0f,
+    val size: Float = 1f,
 )
+
+/** How far in front of the artist the wall spot is, and how far above the phone's level. */
+internal const val WALL_Z = 2.5f
+internal const val SPOT_Y = -1f
+
+/** How far from the artist the phone is held while turning round. */
+internal const val TURN_RADIUS = 1.5f
+
+/** How far each way the turning sweep goes, in degrees. */
+internal const val TURN_SWEEP = 80f
+
+private fun degrees(radians: Float) = radians * 180f / PI.toFloat()
+
+/**
+ * A phone [angle] degrees round the wall spot from straight in front of it, camera still on the spot. This
+ * is the arm's movement: the phone travels, it does not spin where it is.
+ */
+private fun aimed(angle: Float, y: Float = 0f, roll: Float = 0f): PhonePose {
+    val a = angle * PI.toFloat() / 180f
+    return PhonePose(
+        x = WALL_Z * sin(a), y = y, z = WALL_Z * (1 - cos(a)),
+        yaw = -angle, pitch = degrees(atan2(y - SPOT_Y, WALL_Z)), roll = roll,
+    )
+}
 
 /** The pose at [t] (0..1) through one loop of [motion]. */
 internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
@@ -106,27 +136,34 @@ internal fun phonePose(motion: CoachMotion, t: Float): PhonePose {
     // Eased 0..1 over the first 70% of the loop, then held.
     val arrive = (t / 0.7f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
     return when (motion) {
-        CoachMotion.TURN -> PhonePose(yaw = 360f * t)
+        // Along an arc whose centre is the artist, there and back, camera always facing out.
+        CoachMotion.TURN -> {
+            val yaw = TURN_SWEEP * wave
+            val a = yaw * PI.toFloat() / 180f
+            PhonePose(x = TURN_RADIUS * sin(a), z = TURN_RADIUS * cos(a), yaw = yaw, size = 0.6f)
+        }
         CoachMotion.BUILD -> {
             val part = t * 5f
             if (part < 3f) {
                 // Two arcs in three fifths, the phone kept aimed at the same spot.
                 val s = sin(2 * PI * part / 1.5f).toFloat()
-                PhonePose(x = 1.1f * s, y = 0.35f * s * s - 0.2f, yaw = -35f * s)
+                aimed(24f * s, y = 0.35f * s * s - 0.2f)
             } else {
                 val s = sin(2 * PI * (part - 3f) / 2f).toFloat()
-                PhonePose(x = 1.3f * s, z = 0.6f * s * s, yaw = -55f * s, roll = 18f * s)
+                aimed(32f * s, y = -0.2f, roll = 18f * s)
             }
         }
-        CoachMotion.CLOSER -> PhonePose(z = 1.4f - 2.2f * arrive)
-        CoachMotion.RISE -> PhonePose(y = -0.8f * wave, pitch = 25f * wave)
-        CoachMotion.AIM, CoachMotion.MATCH -> PhonePose(x = 0.9f * (1 - arrive), yaw = 70f * (1 - arrive))
+        // Away from the artist, towards the wall.
+        CoachMotion.CLOSER -> aimed(0f).copy(z = -0.8f + 2f * arrive)
+        CoachMotion.RISE -> aimed(0f, y = -0.8f * wave)
+        CoachMotion.AIM, CoachMotion.MATCH -> aimed(35f * (1 - arrive))
+        // The one turn about the phone's own axis: showing its screen to the other phone.
         CoachMotion.SHOW -> PhonePose(yaw = 180f * arrive)
         CoachMotion.APPROACH -> PhonePose(x = -1.4f + arrive, z = 0.8f * (1 - arrive))
     }
 }
 
-/** A line drawing of the phone, and only the phone, making [motion], over its instruction. Takes no touches. */
+/** A drawing of the phone making [motion], with the path it takes, over its instruction. Takes no touches. */
 @Composable
 internal fun MotionCoach(motion: CoachMotion, modifier: Modifier = Modifier, figure: Dp = 180.dp) {
     key(motion) {
@@ -136,14 +173,17 @@ internal fun MotionCoach(motion: CoachMotion, modifier: Modifier = Modifier, fig
             animationSpec = infiniteRepeatable(tween(motion.millis, easing = LinearEasing), RepeatMode.Restart),
             label = "coach",
         )
+        // Seen from above and behind the artist; higher for the turning sweep so its arc reads as one.
+        val tilt = if (motion == CoachMotion.TURN) 35f else 18f
         Column(modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Canvas(Modifier.size(figure)) {
+                drawGuide(motion, tilt)
                 // The other phone, standing still.
-                if (motion == CoachMotion.APPROACH) drawPhone(PhonePose(x = 0.9f), 0.6f)
+                if (motion == CoachMotion.APPROACH) drawPhone(PhonePose(x = 0.9f), 0.6f, tilt)
                 // Two fading echoes show which way it is going.
-                drawPhone(phonePose(motion, (t - 0.08f).coerceAtLeast(0f)), 0.12f)
-                drawPhone(phonePose(motion, (t - 0.04f).coerceAtLeast(0f)), 0.25f)
-                drawPhone(phonePose(motion, t), 1f)
+                drawPhone(phonePose(motion, (t - 0.08f).coerceAtLeast(0f)), 0.12f, tilt)
+                drawPhone(phonePose(motion, (t - 0.04f).coerceAtLeast(0f)), 0.25f, tilt)
+                drawPhone(phonePose(motion, t), 1f, tilt)
             }
             Text(
                 text = stringResource(motion.instruction),
@@ -158,36 +198,107 @@ internal fun MotionCoach(motion: CoachMotion, modifier: Modifier = Modifier, fig
     }
 }
 
-internal fun DrawScope.drawPhone(pose: PhonePose, alpha: Float) {
-    val unit = size.minDimension / 5f
-    fun project(px: Float, py: Float, pz: Float): Offset {
-        val yaw = pose.yaw * PI.toFloat() / 180f
-        val pitch = pose.pitch * PI.toFloat() / 180f
-        val roll = pose.roll * PI.toFloat() / 180f
-        val rx = px * cos(roll) - py * sin(roll)
-        val ry = px * sin(roll) + py * cos(roll)
-        val py2 = ry * cos(pitch) - pz * sin(pitch)
-        val pz2 = ry * sin(pitch) + pz * cos(pitch)
-        val x = rx * cos(yaw) + pz2 * sin(yaw) + pose.x
-        val z = -rx * sin(yaw) + pz2 * cos(yaw) + pose.z
-        val scale = CAMERA_DISTANCE / (CAMERA_DISTANCE + z)
-        return Offset(center.x + x * scale * unit, center.y + (py2 + pose.y) * scale * unit)
-    }
-    fun line(a: Offset, b: Offset) {
-        // A dark edge under the white keeps it readable on a bright wall.
-        drawLine(Color.Black.copy(alpha = alpha * 0.6f), a, b, 4.dp.toPx(), StrokeCap.Round)
-        drawLine(Color.White.copy(alpha = alpha), a, b, 2.dp.toPx(), StrokeCap.Round)
-    }
-    fun outline(points: List<Offset>) = points.indices.forEach { line(points[it], points[(it + 1) % points.size]) }
+/** A point in phone half-heights, y downwards, z away from the viewer. */
+private data class Point(val x: Float, val y: Float, val z: Float) {
+    operator fun plus(o: Point) = Point(x + o.x, y + o.y, z + o.z)
+    operator fun minus(o: Point) = Point(x - o.x, y - o.y, z - o.z)
+    infix fun dot(o: Point) = x * o.x + y * o.y + z * o.z
 
-    val corners = listOf(-0.5f to -1f, 0.5f to -1f, 0.5f to 1f, -0.5f to 1f)
-    val front = corners.map { (x, y) -> project(x, y, -0.07f) }
-    val back = corners.map { (x, y) -> project(x, y, 0.07f) }
-    outline(front)
-    outline(back)
-    front.indices.forEach { line(front[it], back[it]) }
-    // The speaker slot says which end is up and which face is the screen.
-    line(project(-0.15f, -0.85f, -0.07f), project(0.15f, -0.85f, -0.07f))
+    /** As seen by a viewer raised by [degrees]: what is further away sits higher. */
+    fun tilted(degrees: Float): Point {
+        val a = degrees * PI.toFloat() / 180f
+        return Point(x, y * cos(a) - z * sin(a), y * sin(a) + z * cos(a))
+    }
 }
+
+private fun DrawScope.project(p: Point): Offset {
+    val scale = CAMERA_DISTANCE / (CAMERA_DISTANCE + p.z) * size.minDimension / 5f
+    return Offset(center.x + p.x * scale, center.y + p.y * scale)
+}
+
+private fun DrawScope.edge(a: Offset, b: Offset, alpha: Float) {
+    // A dark edge under the white keeps it readable on a bright wall.
+    drawLine(Color.Black.copy(alpha = alpha * 0.6f), a, b, 4.dp.toPx(), StrokeCap.Round)
+    drawLine(Color.White.copy(alpha = alpha), a, b, 2.dp.toPx(), StrokeCap.Round)
+}
+
+/** Where the phone is going: a dashed track, and for the aimed motions the spot on the wall. */
+private fun DrawScope.drawGuide(motion: CoachMotion, tilt: Float) {
+    fun track(steps: Int, at: (Float) -> PhonePose) {
+        val points = (0..steps).map { at(it / steps.toFloat()) }.map { project(Point(it.x, it.y, it.z).tilted(tilt)) }
+        for (i in 0 until steps step 2) edge(points[i], points[i + 1], 0.35f)
+    }
+    when (motion) {
+        // A quarter loop either side of the middle covers the whole arc once.
+        CoachMotion.TURN -> track(32) { phonePose(motion, it / 2f - 0.25f) }
+        CoachMotion.BUILD -> track(24) { aimed(64f * it - 32f) }
+        CoachMotion.CLOSER, CoachMotion.AIM, CoachMotion.MATCH -> track(12) { phonePose(motion, 0.7f * it) }
+        CoachMotion.RISE -> track(12) { aimed(0f, y = 1.6f * it - 0.8f) }
+        CoachMotion.SHOW, CoachMotion.APPROACH -> return
+    }
+    if (motion == CoachMotion.TURN) return
+    val spot = Point(0f, SPOT_Y, WALL_Z)
+    fun at(x: Float, y: Float) = project((spot + Point(x, y, 0f)).tilted(tilt))
+    edge(at(-0.3f, 0f), at(0.3f, 0f), 0.8f)
+    edge(at(0f, -0.3f), at(0f, 0.3f), 0.8f)
+}
+
+/** The phone as a solid slab: a screen with its speaker slot on one face, a camera on the other. */
+internal fun DrawScope.drawPhone(pose: PhonePose, alpha: Float, tilt: Float = 0f) {
+    val yaw = pose.yaw * PI.toFloat() / 180f
+    val pitch = pose.pitch * PI.toFloat() / 180f
+    val roll = pose.roll * PI.toFloat() / 180f
+    fun turned(p: Point): Point {
+        val rx = p.x * cos(roll) - p.y * sin(roll)
+        val ry = p.x * sin(roll) + p.y * cos(roll)
+        val py = ry * cos(pitch) - p.z * sin(pitch)
+        val pz = ry * sin(pitch) + p.z * cos(pitch)
+        return Point(rx * cos(yaw) + pz * sin(yaw), py, -rx * sin(yaw) + pz * cos(yaw))
+    }
+    fun world(x: Float, y: Float, z: Float): Point {
+        val p = turned(Point(x * pose.size, y * pose.size, z * pose.size))
+        return (p + Point(pose.x, pose.y, pose.z)).tilted(tilt)
+    }
+    fun face(corners: List<Point>, fill: Color) {
+        val points = corners.map(::project)
+        val shape = Path().apply {
+            moveTo(points[0].x, points[0].y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+            close()
+        }
+        // Echoes stay outlines, so they do not pile up into a smear.
+        if (alpha >= 0.5f) drawPath(shape, fill.copy(alpha = alpha))
+        points.indices.forEach { edge(points[it], points[(it + 1) % points.size], alpha) }
+    }
+    val eye = Point(0f, 0f, -CAMERA_DISTANCE)
+    fun seen(corners: List<Point>, outward: Point) =
+        (turned(outward).tilted(tilt) dot (eye - corners[0])) > 0f
+    fun rect(x0: Float, y0: Float, x1: Float, y1: Float, z: Float) =
+        listOf(world(x0, y0, z), world(x1, y0, z), world(x1, y1, z), world(x0, y1, z))
+
+    val d = 0.1f
+    val front = rect(-0.5f, -1f, 0.5f, 1f, -d)
+    val back = rect(-0.5f, -1f, 0.5f, 1f, d)
+    val sides = listOf(Point(0f, -1f, 0f), Point(1f, 0f, 0f), Point(0f, 1f, 0f), Point(-1f, 0f, 0f))
+    sides.forEachIndexed { i, outward ->
+        val j = (i + 1) % 4
+        val quad = listOf(front[i], front[j], back[j], back[i])
+        if (seen(quad, outward)) face(quad, SIDE)
+    }
+    if (seen(front, Point(0f, 0f, -1f))) {
+        face(front, BODY)
+        face(rect(-0.4f, -0.8f, 0.4f, 0.86f, -d), SCREEN)
+        face(rect(-0.14f, -0.92f, 0.14f, -0.9f, -d), BODY)
+    }
+    if (seen(back, Point(0f, 0f, 1f))) {
+        face(back, BODY)
+        face(rect(-0.36f, -0.86f, 0f, -0.5f, d), SCREEN)
+        face(rect(-0.26f, -0.76f, -0.1f, -0.6f, d), Color.White)
+    }
+}
+
+private val BODY = Color(0xFF111111)
+private val SIDE = Color(0xFF6A6A6A)
+private val SCREEN = Color(0xFF3A3A3A)
 
 private const val CAMERA_DISTANCE = 6f
