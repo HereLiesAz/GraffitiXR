@@ -1124,4 +1124,8 @@
     <string name="perm_step">ステップ %1$d/%2$d</string>
     <string name="settings_permissions_guide">権限ガイド</string>
     <string name="tip_permissions">アプリが求める権限とその理由。</string>
+    <string name="settings_promo">Stencil Artistを無料で入手</string>
+    <string name="settings_help_promo">ご購入に含まれています。コードを入力した状態でGoogle Playを開きます。</string>
+    <string name="promo_none_left">現在コードがありません。後でもう一度お試しください。</string>
+    <string name="promo_failed">コードを取得できませんでした。後でもう一度お試しください。</string>
 </resources>

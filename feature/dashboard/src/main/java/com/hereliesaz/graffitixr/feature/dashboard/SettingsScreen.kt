@@ -107,6 +107,8 @@ fun SettingsScreen(
     cloudAnchorsAllowed: Boolean,
     onCloudAnchorsChanged: (Boolean) -> Unit,
     onShowPermissionGuide: () -> Unit = {},
+    // The free Stencil Artist for Play buyers; null hides the row.
+    onClaimStencilArtist: (() -> Unit)? = null,
     // A clean-wall photo exists for this project: Change detection is shown only then (it is unusable without one).
     hasCleanWall: Boolean = false,
     showDiagOverlay: Boolean,
@@ -361,6 +363,15 @@ fun SettingsScreen(
                                 value = strings.settings.resetTutorialsValue,
                                 modifier = Modifier.clickable { onResetTutorials() }
                             )
+                            if (onClaimStencilArtist != null) {
+                                SettingsItem(
+                                    help = HelpTopic.WEB_LINK,
+                                    label = stringResource(DesignR.string.settings_promo),
+                                    description = stringResource(DesignR.string.settings_help_promo),
+                                    value = "Google Play",
+                                    modifier = Modifier.clickable { onClaimStencilArtist() }
+                                )
+                            }
                         }
 
                         item {

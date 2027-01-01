@@ -729,5 +729,6 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 - [x] Worker, schema, code loader, tests, README in `server/promo-codes/`
 - [ ] Deploy it (owner's Cloudflare and Google Cloud accounts); tests not run
-- [ ] App side in both apps: request the integrity token, call `/claim`, open the redeem link
+- [x] App side in both apps (hidden until `PROMO_SERVER_URL` and `PROMO_CLOUD_PROJECT` are set)
+- [ ] Not compiled or run; try a claim from a Play testing track
 - [ ] Declare the device ID in each app's Play Data safety form

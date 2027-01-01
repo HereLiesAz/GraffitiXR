@@ -2656,8 +2656,22 @@ class MainActivity : AppCompatActivity() {
                                 val dashboardUiState by dashboardViewModel.uiState.collectAsState()
                                 val cloudAnchorConsent = remember { CloudAnchorConsent.of(applicationContext) }
                                 val cloudAnchors by cloudAnchorConsent.state.collectAsState()
+                                val promoOffered = remember { PromoClaim.available(applicationContext) }
+                                var promoClaiming by remember { mutableStateOf(false) }
                                 com.hereliesaz.graffitixr.design.components.TurnedWhole {
                                 SettingsScreen(
+                                    onClaimStencilArtist = if (promoOffered) {
+                                        {
+                                            if (!promoClaiming) {
+                                                promoClaiming = true
+                                                lifecycleScope.launch {
+                                                    try { PromoClaim.claim(this@MainActivity) } finally { promoClaiming = false }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
                                     currentVersion = BuildConfig.VERSION_NAME,
                                     cloudAnchorsAllowed = cloudAnchors == CloudAnchorConsent.State.ALLOWED,
                                     onCloudAnchorsChanged = { cloudAnchorConsent.set(it) },

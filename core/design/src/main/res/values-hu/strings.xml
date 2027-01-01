@@ -1124,4 +1124,8 @@
     <string name="perm_step">%1$d. lépés / %2$d</string>
     <string name="settings_permissions_guide">Engedélyek útmutatója</string>
     <string name="tip_permissions">Mit kér az alkalmazás, és miért.</string>
+    <string name="settings_promo">Stencil Artist ingyen</string>
+    <string name="settings_help_promo">A vásárlásod tartalmazza. Megnyitja a Google Playt a kódoddal.</string>
+    <string name="promo_none_left">Jelenleg nincs több kód. Próbáld később.</string>
+    <string name="promo_failed">Nem sikerült lekérni a kódot. Próbáld később.</string>
 </resources>

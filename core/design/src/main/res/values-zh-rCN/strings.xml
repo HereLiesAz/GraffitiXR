@@ -1123,4 +1123,8 @@
     <string name="perm_step">第 %1$d 步，共 %2$d 步</string>
     <string name="settings_permissions_guide">权限说明</string>
     <string name="tip_permissions">应用请求哪些权限，以及原因。</string>
+    <string name="settings_promo">免费获取 Stencil Artist</string>
+    <string name="settings_help_promo">已包含在您的购买中。打开 Google Play 并填入兑换码。</string>
+    <string name="promo_none_left">暂时没有兑换码了，请稍后再试。</string>
+    <string name="promo_failed">无法获取兑换码，请稍后再试。</string>
 </resources>

@@ -46,6 +46,12 @@ npx wrangler secret put SERVICE_ACCOUNT < key.json
 npx wrangler deploy
 ~~~
 
+## Turn the offer on
+
+In each app's `gradle.properties`, set `PROMO_SERVER_URL` to the deployed
+address and `PROMO_CLOUD_PROJECT` to the linked Cloud project's **number**.
+The button stays hidden while either is blank.
+
 ## Load codes
 
 The package is the app the codes unlock; the date is the promotion's end.

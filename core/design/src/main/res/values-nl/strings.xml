@@ -1124,4 +1124,8 @@
     <string name="perm_step">Stap %1$d van %2$d</string>
     <string name="settings_permissions_guide">Uitleg over rechten</string>
     <string name="tip_permissions">Wat de app vraagt, en waarom.</string>
+    <string name="settings_promo">Stencil Artist gratis</string>
+    <string name="settings_help_promo">Inbegrepen bij je aankoop. Opent Google Play met je code.</string>
+    <string name="promo_none_left">Nu geen codes meer. Probeer het later opnieuw.</string>
+    <string name="promo_failed">Je code ophalen lukte niet. Probeer het later opnieuw.</string>
 </resources>

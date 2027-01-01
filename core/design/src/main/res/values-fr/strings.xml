@@ -855,4 +855,8 @@
     <string name="perm_step">Étape %1$d sur %2$d</string>
     <string name="settings_permissions_guide">Guide des autorisations</string>
     <string name="tip_permissions">Ce que l’application demande, et pourquoi.</string>
+    <string name="settings_promo">Obtenir Stencil Artist gratuitement</string>
+    <string name="settings_help_promo">Inclus dans votre achat. Ouvre Google Play avec votre code.</string>
+    <string name="promo_none_left">Plus de codes pour le moment. Réessayez plus tard.</string>
+    <string name="promo_failed">Impossible d’obtenir votre code. Réessayez plus tard.</string>
 </resources>

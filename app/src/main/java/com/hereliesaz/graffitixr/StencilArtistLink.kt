@@ -52,7 +52,7 @@ object StencilArtistLink {
         }
     }
 
-    private fun installerOf(context: Context): String? = runCatching {
+    internal fun installerOf(context: Context): String? = runCatching {
         val pm = context.packageManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             pm.getInstallSourceInfo(context.packageName).installingPackageName
