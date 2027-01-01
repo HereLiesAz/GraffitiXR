@@ -1124,4 +1124,8 @@
     <string name="perm_step">Шаг %1$d из %2$d</string>
     <string name="settings_permissions_guide">О разрешениях</string>
     <string name="tip_permissions">Что запрашивает приложение и зачем.</string>
+    <string name="settings_promo">Stencil Artist бесплатно</string>
+    <string name="settings_help_promo">Входит в вашу покупку. Откроет Google Play с вашим кодом.</string>
+    <string name="promo_none_left">Коды пока закончились. Попробуйте позже.</string>
+    <string name="promo_failed">Не удалось получить код. Попробуйте позже.</string>
 </resources>

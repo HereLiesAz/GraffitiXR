@@ -99,6 +99,11 @@ android {
             ((project.findProperty("poseProbe") as String?)?.toBoolean() ?: false).toString(),
         )
 
+        // "Own one app, get the other": the promo code server (server/promo-codes/README.md) and the Google
+        // Cloud project linked for Play Integrity. Both are public values. Blank hides the offer.
+        buildConfigField("String", "PROMO_SERVER_URL", "\"${project.findProperty("PROMO_SERVER_URL") ?: ""}\"")
+        buildConfigField("long", "PROMO_CLOUD_PROJECT", "${(project.findProperty("PROMO_CLOUD_PROJECT") as String?)?.toLongOrNull() ?: 0L}L")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -299,6 +304,7 @@ dependencies {
 
     implementation(libs.arcore.client) // CloudAnchorGate
     implementation(libs.play.services.base)
+    implementation(libs.play.integrity)
     implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
     implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-play-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
 

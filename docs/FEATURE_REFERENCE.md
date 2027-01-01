@@ -944,3 +944,7 @@ depth capability · force stereo · min parallax · handedness · units · canva
 *Source of truth for defaults/ranges: `core/common/src/main/java/com/hereliesaz/graffitixr/common/model/`
 and the `core/data` DataStore. When a control's behaviour and this table disagree, the code wins — file an
 issue against this doc.*
+
+## The free second app
+
+A Google Play install without Stencil Artist shows **Get Stencil Artist free** in Settings. It opens Google Play's redeem screen with a one-off code (`PromoClaim.kt`, `server/promo-codes/`). The row is hidden until `PROMO_SERVER_URL` and `PROMO_CLOUD_PROJECT` are set in `gradle.properties`.

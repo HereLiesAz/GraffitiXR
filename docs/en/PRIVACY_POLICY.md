@@ -1,14 +1,14 @@
 # Privacy Policy for GraffitiXR
 
-**Last Updated:** 2026-12-30
+**Last Updated:** 2027-01-01
 
-**Effective:** 2026-12-30
+**Effective:** 2027-01-01
 
 HereLiesAZ built GraffitiXR. It is free and source-available. This page says what the app does with your information.
 
 ## In short
 
-*   No account, no ads, no analytics of our own, and no server of ours.
+*   No account, no ads, no analytics of our own. Our only server hands out the code for the free second app, and only if you ask.
 *   We receive none of your pictures, projects or location unless you send them to us yourself.
 *   Some features send data to Google, GitHub, Hugging Face, another phone or an app you choose. They are all listed below.
 
@@ -70,6 +70,10 @@ Nothing here happens unless you do it.
 *   Exported images and timelapse videos are saved to your gallery, where other apps you allow can see them.
 *   The **Stencil** tool can send your design picture to the separate Stencil Artist app. Stencil Artist and Graffux can send pictures or projects back. Those apps have their own privacy terms.
 *   Links (such as the releases page or a store page) open in your browser or store app.
+
+## Free Stencil Artist (Google Play installs, only if you tap it)
+
+**Settings → Get Stencil Artist free** checks with Google Play Integrity that your copy came from Google Play, then asks our server (run on Cloudflare) for a code. It sends a Play Integrity token and your phone's Android ID for this app. The server keeps a scrambled (SHA-256) form of the ID next to the code it gave you, so each phone gets one code. It keeps nothing else, and nothing about your projects is sent. Google and Cloudflare see your IP address.
 
 ## Crash reports
 

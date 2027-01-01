@@ -833,4 +833,8 @@
     <string name="perm_step">Hakbang %1$d ng %2$d</string>
     <string name="settings_permissions_guide">Gabay sa mga pahintulot</string>
     <string name="tip_permissions">Ano ang hinihingi ng app, at bakit.</string>
+    <string name="settings_promo">Kunin ang Stencil Artist nang libre</string>
+    <string name="settings_help_promo">Kasama sa binili mo. Bubuksan ang Google Play na may code mo.</string>
+    <string name="promo_none_left">Wala nang code sa ngayon. Subukan muli mamaya.</string>
+    <string name="promo_failed">Hindi makuha ang code mo. Subukan muli mamaya.</string>
 </resources>

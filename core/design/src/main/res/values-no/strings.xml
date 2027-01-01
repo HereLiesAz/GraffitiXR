@@ -1119,4 +1119,8 @@
     <string name="perm_step">Steg %1$d av %2$d</string>
     <string name="settings_permissions_guide">Veiledning for tillatelser</string>
     <string name="tip_permissions">Hva appen ber om, og hvorfor.</string>
+    <string name="settings_promo">Få Stencil Artist gratis</string>
+    <string name="settings_help_promo">Følger med kjøpet. Åpner Google Play med koden din.</string>
+    <string name="promo_none_left">Ingen koder igjen nå. Prøv igjen senere.</string>
+    <string name="promo_failed">Kunne ikke hente koden. Prøv igjen senere.</string>
 </resources>
