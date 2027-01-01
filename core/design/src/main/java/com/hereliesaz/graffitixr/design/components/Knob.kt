@@ -49,7 +49,7 @@ fun Knob(
     @Suppress("UNUSED_PARAMETER") valueFormatter: (Float) -> String = { "%.2f".format(it) },
 ) {
     var dragging by remember { mutableStateOf(false) }
-    Column(modifier = modifier.helped(HelpTopic.SET_VALUE), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.turned().helped(HelpTopic.SET_VALUE), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyScrubField(
             value = (value * 100f).roundToInt().toFloat(),
             onValueChange = {

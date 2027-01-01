@@ -467,6 +467,10 @@ Details: [STENCILS.md](STENCILS.md). The portable archive schema is
 as painted so far) with their physical width. A fully tracked one anchors a return visit and corrects a
 standing anchor. ARCore needs the picture to fill about a quarter of the frame to first detect it.
 
+**Portrait.** The app is locked to portrait. Held sideways, controls, popups, messages, Settings and the
+library turn in place. The keyboard and drop-down menus stay upright to the screen. Android 16 ignores the
+lock on large screens, where the window turns instead.
+
 **Permissions guide.** On first launch, one step each for what is still unanswered: camera, location
 (optional), Google's ARCore processing. Each says why and offers Allow or Not now; a camera refusal Android
 will no longer prompt for leads to system settings. Settings reopens it.

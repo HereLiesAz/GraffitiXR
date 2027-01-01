@@ -711,3 +711,9 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 
 - [x] Camera, location and Google consent walked through on first launch; reopened from Settings
 - [ ] Not compiled or run
+
+## Portrait with controls that turn in place
+- [x] Lock MainActivity to portrait; touch lock returns to portrait
+- [x] `UiTurn` turns chips, knobs, tray, stage switch, popups, messages, Settings, library
+- [x] `UiTurnTest`
+- [ ] Release build compiles it; check on a phone held sideways

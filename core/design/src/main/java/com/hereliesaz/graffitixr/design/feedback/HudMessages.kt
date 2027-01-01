@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.feedback
 
+import com.hereliesaz.graffitixr.design.components.turned
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -112,7 +113,7 @@ fun HudMessageHost(modifier: Modifier = Modifier, bottomClearance: Dp = 0.dp) {
         offset = IntOffset(0, -with(LocalDensity.current) { maxOf(MIN_BOTTOM, bottomClearance + 8.dp).roundToPx() }),
         properties = PopupProperties(focusable = false),
     ) {
-    AnimatedVisibility(visible = current != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+    AnimatedVisibility(visible = current != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier.turned()) {
         val message = current ?: return@AnimatedVisibility
         // convey's notice: a status message that is one element and says its words in its own state. It is
         // Settled (done) for news, Refused (it failed, shakes once) for an error.

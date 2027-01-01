@@ -1,5 +1,6 @@
 package com.hereliesaz.graffitixr.design.convey
 
+import com.hereliesaz.graffitixr.design.components.turned
 import com.hereliesaz.graffitixr.design.help.helped
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +172,7 @@ private fun TrayField(
     val finished by rememberUpdatedState(onFinished)
     // A tray that goes away mid-drag still commits what the drag changed.
     DisposableEffect(Unit) { onDispose { session.finish(finished) } }
-    Column(Modifier.helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.turned().helped(help), horizontalAlignment = Alignment.CenterHorizontally) {
         ConveyScrubField(
             value = value.toFloat(),
             onValueChange = {
@@ -201,7 +202,7 @@ private fun TrayField(
 private fun TraySwitch(label: String, help: HelpTopic, checked: Boolean, onChange: (Boolean) -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.helped(help).heightIn(min = 48.dp),
+        modifier = Modifier.turned().helped(help).heightIn(min = 48.dp),
     ) {
         val colors = GxrConvey.switchColors
         ConveySwitch(
