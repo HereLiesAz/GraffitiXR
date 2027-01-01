@@ -724,3 +724,10 @@ Max 3 agents. Each works in its own worktree; merged, built and tested here befo
 - [x] Tools menu: one list, current mode's tools only
 - [x] Stencil Artist: StencilPack removed; Send to GraffitiXR
 - [ ] Release builds compile both; check on a phone, both ways up
+
+## Promo code server (2027-01-01)
+
+- [x] Worker, schema, code loader, tests, README in `server/promo-codes/`
+- [ ] Deploy it (owner's Cloudflare and Google Cloud accounts); tests not run
+- [ ] App side in both apps: request the integrity token, call `/claim`, open the redeem link
+- [ ] Declare the device ID in each app's Play Data safety form
