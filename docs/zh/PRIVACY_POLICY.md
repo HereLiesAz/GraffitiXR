@@ -41,7 +41,7 @@ GraffitiXR 由 HereLiesAZ 开发。应用免费，源代码可供查阅（source
 *   有关应用、ARCore 和手机的性能与诊断数据；
 *   应用使用了哪些 ARCore 功能。
 
-Google 表示这些数据用于衡量使用情况和性能并改进 AR，不会与第三方共享，传输时加密。参见 [ARCore 收集的内容](https://developers.google.com/ar/develop/play-safety-label)和 [Google 如何处理](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data)。GraffitiXR 不使用 ARCore 的 Geospatial（位置）服务。
+Google 表示这些数据用于衡量使用情况和性能并改进 AR，不会与第三方共享，传输时加密。参见 [ARCore 收集的内容](https://developers.google.com/ar/develop/play-safety-label)和 [Google 如何处理](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data)。
 
 ## Cloud Anchors（仅在您允许时）
 
@@ -53,6 +53,7 @@ Cloud Anchors 会在您下次来访时把墙面边缘放回原位。首次标记
 *   **保留时间：** Google 表示为创建锚点而上传的视觉数据会在 24 小时内删除。由此生成的锚点由 Google 保存。应用请求保存 1 天。
 *   **锚点 ID** 保存在项目中，并随您分享的副本一起发送。
 *   **关闭：** 设置 → 隐私 → Cloud Anchors。关闭后不再继续使用，但不会删除已创建的锚点，删除项目也不会；应用没有删除按钮。
+*   **户外：** 如果您还允许了精确位置且手机支持，应用会开启 ARCore 的 Geospatial 服务和建筑几何信息。Google 会处理您的精确位置和摄像头画面，以确定墙面在地球上的位置，并表示可能以匿名形式保留位置信息以改进其服务。该位置保存在项目中;您分享或通过 Link 发送的副本不包含它。关闭 Cloud Anchors 也会关闭此功能。
 
 ## Link（两部手机）
 

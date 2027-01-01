@@ -41,7 +41,7 @@ AR-modus bruker ARCore på telefoner som støtter det. ARCore behandler kamerabi
 *   ytelses- og diagnosedata om appen, ARCore og telefonen;
 *   hvilke ARCore-funksjoner appen bruker.
 
-Google opplyser at dataene brukes til å måle bruk og ytelse og forbedre AR, ikke deles med tredjeparter og krypteres under overføring. Se [hva ARCore samler inn](https://developers.google.com/ar/develop/play-safety-label) og [hvordan Google behandler det](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR bruker ikke ARCores Geospatial-tjeneste (posisjon).
+Google opplyser at dataene brukes til å måle bruk og ytelse og forbedre AR, ikke deles med tredjeparter og krypteres under overføring. Se [hva ARCore samler inn](https://developers.google.com/ar/develop/play-safety-label) og [hvordan Google behandler det](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (bare hvis du tillater det)
 
@@ -53,6 +53,7 @@ For å muliggjøre denne økten behandler Google sensordata (f.eks. kamera og po
 *   **Hvor lenge:** Google opplyser at bildedataene som lastes opp for å lage et anker, slettes innen 24 timer. Google beholder ankeret som bygges av dem. Appen ber om 1 dag.
 *   **Anker-ID-en** lagres i prosjektet og følger med kopier du deler.
 *   **Slå av:** Innstillinger → Personvern → Cloud Anchors. Det stopper videre bruk. Ankere som allerede er laget, slettes ikke, heller ikke ved å slette et prosjekt; appen har ingen knapp for det.
+*   **Utendørs:** hvis du også har tillatt nøyaktig posisjon og telefonen støtter det, slår appen på ARCores Geospatial-tjeneste og bygningsgeometri. Google behandler den nøyaktige posisjonen din og det kameraet ser for å finne hvor veggen står på jorden, og opplyser at posisjonen kan beholdes i anonymisert form for å forbedre tjenestene. Posisjonen lagres i prosjektet; kopier du deler eller sender over Link inneholder den ikke. Når du slår av Cloud Anchors, slås dette også av.
 
 ## Link (to telefoner)
 

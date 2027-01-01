@@ -41,7 +41,7 @@ Az AR mód a támogatott telefonokon az ARCore-t használja. Az ARCore a kamerak
 *   az alkalmazásra, az ARCore-ra és a telefonra vonatkozó teljesítmény- és diagnosztikai adatokat;
 *   hogy az alkalmazás mely ARCore-funkciókat használja.
 
-A Google szerint ezeket a használat és a teljesítmény mérésére és az AR javítására használja, harmadik féllel nem osztja meg, és titkosítva továbbítja. Lásd: [mit gyűjt az ARCore](https://developers.google.com/ar/develop/play-safety-label) és [hogyan kezeli a Google](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). A GraffitiXR nem használja az ARCore Geospatial (helyadat) szolgáltatását.
+A Google szerint ezeket a használat és a teljesítmény mérésére és az AR javítására használja, harmadik féllel nem osztja meg, és titkosítva továbbítja. Lásd: [mit gyűjt az ARCore](https://developers.google.com/ar/develop/play-safety-label) és [hogyan kezeli a Google](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (csak ha engedélyezed)
 
@@ -53,6 +53,7 @@ A munkamenet működtetéséhez a Google érzékelőadatokat dolgoz fel (pl. kam
 *   **Meddig:** a Google szerint a horgony létrehozásához feltöltött képi adatokat 24 órán belül törli. A belőlük épített horgonyt megtartja. Az alkalmazás 1 napot kér.
 *   **A horgony azonosítója** a projektben mentődik, és a megosztott másolatokkal együtt megy.
 *   **Kikapcsolás:** Beállítások → Adatvédelem → Cloud Anchors. Ez leállítja a további használatot. A már létrehozott horgonyokat nem törli, a projekt törlése sem; az alkalmazásban nincs erre gomb.
+*   **Kültéren:** ha a pontos helyadatot is engedélyezted, és a telefon támogatja, az alkalmazás bekapcsolja az ARCore Geospatial szolgáltatását és az épületgeometriát. A Google feldolgozza a pontos helyzetedet és a kamera képét, hogy meghatározza, hol áll a fal a Földön, és közlése szerint a helyadatot névtelenítve megőrizheti a szolgáltatásai fejlesztéséhez. Ez a pozíció a projektbe mentődik; a megosztott vagy Linken küldött másolatok nem tartalmazzák. A Cloud Anchors kikapcsolása ezt is kikapcsolja.
 
 ## Link (két telefon)
 

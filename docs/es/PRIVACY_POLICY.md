@@ -41,7 +41,7 @@ El modo AR usa ARCore en los teléfonos compatibles. ARCore procesa imágenes de
 *   datos de rendimiento y diagnóstico sobre la app, ARCore y tu teléfono;
 *   qué funciones de ARCore usa la app.
 
-Google indica que los usa para medir el uso y el rendimiento y mejorar la RA, que no los comparte con terceros y que los cifra en tránsito. Consulta [qué recopila ARCore](https://developers.google.com/ar/develop/play-safety-label) y [cómo trata Google esos datos](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR no usa el servicio Geospatial (ubicación) de ARCore.
+Google indica que los usa para medir el uso y el rendimiento y mejorar la RA, que no los comparte con terceros y que los cifra en tránsito. Consulta [qué recopila ARCore](https://developers.google.com/ar/develop/play-safety-label) y [cómo trata Google esos datos](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (solo si lo permites)
 
@@ -53,6 +53,7 @@ Para hacer posible esta sesión, Google procesará datos de sensores (p. ej., c�
 *   **Cuánto tiempo:** Google indica que los datos visuales subidos para crear un ancla se borran en 24 horas. Google conserva el ancla que construye con ellos. La app pide 1 día.
 *   **El ID del ancla** se guarda en el proyecto y va en las copias que compartes.
 *   **Desactivarlo:** Ajustes → Privacidad → Cloud Anchors. Detiene el uso posterior. No borra las anclas ya creadas, ni tampoco borrar un proyecto; la app no tiene un botón para eso.
+*   **En exteriores:** si además has permitido la ubicación precisa y el teléfono lo admite, la app activa el servicio Geospatial y la geometría de edificios de ARCore. Google procesa tu ubicación precisa y lo que ve la cámara para determinar dónde está la pared en la Tierra, y señala que puede conservar la ubicación de forma anonimizada para mejorar sus servicios. Esa posición se guarda en el proyecto; las copias que compartes o envías por Link no la incluyen. Al desactivar Cloud Anchors también se desactiva esto.
 
 ## Link (dos teléfonos)
 

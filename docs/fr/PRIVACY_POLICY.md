@@ -41,7 +41,7 @@ Le mode RA utilise ARCore sur les téléphones compatibles. ARCore traite les im
 *   des données de performance et de diagnostic sur l'application, ARCore et votre téléphone ;
 *   les fonctions d'ARCore utilisées par l'application.
 
-Google indique s'en servir pour mesurer l'usage et les performances et améliorer la RA, ne pas les partager avec des tiers et les chiffrer en transit. Voir [ce que collecte ARCore](https://developers.google.com/ar/develop/play-safety-label) et [comment Google les traite](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). GraffitiXR n'utilise pas le service Geospatial (position) d'ARCore.
+Google indique s'en servir pour mesurer l'usage et les performances et améliorer la RA, ne pas les partager avec des tiers et les chiffrer en transit. Voir [ce que collecte ARCore](https://developers.google.com/ar/develop/play-safety-label) et [comment Google les traite](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (seulement si vous l'autorisez)
 
@@ -53,6 +53,7 @@ Pour permettre cette session, Google traitera les données des capteurs (par ex.
 *   **Combien de temps :** Google indique que les données visuelles envoyées pour créer une ancre sont supprimées sous 24 heures. Google conserve l'ancre qu'il en tire. L'application demande 1 jour.
 *   **L'identifiant de l'ancre** est enregistré dans le projet et suit les copies partagées.
 *   **Désactiver :** Réglages → Confidentialité → Cloud Anchors. Cela arrête toute nouvelle utilisation, sans supprimer les ancres déjà créées, pas plus que la suppression d'un projet ; l'application n'a pas de bouton pour cela.
+*   **En extérieur :** si vous avez aussi autorisé la position précise et que le téléphone le permet, l'application active le service Geospatial et la géométrie des bâtiments d'ARCore. Google traite votre position précise et ce que voit la caméra pour déterminer où se trouve le mur sur Terre, et indique pouvoir conserver la position sous forme anonymisée pour améliorer ses services. Cette position est enregistrée dans le projet ; les copies partagées ou envoyées par Link ne la contiennent pas. Désactiver les Cloud Anchors désactive aussi cela.
 
 ## Link (deux téléphones)
 

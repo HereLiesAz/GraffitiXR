@@ -41,7 +41,7 @@ Gumagamit ang AR mode ng ARCore sa mga teleponong sumusuporta. Pinoproseso ng AR
 *   data ng performance at diagnostics tungkol sa app, ARCore at telepono;
 *   kung aling mga function ng ARCore ang ginagamit ng app.
 
-Ayon sa Google, ginagamit ito para sukatin ang paggamit at performance at pahusayin ang AR, hindi ibinabahagi sa ikatlong partido, at naka-encrypt habang ipinapadala. Tingnan ang [kinokolekta ng ARCore](https://developers.google.com/ar/develop/play-safety-label) at [kung paano ito hinahawakan ng Google](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data). Hindi ginagamit ng GraffitiXR ang Geospatial (lokasyon) na serbisyo ng ARCore.
+Ayon sa Google, ginagamit ito para sukatin ang paggamit at performance at pahusayin ang AR, hindi ibinabahagi sa ikatlong partido, at naka-encrypt habang ipinapadala. Tingnan ang [kinokolekta ng ARCore](https://developers.google.com/ar/develop/play-safety-label) at [kung paano ito hinahawakan ng Google](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data).
 
 ## Cloud Anchors (kung papayagan mo lang)
 
@@ -53,6 +53,7 @@ Para mapagana ang session na ito, ipoproseso ng Google ang data ng sensor (hal. 
 *   **Gaano katagal:** ayon sa Google, binubura sa loob ng 24 oras ang visual data na in-upload para gumawa ng anchor. Itinatago ng Google ang anchor na nabuo mula rito. Humihingi ang app ng 1 araw.
 *   **Ang ID ng anchor** ay naka-save sa proyekto at kasama sa mga kopyang ibinabahagi mo.
 *   **Pag-off:** Settings → Privacy → Cloud Anchors. Ititigil nito ang susunod na paggamit. Hindi nito binubura ang mga nagawa nang anchor, pati ang pagbura ng proyekto; walang button para rito ang app.
+*   **Sa labas:** kung pinayagan mo rin ang eksaktong lokasyon at sinusuportahan ito ng telepono, binubuksan ng app ang Geospatial na serbisyo at building geometry ng ARCore. Pinoproseso ng Google ang eksakto mong lokasyon at ang nakikita ng camera para matukoy kung nasaan sa mundo ang pader, at sinasabi nitong maaari nitong itago ang lokasyon nang walang pagkakakilanlan para pahusayin ang mga serbisyo nito. Nase-save ang posisyong iyon sa proyekto; wala ito sa mga kopyang ibinabahagi mo o ipinapadala sa Link. Kapag pinatay mo ang Cloud Anchors, patay rin ito.
 
 ## Link (dalawang telepono)
 

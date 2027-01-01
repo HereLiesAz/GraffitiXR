@@ -41,7 +41,7 @@ AR で Doodle の撮影を始めるときに位置情報の許可を求めます
 *   アプリ、ARCore、端末の性能・診断データ
 *   アプリが使う ARCore の機能
 
-Google によると、利用状況と性能の測定および AR の改善に使い、第三者とは共有せず、通信は暗号化されます。[ARCore が収集する情報](https://developers.google.com/ar/develop/play-safety-label)と [Google による取り扱い](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data)を参照してください。GraffitiXR は ARCore の Geospatial（位置情報）サービスを使いません。
+Google によると、利用状況と性能の測定および AR の改善に使い、第三者とは共有せず、通信は暗号化されます。[ARCore が収集する情報](https://developers.google.com/ar/develop/play-safety-label)と [Google による取り扱い](https://support.google.com/ar?p=how-google-play-services-for-ar-handles-your-data)を参照してください。
 
 ## Cloud Anchors（許可した場合のみ）
 
@@ -53,6 +53,7 @@ Cloud Anchors は、次に訪れたとき壁の輪郭を元の位置に戻しま
 *   **期間：** Google によると、アンカー作成のためにアップロードした視覚データは 24 時間以内に削除されます。そこから作ったアンカーは Google が保持します。アプリは 1 日を要求します。
 *   **アンカー ID** はプロジェクトに保存され、共有するコピーにも含まれます。
 *   **オフにする：** 設定 → プライバシー → Cloud Anchors。以後の利用を止めます。作成済みのアンカーは削除されず、プロジェクトを削除しても同じです。アプリに削除ボタンはありません。
+*   **屋外：** 正確な位置情報も許可していて端末が対応している場合、アプリは ARCore の Geospatial サービスと建物のジオメトリを有効にします。Google は壁が地球上のどこにあるかを割り出すために、正確な位置情報とカメラの映像を処理します。また、サービス改善のために位置情報を匿名化して保持する場合があるとしています。この位置はプロジェクトに保存されますが、共有したコピーや Link で送るコピーには含まれません。Cloud Anchors をオフにすると、これもオフになります。
 
 ## Link（2台の端末）
 
