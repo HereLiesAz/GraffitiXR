@@ -1127,4 +1127,8 @@
     <string name="promo_popup">Stencil Artist ist jetzt für die ersten 500, die es wollen, kostenlos.</string>
     <string name="promo_popup_claim">Holen</string>
     <string name="promo_popup_later">Nicht jetzt</string>
+    <string name="rate_ask">Haben wir fünf Sterne verdient? Das weißt nur du.</string>
+    <string name="rate_yes">Bewerten</string>
+    <string name="rate_later">Noch nicht</string>
+    <string name="nag_both">Bewerte und rezensiere uns und/oder hol dir Stencil Artist gratis.</string>
 </resources>

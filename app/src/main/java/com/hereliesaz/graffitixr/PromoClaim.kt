@@ -5,21 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.StandardIntegrityManager.PrepareIntegrityTokenRequest
 import com.google.android.play.core.integrity.StandardIntegrityManager.StandardIntegrityTokenRequest
-import com.hereliesaz.graffitixr.design.components.GxrDialog
-import com.hereliesaz.graffitixr.design.components.GxrDialogText
-import com.hereliesaz.graffitixr.design.help.HelpTopic
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -50,9 +40,6 @@ object PromoClaim {
         context.packageManager.getLaunchIntentForPackage(StencilArtistLink.PACKAGE) != null,
     )
 
-    /** The announcement opens by itself once, and only to someone who can act on it. */
-    internal fun popupDue(offered: Boolean, seen: Boolean): Boolean = offered && !seen
-
     /** What the server compares with the token: base64url SHA-256 of the device id, unpadded. */
     internal fun requestHash(device: String): String = Base64.getUrlEncoder().withoutPadding()
         .encodeToString(MessageDigest.getInstance("SHA-256").digest(device.toByteArray()))
@@ -73,10 +60,11 @@ object PromoClaim {
             when (status) {
                 200 -> {
                     val link = JSONObject(body).getString("url").toUri()
+                    noteCodesLeft(context, true)
                     context.startActivity(Intent(Intent.ACTION_VIEW, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     null
                 }
-                410 -> DesignR.string.promo_none_left
+                410 -> DesignR.string.promo_none_left.also { noteCodesLeft(context, false) }
                 else -> DesignR.string.promo_failed
             }
         } catch (e: CancellationException) {
@@ -109,31 +97,4 @@ object PromoClaim {
         addOnSuccessListener { continuation.resume(it) }
         addOnFailureListener { continuation.resumeWithException(it) }
     }
-}
-
-private const val POPUP_PREFS = "promo"
-private const val POPUP_SEEN = "popup_seen"
-
-/** Says once that Stencil Artist is free for now. The offer stays in Settings afterwards. */
-@Composable
-fun PromoPopup(onClaim: () -> Unit) {
-    val context = LocalContext.current.applicationContext
-    val prefs = remember { context.getSharedPreferences(POPUP_PREFS, Context.MODE_PRIVATE) }
-    var due by remember {
-        mutableStateOf(PromoClaim.popupDue(PromoClaim.available(context), prefs.getBoolean(POPUP_SEEN, false)))
-    }
-    if (!due) return
-    fun close() {
-        prefs.edit().putBoolean(POPUP_SEEN, true).apply()
-        due = false
-    }
-    // The app's own dialog, so its buttons carry help like every other control.
-    GxrDialog(
-        title = "Stencil Artist",
-        confirmLabel = stringResource(DesignR.string.promo_popup_claim),
-        onConfirm = { close(); onClaim() },
-        onDismiss = ::close,
-        confirmHelp = HelpTopic.WEB_LINK,
-        dismissLabel = stringResource(DesignR.string.promo_popup_later),
-    ) { GxrDialogText(stringResource(DesignR.string.promo_popup)) }
 }
