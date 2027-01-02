@@ -17,13 +17,6 @@ class PromoClaimTest {
         assertFalse(PromoClaim.offered("https://x", 1L, play, hasOther = true))
     }
 
-    @Test
-    fun `popup opens once, and only where the offer holds`() {
-        assertTrue(PromoClaim.popupDue(offered = true, seen = false))
-        assertFalse(PromoClaim.popupDue(offered = true, seen = true))
-        assertFalse(PromoClaim.popupDue(offered = false, seen = false))
-    }
-
     /** The server computes the same value from the device id (server/promo-codes/src/index.js). */
     @Test
     fun `request hash is unpadded base64url SHA-256`() {

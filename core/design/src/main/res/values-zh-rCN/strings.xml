@@ -1131,4 +1131,7 @@
     <string name="promo_popup">Stencil Artist 现在对前 500 位想要的人免费。</string>
     <string name="promo_popup_claim">领取</string>
     <string name="promo_popup_later">暂不</string>
+    <string name="rate_ask">我们配得上五星吗？只有你知道。</string>
+    <string name="rate_yes">去评分</string>
+    <string name="rate_later">还没有</string>
 </resources>

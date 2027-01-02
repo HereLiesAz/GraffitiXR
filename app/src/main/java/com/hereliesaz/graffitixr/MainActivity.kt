@@ -2652,9 +2652,12 @@ class MainActivity : AppCompatActivity() {
 
                             // Not over another dialog.
                             if (!showSettings && !showSaveDialog && !dashboardUiState.showNewProjectDialog &&
-                                pendingCrashReport == null && permissionSteps.isEmpty()
+                                pendingCrashReport == null && permissionSteps.isEmpty() && currentRoute == LIBRARY_ROUTE
                             ) {
-                                PromoPopup(onClaim = { lifecycleScope.launch { PromoClaim.claim(this@MainActivity) } })
+                                LibraryNagSheet(
+                                    hasProject = dashboardUiState.availableProjects.isNotEmpty(),
+                                    onClaim = { lifecycleScope.launch { PromoClaim.claim(this@MainActivity) } },
+                                )
                             }
 
                             if (showSettings && !showSaveDialog && !dashboardUiState.showNewProjectDialog) {

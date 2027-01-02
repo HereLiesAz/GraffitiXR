@@ -1127,4 +1127,7 @@
     <string name="promo_popup">Stencil Artist er nå gratis for de første 500 som vil ha den.</string>
     <string name="promo_popup_claim">Hent den</string>
     <string name="promo_popup_later">Ikke nå</string>
+    <string name="rate_ask">Har vi fortjent fem stjerner? Det vet bare du.</string>
+    <string name="rate_yes">Vurder</string>
+    <string name="rate_later">Ikke ennå</string>
 </resources>

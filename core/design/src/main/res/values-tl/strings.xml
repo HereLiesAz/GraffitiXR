@@ -841,4 +841,7 @@
     <string name="promo_popup">Libre na ang Stencil Artist para sa unang 500 na gustong kumuha.</string>
     <string name="promo_popup_claim">Kunin</string>
     <string name="promo_popup_later">Huwag muna</string>
+    <string name="rate_ask">Karapat-dapat ba kami sa limang bituin? Ikaw lang ang nakakaalam.</string>
+    <string name="rate_yes">I-rate</string>
+    <string name="rate_later">Hindi pa</string>
 </resources>

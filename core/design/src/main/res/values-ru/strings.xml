@@ -1132,4 +1132,7 @@
     <string name="promo_popup">Stencil Artist теперь бесплатен для первых 500 желающих.</string>
     <string name="promo_popup_claim">Получить</string>
     <string name="promo_popup_later">Не сейчас</string>
+    <string name="rate_ask">Мы заслужили пять звёзд? Это знаете только вы.</string>
+    <string name="rate_yes">Оценить</string>
+    <string name="rate_later">Пока нет</string>
 </resources>

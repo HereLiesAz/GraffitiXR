@@ -1127,4 +1127,7 @@
     <string name="promo_popup">Stencil Artist ora è gratis per le prime 500 persone che lo vogliono.</string>
     <string name="promo_popup_claim">Ottieni</string>
     <string name="promo_popup_later">Non ora</string>
+    <string name="rate_ask">Ci siamo meritati cinque stelle? Lo sai solo tu.</string>
+    <string name="rate_yes">Valuta</string>
+    <string name="rate_later">Non ancora</string>
 </resources>

@@ -948,3 +948,5 @@ issue against this doc.*
 ## The free second app
 
 A Google Play install without Stencil Artist shows **Get Stencil Artist free** in Settings. It opens Google Play's redeem screen with a one-off code (`PromoClaim.kt`, `server/promo-codes/`). The row is hidden until `PROMO_SERVER_URL` and `PROMO_CLOUD_PROJECT` are set in `gradle.properties`.
+
+The library screen has two bottom sheets (`LibraryNag.kt`), at most one a day and each at most weekly. The first offers the free app to anyone the Settings row would. The second, for a Play install with at least one project, asks for a review and opens the store listing; **Rate it** ends it. They are independent on purpose: Play forbids giving anything for a rating.

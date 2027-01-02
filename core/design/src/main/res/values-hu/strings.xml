@@ -1132,4 +1132,7 @@
     <string name="promo_popup">A Stencil Artist most ingyenes az első 500 jelentkezőnek.</string>
     <string name="promo_popup_claim">Kérem</string>
     <string name="promo_popup_later">Most nem</string>
+    <string name="rate_ask">Kiérdemeltük az öt csillagot? Ezt csak te tudod.</string>
+    <string name="rate_yes">Értékelés</string>
+    <string name="rate_later">Még nem</string>
 </resources>
