@@ -19,14 +19,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.hereliesaz.graffitixr.design.help.HelpCard
+import com.hereliesaz.graffitixr.design.help.HelpTopic
+import com.hereliesaz.graffitixr.design.help.LocalHelp
+import com.hereliesaz.graffitixr.design.help.helped
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -115,6 +119,8 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
         CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
             TurnedWhole {
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    // No "?" here, but help left on elsewhere still answers a tap: this is where it says it.
+                    HelpCard(LocalHelp.current)
                     if (step == Step.FOLLOW_UP) {
                         AppHeader(DesignR.string.did_rate, other = false)
                         if (Nag.GIFT in showing) {
@@ -126,12 +132,12 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                             horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            StarButton(DesignR.string.go_back) {
+                            StarButton(DesignR.string.go_back, HelpTopic.CLOSE) {
                                 showing = showing + Nag.RATE
                                 step = Step.OFFER
                             }
                             if (Nag.GIFT in showing) {
-                                Link(DesignR.string.promo_popup_claim) {
+                                Link(DesignR.string.promo_popup_claim, HelpTopic.WEB_LINK) {
                                     showing = showing - Nag.GIFT
                                     onClaim()
                                     onDismiss()
@@ -150,28 +156,22 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                     )
                     // Each action takes only itself away, so the other is still there to take.
                     Actions {
-                        Link(DesignR.string.promo_popup_later) { showing = emptySet(); onDismiss() }
+                        Link(DesignR.string.promo_popup_later, HelpTopic.CLOSE) { showing = emptySet(); onDismiss() }
                         if (Nag.RATE in showing) {
-                            OutlinedButton(
-                                onClick = {
-                                    showing = showing - Nag.RATE
-                                    step = Step.AWAY
-                                    // Asked once; the follow-up's star is the way back for anyone who didn't.
-                                    prefs.edit { putBoolean(RATED, true) }
-                                    askForReview(activity, context) { step = Step.FOLLOW_UP }
-                                },
-                                border = BorderStroke(1.dp, SheetStyle.Outline),
-                            ) { Label(DesignR.string.rate_yes, SheetStyle.Blue) }
+                            Pill(DesignR.string.rate_yes, HelpTopic.WEB_LINK, outlined = true) {
+                                showing = showing - Nag.RATE
+                                step = Step.AWAY
+                                // Asked once; the follow-up's star is the way back for anyone who didn't.
+                                prefs.edit { putBoolean(RATED, true) }
+                                askForReview(activity, context) { step = Step.FOLLOW_UP }
+                            }
                         }
                         if (Nag.GIFT in showing) {
-                            Button(
-                                onClick = {
-                                    showing = showing - Nag.GIFT
-                                    onClaim()
-                                    if (showing.isEmpty()) onDismiss()
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = SheetStyle.Blue),
-                            ) { Label(DesignR.string.promo_popup_claim, SheetStyle.OnBlue) }
+                            Pill(DesignR.string.promo_popup_claim, HelpTopic.WEB_LINK, fill = SheetStyle.Blue, color = SheetStyle.OnBlue) {
+                                showing = showing - Nag.GIFT
+                                onClaim()
+                                if (showing.isEmpty()) onDismiss()
+                            }
                         }
                     }
                 }
@@ -235,14 +235,30 @@ private fun Label(text: Int, color: Color) =
     Text(stringResource(text), color = color, fontFamily = FontFamily.Default, fontSize = 14.sp, fontWeight = FontWeight.Medium)
 
 @Composable
-private fun Link(text: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Label(text, SheetStyle.Blue) }
+private fun Link(text: Int, help: HelpTopic, onClick: () -> Unit) = Pill(text, help, onClick = onClick)
+
+@Composable
+private fun Pill(
+    text: Int,
+    help: HelpTopic,
+    fill: Color = Color.Transparent,
+    color: Color = SheetStyle.Blue,
+    outlined: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(fill)
+            .then(if (outlined) Modifier.border(1.dp, SheetStyle.Outline, CircleShape) else Modifier)
+            .helped(help).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 40.dp).padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) { Label(text, color) }
 }
 
 @Composable
-private fun StarButton(text: Int, onClick: () -> Unit) {
+private fun StarButton(text: Int, help: HelpTopic, onClick: () -> Unit) {
     Box(
-        Modifier.size(144.dp).clip(Burst).clickable(role = Role.Button, onClick = onClick).background(SheetStyle.Sunset),
+        Modifier.size(144.dp).clip(Burst).helped(help).clickable(role = Role.Button, onClick = onClick).background(SheetStyle.Sunset),
         contentAlignment = Alignment.Center,
     ) {
         Text(
