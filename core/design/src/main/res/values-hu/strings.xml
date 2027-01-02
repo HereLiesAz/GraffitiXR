@@ -1136,4 +1136,9 @@
     <string name="rate_yes">Értékelés</string>
     <string name="rate_later">Még nem</string>
     <string name="nag_both">Értékelj minket és írj véleményt, és/vagy szerezd meg ingyen a Stencil Artistot.</string>
+    <string name="did_rate">Sikerült értékelned és véleményezned a GraffitiXR-t?</string>
+    <string name="answer_yes">Igen</string>
+    <string name="answer_no">Nem</string>
+    <string name="gift_also">Szerettük volna neked AJÁNDÉKOZNI a Stencil Artistot is…</string>
+    <string name="go_back">Vissza</string>
 </resources>

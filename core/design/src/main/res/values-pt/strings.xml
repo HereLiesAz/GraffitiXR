@@ -1131,4 +1131,9 @@
     <string name="rate_yes">Avaliar</string>
     <string name="rate_later">Ainda não</string>
     <string name="nag_both">Avalie e comente, e/ou ganhe o Stencil Artist de graça.</string>
+    <string name="did_rate">Conseguiu avaliar e comentar o GraffitiXR?</string>
+    <string name="answer_yes">Sim</string>
+    <string name="answer_no">Não</string>
+    <string name="gift_also">Também queríamos DAR a você o Stencil Artist…</string>
+    <string name="go_back">Voltar</string>
 </resources>

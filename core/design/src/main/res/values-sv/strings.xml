@@ -1135,4 +1135,9 @@
     <string name="rate_yes">Betygsätt</string>
     <string name="rate_later">Inte än</string>
     <string name="nag_both">Betygsätt och recensera oss, och/eller skaffa Stencil Artist gratis.</string>
+    <string name="did_rate">Hann du betygsätta och recensera GraffitiXR?</string>
+    <string name="answer_yes">Ja</string>
+    <string name="answer_no">Nej</string>
+    <string name="gift_also">Vi ville också GE dig Stencil Artist…</string>
+    <string name="go_back">Tillbaka</string>
 </resources>

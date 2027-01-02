@@ -60,6 +60,9 @@ private const val RATED = "rated"
 private const val NONE_LEFT = "none_left"
 private val SheetButtonHeight = 36.dp
 
+/** Where the sheet is: offering, out of the way for Play's rating card, or asking how that went. */
+private enum class Step { OFFER, AWAY, FOLLOW_UP }
+
 /** The server's answer to a claim: once the codes run out the sheet stops offering, until one is handed out. */
 internal fun noteCodesLeft(context: Context, left: Boolean) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(NONE_LEFT, !left) }
@@ -77,6 +80,8 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var showing by remember { mutableStateOf(emptySet<Nag>()) }
+    var step by remember { mutableStateOf(Step.OFFER) }
+    var asked by remember { mutableStateOf(false) }
     // Asked again when the projects arrive, which is after the first frame.
     LaunchedEffect(hasProject) {
         if (dismissed) return@LaunchedEffect
@@ -86,7 +91,7 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
             rated = prefs.getBoolean(RATED, false),
         )
     }
-    if (dismissed || showing.isEmpty()) return
+    if (dismissed || step == Step.AWAY || (step == Step.OFFER && showing.isEmpty())) return
     val help = LocalHelp.current
     ModalBottomSheet(onDismissRequest = { showing = emptySet(); onDismiss() }) {
         GxrConveyTheme {
@@ -94,6 +99,58 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
             CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
                 TurnedWhole {
                     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (step == Step.FOLLOW_UP) {
+                            HelpCard(help)
+                            if (asked) {
+                                Text(stringResource(DesignR.string.did_rate), style = MaterialTheme.typography.bodyLarge)
+                                SheetRow {
+                                    // Only a yes stops the ask: Play reports nothing, so this is all there is to go on.
+                                    GxrButton(
+                                        text = stringResource(DesignR.string.answer_yes),
+                                        help = HelpTopic.CLOSE,
+                                        onClick = {
+                                            prefs.edit { putBoolean(RATED, true) }
+                                            asked = false
+                                            if (Nag.GIFT !in showing) onDismiss()
+                                        },
+                                    )
+                                    GxrButton(
+                                        text = stringResource(DesignR.string.answer_no),
+                                        help = HelpTopic.CLOSE,
+                                        onClick = {
+                                            asked = false
+                                            if (Nag.GIFT !in showing) onDismiss()
+                                        },
+                                    )
+                                }
+                            }
+                            // Offered whatever the answer above, or with none.
+                            if (Nag.GIFT in showing) {
+                                Text(stringResource(DesignR.string.gift_also), style = MaterialTheme.typography.bodyLarge)
+                                SheetRow {
+                                    GxrButton(
+                                        text = stringResource(DesignR.string.go_back),
+                                        help = HelpTopic.CLOSE,
+                                        onClick = {
+                                            if (!prefs.getBoolean(RATED, false)) showing = showing + Nag.RATE
+                                            step = Step.OFFER
+                                        },
+                                    )
+                                    GxrButton(
+                                        text = stringResource(DesignR.string.promo_popup_claim),
+                                        help = HelpTopic.WEB_LINK,
+                                        kind = GxrButtonKind.Primary,
+                                        onClick = {
+                                            showing = showing - Nag.GIFT
+                                            onClaim()
+                                            if (!asked) onDismiss()
+                                        },
+                                    )
+                                }
+                            }
+                            HelpToggle(help)
+                            return@Column
+                        }
                         Text(
                             stringResource(
                                 when {
@@ -119,9 +176,11 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                                         kind = GxrButtonKind.Primary,
                                         onClick = {
                                             showing = showing - Nag.RATE
-                                            prefs.edit { putBoolean(RATED, true) }
-                                            askForReview(activity, context)
-                                            if (showing.isEmpty()) onDismiss()
+                                            step = Step.AWAY
+                                            askForReview(activity, context) {
+                                                asked = true
+                                                step = Step.FOLLOW_UP
+                                            }
                                         },
                                     )
                                 }
@@ -152,18 +211,33 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SheetRow(content: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CompositionLocalProvider(LocalControlHeight provides SheetButtonHeight) { content() }
+    }
+}
+
 /**
- * Asks Play for its own rating card. Play decides whether to show it and reports neither that nor what the
+ * Asks Play for its own rating card, then calls [done]: when the card closes, or at once if it never showed. Play decides whether to show it and reports neither that nor what the
  * user did with it. The listing opens only when the card cannot be requested at all.
  */
-private fun askForReview(activity: Activity?, context: Context) {
-    if (activity == null) return openListing(context)
+private fun askForReview(activity: Activity?, context: Context, done: () -> Unit) {
+    if (activity == null) {
+        openListing(context)
+        return done()
+    }
     val reviews = ReviewManagerFactory.create(activity)
     reviews.requestReviewFlow().addOnCompleteListener { request ->
         if (request.isSuccessful) {
-            reviews.launchReviewFlow(activity, request.result).addOnFailureListener { openListing(context) }
+            reviews.launchReviewFlow(activity, request.result).addOnCompleteListener { flow ->
+                if (!flow.isSuccessful) openListing(context)
+                done()
+            }
         } else {
             openListing(context)
+            done()
         }
     }
 }

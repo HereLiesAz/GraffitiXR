@@ -1135,4 +1135,9 @@
     <string name="rate_yes">去評分</string>
     <string name="rate_later">未住</string>
     <string name="nag_both">幫我哋評分同寫評論，及/或免費攞 Stencil Artist。</string>
+    <string name="did_rate">您有為 GraffitiXR 評分和撰寫評論嗎？</string>
+    <string name="answer_yes">有</string>
+    <string name="answer_no">沒有</string>
+    <string name="gift_also">我們還想把 Stencil Artist 送給您……</string>
+    <string name="go_back">返回</string>
 </resources>
