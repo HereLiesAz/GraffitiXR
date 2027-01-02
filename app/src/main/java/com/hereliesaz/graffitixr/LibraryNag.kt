@@ -63,11 +63,11 @@ private val SheetButtonHeight = 36.dp
 /** Where the sheet is: offering, out of the way for Play's rating card, or asking how that went. */
 private enum class Step { OFFER, AWAY, FOLLOW_UP }
 
-/** The server's answer to a claim: once the codes run out the sheet stops offering, until one is handed out. */
+/** The server's answer to a claim: while it is out of codes, the Stencil tool goes to the listing instead. */
 internal fun noteCodesLeft(context: Context, left: Boolean) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(NONE_LEFT, !left) }
 
-/** Whether the free app can be offered right now: eligible, and the codes not yet run out. */
+/** Whether the Stencil tool shows the offer: eligible, and the last claim did not find the codes gone. */
 internal fun giftOpen(context: Context): Boolean = PromoClaim.available(context) &&
     !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(NONE_LEFT, false)
 
@@ -86,7 +86,8 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
     LaunchedEffect(hasProject) {
         if (dismissed) return@LaunchedEffect
         showing = LibraryNag.due(
-            giftOffered = giftOpen(context),
+            // Offered even after a claim found none left: more codes get added.
+            giftOffered = PromoClaim.available(context),
             rateOffered = hasProject && StencilArtistLink.installerOf(context) == StencilArtistLink.PLAY_INSTALLER,
             rated = prefs.getBoolean(RATED, false),
         )
