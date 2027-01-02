@@ -317,6 +317,8 @@ class MainActivity : AppCompatActivity() {
     var showSaveDialog by mutableStateOf(false)
     private var isSavingProject by mutableStateOf(false)
     var showSettings by mutableStateOf(false)
+    /** The Stencil tool was tapped while Stencil Artist can be had free. */
+    private var stencilOffer by mutableStateOf(false)
 
     // The permissions guide (PermissionFlow.kt): the steps still to show, and where it is.
     private var permissionSteps by mutableStateOf<List<PermissionStep>>(emptyList())
@@ -2665,6 +2667,15 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
 
+                            if (stencilOffer) {
+                                LibraryNagSheet(
+                                    hasProject = true,
+                                    dismissed = false,
+                                    onDismiss = { stencilOffer = false },
+                                    onClaim = { lifecycleScope.launch { PromoClaim.claim(this@MainActivity) } },
+                                )
+                            }
+
                             if (showSettings && !showSaveDialog && !dashboardUiState.showNewProjectDialog) {
                                 androidx.compose.ui.window.Dialog(
                                     onDismissRequest = { showSettings = false },
@@ -3484,6 +3495,8 @@ class MainActivity : AppCompatActivity() {
                 onClick = {
                     if (editorUiState.design?.isStencil == true) {
                         onManageStencilLayers()
+                    } else if (giftOpen(context)) {
+                        stencilOffer = true
                     } else {
                         // The picture the user chose goes to Stencil Artist; the finished Graffux project (.fux) comes back
                         // as a Graffux .fux (incomingFuxUri), which opens as a new project with every layer.
