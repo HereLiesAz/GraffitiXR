@@ -1136,4 +1136,9 @@
     <string name="rate_yes">Оценить</string>
     <string name="rate_later">Пока нет</string>
     <string name="nag_both">Оцените нас и напишите отзыв и/или получите Stencil Artist бесплатно.</string>
+    <string name="did_rate">Получилось оценить GraffitiXR и оставить отзыв?</string>
+    <string name="answer_yes">Да</string>
+    <string name="answer_no">Нет</string>
+    <string name="gift_also">Мы также хотели ПОДАРИТЬ вам Stencil Artist…</string>
+    <string name="go_back">Назад</string>
 </resources>

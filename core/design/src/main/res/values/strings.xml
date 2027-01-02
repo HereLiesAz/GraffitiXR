@@ -1153,4 +1153,9 @@
     <string name="rate_yes">Rate it</string>
     <string name="rate_later">Not yet</string>
     <string name="nag_both">Rate and review us, and/or get Stencil Artist free.</string>
+    <string name="did_rate">Did you get to rate and review GraffitiXR?</string>
+    <string name="answer_yes">Yes</string>
+    <string name="answer_no">No</string>
+    <string name="gift_also">We also wanted to GIVE you Stencil Artist…</string>
+    <string name="go_back">Go back</string>
 </resources>
