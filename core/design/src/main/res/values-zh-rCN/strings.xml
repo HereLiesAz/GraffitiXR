@@ -1134,4 +1134,5 @@
     <string name="rate_ask">我们配得上五星吗？只有你知道。</string>
     <string name="rate_yes">去评分</string>
     <string name="rate_later">还没有</string>
+    <string name="nag_both">给我们评分和评价，和/或免费领取 Stencil Artist。</string>
 </resources>

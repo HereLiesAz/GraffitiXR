@@ -1134,4 +1134,5 @@
     <string name="rate_ask">我哋值唔值五粒星？得你先知。</string>
     <string name="rate_yes">去評分</string>
     <string name="rate_later">未住</string>
+    <string name="nag_both">幫我哋評分同寫評論，及/或免費攞 Stencil Artist。</string>
 </resources>

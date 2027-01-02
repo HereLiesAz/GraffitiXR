@@ -1135,4 +1135,5 @@
     <string name="rate_ask">Мы заслужили пять звёзд? Это знаете только вы.</string>
     <string name="rate_yes">Оценить</string>
     <string name="rate_later">Пока нет</string>
+    <string name="nag_both">Оцените нас и напишите отзыв и/или получите Stencil Artist бесплатно.</string>
 </resources>

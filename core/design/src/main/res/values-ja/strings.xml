@@ -1135,4 +1135,5 @@
     <string name="rate_ask">星5つに値しましたか？ 知っているのはあなただけです。</string>
     <string name="rate_yes">評価する</string>
     <string name="rate_later">まだ</string>
+    <string name="nag_both">評価とレビューの投稿、および／またはStencil Artistの無料入手。</string>
 </resources>

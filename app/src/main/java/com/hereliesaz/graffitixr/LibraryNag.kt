@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,42 +41,26 @@ import com.hereliesaz.graffitixr.design.theme.GxrConveyTheme
 import java.time.LocalDate
 
 /**
- * The library screen's two bottom sheets. One offers the free app; the other asks for a review. Neither
- * depends on the other: Play forbids giving anything for a rating.
+ * The library screen's bottom sheet: a free app and/or a review ask, side by side. Neither depends on the
+ * other, and the wording must never say it does: Play forbids giving anything for a rating.
  */
 enum class Nag { GIFT, RATE }
 
 object LibraryNag {
     private const val WEEK = 7L
 
-    /**
-     * At most one sheet a day, and each at most once a week. When both are due, the one that has waited
-     * longer goes, so neither starves the other. Days are epoch days.
-     */
-    internal fun due(
-        giftOffered: Boolean,
-        rateOffered: Boolean,
-        today: Long,
-        giftDay: Long?,
-        rateDay: Long?,
-        rated: Boolean,
-    ): Nag? {
-        fun rested(day: Long?) = day == null || today - day >= WEEK
-        if (giftDay == today || rateDay == today) return null
-        val gift = giftOffered && rested(giftDay)
-        val rate = rateOffered && !rated && rested(rateDay)
-        return when {
-            gift && rate -> if ((rateDay ?: Long.MIN_VALUE) < (giftDay ?: Long.MIN_VALUE)) Nag.RATE else Nag.GIFT
-            gift -> Nag.GIFT
-            rate -> Nag.RATE
-            else -> null
+    /** What the sheet holds today: nothing within a week of the last one. Days are epoch days. */
+    internal fun due(giftOffered: Boolean, rateOffered: Boolean, today: Long, shownDay: Long?, rated: Boolean): Set<Nag> {
+        if (shownDay != null && today - shownDay < WEEK) return emptySet()
+        return buildSet {
+            if (giftOffered) add(Nag.GIFT)
+            if (rateOffered && !rated) add(Nag.RATE)
         }
     }
 }
 
 private const val PREFS = "library_nag"
-private const val GIFT_DAY = "gift_day"
-private const val RATE_DAY = "rate_day"
+private const val SHOWN_DAY = "shown_day"
 private const val RATED = "rated"
 private const val NONE_LEFT = "none_left"
 
@@ -86,12 +69,12 @@ internal fun noteCodesLeft(context: Context, left: Boolean) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(NONE_LEFT, !left) }
 
 /** Shown over the library screen. [hasProject] gates the review ask until there is work to judge. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var showing by remember { mutableStateOf<Nag?>(null) }
+    var showing by remember { mutableStateOf(emptySet<Nag>()) }
     // The activity outlives the day, so each return to the foreground asks again.
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -100,55 +83,72 @@ fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
     }
     // Asked again when the projects arrive, which is after the first frame.
     LaunchedEffect(hasProject, resumes) {
-        if (showing != null) return@LaunchedEffect
+        if (showing.isNotEmpty()) return@LaunchedEffect
         val today = LocalDate.now().toEpochDay()
-        fun day(key: String) = if (prefs.contains(key)) prefs.getLong(key, 0) else null
-        val nag = LibraryNag.due(
+        val due = LibraryNag.due(
             giftOffered = PromoClaim.available(context) && !prefs.getBoolean(NONE_LEFT, false),
             rateOffered = hasProject && StencilArtistLink.installerOf(context) == StencilArtistLink.PLAY_INSTALLER,
             today = today,
-            giftDay = day(GIFT_DAY),
-            rateDay = day(RATE_DAY),
+            shownDay = if (prefs.contains(SHOWN_DAY)) prefs.getLong(SHOWN_DAY, 0) else null,
             rated = prefs.getBoolean(RATED, false),
-        ) ?: return@LaunchedEffect
-        prefs.edit { putLong(if (nag == Nag.GIFT) GIFT_DAY else RATE_DAY, today) }
-        showing = nag
+        )
+        if (due.isEmpty()) return@LaunchedEffect
+        prefs.edit { putLong(SHOWN_DAY, today) }
+        showing = due
     }
-    val nag = showing ?: return
+    if (showing.isEmpty()) return
     val help = LocalHelp.current
-    ModalBottomSheet(onDismissRequest = { showing = null }) {
+    ModalBottomSheet(onDismissRequest = { showing = emptySet() }) {
         GxrConveyTheme {
             // A window of its own: it turns by how the phone is held.
             CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
                 TurnedWhole {
                     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(
-                            stringResource(if (nag == Nag.GIFT) DesignR.string.promo_popup else DesignR.string.rate_ask),
+                            stringResource(
+                                when {
+                                    showing.size > 1 -> DesignR.string.nag_both
+                                    Nag.GIFT in showing -> DesignR.string.promo_popup
+                                    else -> DesignR.string.rate_ask
+                                },
+                            ),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         // The sheet is its own window, over the screen's help toggle and card: it brings its own.
                         HelpCard(help)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            GxrButton(
-                                text = stringResource(if (nag == Nag.GIFT) DesignR.string.promo_popup_claim else DesignR.string.rate_yes),
-                                help = HelpTopic.WEB_LINK,
-                                kind = GxrButtonKind.Primary,
-                                onClick = {
-                                    showing = null
-                                    if (nag == Nag.GIFT) {
-                                        onClaim()
-                                    } else {
+                        // Each action takes only itself away, so the other is still there to take.
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (Nag.RATE in showing) {
+                                GxrButton(
+                                    text = stringResource(DesignR.string.rate_yes),
+                                    help = HelpTopic.WEB_LINK,
+                                    kind = GxrButtonKind.Primary,
+                                    onClick = {
+                                        showing = showing - Nag.RATE
                                         prefs.edit { putBoolean(RATED, true) }
                                         openListing(context)
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
+                            if (Nag.GIFT in showing) {
+                                GxrButton(
+                                    text = stringResource(DesignR.string.promo_popup_claim),
+                                    help = HelpTopic.WEB_LINK,
+                                    kind = GxrButtonKind.Primary,
+                                    onClick = {
+                                        showing = showing - Nag.GIFT
+                                        onClaim()
+                                    },
+                                )
+                            }
                             GxrButton(
-                                text = stringResource(if (nag == Nag.GIFT) DesignR.string.promo_popup_later else DesignR.string.rate_later),
+                                text = stringResource(DesignR.string.promo_popup_later),
                                 help = HelpTopic.CLOSE,
-                                onClick = { showing = null },
+                                onClick = { showing = emptySet() },
                             )
-                            Spacer(Modifier.weight(1f))
                             HelpToggle(help)
                         }
                     }

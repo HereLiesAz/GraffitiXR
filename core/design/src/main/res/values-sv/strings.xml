@@ -1134,4 +1134,5 @@
     <string name="rate_ask">Har vi förtjänat fem stjärnor? Det vet bara du.</string>
     <string name="rate_yes">Betygsätt</string>
     <string name="rate_later">Inte än</string>
+    <string name="nag_both">Betygsätt och recensera oss, och/eller skaffa Stencil Artist gratis.</string>
 </resources>

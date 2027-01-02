@@ -844,4 +844,5 @@
     <string name="rate_ask">Karapat-dapat ba kami sa limang bituin? Ikaw lang ang nakakaalam.</string>
     <string name="rate_yes">I-rate</string>
     <string name="rate_later">Hindi pa</string>
+    <string name="nag_both">I-rate at i-review kami, at/o kunin ang Stencil Artist nang libre.</string>
 </resources>

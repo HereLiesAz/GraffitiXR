@@ -1130,4 +1130,5 @@
     <string name="rate_ask">Ci siamo meritati cinque stelle? Lo sai solo tu.</string>
     <string name="rate_yes">Valuta</string>
     <string name="rate_later">Non ancora</string>
+    <string name="nag_both">Valutaci e scrivi una recensione, e/o ottieni Stencil Artist gratis.</string>
 </resources>
