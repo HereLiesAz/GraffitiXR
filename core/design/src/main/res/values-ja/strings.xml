@@ -1137,8 +1137,6 @@
     <string name="rate_later">まだ</string>
     <string name="nag_both">評価とレビューの投稿、および／またはStencil Artistの無料入手。</string>
     <string name="did_rate">GraffitiXRの評価とレビューはできましたか？</string>
-    <string name="answer_yes">はい</string>
-    <string name="answer_no">いいえ</string>
-    <string name="gift_also">Stencil Artistもプレゼントしたいと思っています…</string>
-    <string name="go_back">戻る</string>
+    <string name="gift_also">Stencil Artistを無料で差し上げたいからです。</string>
+    <string name="go_back">戻って評価してね！</string>
 </resources>

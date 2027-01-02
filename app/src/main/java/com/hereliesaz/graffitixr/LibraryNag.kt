@@ -4,16 +4,29 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -21,25 +34,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.google.android.play.core.review.ReviewManagerFactory
-import com.hereliesaz.graffitixr.design.convey.LocalControlHeight
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import com.hereliesaz.graffitixr.design.R as DesignR
-import com.hereliesaz.graffitixr.design.components.GxrButton
-import com.hereliesaz.graffitixr.design.components.GxrButtonKind
+import com.google.android.play.core.review.ReviewManagerFactory
 import com.hereliesaz.graffitixr.design.components.LocalPhoneTurn
 import com.hereliesaz.graffitixr.design.components.LocalUiTurn
 import com.hereliesaz.graffitixr.design.components.TurnedWhole
-import com.hereliesaz.graffitixr.design.help.HelpCard
-import com.hereliesaz.graffitixr.design.help.HelpToggle
-import com.hereliesaz.graffitixr.design.help.HelpTopic
-import com.hereliesaz.graffitixr.design.help.LocalHelp
-import com.hereliesaz.graffitixr.design.convey.GxrConveyTheme
+import com.hereliesaz.graffitixr.design.R as DesignR
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The library screen's bottom sheet: a free app and/or a review ask, side by side. Neither depends on the
@@ -58,7 +74,6 @@ object LibraryNag {
 private const val PREFS = "library_nag"
 private const val RATED = "rated"
 private const val NONE_LEFT = "none_left"
-private val SheetButtonHeight = 36.dp
 
 /** Where the sheet is: offering, out of the way for Play's rating card, or asking how that went. */
 private enum class Step { OFFER, AWAY, FOLLOW_UP }
@@ -81,7 +96,6 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var showing by remember { mutableStateOf(emptySet<Nag>()) }
     var step by remember { mutableStateOf(Step.OFFER) }
-    var asked by remember { mutableStateOf(false) }
     // Asked again when the projects arrive, which is after the first frame.
     LaunchedEffect(hasProject) {
         if (dismissed) return@LaunchedEffect
@@ -93,117 +107,71 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
         )
     }
     if (dismissed || step == Step.AWAY || (step == Step.OFFER && showing.isEmpty())) return
-    val help = LocalHelp.current
-    ModalBottomSheet(onDismissRequest = { showing = emptySet(); onDismiss() }) {
-        GxrConveyTheme {
-            // A window of its own: it turns by how the phone is held.
-            CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
-                TurnedWhole {
-                    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (step == Step.FOLLOW_UP) {
-                            HelpCard(help)
-                            if (asked) {
-                                Text(stringResource(DesignR.string.did_rate), style = MaterialTheme.typography.bodyLarge)
-                                SheetRow {
-                                    // Only a yes stops the ask: Play reports nothing, so this is all there is to go on.
-                                    GxrButton(
-                                        text = stringResource(DesignR.string.answer_yes),
-                                        help = HelpTopic.CLOSE,
-                                        onClick = {
-                                            prefs.edit { putBoolean(RATED, true) }
-                                            asked = false
-                                            if (Nag.GIFT !in showing) onDismiss()
-                                        },
-                                    )
-                                    GxrButton(
-                                        text = stringResource(DesignR.string.answer_no),
-                                        help = HelpTopic.CLOSE,
-                                        onClick = {
-                                            asked = false
-                                            if (Nag.GIFT !in showing) onDismiss()
-                                        },
-                                    )
-                                }
-                            }
-                            // Offered whatever the answer above, or with none.
-                            if (Nag.GIFT in showing) {
-                                Text(stringResource(DesignR.string.gift_also), style = MaterialTheme.typography.bodyLarge)
-                                SheetRow {
-                                    GxrButton(
-                                        text = stringResource(DesignR.string.go_back),
-                                        help = HelpTopic.CLOSE,
-                                        onClick = {
-                                            if (!prefs.getBoolean(RATED, false)) showing = showing + Nag.RATE
-                                            step = Step.OFFER
-                                        },
-                                    )
-                                    GxrButton(
-                                        text = stringResource(DesignR.string.promo_popup_claim),
-                                        help = HelpTopic.WEB_LINK,
-                                        kind = GxrButtonKind.Primary,
-                                        onClick = {
-                                            showing = showing - Nag.GIFT
-                                            onClaim()
-                                            if (!asked) onDismiss()
-                                        },
-                                    )
-                                }
-                            }
-                            HelpToggle(help)
-                            return@Column
+    ModalBottomSheet(
+        onDismissRequest = { showing = emptySet(); onDismiss() },
+        containerColor = SheetStyle.Surface,
+    ) {
+        // A window of its own: it turns by how the phone is held.
+        CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
+            TurnedWhole {
+                Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    if (step == Step.FOLLOW_UP) {
+                        AppHeader(DesignR.string.did_rate, other = false)
+                        if (Nag.GIFT in showing) {
+                            HorizontalDivider(color = SheetStyle.Divider)
+                            AppHeader(DesignR.string.gift_also, other = true)
                         }
-                        Text(
-                            stringResource(
-                                when {
-                                    showing.size > 1 -> DesignR.string.nag_both
-                                    Nag.GIFT in showing -> DesignR.string.promo_popup
-                                    else -> DesignR.string.rate_ask
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        // The sheet is its own window, over the screen's help toggle and card: it brings its own.
-                        HelpCard(help)
-                        // Each action takes only itself away, so the other is still there to take.
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CompositionLocalProvider(LocalControlHeight provides SheetButtonHeight) {
-                                if (Nag.RATE in showing) {
-                                    GxrButton(
-                                        text = stringResource(DesignR.string.rate_yes),
-                                        help = HelpTopic.WEB_LINK,
-                                        kind = GxrButtonKind.Primary,
-                                        onClick = {
-                                            showing = showing - Nag.RATE
-                                            step = Step.AWAY
-                                            askForReview(activity, context) {
-                                                asked = true
-                                                step = Step.FOLLOW_UP
-                                            }
-                                        },
-                                    )
-                                }
-                                if (Nag.GIFT in showing) {
-                                    GxrButton(
-                                        text = stringResource(DesignR.string.promo_popup_claim),
-                                        help = HelpTopic.WEB_LINK,
-                                        kind = GxrButtonKind.Primary,
-                                        onClick = {
-                                            showing = showing - Nag.GIFT
-                                            onClaim()
-                                            if (showing.isEmpty()) onDismiss()
-                                        },
-                                    )
-                                }
-                                GxrButton(
-                                    text = stringResource(DesignR.string.promo_popup_later),
-                                    help = HelpTopic.CLOSE,
-                                    onClick = { showing = emptySet(); onDismiss() },
-                                )
+                            StarButton(DesignR.string.go_back) {
+                                showing = showing + Nag.RATE
+                                step = Step.OFFER
                             }
-                            HelpToggle(help)
+                            if (Nag.GIFT in showing) {
+                                Link(DesignR.string.promo_popup_claim) {
+                                    showing = showing - Nag.GIFT
+                                    onClaim()
+                                    onDismiss()
+                                }
+                            }
+                        }
+                        return@Column
+                    }
+                    AppHeader(
+                        when {
+                            showing.size > 1 -> DesignR.string.nag_both
+                            Nag.GIFT in showing -> DesignR.string.promo_popup
+                            else -> DesignR.string.rate_ask
+                        },
+                        other = false,
+                    )
+                    // Each action takes only itself away, so the other is still there to take.
+                    Actions {
+                        Link(DesignR.string.promo_popup_later) { showing = emptySet(); onDismiss() }
+                        if (Nag.RATE in showing) {
+                            OutlinedButton(
+                                onClick = {
+                                    showing = showing - Nag.RATE
+                                    step = Step.AWAY
+                                    // Asked once; the follow-up's star is the way back for anyone who didn't.
+                                    prefs.edit { putBoolean(RATED, true) }
+                                    askForReview(activity, context) { step = Step.FOLLOW_UP }
+                                },
+                                border = BorderStroke(1.dp, SheetStyle.Outline),
+                            ) { Label(DesignR.string.rate_yes, SheetStyle.Blue) }
+                        }
+                        if (Nag.GIFT in showing) {
+                            Button(
+                                onClick = {
+                                    showing = showing - Nag.GIFT
+                                    onClaim()
+                                    if (showing.isEmpty()) onDismiss()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = SheetStyle.Blue),
+                            ) { Label(DesignR.string.promo_popup_claim, SheetStyle.OnBlue) }
                         }
                     }
                 }
@@ -212,11 +180,77 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
     }
 }
 
+/** The sheet is dressed like Play's own rating card, not like the app: its greys, its blue, the system font. */
+private object SheetStyle {
+    val Surface = Color(0xFF1F1F1F)
+    val Text = Color(0xFFE3E3E3)
+    val Body = Color(0xFFC4C7C5)
+    val Blue = Color(0xFFA8C7FA)
+    val OnBlue = Color(0xFF062E6F)
+    val Outline = Color(0xFF8E918F)
+    val Divider = Color(0xFF444746)
+    val Sunset = Color(0xFFFFA033)
+    val OnSunset = Color(0xFF3A1600)
+}
+
+/** Twelve points: Material 3 Expressive's "burst". */
+private val Burst = GenericShape { size, _ ->
+    val points = 24
+    for (i in 0 until points) {
+        val reach = if (i % 2 == 0) 0.5f else 0.375f
+        val angle = 2 * Math.PI * i / points - Math.PI / 2
+        val x = size.width * (0.5f + reach * cos(angle).toFloat())
+        val y = size.height * (0.5f + reach * sin(angle).toFloat())
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+@Composable
+private fun AppHeader(line: Int, other: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painterResource(if (other) R.drawable.stencil_artist_icon else R.drawable.graffitixr_icon),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                if (other) "Stencil Artist" else "GraffitiXR",
+                color = SheetStyle.Text, fontFamily = FontFamily.Default, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+            )
+            Text(stringResource(line), color = SheetStyle.Body, fontFamily = FontFamily.Default, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SheetRow(content: @Composable () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CompositionLocalProvider(LocalControlHeight provides SheetButtonHeight) { content() }
+private fun Actions(content: @Composable () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) { content() }
+}
+
+@Composable
+private fun Label(text: Int, color: Color) =
+    Text(stringResource(text), color = color, fontFamily = FontFamily.Default, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+@Composable
+private fun Link(text: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Label(text, SheetStyle.Blue) }
+}
+
+@Composable
+private fun StarButton(text: Int, onClick: () -> Unit) {
+    Box(
+        Modifier.size(144.dp).clip(Burst).clickable(role = Role.Button, onClick = onClick).background(SheetStyle.Sunset),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(text),
+            modifier = Modifier.padding(horizontal = 24.dp),
+            color = SheetStyle.OnSunset, fontFamily = FontFamily.Default, fontSize = 14.sp, lineHeight = 18.sp,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        )
     }
 }
 
