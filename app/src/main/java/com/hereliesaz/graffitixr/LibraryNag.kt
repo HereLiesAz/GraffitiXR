@@ -163,7 +163,10 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                                 step = Step.AWAY
                                 // Asked once; the follow-up's star is the way back for anyone who didn't.
                                 prefs.edit { putBoolean(RATED, true) }
-                                askForReview(activity, context) { step = Step.FOLLOW_UP }
+                                askForReview(activity, context) {
+                                    // No follow-up for someone who already has the other app.
+                                    if (PromoClaim.hasOther(context)) onDismiss() else step = Step.FOLLOW_UP
+                                }
                             }
                         }
                         if (Nag.GIFT in showing) {

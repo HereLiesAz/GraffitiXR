@@ -33,11 +33,14 @@ object PromoClaim {
     internal fun offered(server: String, project: Long, installer: String?, hasOther: Boolean): Boolean =
         server.isNotBlank() && project > 0 && installer == StencilArtistLink.PLAY_INSTALLER && !hasOther
 
+    fun hasOther(context: Context): Boolean =
+        context.packageManager.getLaunchIntentForPackage(StencilArtistLink.PACKAGE) != null
+
     fun available(context: Context): Boolean = offered(
         BuildConfig.PROMO_SERVER_URL,
         BuildConfig.PROMO_CLOUD_PROJECT,
         StencilArtistLink.installerOf(context),
-        context.packageManager.getLaunchIntentForPackage(StencilArtistLink.PACKAGE) != null,
+        hasOther(context),
     )
 
     /** What the server compares with the token: base64url SHA-256 of the device id, unpadded. */
