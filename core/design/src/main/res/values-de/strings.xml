@@ -1132,8 +1132,6 @@
     <string name="rate_later">Noch nicht</string>
     <string name="nag_both">Bewerte und rezensiere uns und/oder hol dir Stencil Artist gratis.</string>
     <string name="did_rate">Bist du dazu gekommen, GraffitiXR zu bewerten und zu rezensieren?</string>
-    <string name="answer_yes">Ja</string>
-    <string name="answer_no">Nein</string>
-    <string name="gift_also">Wir wollten dir außerdem Stencil Artist SCHENKEN…</string>
-    <string name="go_back">Zurück</string>
+    <string name="gift_also">Weil wir dir Stencil Artist GRATIS geben möchten.</string>
+    <string name="go_back">Zurück und bewerte es!</string>
 </resources>

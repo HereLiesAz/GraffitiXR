@@ -846,8 +846,6 @@
     <string name="rate_later">Hindi pa</string>
     <string name="nag_both">I-rate at i-review kami, at/o kunin ang Stencil Artist nang libre.</string>
     <string name="did_rate">Nakapag-rate at nakapag-review ka ba ng GraffitiXR?</string>
-    <string name="answer_yes">Oo</string>
-    <string name="answer_no">Hindi</string>
-    <string name="gift_also">Gusto rin naming IBIGAY sa iyo ang Stencil Artist…</string>
-    <string name="go_back">Bumalik</string>
+    <string name="gift_also">Dahil gusto naming ibigay sa iyo ang Stencil Artist nang LIBRE.</string>
+    <string name="go_back">Bumalik at i-rate ito!</string>
 </resources>

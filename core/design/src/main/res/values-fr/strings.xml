@@ -868,8 +868,6 @@
     <string name="rate_later">Pas encore</string>
     <string name="nag_both">Notez-nous et laissez un avis, et/ou obtenez Stencil Artist gratuitement.</string>
     <string name="did_rate">Avez-vous pu noter GraffitiXR et laisser un avis ?</string>
-    <string name="answer_yes">Oui</string>
-    <string name="answer_no">Non</string>
-    <string name="gift_also">Nous voulions aussi vous OFFRIR Stencil Artist…</string>
-    <string name="go_back">Retour</string>
+    <string name="gift_also">Parce que nous voulons vous offrir Stencil Artist GRATUITEMENT.</string>
+    <string name="go_back">Revenez le noter !</string>
 </resources>
