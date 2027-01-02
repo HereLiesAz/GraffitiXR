@@ -59,7 +59,11 @@ private const val NONE_LEFT = "none_left"
 internal fun noteCodesLeft(context: Context, left: Boolean) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(NONE_LEFT, !left) }
 
-/** Shown over the library screen. [hasProject] gates the review ask until there is work to judge. */
+/** Whether the free app can be offered right now: eligible, and the codes not yet run out. */
+internal fun giftOpen(context: Context): Boolean = PromoClaim.available(context) &&
+    !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(NONE_LEFT, false)
+
+/** Shown over the library screen, and by the Stencil tool. [hasProject] gates the review ask until there is work to judge. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Unit, onClaim: () -> Unit) {
@@ -70,7 +74,7 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
     LaunchedEffect(hasProject) {
         if (dismissed) return@LaunchedEffect
         showing = LibraryNag.due(
-            giftOffered = PromoClaim.available(context) && !prefs.getBoolean(NONE_LEFT, false),
+            giftOffered = giftOpen(context),
             rateOffered = hasProject && StencilArtistLink.installerOf(context) == StencilArtistLink.PLAY_INSTALLER,
             rated = prefs.getBoolean(RATED, false),
         )
@@ -109,6 +113,7 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                                         showing = showing - Nag.RATE
                                         prefs.edit { putBoolean(RATED, true) }
                                         openListing(context)
+                                        if (showing.isEmpty()) onDismiss()
                                     },
                                 )
                             }
@@ -120,6 +125,7 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                                     onClick = {
                                         showing = showing - Nag.GIFT
                                         onClaim()
+                                        if (showing.isEmpty()) onDismiss()
                                     },
                                 )
                             }
