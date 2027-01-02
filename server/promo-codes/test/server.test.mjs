@@ -89,3 +89,20 @@ test('the loader skips headers and rejects unknown packages', () => {
   assert.equal(sql.trim().split('\n').length, 1);
   assert.throws(() => toSql('x', '2027-03-01', 'ABCDEFGHIJ1234'));
 });
+
+test('a claim that loses the last code to its own twin still gets it', async () => {
+  const DB = database([STENCIL, '2027-03-01', ['STENCILCODE01']]);
+  await claim(DB);
+  // The second request looked before the first had written.
+  let looked = false;
+  const stale = {
+    prepare: (sql) => {
+      if (!looked && sql.startsWith('SELECT code FROM codes WHERE app')) {
+        looked = true;
+        return { bind: () => ({ first: async () => null }) };
+      }
+      return DB.prepare(sql);
+    },
+  };
+  assert.equal((await claim(stale)).code, 'STENCILCODE01');
+});
