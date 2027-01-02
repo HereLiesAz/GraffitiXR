@@ -1,6 +1,8 @@
 package com.hereliesaz.graffitixr
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.google.android.play.core.review.ReviewManagerFactory
+import com.hereliesaz.graffitixr.design.convey.LocalControlHeight
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.hereliesaz.graffitixr.design.R as DesignR
@@ -54,6 +58,7 @@ object LibraryNag {
 private const val PREFS = "library_nag"
 private const val RATED = "rated"
 private const val NONE_LEFT = "none_left"
+private val SheetButtonHeight = 36.dp
 
 /** The server's answer to a claim: once the codes run out the sheet stops offering, until one is handed out. */
 internal fun noteCodesLeft(context: Context, left: Boolean) =
@@ -67,6 +72,8 @@ internal fun giftOpen(context: Context): Boolean = PromoClaim.available(context)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Unit, onClaim: () -> Unit) {
+    // The review card is shown over the activity, which the sheet's own window is not.
+    val activity = LocalContext.current.findActivity()
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var showing by remember { mutableStateOf(emptySet<Nag>()) }
@@ -104,36 +111,38 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            if (Nag.RATE in showing) {
+                            CompositionLocalProvider(LocalControlHeight provides SheetButtonHeight) {
+                                if (Nag.RATE in showing) {
+                                    GxrButton(
+                                        text = stringResource(DesignR.string.rate_yes),
+                                        help = HelpTopic.WEB_LINK,
+                                        kind = GxrButtonKind.Primary,
+                                        onClick = {
+                                            showing = showing - Nag.RATE
+                                            prefs.edit { putBoolean(RATED, true) }
+                                            askForReview(activity, context)
+                                            if (showing.isEmpty()) onDismiss()
+                                        },
+                                    )
+                                }
+                                if (Nag.GIFT in showing) {
+                                    GxrButton(
+                                        text = stringResource(DesignR.string.promo_popup_claim),
+                                        help = HelpTopic.WEB_LINK,
+                                        kind = GxrButtonKind.Primary,
+                                        onClick = {
+                                            showing = showing - Nag.GIFT
+                                            onClaim()
+                                            if (showing.isEmpty()) onDismiss()
+                                        },
+                                    )
+                                }
                                 GxrButton(
-                                    text = stringResource(DesignR.string.rate_yes),
-                                    help = HelpTopic.WEB_LINK,
-                                    kind = GxrButtonKind.Primary,
-                                    onClick = {
-                                        showing = showing - Nag.RATE
-                                        prefs.edit { putBoolean(RATED, true) }
-                                        openListing(context)
-                                        if (showing.isEmpty()) onDismiss()
-                                    },
+                                    text = stringResource(DesignR.string.promo_popup_later),
+                                    help = HelpTopic.CLOSE,
+                                    onClick = { showing = emptySet(); onDismiss() },
                                 )
                             }
-                            if (Nag.GIFT in showing) {
-                                GxrButton(
-                                    text = stringResource(DesignR.string.promo_popup_claim),
-                                    help = HelpTopic.WEB_LINK,
-                                    kind = GxrButtonKind.Primary,
-                                    onClick = {
-                                        showing = showing - Nag.GIFT
-                                        onClaim()
-                                        if (showing.isEmpty()) onDismiss()
-                                    },
-                                )
-                            }
-                            GxrButton(
-                                text = stringResource(DesignR.string.promo_popup_later),
-                                help = HelpTopic.CLOSE,
-                                onClick = { showing = emptySet(); onDismiss() },
-                            )
                             HelpToggle(help)
                         }
                     }
@@ -141,6 +150,28 @@ fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Un
             }
         }
     }
+}
+
+/**
+ * Asks Play for its own rating card. Play decides whether to show it and reports neither that nor what the
+ * user did with it. The listing opens only when the card cannot be requested at all.
+ */
+private fun askForReview(activity: Activity?, context: Context) {
+    if (activity == null) return openListing(context)
+    val reviews = ReviewManagerFactory.create(activity)
+    reviews.requestReviewFlow().addOnCompleteListener { request ->
+        if (request.isSuccessful) {
+            reviews.launchReviewFlow(activity, request.result).addOnFailureListener { openListing(context) }
+        } else {
+            openListing(context)
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 private fun openListing(context: Context) {
