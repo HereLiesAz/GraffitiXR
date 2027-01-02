@@ -1713,6 +1713,27 @@ class EditorViewModelTest {
     fun `a peer opening Learning ends freeze at once`() = runTest {
         liveRepo()
         open(GraffitiProject(id = "a", design = design("a1")))
+        viewModel.setEditorMode(EditorMode.OVERLAY)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.setFrozen(true)
+
+        // The mocked picture is blank all over, which the fingerprint says as -1 in every cell.
+        viewModel.applyGuestOp(
+            com.hereliesaz.graffitixr.common.model.Op.StepShare(
+                com.hereliesaz.graffitixr.common.model.StepSource.TONES, 4, 1, listOf(0), true, true,
+                emptyList(), List(64) { -1 }, 1f,
+            )
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.stepPlan?.current)
+        assertEquals(true, viewModel.uiState.value.stepPlan?.on)
+    }
+
+    @Test
+    fun `a frozen Trace screen holds a peer's Learning until it is unfrozen`() = runTest {
+        liveRepo()
+        open(GraffitiProject(id = "a", design = design("a1")))
         viewModel.setEditorMode(EditorMode.TRACE)
         testDispatcher.scheduler.advanceUntilIdle()
         viewModel.setFrozen(true)
@@ -1724,6 +1745,11 @@ class EditorViewModelTest {
                 emptyList(), List(64) { -1 }, 1f,
             )
         )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.stepPlan)
+
+        viewModel.setFrozen(false)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, viewModel.uiState.value.stepPlan?.current)
