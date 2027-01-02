@@ -35,7 +35,7 @@ import com.hereliesaz.graffitixr.design.help.HelpCard
 import com.hereliesaz.graffitixr.design.help.HelpToggle
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import com.hereliesaz.graffitixr.design.help.LocalHelp
-import com.hereliesaz.graffitixr.design.theme.GxrConveyTheme
+import com.hereliesaz.graffitixr.design.convey.GxrConveyTheme
 
 /**
  * The library screen's bottom sheet: a free app and/or a review ask, side by side. Neither depends on the
