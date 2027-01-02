@@ -60,10 +60,11 @@ object PromoClaim {
             when (status) {
                 200 -> {
                     val link = JSONObject(body).getString("url").toUri()
+                    noteCodesLeft(context, true)
                     context.startActivity(Intent(Intent.ACTION_VIEW, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     null
                 }
-                410 -> DesignR.string.promo_none_left
+                410 -> DesignR.string.promo_none_left.also { noteCodesLeft(context, false) }
                 else -> DesignR.string.promo_failed
             }
         } catch (e: CancellationException) {

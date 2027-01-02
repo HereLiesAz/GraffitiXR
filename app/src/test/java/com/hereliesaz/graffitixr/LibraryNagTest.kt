@@ -25,7 +25,15 @@ class LibraryNagTest {
     fun `each returns after a week`() {
         assertNull(due(giftDay = 95, rateDay = 94))
         assertEquals(Nag.GIFT, due(giftDay = 93, rateDay = 99))
+        assertEquals(Nag.GIFT, due(gift = true, rate = false, giftDay = 90))
         assertEquals(Nag.RATE, due(giftDay = 99, rateDay = 93))
+    }
+
+    @Test
+    fun `a weekly visitor gets each in turn`() {
+        assertEquals(Nag.RATE, due(giftDay = 90))
+        assertEquals(Nag.GIFT, due(giftDay = 80, rateDay = 90))
+        assertEquals(Nag.RATE, due(giftDay = 90, rateDay = 80))
     }
 
     @Test
