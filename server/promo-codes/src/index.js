@@ -40,7 +40,8 @@ async function claim(db, target, claimant, now) {
                      ORDER BY expires LIMIT 1)
        RETURNING code`,
     ).bind(claimant, now, target, now).first();
-    return row?.code ?? null;
+    // Nothing left to take, but a concurrent request from this claimant may have taken the last one.
+    return row?.code ?? (await held(db, target, claimant))?.code ?? null;
   } catch (error) {
     // A concurrent request from the same claimant won the unique index.
     const theirs = await held(db, target, claimant);

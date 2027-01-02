@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hereliesaz.graffitixr.design.R as DesignR
 import com.hereliesaz.graffitixr.design.components.GxrButton
 import com.hereliesaz.graffitixr.design.components.GxrButtonKind
@@ -38,7 +36,6 @@ import com.hereliesaz.graffitixr.design.help.HelpToggle
 import com.hereliesaz.graffitixr.design.help.HelpTopic
 import com.hereliesaz.graffitixr.design.help.LocalHelp
 import com.hereliesaz.graffitixr.design.theme.GxrConveyTheme
-import java.time.LocalDate
 
 /**
  * The library screen's bottom sheet: a free app and/or a review ask, side by side. Neither depends on the
@@ -47,20 +44,14 @@ import java.time.LocalDate
 enum class Nag { GIFT, RATE }
 
 object LibraryNag {
-    private const val WEEK = 7L
-
-    /** What the sheet holds today: nothing within a week of the last one. Days are epoch days. */
-    internal fun due(giftOffered: Boolean, rateOffered: Boolean, today: Long, shownDay: Long?, rated: Boolean): Set<Nag> {
-        if (shownDay != null && today - shownDay < WEEK) return emptySet()
-        return buildSet {
-            if (giftOffered) add(Nag.GIFT)
-            if (rateOffered && !rated) add(Nag.RATE)
-        }
+    /** What the sheet holds, each time the library is opened. */
+    internal fun due(giftOffered: Boolean, rateOffered: Boolean, rated: Boolean): Set<Nag> = buildSet {
+        if (giftOffered) add(Nag.GIFT)
+        if (rateOffered && !rated) add(Nag.RATE)
     }
 }
 
 private const val PREFS = "library_nag"
-private const val SHOWN_DAY = "shown_day"
 private const val RATED = "rated"
 private const val NONE_LEFT = "none_left"
 
@@ -75,30 +66,19 @@ fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var showing by remember { mutableStateOf(emptySet<Nag>()) }
-    // The activity outlives the day, so each return to the foreground asks again.
-    var resumes by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
-        resumes++
-        onPauseOrDispose {}
-    }
+    var dismissed by remember { mutableStateOf(false) }
     // Asked again when the projects arrive, which is after the first frame.
-    LaunchedEffect(hasProject, resumes) {
-        if (showing.isNotEmpty()) return@LaunchedEffect
-        val today = LocalDate.now().toEpochDay()
-        val due = LibraryNag.due(
+    LaunchedEffect(hasProject) {
+        if (dismissed) return@LaunchedEffect
+        showing = LibraryNag.due(
             giftOffered = PromoClaim.available(context) && !prefs.getBoolean(NONE_LEFT, false),
             rateOffered = hasProject && StencilArtistLink.installerOf(context) == StencilArtistLink.PLAY_INSTALLER,
-            today = today,
-            shownDay = if (prefs.contains(SHOWN_DAY)) prefs.getLong(SHOWN_DAY, 0) else null,
             rated = prefs.getBoolean(RATED, false),
         )
-        if (due.isEmpty()) return@LaunchedEffect
-        prefs.edit { putLong(SHOWN_DAY, today) }
-        showing = due
     }
     if (showing.isEmpty()) return
     val help = LocalHelp.current
-    ModalBottomSheet(onDismissRequest = { showing = emptySet() }) {
+    ModalBottomSheet(onDismissRequest = { dismissed = true; showing = emptySet() }) {
         GxrConveyTheme {
             // A window of its own: it turns by how the phone is held.
             CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
@@ -147,7 +127,7 @@ fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
                             GxrButton(
                                 text = stringResource(DesignR.string.promo_popup_later),
                                 help = HelpTopic.CLOSE,
-                                onClick = { showing = emptySet() },
+                                onClick = { dismissed = true; showing = emptySet() },
                             )
                             HelpToggle(help)
                         }
