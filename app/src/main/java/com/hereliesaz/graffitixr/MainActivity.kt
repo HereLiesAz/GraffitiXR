@@ -728,6 +728,9 @@ class MainActivity : AppCompatActivity() {
                 // Treat the brief pre-first-composition window (currentRoute == null) as
                 // "library visible" so the editor doesn't flash before AzNavHost mounts.
                 val showLibrary = currentRoute == null || currentRoute == LIBRARY_ROUTE
+                // "Not now" lasts for this visit to the library, through any dialog opened over it.
+                var nagDismissed by remember { mutableStateOf(false) }
+                LaunchedEffect(showLibrary) { if (!showLibrary) nagDismissed = false }
                 androidx.compose.runtime.SideEffect { awayFromArtwork = showLibrary || showSettings }
 
                 // mainViewModel is the Activity-level field above (by viewModels()) — same Hilt
@@ -2656,6 +2659,8 @@ class MainActivity : AppCompatActivity() {
                             ) {
                                 LibraryNagSheet(
                                     hasProject = dashboardUiState.availableProjects.isNotEmpty(),
+                                    dismissed = nagDismissed,
+                                    onDismiss = { nagDismissed = true },
                                     onClaim = { lifecycleScope.launch { PromoClaim.claim(this@MainActivity) } },
                                 )
                             }

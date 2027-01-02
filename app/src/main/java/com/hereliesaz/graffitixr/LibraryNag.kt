@@ -62,11 +62,10 @@ internal fun noteCodesLeft(context: Context, left: Boolean) =
 /** Shown over the library screen. [hasProject] gates the review ask until there is work to judge. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
+fun LibraryNagSheet(hasProject: Boolean, dismissed: Boolean, onDismiss: () -> Unit, onClaim: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var showing by remember { mutableStateOf(emptySet<Nag>()) }
-    var dismissed by remember { mutableStateOf(false) }
     // Asked again when the projects arrive, which is after the first frame.
     LaunchedEffect(hasProject) {
         if (dismissed) return@LaunchedEffect
@@ -76,9 +75,9 @@ fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
             rated = prefs.getBoolean(RATED, false),
         )
     }
-    if (showing.isEmpty()) return
+    if (dismissed || showing.isEmpty()) return
     val help = LocalHelp.current
-    ModalBottomSheet(onDismissRequest = { dismissed = true; showing = emptySet() }) {
+    ModalBottomSheet(onDismissRequest = { showing = emptySet(); onDismiss() }) {
         GxrConveyTheme {
             // A window of its own: it turns by how the phone is held.
             CompositionLocalProvider(LocalUiTurn provides LocalPhoneTurn.current) {
@@ -127,7 +126,7 @@ fun LibraryNagSheet(hasProject: Boolean, onClaim: () -> Unit) {
                             GxrButton(
                                 text = stringResource(DesignR.string.promo_popup_later),
                                 help = HelpTopic.CLOSE,
-                                onClick = { dismissed = true; showing = emptySet() },
+                                onClick = { showing = emptySet(); onDismiss() },
                             )
                             HelpToggle(help)
                         }
