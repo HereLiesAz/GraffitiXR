@@ -305,6 +305,7 @@ dependencies {
     implementation(libs.arcore.client) // CloudAnchorGate
     implementation(libs.play.services.base)
     implementation(libs.play.integrity)
+    implementation(libs.play.review)
     implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
     implementation("com.github.HereLiesAz.AzNavRail:aznavrail-updates-play-compat:7052fedf07d3235b74c4848ab5284031393c6d5b")
 
